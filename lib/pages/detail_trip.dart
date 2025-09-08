@@ -104,12 +104,18 @@ class DetailTrip extends StatelessWidget {
                   Wrap(
                     spacing: 8,
                     children: [
-                      Chip(label: Text("28 Agt")),
-                      Chip(label: Text("30 Agt")),
-                      Chip(label: Text("31 Agt")),
+                      Chip(label: Text("28 Agt"), padding: EdgeInsets.symmetric(horizontal: 2), backgroundColor: Colors.grey.shade100,),
+                      Chip(label: Text("30 Agt"), padding: EdgeInsets.symmetric(horizontal: 2), backgroundColor: Colors.grey.shade100,),
+                      Chip(label: Text("31 Agt"), padding: EdgeInsets.symmetric(horizontal: 2), backgroundColor: Colors.grey.shade100,),
                       ActionChip(
-                        label: const Text("Tanggal Lainnya"),
+                        avatar: const Icon(
+                          Icons.calendar_today,
+                          size: 12,
+                          color: Colors.black,
+                        ),
                         onPressed: () {},
+                        label: const Text("Tanggal Lainnya"),
+                        backgroundColor: Colors.grey.shade100,
                       ),
                     ],
                   ),
@@ -121,13 +127,22 @@ class DetailTrip extends StatelessWidget {
             // Quota
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16.0),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text("Sisa Kuota", style: TextStyle(fontWeight: FontWeight.bold)),
                   const SizedBox(width: 12),
                   OutlinedButton(
                     onPressed: () {},
                     child: const Text("10 dari 10 peserta"),
+                    style: OutlinedButton.styleFrom(
+                      backgroundColor: Color(0xffE0F3FF),
+                      foregroundColor: Colors.black,
+                      side: BorderSide(color: Colors.lightBlue.shade100),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadiusGeometry.circular(10)
+                      )
+                    ),
                   ),
                 ],
               ),
@@ -244,6 +259,7 @@ class DetailTrip extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
+
               // Price Section
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

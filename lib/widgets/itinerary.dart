@@ -70,7 +70,7 @@ class ItinerarySection extends StatelessWidget {
               ),
               onPressed: () {},
               child: const Text(
-                "Detail itinerary",
+                "Detail Itinerary",
                 style: TextStyle(color: Colors.blue, fontWeight: FontWeight.bold),
               ),
             ),

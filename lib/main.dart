@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:travel_buddies_apps/pages/detail_trip.dart';
 import 'package:travel_buddies_apps/pages/homepage.dart';
+import 'package:travel_buddies_apps/pages/detail_order.dart';
 
 void main() {
   runApp(const TravelBuddiesApp());
@@ -22,6 +23,7 @@ class TravelBuddiesApp extends StatelessWidget {
       routes: {
         "/" : (context) => HomePage(),
         "detailTrip" : (context) => DetailTrip(),
+        "detailOrder" : (context) => DetailOrder(),
       },
     );
   }

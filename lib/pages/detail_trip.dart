@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:travel_buddies_apps/widgets/itinerary.dart';
+import 'package:travel_buddies_apps/widgets/modals/calendar_modal.dart';
 
 class DetailTrip extends StatelessWidget {
   const DetailTrip({super.key});
@@ -113,7 +114,7 @@ class DetailTrip extends StatelessWidget {
                           size: 12,
                           color: Colors.black,
                         ),
-                        onPressed: () {},
+                        onPressed: () => openCalendarModal(context),
                         label: const Text("Tanggal Lainnya"),
                         backgroundColor: Colors.grey.shade100,
                       ),

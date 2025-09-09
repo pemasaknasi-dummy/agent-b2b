@@ -304,9 +304,7 @@ class DetailTrip extends StatelessWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
                 ),
-                onPressed: () {
-                  // handle booking
-                },
+                onPressed: () => Navigator.pushNamed(context, "detailOrder"),
                 child: const Text(
                   "Pesan Destinasi",
                   style: TextStyle(

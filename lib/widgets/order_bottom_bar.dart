@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 
 class OrderBottomBar extends StatelessWidget {
   final String priceText;
+  final String buttonText;
   final VoidCallback onNext;
 
   const OrderBottomBar({
     super.key,
     required this.priceText,
+    required this.buttonText,
     required this.onNext,
   });
 
@@ -43,10 +45,10 @@ class OrderBottomBar extends StatelessWidget {
                 borderRadius: BorderRadius.circular(8),
               ),
               padding:
-                  const EdgeInsets.symmetric(vertical: 12, horizontal: 24),
+                const EdgeInsets.symmetric(vertical: 12, horizontal: 24),
             ),
             onPressed: onNext,
-            child: const Text("Selanjutnya"),
+            child: Text(buttonText),
           )
         ],
       ),

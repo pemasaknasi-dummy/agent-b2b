@@ -69,11 +69,11 @@ class _DetailOrderState extends State<DetailOrder> {
                         const SizedBox(height: 4),
                         const Text(
                           "Open Trip Banda Neira 2D1N",
-                          style: TextStyle(fontWeight: FontWeight.bold),
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w400),
                         ),
                         const Text(
                           "Explore the Beauty of Indonesia's Spice Islands",
-                          style: TextStyle(fontSize: 12, color: Colors.black54),
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.black54),
                         ),
                         const SizedBox(height: 4),
                         Container(
@@ -294,10 +294,8 @@ class _DetailOrderState extends State<DetailOrder> {
 
       bottomNavigationBar: OrderBottomBar(
         priceText: "Rp 10.225.000/Pax",
-        onNext: () {
-          // go to next page`
-          debugPrint("Next pressed!");
-        },
+        buttonText: "Selanjutnya",
+        onNext: () => Navigator.pushNamed(context, "orderSummary")
       ),
     );
   }

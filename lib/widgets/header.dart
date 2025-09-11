@@ -12,11 +12,11 @@ class _HeaderSliderState extends State<HeaderSlider> {
   int _currentPage = 0;
 
   final List<String> images = [
-    "assets/1.jpg",
-    "assets/2.jpg",
-    "assets/3.jpg",
-    "assets/4.jpg",
-    "assets/5.jpg",
+    "https://picsum.photos/id/1015/600/400",
+    "https://picsum.photos/id/1025/600/400",
+    "https://picsum.photos/id/1035/600/400",
+    "https://picsum.photos/id/1045/600/400",
+    "https://picsum.photos/id/1055/600/400",
   ];
 
   @override
@@ -35,8 +35,22 @@ class _HeaderSliderState extends State<HeaderSlider> {
               return Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 0),
                 child: ClipRRect(
-                  // borderRadius: BorderRadius.circular(16),
-                  child: Image.asset(images[index], fit: BoxFit.cover),
+                  child: Image.network(
+                    images[index],
+                    fit: BoxFit.cover,
+                    width: double.infinity,
+                    loadingBuilder: (context, child, progress) {
+                      if (progress == null) return child;
+                      return Center(
+                        child: CircularProgressIndicator(
+                          value: progress.expectedTotalBytes != null
+                              ? progress.cumulativeBytesLoaded /
+                                  (progress.expectedTotalBytes ?? 1)
+                              : null,
+                        ),
+                      );
+                    },
+                  ),
                 ),
               );
             },

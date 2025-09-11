@@ -74,11 +74,21 @@ class HomePage extends StatelessWidget {
                 ],
               ),
 
-              TravelCards(),
+              const SizedBox(height: 16),
 
-              TravelCards(),
+              TravelCards(title: "Perjalanan Terpopuler"),
+
+              TravelCards(
+                title: "Trip Rekomendasi Terbaru",
+                backgroundGradient: LinearGradient(
+                  colors: [Color(0xff00578D), Color(0xff0096F3)],
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                ),
+                textColor: Colors.white,
+              ),
               
-              TravelCards(),
+              TravelCards(title: "Private Trip Ekslusif"),
             ],
         ),
       ),

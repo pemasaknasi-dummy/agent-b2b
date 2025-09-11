@@ -15,13 +15,14 @@ class DetailTrip extends StatelessWidget {
 
             // Top Image Banner
             Stack(
+              clipBehavior: Clip.none,
               children: [
                 ClipRRect(
                   child: Image.network(
                     "https://picsum.photos/600/300", // replace with your image
                     width: double.infinity,
-                    height: 250,
-                    fit: BoxFit.cover,
+                    height: 400,
+                    fit: BoxFit.fill,
                   ),
                 ),
 
@@ -40,13 +41,13 @@ class DetailTrip extends StatelessWidget {
 
                 // Gallery Button
                 Positioned(
-                  bottom: 16,
+                  top: 200,
                   right: 16,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.orange,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(10),
                       ),
                     ),
                     onPressed: () {},
@@ -56,39 +57,44 @@ class DetailTrip extends StatelessWidget {
                     ), 
                   ),
                 ),
-              ],
-            ),
 
-            // Title & Subtitle
-            Container(
-              width: double.infinity,
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.only(
-                  topLeft: Radius.circular(30),
-                  topRight: Radius.circular(30),
-                )
-              ),
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                children: const [
-                  Text(
-                    "Open Trip Banda Neira 2D1N",
-                    style: TextStyle(fontSize: 16),
+                // Title & Subtitle
+                Positioned(
+                  bottom: -20,
+                  left: 0,
+                  right: 0,
+                  child: Container(
+                    width: double.infinity,
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.only(
+                        topLeft: Radius.circular(30),
+                        topRight: Radius.circular(30),
+                      )
+                    ),
+                    padding: const EdgeInsets.all(16.0),
+                    child: Column(
+                      children: const [
+                        Text(
+                          "Open Trip Banda Neira 2D1N",
+                          style: TextStyle(fontSize: 16),
+                        ),
+                        SizedBox(height: 8),
+                        Text(
+                          "Explore the Beauty of Indonesia's Spice Islands",
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 27, fontWeight: FontWeight.bold),
+                        ),
+                        SizedBox(height: 4),
+                        Text(
+                          "Kabupaten Maluku Tengah, Maluku.",
+                          style: TextStyle(color: Colors.grey),
+                        ),
+                      ],
+                    ),
                   ),
-                  SizedBox(height: 8),
-                  Text(
-                    "Explore the Beauty of Indonesia's Spice Islands",
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 27, fontWeight: FontWeight.bold),
-                  ),
-                  SizedBox(height: 4),
-                  Text(
-                    "Kabupaten Maluku Tengah, Maluku.",
-                    style: TextStyle(color: Colors.grey),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
 
             const Divider(height: 30),
@@ -100,7 +106,8 @@ class DetailTrip extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const SizedBox(height: 8),
-                  const Text("Ketersediaan Jadwal", style: TextStyle(fontWeight: FontWeight.bold)),
+                  const Text("Ketersediaan Jadwal",
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
@@ -131,7 +138,8 @@ class DetailTrip extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text("Sisa Kuota", style: TextStyle(fontWeight: FontWeight.bold)),
+                  const Text("Sisa Kuota",
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                   const SizedBox(width: 12),
                   OutlinedButton(
                     onPressed: () {},
@@ -154,7 +162,8 @@ class DetailTrip extends StatelessWidget {
             // Facilities
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16.0),
-              child: const Text("Fasilitas yang didapatkan", style: TextStyle(fontWeight: FontWeight.bold)),
+              child: const Text("Fasilitas yang didapatkan",
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
             ),
             const SizedBox(height: 8),
             SizedBox(
@@ -175,7 +184,8 @@ class DetailTrip extends StatelessWidget {
             // Meeting Point
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16.0),
-              child: const Text("Meeting Point", style: TextStyle(fontWeight: FontWeight.bold)),
+              child: const Text("Meeting Point",
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
             ),
             const SizedBox(height: 8),
             Padding(
@@ -192,36 +202,6 @@ class DetailTrip extends StatelessWidget {
 
             const SizedBox(height: 16),
 
-            // Notes / Rules
-            Container(
-              width: double.infinity,
-              color: Colors.yellow.shade100,
-              padding: const EdgeInsets.all(16),
-              child: const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text("Catatan Open Trip Banda Neira",
-                      style: TextStyle(fontWeight: FontWeight.bold)),
-                  SizedBox(height: 8),
-                  Text("Rules", style: TextStyle(fontWeight: FontWeight.bold)),
-                  SizedBox(height: 4),
-                  Text("1. Itinerary fleksibel sesuai kondisi lapangan"),
-                  Text("2. Wajib hadir tepat waktu di meeting point"),
-                  Text("3. Jaga kebersihan, hormati sesama peserta dan penduduk lokal"),
-                  Text("4. Penyelenggara tidak bertanggung jawab atas kehilangan barang pribadi"),
-                  SizedBox(height: 8),
-                  Text("Fasilitas di luar trip yang tidak didapatkan", style: TextStyle(fontWeight: FontWeight.bold)),
-                  SizedBox(height: 4),
-                  Text("1. Makanan dan pengeluaran pribadi"),
-                  Text("2. Kebutuhan & obat-obatan pribadi"),
-                  Text("3. Tip guide dan crew"),
-                  Text("4. Tiket Wisata"),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 16),
-
             // Deskripsi
             Container(
               width: double.infinity,
@@ -230,7 +210,7 @@ class DetailTrip extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text("Deskripsi",
-                      style: TextStyle(fontWeight: FontWeight.bold)),
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
                   SizedBox(height: 8),
                   Text("Nikmati keindahan alam dan sejarah Banda Neira, mutiara di Kepulauan Maluku yang dikenal sebagai Pulau Rempah. Dalam perjalanan ini, Anda akan diajak menyelami pesona bawah laut yang masih alami, menapaki jejak sejarah rempah dunia, hingga menikmati panorama Gunung Api Banda yang ikonik."),
                 ],

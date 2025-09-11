@@ -1,35 +1,14 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:http/http.dart' as http;
 
-class TravelCards extends StatelessWidget {
+class TravelCards extends StatefulWidget {
   final String title;
   final Gradient? backgroundGradient;
   final Color textColor;
 
-  final List<Map<String, String>> trips = [
-    {
-      "image": "https://picsum.photos/id/400/200",
-      "category": "Pantai",
-      "title": "Labuan Bajo 3D2N - Luxury Sailing with h...",
-      "rating": "4.2",
-      "views": "2,4rb kali dilihat"
-    },
-    {
-      "image": "https://picsum.photos/id/401/200",
-      "category": "Outdoor",
-      "title": "Labuan Bajo 3D2N - Luxury Sailing with h...",
-      "rating": "4.2",
-      "views": "2,4rb kali dilihat"
-    },
-    {
-      "image": "https://picsum.photos/id/401/200",
-      "category": "Gunung",
-      "title": "Trip Mendaki Gunung Seru...",
-      "rating": "4.5",
-      "views": "1,8rb kali dilihat"
-    },
-  ];
-
-  TravelCards({
+  const TravelCards({
     super.key,
     required this.title,
     this.backgroundGradient,
@@ -37,130 +16,178 @@ class TravelCards extends StatelessWidget {
   });
 
   @override
+  State<TravelCards> createState() => _TravelCardsState();
+}
+
+class _TravelCardsState extends State<TravelCards> {
+  late Future<List<dynamic>> _tripsFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _tripsFuture = fetchTrips();
+  }
+
+  Future<List<dynamic>> fetchTrips() async {
+    final apiUrl = dotenv.env['API_BASE_URL'];
+    final url = Uri.parse("$apiUrl/trips");
+
+    final response = await http.get(url);
+
+    if (response.statusCode == 200) {
+      final decoded = jsonDecode(response.body);
+
+      if (decoded is Map && decoded.containsKey("items")) {
+        return decoded["items"]; //* your trips array
+      }
+      throw Exception("Unexpected JSON structure: $decoded");
+    } else {
+      throw Exception("Failed to load trips: ${response.reasonPhrase}");
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        gradient: backgroundGradient,
+        gradient: widget.backgroundGradient,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-
-          // Heading Row
+          //* Heading Row
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.start,
               children: [
                 Text(
-                  title,
+                  widget.title,
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: textColor,
+                    color: widget.textColor,
                   ),
                 ),
                 IconButton(
                   onPressed: () {},
                   icon: const Icon(Icons.arrow_forward_ios, size: 16),
-                  color: textColor,
+                  color: widget.textColor,
                 ),
               ],
             ),
           ),
 
-          // Horizontal List
+          //* Horizontal List with API
           SizedBox(
-            height: 230,
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              itemCount: trips.length,
-              itemBuilder: (context, index) {
-                final trip = trips[index];
-                return Container(
-                  width: 180,
-                  margin: const EdgeInsets.only(right: 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+            height: 240,
+            child: FutureBuilder<List<dynamic>>(
+              future: _tripsFuture,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                } else if (snapshot.hasError) {
+                  return Center(child: Text("Error: ${snapshot.error}"));
+                } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
+                  return const Center(child: Text("No trips available"));
+                }
 
-                      InkWell(
-                        onTap: (){
-                          Navigator.pushNamed(context, "detailTrip");
-                        },
+                final trips = snapshot.data!;
 
-                        // Image
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
-                          child: Image.network(
-                            trip["image"]!,
-                            height: 120,
-                            width: double.infinity,
-                            fit: BoxFit.cover,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
+                return ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  itemCount: trips.length,
+                  itemBuilder: (context, index) {
+                    final trip = trips[index];
 
-                      // Category
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: Colors.grey.shade200,
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          trip["category"]!,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
+                    final category = (trip["categories"] as List).isNotEmpty
+                        ? trip["categories"][0]["name"]
+                        : "General";
 
-                      // Title
-                      Text(
-                        trip["title"]!,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: textColor,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-
-                      // Rating + Views
-                      Row(
+                    return Container(
+                      width: 180,
+                      margin: const EdgeInsets.only(right: 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(Icons.star,
-                            size: 16, color: Colors.amber),
-                          const SizedBox(width: 4),
-                          Text(
-                            trip["rating"]!,
-                            style: TextStyle(fontSize: 12, color: textColor),
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            "• ${trip["views"]!}",
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: textColor,
+                          InkWell(
+                            onTap: () {
+                              Navigator.pushNamed(context, "detailTrip",
+                                arguments: trip);
+                            },
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(12),
+                              child: Image.network(
+                                trip["image"],
+                                height: 120,
+                                width: double.infinity,
+                                fit: BoxFit.cover,
+                              ),
                             ),
                           ),
-                        ],
-                      )
+                          const SizedBox(height: 8),
 
-                    ],
-                  ),
+                          //* Category
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: Colors.grey.shade200,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              category,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+
+                          //* Title
+                          Text(
+                            trip["title"],
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: widget.textColor,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+
+                          //* Rating + Views
+                          Row(
+                            children: [
+                              const Icon(Icons.star,
+                                size: 16, color: Colors.amber),
+                              const SizedBox(width: 4),
+                              Text(
+                                trip["rating"].toString(),
+                                style: TextStyle(
+                                    fontSize: 12, color: widget.textColor),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                "• ${trip["views"]} kali dilihat",
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: widget.textColor,
+                                ),
+                              ),
+                            ],
+                          )
+                        ],
+                      ),
+                    );
+                  },
                 );
-              }
+              },
             ),
-          )
+          ),
         ],
       ),
     );

@@ -1,4 +1,7 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:http/http.dart' as http;
 
 class HeaderSlider extends StatefulWidget {
   const HeaderSlider({super.key});
@@ -11,16 +14,58 @@ class _HeaderSliderState extends State<HeaderSlider> {
   final PageController _controller = PageController();
   int _currentPage = 0;
 
-  final List<String> images = [
-    "https://picsum.photos/id/1015/600/400",
-    "https://picsum.photos/id/1025/600/400",
-    "https://picsum.photos/id/1035/600/400",
-    "https://picsum.photos/id/1045/600/400",
-    "https://picsum.photos/id/1055/600/400",
-  ];
+  List<String> images = [];
+  bool isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    fetchImages();
+  }
+
+  Future<void> fetchImages() async {
+    final apiUrl = dotenv.env['API_BASE_URL'] ?? "";
+    try {
+      final response = await http.get(Uri.parse("$apiUrl/banners"));
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+
+        //* Extract "imageUrl" from items[]
+        final items = data["items"] as List<dynamic>;
+        final fetchedImages =
+            items.map((item) => item["imageUrl"].toString()).toList();
+
+        setState(() {
+          images = fetchedImages;
+          isLoading = false;
+        });
+      } else {
+        throw Exception("Failed to load images");
+      }
+    } catch (e) {
+      debugPrint("Error fetching images: $e");
+      setState(() {
+        isLoading = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    if (isLoading) {
+      return const SizedBox(
+        height: 200,
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    if (images.isEmpty) {
+      return const SizedBox(
+        height: 200,
+        child: Center(child: Text("No images available")),
+      );
+    }
+
     return Column(
       children: [
         SizedBox(

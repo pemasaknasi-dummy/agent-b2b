@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:travel_buddies_apps/widgets/category_cards.dart';
 import 'package:travel_buddies_apps/widgets/header.dart';
 import 'package:travel_buddies_apps/widgets/travel_cards.dart';
 
 class HomePage extends StatelessWidget {
-  const HomePage({super.key});
+  final baseUrl = dotenv.env['API_BASE_URL'];
+
+  HomePage({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -59,20 +63,7 @@ class HomePage extends StatelessWidget {
               ),
 
               // Categories
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text("Kategori Trip", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-                  _buildCategory(Icons.beach_access, "Pantai"),
-                  _buildCategory(Icons.terrain, "Gunung"),
-                  _buildCategory(Icons.explore, "Petualangan"),
-                  _buildCategory(Icons.outdoor_grill, "Outdoor"),
-                ],
-              ),
+              CategoryCards(),
 
               const SizedBox(height: 16),
 
@@ -92,20 +83,6 @@ class HomePage extends StatelessWidget {
             ],
         ),
       ),
-    );
-  }
-
-  Widget _buildCategory(IconData icon, String label) {
-    return Column(
-      children: [
-        CircleAvatar(
-          radius: 28,
-          backgroundColor: Colors.orange.shade50,
-          child: Icon(icon, color: Colors.orange, size: 28),
-        ),
-        const SizedBox(height: 8),
-        Text(label, style: const TextStyle(fontSize: 14)),
-      ],
     );
   }
 }

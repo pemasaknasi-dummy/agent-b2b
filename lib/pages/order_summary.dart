@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:travel_buddies_apps/pages/payment_method.dart';
 import 'package:travel_buddies_apps/widgets/add_on.dart';
 import 'package:travel_buddies_apps/widgets/order_app_bar.dart';
 import 'package:travel_buddies_apps/widgets/order_bottom_bar.dart';
@@ -12,6 +13,7 @@ class OrderSummary extends StatefulWidget {
 }
 
 class _OrderSummaryState extends State<OrderSummary> {
+  String? selectedPayment;
   int totalOrder = 4;
   final List<TextEditingController> pesertaControllers =
       List.generate(4, (_) => TextEditingController());
@@ -172,11 +174,17 @@ class _OrderSummaryState extends State<OrderSummary> {
                   const SizedBox(height: 16),
                   InkWell(
                     borderRadius: BorderRadius.circular(10),
-                    onTap: () {
-                      // Navigator.push(
-                      //   context,
-                      //   MaterialPageRoute(builder: (context) => const PaymentMethodPage()),
-                      // );
+                    onTap: () async {
+                      final result = await Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (context) => const PaymentMethod()),
+                      );
+
+                      if (result != null) {
+                        setState(() {
+                          selectedPayment = result.toString();
+                        });
+                      }
                     },
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -188,11 +196,11 @@ class _OrderSummaryState extends State<OrderSummary> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Row(
-                            children: const [
+                            children: [
                               Icon(Icons.account_balance_wallet_outlined, size: 22),
                               SizedBox(width: 10),
                               Text(
-                                "Pilih Metode Pembayaran",
+                                selectedPayment == null ? "Pilih Metode Pembayaran" : selectedPayment!,
                                 style: TextStyle(fontSize: 15),
                               ),
                             ],

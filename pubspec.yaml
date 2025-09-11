@@ -68,6 +68,7 @@ flutter:
   - assets/4.jpg
   - assets/5.jpg
   - assets/card_promo.webp
+  - assets/bca.png
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

@@ -2,18 +2,29 @@ import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:travel_buddies_apps/widgets/category_cards.dart';
 import 'package:travel_buddies_apps/widgets/header.dart';
+import 'package:travel_buddies_apps/widgets/home_bottom_nav_bar.dart';
 import 'package:travel_buddies_apps/widgets/travel_cards.dart';
 
-class HomePage extends StatelessWidget {
-  final baseUrl = dotenv.env['API_BASE_URL'];
-
-  HomePage({super.key});
+class HomePage extends StatefulWidget {
+  const HomePage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: SingleChildScrollView(
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  int _selectedIndex = 0;
+
+  final String? baseUrl = dotenv.env['API_BASE_URL'];
+
+  late final List<Widget> _pages;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _pages = [
+      SingleChildScrollView(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start,
             children: [
 
@@ -78,10 +89,35 @@ class HomePage extends StatelessWidget {
                 ),
                 textColor: Colors.white,
               ),
-              
+
+              const SizedBox(height: 16),
+
               TravelCards(title: "Private Trip Ekslusif"),
             ],
         ),
+      ),
+
+      //* Other pages
+      Center(child: Text("Trip Page")),
+      Center(child: Text("Promo Page")),
+      Center(child: Text("Profile Page")),
+    ];
+  }
+
+  void _onItemTapped(int index) {
+    setState(() {
+      _selectedIndex = index;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: _pages[_selectedIndex],
+      bottomNavigationBar: HomeBottomNavBar(
+        currentIndex: _selectedIndex,
+        onTap: _onItemTapped,
       ),
     );
   }

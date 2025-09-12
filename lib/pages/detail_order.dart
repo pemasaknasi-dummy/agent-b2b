@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:travel_buddies_apps/widgets/modals/order_detail_modal.dart';
 import 'package:travel_buddies_apps/widgets/order_app_bar.dart';
 import 'package:travel_buddies_apps/widgets/order_bottom_bar.dart';
 
@@ -12,7 +13,7 @@ class DetailOrder extends StatefulWidget {
 class _DetailOrderState extends State<DetailOrder> {
   int totalOrder = 4;
   final List<TextEditingController> pesertaControllers =
-      List.generate(4, (_) => TextEditingController());
+      List.generate(8, (_) => TextEditingController());
 
   @override
   Widget build(BuildContext context) {
@@ -199,13 +200,30 @@ class _DetailOrderState extends State<DetailOrder> {
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 8),
-                  TextField(
-                    decoration: InputDecoration(
-                      hintText: "Data Pemesan",
-                      suffixIcon: const Icon(Icons.add),
-                      border: OutlineInputBorder(
+                  GestureDetector(
+                    onTap: () {
+                      showModalBottomSheet(
+                        context: context,
+                        isScrollControlled: true,
+                        builder: (_) => OrderDetailModal(),
+                      );
+                    },
+                    child: Container(
+                      padding: EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+                      decoration: BoxDecoration(
+                        border: Border.all(color: Colors.grey.shade300),
                         borderRadius: BorderRadius.circular(8),
-                        borderSide: BorderSide(color: Colors.grey.shade50),
+                        color: Colors.white,
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            "Isi data pemesan",
+                            style: TextStyle(color: Colors.grey.shade500),
+                          ),
+                          Icon(Icons.add, color: Colors.grey),
+                        ],
                       ),
                     ),
                   ),
@@ -239,10 +257,15 @@ class _DetailOrderState extends State<DetailOrder> {
                           controller: pesertaControllers[index],
                           decoration: InputDecoration(
                             hintText: "Masukan data peserta ${index + 1}",
+                            hintStyle: TextStyle(color: Colors.grey),
                             prefixIcon: const Icon(Icons.person_add_alt),
-                            border: OutlineInputBorder(
+                            enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(8),
-                              borderSide: BorderSide(color: Colors.grey.shade50),
+                              borderSide: BorderSide(color: Colors.grey.shade300),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(8),
+                              borderSide: const BorderSide(color: Colors.black),
                             ),
                           ),
                         ),
@@ -273,8 +296,13 @@ class _DetailOrderState extends State<DetailOrder> {
                   DropdownButtonFormField<String>(
                     decoration: InputDecoration(
                       hintText: "Pilih lokasi meeting point",
-                      border: OutlineInputBorder(
+                      enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
+                        borderSide: BorderSide(color: Colors.grey.shade300),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: const BorderSide(color: Colors.black),
                       ),
                     ),
                     items: const [

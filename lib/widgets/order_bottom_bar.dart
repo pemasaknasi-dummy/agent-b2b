@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
 
 class OrderBottomBar extends StatelessWidget {
+  final String priceTitle;
   final String priceText;
+  final String paxText;
   final String buttonText;
   final VoidCallback onNext;
 
   const OrderBottomBar({
     super.key,
+    required this.priceTitle,
     required this.priceText,
+    required this.paxText,
     required this.buttonText,
     required this.onNext,
   });
@@ -24,17 +28,27 @@ class OrderBottomBar extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                "Total Harga",
+              Text(
+                priceTitle,
                 style: TextStyle(fontSize: 12, color: Colors.grey),
               ),
-              Text(
-                priceText,
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 18,
-                ),
-              ),
+              Row(
+                children: [
+                  Text(
+                    priceText,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 18,
+                    ),
+                  ),
+                  Text(
+                    paxText,
+                    style: const TextStyle(
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              )
             ],
           ),
           ElevatedButton(

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:travel_buddies_apps/pages/payment_method.dart';
 import 'package:travel_buddies_apps/widgets/add_on.dart';
 import 'package:travel_buddies_apps/widgets/order_app_bar.dart';
-import 'package:travel_buddies_apps/widgets/order_bottom_bar.dart';
+import 'package:travel_buddies_apps/widgets/order_summary_bottom_bar.dart';
 import 'package:travel_buddies_apps/widgets/participant_data.dart';
 
 class OrderSummary extends StatefulWidget {
@@ -329,8 +329,11 @@ class _OrderSummaryState extends State<OrderSummary> {
         ),
       ),
 
-      bottomNavigationBar: OrderBottomBar(
-        priceText: "Rp 10.225.000/Pax",
+      bottomNavigationBar: OrderSummaryBottomBar(
+        priceTitle: "Total Harga",
+        buttonPriceDetail: "Detail Harga",
+        priceText: "Rp 10.220.000",
+        paxText: "/Pax",
         buttonText: "Bayar Sekarang",
         onNext: () {
           // go to next page`

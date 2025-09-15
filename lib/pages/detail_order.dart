@@ -321,7 +321,9 @@ class _DetailOrderState extends State<DetailOrder> {
       ),
 
       bottomNavigationBar: OrderBottomBar(
-        priceText: "Rp 10.225.000/Pax",
+        priceTitle: "Total Harga",
+        priceText: "Rp 10.220.000",
+        paxText: "/Pax",
         buttonText: "Selanjutnya",
         onNext: () => Navigator.pushNamed(context, "orderSummary")
       ),

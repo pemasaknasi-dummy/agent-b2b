@@ -97,8 +97,26 @@ class DetailTrip extends StatelessWidget {
                 ),
               ],
             ),
+            const SizedBox(height: 16),
 
             const Divider(height: 30),
+
+            // Deskripsi
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              child: const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text("Deskripsi",
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                  SizedBox(height: 8),
+                  Text("Nikmati keindahan alam dan sejarah Banda Neira, mutiara di Kepulauan Maluku yang dikenal sebagai Pulau Rempah. Dalam perjalanan ini, Anda akan diajak menyelami pesona bawah laut yang masih alami, menapaki jejak sejarah rempah dunia, hingga menikmati panorama Gunung Api Banda yang ikonik.",
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
 
             // Schedule
             Padding(
@@ -157,7 +175,6 @@ class DetailTrip extends StatelessWidget {
                 ],
               ),
             ),
-
             const SizedBox(height: 16),
 
             // Facilities
@@ -167,19 +184,20 @@ class DetailTrip extends StatelessWidget {
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
             ),
             const SizedBox(height: 8),
-            SizedBox(
-              height: 100,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                children: [
-                  facilityCard("https://picsum.photos/100/80", "Transportasi"),
-                  facilityCard("https://picsum.photos/101/80", "Dokumentasi"),
-                  facilityCard("https://picsum.photos/102/80", "Makan Siang"),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16.0),
+              child: Column(
+                children: const [
+                  meetingPointItem("• Akomodasi 1 Malam di Luwuk (Hotel Santika/Estrella Hotel & Conference Center)"),
+                  meetingPointItem("• Akomodasi 2 Malam di Salakan (Hotel Sidapore)"),
+                  meetingPointItem("• Transportasi AC Selama Tour"),
+                  meetingPointItem("• Konsumsi Sesuai Program"),
+                  meetingPointItem("• Izin dan Karcis Masuk Lokasi Wisata"),
+                  meetingPointItem("• Tiket Kapal Ferry Luwuk - Salakan PP"),
+                  meetingPointItem("• Driver dan Guide"),
                 ],
               ),
             ),
-
             const SizedBox(height: 16),
 
             // Meeting Point
@@ -193,31 +211,13 @@ class DetailTrip extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16.0),
               child: Column(
                 children: const [
-                  meetingPointItem("20:00 WIB - Jakarta, Plaza Semanggi."),
-                  meetingPointItem("20:00 WIB - Jakarta, Halte Stasiun Cawang Atas."),
-                  meetingPointItem("21:00 WIB - Tangerang Selatan, BSD Plaza."),
-                  meetingPointItem("21:30 WIB - Bekasi, Hotel Amarossa."),
+                  meetingPointItem("• 20:00 WIB - Jakarta, Plaza Semanggi"),
+                  meetingPointItem("• 20:00 WIB - Jakarta, Halte Stasiun Cawang Atas."),
+                  meetingPointItem("• 21:00 WIB - Tangerang Selatan, BSD Plaza."),
+                  meetingPointItem("• 21:30 WIB - Bekasi, Hotel Amarossa."),
                 ],
               ),
             ),
-
-            const SizedBox(height: 16),
-
-            // Deskripsi
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              child: const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text("Deskripsi",
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                  SizedBox(height: 8),
-                  Text("Nikmati keindahan alam dan sejarah Banda Neira, mutiara di Kepulauan Maluku yang dikenal sebagai Pulau Rempah. Dalam perjalanan ini, Anda akan diajak menyelami pesona bawah laut yang masih alami, menapaki jejak sejarah rempah dunia, hingga menikmati panorama Gunung Api Banda yang ikonik."),
-                ],
-              ),
-            ),
-
             const SizedBox(height: 16),
 
             ItinerarySection(),
@@ -228,7 +228,7 @@ class DetailTrip extends StatelessWidget {
       bottomNavigationBar: DetailBottomBar(
         title: "Harga",
         priceTitle: "Rp 3.200.000",
-        priceText: "Rp 10.225.000",
+        priceText: "Rp 2.500.000",
         paxText: "/Pax",
         buttonText: "Selanjutnya",
         onNext: () => Navigator.pushNamed(context, "detailOrder")
@@ -264,11 +264,9 @@ class meetingPointItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
         color: Colors.grey.shade200,
-        borderRadius: BorderRadius.circular(8),
       ),
       child: Text(text),
     );

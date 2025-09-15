@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 
 class ItinerarySection extends StatelessWidget {
   const ItinerarySection({super.key});
@@ -32,7 +31,7 @@ class ItinerarySection extends StatelessWidget {
 
           //* Tab Content
           SizedBox(
-            height: 420, // fixed height so TabBarView works
+            height: 250, // fixed height so TabBarView works
             child: TabBarView(
               children: [
                 //* Hari - 1 Timeline
@@ -42,28 +41,30 @@ class ItinerarySection extends StatelessWidget {
                     TimelineItem(
                       time: "08:00",
                       description: "Tiba di Bandara Pattimura Ambon, lanjut penerbangan ke Banda Neira",
-                      images: [
-                        "https://picsum.photos/200/300",
-                        "https://picsum.photos/200/301",
-                        "https://picsum.photos/200/302",
-                      ],
                     ),
                     TimelineItem(
                       time: "11:00",
                       description: "Check-in penginapan, istirahat sebentar",
-                      images: [
-                        "https://picsum.photos/200/300",
-                        "https://picsum.photos/200/301",
-                      ],
                     ),
                     TimelineItem(
                       time: "13:00",
                       description: "Makan siang bersama",
-                      images: [
-                        "https://picsum.photos/200/120",
-                        "https://picsum.photos/201/120",
-                        "https://picsum.photos/202/120",
-                      ],
+                    ),
+                    TimelineItem(
+                      time: "14:00",
+                      description: "City tour: Benteng Belgica, Istana Mini, Rumah pengasingan Bung Hatta",
+                    ),
+                    TimelineItem(
+                      time: "17:30",
+                      description: "Menikmati sunset di Pantai Banda Neira",
+                    ),
+                    TimelineItem(
+                      time: "19:00",
+                      description: "Makan malam bersama & briefing trip",
+                    ),
+                    TimelineItem(
+                      time: "21:00",
+                      description: "Istirahat",
                     ),
                   ],
                 ),
@@ -75,28 +76,30 @@ class ItinerarySection extends StatelessWidget {
                     TimelineItem(
                       time: "08:00",
                       description: "Tiba di Bandara Pattimura Ambon, lanjut penerbangan ke Banda Neira",
-                      images: [
-                        "https://picsum.photos/200/120",
-                        "https://picsum.photos/201/120",
-                        "https://picsum.photos/202/120",
-                      ],
                     ),
                     TimelineItem(
                       time: "11:00",
                       description: "Check-in penginapan, istirahat sebentar",
-                      images: [
-                        "https://picsum.photos/200/120",
-                        "https://picsum.photos/201/120",
-                        "https://picsum.photos/202/120",
-                      ],
                     ),
                     TimelineItem(
                       time: "13:00",
                       description: "Makan siang bersama",
-                      images: [
-                        "https://picsum.photos/200/120",
-                        "https://picsum.photos/201/120",
-                      ],
+                    ),
+                    TimelineItem(
+                      time: "14:00",
+                      description: "City tour: Benteng Belgica, Istana Mini, Rumah pengasingan Bung Hatta",
+                    ),
+                    TimelineItem(
+                      time: "17:30",
+                      description: "Menikmati sunset di Pantai Banda Neira",
+                    ),
+                    TimelineItem(
+                      time: "19:00",
+                      description: "Makan malam bersama & briefing trip",
+                    ),
+                    TimelineItem(
+                      time: "21:00",
+                      description: "Istirahat",
                     ),
                   ],
                 ),
@@ -132,13 +135,11 @@ class ItinerarySection extends StatelessWidget {
 class TimelineItem extends StatelessWidget {
   final String time;
   final String description;
-  final List<String> images;
 
   const TimelineItem({
     super.key,
     required this.time,
     required this.description,
-    this.images = const [],
   });
 
   @override
@@ -159,7 +160,7 @@ class TimelineItem extends StatelessWidget {
             ),
             Container(
               width: 2,
-              height: 185,
+              height: 55,
               color: Colors.grey.shade300,
             ),
           ],
@@ -174,54 +175,6 @@ class TimelineItem extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-
-                //* Images
-                if (images.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8.0),
-                    child: SizedBox(
-                      height: 120, // total height of grid
-                      child: StaggeredGrid.count(
-                        crossAxisCount: 2,
-                        crossAxisSpacing: 4,
-                        mainAxisSpacing: 4,
-                        children: [
-                          // Left big photo (spans 2 rows)
-                          StaggeredGridTile.count(
-                            crossAxisCellCount: 1,
-                            mainAxisCellCount: 2,
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(8),
-                              child: Image.network(images[0], fit: BoxFit.fill),
-                            ),
-                          ),
-
-                          // Right top photo
-                          if (images.length > 1)
-                            StaggeredGridTile.count(
-                              crossAxisCellCount: 1,
-                              mainAxisCellCount: 1,
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(8),
-                                child: Image.network(images[1], fit: BoxFit.fill),
-                              ),
-                            ),
-
-                          // Right bottom photo
-                          if (images.length > 2)
-                            StaggeredGridTile.count(
-                              crossAxisCellCount: 1,
-                              mainAxisCellCount: 1,
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(8),
-                                child: Image.network(images[2], fit: BoxFit.fill),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-
                 //* Time + description
                 Text(time,
                   style: const TextStyle(

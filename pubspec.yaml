@@ -69,7 +69,20 @@ flutter:
   - assets/logo.webp
   - assets/bg_auth.webp
   - assets/card_promo.webp
-  - assets/bca.png
+  - assets/bca.webp
+  - assets/bni.webp
+  - assets/bri.webp
+  - assets/danamon.webp
+  - assets/digibank.webp
+  - assets/gopay.webp
+  - assets/kredivo.webp
+  - assets/link_aja.webp
+  - assets/mandiri.webp
+  - assets/ocbc.webp
+  - assets/permata.webp
+  - assets/qris.webp
+  - assets/shopee_pay.webp
+  - assets/visa.webp
   - assets/icons_google.png
 
   # An image asset can refer to one or more resolution-specific "variants", see

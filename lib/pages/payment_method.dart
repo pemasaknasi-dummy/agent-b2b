@@ -25,24 +25,22 @@ class _PaymentMethodState extends State<PaymentMethod> {
             subtitle: "Tinggal scan, Beres.",
             color: Colors.grey.shade200,
             children: [
-              paymentOption("QRIS", "assets/bca.png"),
+              paymentOption("QRIS", "assets/qris.webp"),
             ],
           ),
-
           const SizedBox(height: 16),
 
           // E-Wallet
           sectionCard(
             title: "E-Wallet",
-            subtitle: "Pembayaran terhubung langsung dengan aplikasi e-wallet kamu.",
+            subtitle: "Pembayaran terhubung langsung dengan aplikasi e-wallet kamu",
             color: Colors.amber.shade50,
             children: [
-              paymentOption("ShopeePay", "assets/bca.png"),
-              paymentOption("Gopay", "assets/bca.png"),
-              paymentOption("LinkAja", "assets/bca.png"),
+              paymentOption("ShopeePay", "assets/shopee_pay.webp"),
+              paymentOption("Gopay", "assets/gopay.webp"),
+              paymentOption("LinkAja", "assets/link_aja.webp"),
             ],
           ),
-
           const SizedBox(height: 16),
 
           // Virtual Account
@@ -51,11 +49,38 @@ class _PaymentMethodState extends State<PaymentMethod> {
             subtitle: "Proses cepat, Verifikasi otomatis",
             color: Colors.blue.shade50,
             children: [
-              paymentOption("BCA Virtual Account", "assets/bca.png"),
-              paymentOption("BRI Virtual Account", "assets/bca.png"),
-              paymentOption("Mandiri Virtual Account", "assets/bca.png"),
-              paymentOption("BNI Virtual Account", "assets/bca.png"),
-              paymentOption("Permata Virtual Account", "assets/bca.png"),
+              paymentOption("BCA Virtual Account", "assets/bca.webp"),
+              paymentOption("BRI Virtual Account", "assets/bri.webp"),
+              paymentOption("Mandiri Virtual Account", "assets/mandiri.webp"),
+              paymentOption("BNI Virtual Account", "assets/bni.webp"),
+              paymentOption("Permata Virtual Account", "assets/permata.webp"),
+            ],
+          ),
+          const SizedBox(height: 16),
+
+          // Credit Card
+          sectionCard(
+            title: "Kartu Kredit (Bayar Cicilan)",
+            subtitle: "Lunasi pembayaran secara berkala",
+            color: Colors.deepPurple.shade50,
+            children: [
+              paymentOption("Bank Danamon", "assets/danamon.webp"),
+              paymentOption("Bank Mandiri", "assets/mandiri.webp"),
+              paymentOption("Bank BNI", "assets/bni.webp"),
+              paymentOption("Bank OCBC", "assets/ocbc.webp"),
+              paymentOption("Bank BRI", "assets/bri.webp"),
+              paymentOption("Bank DBS", "assets/digibank.webp"),
+            ],
+          ),
+          const SizedBox(height: 16),
+
+          // Credit Without Card
+          sectionCard(
+            title: "Cicilan Tanpa Kartu",
+            subtitle: "Liburan menyenangkan dengan cicilan",
+            color: Colors.green.shade50,
+            children: [
+              paymentOption("Kredivo", "assets/kredivo.webp"),
             ],
           ),
         ],
@@ -106,7 +131,7 @@ class _PaymentMethodState extends State<PaymentMethod> {
         ),
         child: Row(
           children: [
-            Image.asset(assetPath, height: 30),
+            Image.asset(assetPath, height: 20),
             const SizedBox(width: 12),
             if (label != null) Text(label),
             const Spacer(),

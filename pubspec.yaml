@@ -83,6 +83,7 @@ flutter:
   - assets/qris.webp
   - assets/shopee_pay.webp
   - assets/visa.webp
+  - assets/icon_wallet.webp
   - assets/icons_google.png
 
   # An image asset can refer to one or more resolution-specific "variants", see

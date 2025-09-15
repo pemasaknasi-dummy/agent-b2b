@@ -197,7 +197,7 @@ class _OrderSummaryState extends State<OrderSummary> {
                         children: [
                           Row(
                             children: [
-                              Icon(Icons.account_balance_wallet_outlined, size: 22),
+                              Image(image: AssetImage("assets/icon_wallet.webp"), height: 22),
                               SizedBox(width: 10),
                               Text(
                                 selectedPayment == null ? "Pilih Metode Pembayaran" : selectedPayment!,
@@ -235,13 +235,14 @@ class _OrderSummaryState extends State<OrderSummary> {
                     width: double.infinity,
                     child: TextField(
                       decoration: InputDecoration(
-                        border: OutlineInputBorder(
+                        enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
                           borderSide: BorderSide(
-                            color: Colors.grey.shade100,
+                            color: Colors.grey.shade300,
                           )
                         ),
                         hintText: "Masukkan kode vouchermu",
+                        hintStyle: TextStyle(color: Colors.grey.shade500, fontSize: 15),
                       ),
                     ),
                   ),

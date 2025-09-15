@@ -14,6 +14,31 @@ class _AddOnState extends State<AddOn> {
     "Flying Fox": 0,
   };
 
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            "Lebih hemat dengan tambahan aktivitas",
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 12),
+
+          _buildAddOnCard("Drone", "Rp 150.000", "Rp 185.000", "Group"),
+          _buildAddOnCard("Snorkling", "Rp 30.000", "Rp 55.000", "Pax"),
+          _buildAddOnCard("Flying Fox", "Rp 35.000", "Rp 45.000", "Pax"),
+        ],
+      ),
+    );
+  }
+
   Widget _buildAddOnCard(String title, String price, String oldPrice, String unit) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -81,7 +106,8 @@ class _AddOnState extends State<AddOn> {
                     ),
                   ),
                   Container(
-                    padding: const EdgeInsets.all(16),
+                    margin: EdgeInsets.symmetric(horizontal: 5),
+                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
                     decoration: BoxDecoration(
                       color: Colors.grey.shade100,
                       borderRadius: BorderRadius.circular(8),
@@ -112,31 +138,6 @@ class _AddOnState extends State<AddOn> {
               )
             ],
           )
-        ],
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            "Lebih hemat dengan tambahan aktivitas",
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 12),
-
-          _buildAddOnCard("Drone", "Rp 150.000", "Rp 185.000", "Group"),
-          _buildAddOnCard("Snorkling", "Rp 30.000", "Rp 55.000", "Pax"),
-          _buildAddOnCard("Flying Fox", "Rp 35.000", "Rp 45.000", "Pax"),
         ],
       ),
     );

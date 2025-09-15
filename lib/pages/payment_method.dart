@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:travel_buddies_apps/widgets/order_app_bar.dart';
+import 'package:travel_buddies_apps/widgets/nav_bar.dart';
 
 class PaymentMethod extends StatefulWidget {
   const PaymentMethod({super.key});
@@ -14,7 +14,7 @@ class _PaymentMethodState extends State<PaymentMethod> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const  OrderAppBar(title: "Pilih Metode Pembayaran"),
+      appBar: const  NavBar(title: "Pilih Metode Pembayaran"),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

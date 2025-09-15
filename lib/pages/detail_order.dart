@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:travel_buddies_apps/widgets/modals/order_detail_modal.dart';
-import 'package:travel_buddies_apps/widgets/order_app_bar.dart';
+import 'package:travel_buddies_apps/widgets/nav_bar.dart';
 import 'package:travel_buddies_apps/widgets/order_bottom_bar.dart';
 
 class DetailOrder extends StatefulWidget {
@@ -19,7 +19,7 @@ class _DetailOrderState extends State<DetailOrder> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.grey.shade200,
-      appBar: const  OrderAppBar(title: "Isi Data Pesanan"),
+      appBar: const NavBar(title: "Isi Data Pesanan"),
       
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),

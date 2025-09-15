@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:travel_buddies_apps/pages/payment_method.dart';
 import 'package:travel_buddies_apps/widgets/add_on.dart';
-import 'package:travel_buddies_apps/widgets/order_app_bar.dart';
+import 'package:travel_buddies_apps/widgets/nav_bar.dart';
 import 'package:travel_buddies_apps/widgets/order_summary_bottom_bar.dart';
 import 'package:travel_buddies_apps/widgets/participant_data.dart';
 
@@ -22,7 +22,7 @@ class _OrderSummaryState extends State<OrderSummary> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.grey.shade200,
-      appBar: const  OrderAppBar(title: "Ringkasan Pemesanan"),
+      appBar: const  NavBar(title: "Ringkasan Pemesanan"),
       
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),

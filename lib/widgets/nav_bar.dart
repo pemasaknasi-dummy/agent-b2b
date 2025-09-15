@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-class OrderAppBar extends StatelessWidget implements PreferredSizeWidget {
+class NavBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
   final bool showBack;
 
-  const OrderAppBar({
+  const NavBar({
     super.key,
     required this.title,
     this.showBack = true

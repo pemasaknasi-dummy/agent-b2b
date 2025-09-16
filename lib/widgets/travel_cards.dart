@@ -179,7 +179,18 @@ class _TravelCardsState extends State<TravelCards> {
                                 ),
                               ),
                             ],
-                          )
+                          ),
+                          const SizedBox(height: 10),
+
+                          //* Price
+                          Text(
+                            "Rp ${trip["promoPrice"]}",
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                              color: widget.textColor,
+                            ),
+                          ),
                         ],
                       ),
                     );

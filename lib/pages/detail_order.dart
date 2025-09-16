@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:travel_buddies_apps/widgets/modals/order_detail_modal.dart';
+import 'package:travel_buddies_apps/widgets/modals/participant_data_modal.dart';
 import 'package:travel_buddies_apps/widgets/nav_bar.dart';
 import 'package:travel_buddies_apps/widgets/order_bottom_bar.dart';
 
@@ -11,7 +12,33 @@ class DetailOrder extends StatefulWidget {
 }
 
 class _DetailOrderState extends State<DetailOrder> {
-  int totalOrder = 4;
+  int totalOrder = 1;
+
+  //* Store pemesan data
+  Map<String, dynamic>? pemesanData;
+
+  //* Store participant names (null = empty slot)
+  List<Map<String, dynamic>> participants = [];
+
+  void _openParticipantModal(int index) async {
+    final result = await showModalBottomSheet<Map<String, dynamic>>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => const ParticipantDataModal(),
+    );
+
+    if (result != null && result.isNotEmpty) {
+      setState(() {
+        if (participants.length < totalOrder) {
+          participants.add(result);
+        } else {
+          //* Replace existing if editing
+          participants[index] = result;
+        }
+      });
+    }
+  }
+
   final List<TextEditingController> pesertaControllers =
       List.generate(8, (_) => TextEditingController());
 
@@ -27,7 +54,7 @@ class _DetailOrderState extends State<DetailOrder> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             
-            // Trip Info Card
+            //* Trip Info Card
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
@@ -96,10 +123,9 @@ class _DetailOrderState extends State<DetailOrder> {
                 ],
               ),
             ),
-
             const SizedBox(height: 16),
 
-            // Jumlah Pesanan
+            //* Jumlah Pesanan
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
@@ -150,6 +176,7 @@ class _DetailOrderState extends State<DetailOrder> {
                             ),
                           ),
                           Container(
+                            margin: EdgeInsets.symmetric(horizontal: 5),
                             padding: const EdgeInsets.symmetric(
                               horizontal: 18, vertical: 15
                             ),
@@ -182,10 +209,9 @@ class _DetailOrderState extends State<DetailOrder> {
                 ],
               ),
             ),
-
             const SizedBox(height: 16),
 
-            // Detail Pemesan
+            //* Detail Pemesan
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
@@ -205,7 +231,12 @@ class _DetailOrderState extends State<DetailOrder> {
                       showModalBottomSheet(
                         context: context,
                         isScrollControlled: true,
-                        builder: (_) => OrderDetailModal(),
+                        builder: (_) => OrderDetailModal(
+                          onSave: (data) {
+                            setState(() => pemesanData = data);
+                            print("Saved Data Pemesan: $data");
+                          },
+                        ),
                       );
                     },
                     child: Container(
@@ -219,10 +250,10 @@ class _DetailOrderState extends State<DetailOrder> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            "Isi data pemesan",
+                            "Masukkan data pemesan",
                             style: TextStyle(color: Colors.grey.shade500),
                           ),
-                          Icon(Icons.add, color: Colors.grey),
+                          Icon(Icons.add, color: Colors.grey.shade500),
                         ],
                       ),
                     ),
@@ -230,10 +261,9 @@ class _DetailOrderState extends State<DetailOrder> {
                 ],
               ),
             ),
-
             const SizedBox(height: 16),
 
-            // Data Peserta
+            //* Data Peserta
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
@@ -249,69 +279,43 @@ class _DetailOrderState extends State<DetailOrder> {
                   ),
                   const SizedBox(height: 8),
                   Column(
-                    children: List.generate(
-                      totalOrder,
-                      (index) => Padding(
+                    children: List.generate(totalOrder, (index) {
+                      return Padding(
                         padding: const EdgeInsets.symmetric(vertical: 6),
-                        child: TextField(
-                          controller: pesertaControllers[index],
-                          decoration: InputDecoration(
-                            hintText: "Masukan data peserta ${index + 1}",
-                            hintStyle: TextStyle(color: Colors.grey),
-                            prefixIcon: const Icon(Icons.person_add_alt),
-                            enabledBorder: OutlineInputBorder(
+                        child: InkWell(
+                          onTap: () async => _openParticipantModal(index),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+                            decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(8),
-                              borderSide: BorderSide(color: Colors.grey.shade300),
+                              border: Border.all(color: Colors.grey.shade300),
+                              color: Colors.white,
                             ),
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              borderSide: const BorderSide(color: Colors.black),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                participants.length > index
+                                  ? Text(
+                                    participants[index]["name"] ?? "Peserta ${index + 1}",
+                                    )
+                                  : Row(
+                                    children: [
+                                      const Icon(Icons.person_add_alt, color: Colors.grey),
+                                      const SizedBox(width: 10),
+                                      Text(
+                                        "Masukan data peserta ${index + 1}",
+                                        style: TextStyle(color: Colors.grey.shade500, fontSize: 15),
+                                      ),
+                                    ],
+                                  ),
+                                if (participants.length > index)
+                                  const Icon(Icons.edit, color: Colors.black54),
+                              ],
                             ),
                           ),
                         ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 16),
-
-            // Meeting Point
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    "Meeting Point",
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 8),
-                  DropdownButtonFormField<String>(
-                    decoration: InputDecoration(
-                      hintText: "Pilih lokasi meeting point",
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: BorderSide(color: Colors.grey.shade300),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(8),
-                        borderSide: const BorderSide(color: Colors.black),
-                      ),
-                    ),
-                    items: const [
-                      DropdownMenuItem(value: "lokasi1", child: Text("Jakarta, Plaza Semanggi.")),
-                      DropdownMenuItem(value: "lokasi2", child: Text("Jakarta, Halte Stasiun Cawang Atas.")),
-                      DropdownMenuItem(value: "lokasi3", child: Text("Tangerang Selatan, BSD Plaza.")),
-                      DropdownMenuItem(value: "lokasi4", child: Text("Bekasi, Hotel Amarossa.")),
-                    ],
-                    onChanged: (value) {},
+                      );
+                    }),
                   ),
                 ],
               ),

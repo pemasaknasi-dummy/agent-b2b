@@ -1,14 +1,66 @@
 import 'package:flutter/material.dart';
 
 class OrderDetailModal extends StatefulWidget {
-  const OrderDetailModal({super.key});
+  final Map<String, dynamic>? initialData;
+  final Function(Map<String, dynamic>) onSave;
+
+  const OrderDetailModal({super.key, this.initialData, required this.onSave});
 
   @override
   State<OrderDetailModal> createState() => _OrderDetailModalState();
 }
 
 class _OrderDetailModalState extends State<OrderDetailModal> {
-  final TextEditingController _dateController = TextEditingController();
+  final TextEditingController nameController = TextEditingController();
+  final TextEditingController ktpController = TextEditingController();
+  final TextEditingController dobController = TextEditingController();
+  final TextEditingController phoneController = TextEditingController();
+  final TextEditingController emailController = TextEditingController();
+
+  String? gender;
+  String? meetingPoint;
+
+  bool get isFormValid =>
+    nameController.text.isNotEmpty &&
+    ktpController.text.isNotEmpty &&
+    dobController.text.isNotEmpty &&
+    phoneController.text.isNotEmpty &&
+    emailController.text.isNotEmpty &&
+    gender != null &&
+    meetingPoint != null;
+
+  @override
+  void initState() {
+    super.initState();
+
+    if (widget.initialData != null) {
+      nameController.text = widget.initialData!["name"] ?? "";
+      ktpController.text = widget.initialData!["ktp"] ?? "";
+      dobController.text = widget.initialData!["dob"] ?? "";
+      phoneController.text = widget.initialData!["phone"] ?? "";
+      emailController.text = widget.initialData!["email"] ?? "";
+      gender = widget.initialData!["gender"];
+      meetingPoint = widget.initialData!["meetingPoint"];
+    }
+
+    nameController.addListener(_updateState);
+    ktpController.addListener(_updateState);
+    dobController.addListener(_updateState);
+    phoneController.addListener(_updateState);
+    emailController.addListener(_updateState);
+  }
+
+  void _updateState() => setState(() {});
+
+  @override
+  void dispose() {
+    nameController.dispose();
+    ktpController.dispose();
+    dobController.dispose();
+    phoneController.dispose();
+    emailController.dispose();
+    super.dispose();
+  }
 
   Future<void> _pickDate() async {
     final DateTime? picked = await showDatePicker(
@@ -32,8 +84,8 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
 
     if (picked != null) {
       setState(() {
-        _dateController.text =
-            "${picked.day}-${picked.month}-${picked.year}"; // format: dd-mm-yyyy
+        dobController.text =
+            "${picked.day}/${picked.month}/${picked.year}"; // format: dd-mm-yyyy
       });
     }
   }
@@ -66,7 +118,7 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
                       onPressed: () => Navigator.pop(context),
                     ),
                     const Text(
-                      "Isi data pemesan",
+                      "Data Pemesan",
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
@@ -92,21 +144,25 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
                 const SizedBox(height: 16),
 
                 // Form fields
-                _buildTextField("Nama Lengkap", helper: "Pastikan sesuai dengan KTP"),
-                _buildTextField("Nomor KTP"),
-                // Tanggal Lahir with date picker
+                _buildTextField("Nama Lengkap", nameController, helper: "Pastikan sesuai dengan KTP"),
+                _buildTextField("Nomor KTP", ktpController, helper: "Diperuntukkan bagi keperluan pihak asuransi perjalanan"),
                 _buildDateField(),
-                _buildDropdown("Jenis Kelamin", ["Laki-laki", "Perempuan"]),
-                _buildTextField("Nomor Ponsel"),
-                _buildTextField("Alamat Email"),
+                _buildDropdown("Jenis Kelamin", ["Laki-laki", "Perempuan"],
+                onChanged: (val) {
+                  setState(() => gender = val);
+                }),
+                _buildTextField("Nomor Ponsel", phoneController),
+                _buildTextField("Alamat Email", emailController),
                 _buildDropdown("Pilih lokasi meeting point", [
-                  "20:00 WIB - Jakarta, Plaza Semanggi.",
-                  "20:00 WIB - Jakarta, Halte Stasiun Cawang Atas.",
-                  "21:00 WIB - Tangerang Selatan, BSD Plaza.",
-                  "21:30 WIB - Bekasi, Hotel Amarossa.",
-                ]),
+                  "20:00 WIB - Jakarta, Plaza Semanggi",
+                  "20:00 WIB - Jakarta, Halte Stasiun Cawang Atas",
+                  "21:00 WIB - Tangerang Selatan, BSD Plaza",
+                  "21:30 WIB - Bekasi, Hotel Amarossa",
+                ], onChanged: (val) {
+                  setState(() => meetingPoint = val);
+                }),
                 const Text(
-                  "Biar gampang, meeting point bisa disesuaikan sama lokasi peserta yang paling dekat.",
+                  "Agar mudah, meeting point bisa disesuaikan dengan lokasi peserta yang paling dekat",
                   style: TextStyle(fontSize: 12, color: Colors.black54),
                 ),
                 const SizedBox(height: 30),
@@ -116,15 +172,25 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
                   width: double.infinity,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.blue,
+                      backgroundColor: isFormValid ? Colors.blue : Colors.grey,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
                       ),
                     ),
-                    onPressed: () {
-                      Navigator.pop(context);
-                    },
+                    onPressed: isFormValid
+                      ? () {
+                          Navigator.pop(context, {
+                            "name": nameController.text,
+                            "ktp": ktpController.text,
+                            "dob": dobController.text,
+                            "phone": phoneController.text,
+                            "email": emailController.text,
+                            "gender": gender,
+                            "meetingPoint": meetingPoint,
+                          });
+                        }
+                      : null,
                     child: const Text(
                       "Tambahkan",
                       style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
@@ -140,7 +206,7 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
   }
 
   // Helper for TextField
-  static Widget _buildTextField(String hint, {String? helper, IconData? icon}) {
+  static Widget _buildTextField(String hint, TextEditingController controller, {String? helper, IconData? icon}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Column(
@@ -179,7 +245,7 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: TextField(
-        controller: _dateController,
+        controller: dobController,
         readOnly: true,
         onTap: _pickDate,
         decoration: InputDecoration(
@@ -200,10 +266,12 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
   }
 
   // Helper for Dropdown
-  static Widget _buildDropdown(String hint, List<String> options) {
+  static Widget _buildDropdown(String hint, List<String> options,
+  {required ValueChanged<String?> onChanged}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: DropdownButtonFormField<String>(
+        value: null,
         decoration: InputDecoration(
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(8),
@@ -214,23 +282,12 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
             borderSide: const BorderSide(color: Colors.black),
           ),
         ),
-        hint: Text(
-          hint,
-          style: TextStyle(
-            color: Colors.grey.shade400,
-          ),
-        ),
-        style: const TextStyle(
-          fontSize: 15,
-          color: Colors.black,
-        ),
-        items: options.map((value) {
-          return DropdownMenuItem(
-            value: value,
-            child: Text(value),
-          );
-        }).toList(),
-        onChanged: (value) {},
+        hint: Text(hint, style: TextStyle(color: Colors.grey.shade400)),
+        style: const TextStyle(fontSize: 15, color: Colors.black),
+        items: options
+          .map((value) => DropdownMenuItem(value: value, child: Text(value)))
+          .toList(),
+        onChanged: onChanged,
       ),
     );
   }

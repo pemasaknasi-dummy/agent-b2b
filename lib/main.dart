@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:travel_buddies_apps/pages/detail_trip.dart';
-import 'package:travel_buddies_apps/pages/homepage.dart';
 import 'package:travel_buddies_apps/pages/detail_order.dart';
 import 'package:travel_buddies_apps/pages/login.dart';
 import 'package:travel_buddies_apps/pages/order_summary.dart';
 import 'package:travel_buddies_apps/pages/register.dart';
+import 'package:travel_buddies_apps/screens/main_screen.dart';
 
 void main() async {
   await dotenv.load(fileName: ".env");
@@ -27,7 +27,7 @@ class TravelBuddiesApp extends StatelessWidget {
         useMaterial3: true,
       ),
       routes: {
-        "/" : (context) => HomePage(),
+        "/" : (context) => MainScreen(),
         "login" : (context) => Login(),
         "register" : (context) => Register(),
         "detailTrip" : (context) => DetailTrip(),

@@ -16,7 +16,7 @@ class HomeBottomNavBar extends StatelessWidget {
       {"label": "Home", "active": "assets/home_active.webp", "inactive": "assets/home_inactive.webp"},
       {"label": "Trip", "active": "assets/trip_active.webp", "inactive": "assets/trip_inactive.webp"},
       {"label": "Promo", "active": "assets/promo_active.webp", "inactive": "assets/promo_inactive.webp"},
-      {"label": "Profile", "active": "assets/profile_active.webp", "inactive": "assets/profile_inactive.webp"},
+      {"label": "Profil", "active": "assets/profile_active.webp", "inactive": "assets/profile_inactive.webp"},
     ];
 
     return Container(

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:travel_buddies_apps/widgets/category_cards.dart';
 import 'package:travel_buddies_apps/widgets/header.dart';
-import 'package:travel_buddies_apps/widgets/home_bottom_nav_bar.dart';
 import 'package:travel_buddies_apps/widgets/travel_cards.dart';
 
 class HomePage extends StatefulWidget {
@@ -104,21 +103,11 @@ class _HomePageState extends State<HomePage> {
     ];
   }
 
-  void _onItemTapped(int index) {
-    setState(() {
-      _selectedIndex = index;
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
       body: _pages[_selectedIndex],
-      bottomNavigationBar: HomeBottomNavBar(
-        currentIndex: _selectedIndex,
-        onTap: _onItemTapped,
-      ),
     );
   }
 }

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-class HomeBottomNavBar extends StatefulWidget {
+class HomeBottomNavBar extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
 
@@ -11,47 +11,63 @@ class HomeBottomNavBar extends StatefulWidget {
   });
 
   @override
-  State<HomeBottomNavBar> createState() => _HomeBottomNavBarState();
-}
-
-class _HomeBottomNavBarState extends State<HomeBottomNavBar> {
-  @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: const BorderRadius.only(
-        topLeft: Radius.circular(20),
-        topRight: Radius.circular(20),
+    final items = [
+      {"label": "Home", "active": "assets/home_active.webp", "inactive": "assets/home_inactive.webp"},
+      {"label": "Trip", "active": "assets/trip_active.webp", "inactive": "assets/trip_inactive.webp"},
+      {"label": "Promo", "active": "assets/promo_active.webp", "inactive": "assets/promo_inactive.webp"},
+      {"label": "Profile", "active": "assets/profile_active.webp", "inactive": "assets/profile_inactive.webp"},
+    ];
+
+    return Container(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(
+          top: BorderSide(color: Colors.grey, width: 0.5),
+        ),
       ),
-      child: BottomNavigationBar(
-        currentIndex: widget.currentIndex,
-        onTap: widget.onTap,
-        type: BottomNavigationBarType.fixed,
-        backgroundColor: Colors.white,
-        selectedItemColor: Colors.blue,
-        unselectedItemColor: Colors.grey,
-        showUnselectedLabels: true,
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home_outlined),
-            activeIcon: Icon(Icons.home),
-            label: 'Home',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.map_outlined),
-            activeIcon: Icon(Icons.map),
-            label: 'Trip',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.local_offer_outlined),
-            activeIcon: Icon(Icons.local_offer),
-            label: 'Promo',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.person_outline),
-            activeIcon: Icon(Icons.person),
-            label: 'Profile',
-          ),
-        ],
+      child: SafeArea(
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          children: List.generate(items.length, (index) {
+            final isSelected = currentIndex == index;
+            return Expanded(
+              child: InkWell(
+                onTap: () => onTap(index),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    //* Blue indicator
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      height: 3,
+                      width: isSelected ? 38 : 0,
+                      margin: const EdgeInsets.only(bottom: 4),
+                      decoration: BoxDecoration(
+                        color: isSelected ? Colors.blue : Colors.transparent,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                    Image.asset(
+                      isSelected ? items[index]["active"]! : items[index]["inactive"]!,
+                      height: 22,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      items[index]["label"]!,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: isSelected ? Colors.blue : Colors.grey,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                  ],
+                ),
+              ),
+            );
+          }),
+        ),
       ),
     );
   }

@@ -75,13 +75,21 @@ flutter:
   - assets/danamon.webp
   - assets/digibank.webp
   - assets/gopay.webp
+  - assets/home_active.webp
+  - assets/home_inactive.webp
   - assets/kredivo.webp
   - assets/link_aja.webp
   - assets/mandiri.webp
   - assets/ocbc.webp
   - assets/permata.webp
+  - assets/profile_active.webp
+  - assets/profile_inactive.webp
+  - assets/promo_active.webp
+  - assets/promo_inactive.webp
   - assets/qris.webp
   - assets/shopee_pay.webp
+  - assets/trip_active.webp
+  - assets/trip_inactive.webp
   - assets/visa.webp
   - assets/icon_wallet.webp
   - assets/icons_google.png

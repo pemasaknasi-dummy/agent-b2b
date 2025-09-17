@@ -1,6 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
-import 'package:travel_buddies_apps/widgets/nav_bar.dart';
+import 'package:travel_buddies_apps/widgets/nav_bar_xicon.dart';
 
 class Register extends StatefulWidget {
   const Register({super.key});
@@ -17,7 +17,7 @@ class _RegisterPageState extends State<Register> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const NavBar(title: "Daftar Akun"),
+      appBar: const NavBarXIcon(title: "Daftar Akun"),
       body: Stack(
         fit: StackFit.expand,
         children: [

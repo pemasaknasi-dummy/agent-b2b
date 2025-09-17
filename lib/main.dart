@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:travel_buddies_apps/pages/detail_trip.dart';
 import 'package:travel_buddies_apps/pages/detail_order.dart';
+import 'package:travel_buddies_apps/pages/feedback.dart';
 import 'package:travel_buddies_apps/pages/login.dart';
 import 'package:travel_buddies_apps/pages/order_summary.dart';
 import 'package:travel_buddies_apps/pages/register.dart';
@@ -35,6 +36,7 @@ class TravelBuddiesApp extends StatelessWidget {
         "detailOrder" : (context) => DetailOrder(),
         "orderSummary" : (context) => OrderSummary(),
         "searchResults" : (context) => SearchResults(),
+        "feedback" : (context) => FeedBack(),
       },
     );
   }

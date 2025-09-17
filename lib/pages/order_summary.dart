@@ -13,7 +13,7 @@ class OrderSummary extends StatefulWidget {
 }
 
 class _OrderSummaryState extends State<OrderSummary> {
-  String? selectedPayment;
+  Map<String, String>? selectedPayment;
   int totalOrder = 4;
   final List<TextEditingController> pesertaControllers =
       List.generate(4, (_) => TextEditingController());
@@ -182,7 +182,7 @@ class _OrderSummaryState extends State<OrderSummary> {
 
                       if (result != null) {
                         setState(() {
-                          selectedPayment = result.toString();
+                          selectedPayment = Map<String, String>.from(result);
                         });
                       }
                     },
@@ -197,11 +197,12 @@ class _OrderSummaryState extends State<OrderSummary> {
                         children: [
                           Row(
                             children: [
-                              Image(image: AssetImage("assets/icon_wallet.webp"), height: 22),
+                              Image.asset(
+                                selectedPayment?["icon"] ?? "assets/icon_wallet.webp", height: 22,
+                              ),
                               SizedBox(width: 10),
                               Text(
-                                selectedPayment == null ? "Pilih Metode Pembayaran" : selectedPayment!,
-                                style: TextStyle(fontSize: 15),
+                                selectedPayment?["name"] ?? "Pilih Metode Pembayaran", style: TextStyle(fontSize: 15),
                               ),
                             ],
                           ),

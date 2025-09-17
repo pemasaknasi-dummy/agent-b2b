@@ -116,7 +116,10 @@ class _PaymentMethodState extends State<PaymentMethod> {
     return InkWell(
       onTap: () => {
         setState(() => selectedMethod = id),
-        Navigator.pop(context, id),
+        Navigator.pop(context, {
+          "name": id,
+          "icon": assetPath,
+        }),
       },
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: 6),
@@ -133,14 +136,17 @@ class _PaymentMethodState extends State<PaymentMethod> {
           children: [
             Image.asset(assetPath, height: 20),
             const SizedBox(width: 12),
-            if (label != null) Text(label),
+            if (label != null) Text(label) else Text(id),
             const Spacer(),
             Radio<String>(
               value: id,
               groupValue: selectedMethod,
               onChanged: (value) {
                 setState(() => selectedMethod = value!);
-                Navigator.pop(context, value);
+                Navigator.pop(context, {
+                  "name": value!,
+                  "icon": assetPath,
+                });
               },
             ),
           ],

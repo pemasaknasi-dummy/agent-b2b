@@ -37,30 +37,25 @@ class _HomePageState extends State<HomePage> {
                   children: [
 
                     // Search Bar
-                    GestureDetector(
-                      onTap: () => FocusScope.of(context).unfocus(),
-                      child: Padding(
-                        padding: const EdgeInsets.only(left: 20, top: 50, right: 20, bottom: 20),
-                        child: TextField(
-                          textInputAction: TextInputAction.search,
-                          onSubmitted: (value) {
-                            FocusScope.of(context).unfocus();
-                            // TODO: implement search logic with "value"
-                          },
-                          decoration: InputDecoration(
-                            hintText: "Temukan tempat liburanmu",
-                            prefixIcon: Icon(
-                              Icons.search,
-                              size: 35,
-                              color: Color(0xff828282),
-                            ),
-                            filled: true,
-                            fillColor: Colors.white,
-                            contentPadding: const EdgeInsets.symmetric(vertical: 14),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(10),
-                              borderSide: BorderSide.none,
-                            ),
+                    Padding(
+                      padding: const EdgeInsets.only(left: 20, top: 50, right: 20, bottom: 20),
+                      child: GestureDetector(
+                        onTap: () => Navigator.pushNamed(context, "searchResults"),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Row(
+                            children: const [
+                              Icon(Icons.search, size: 35, color: Color(0xff828282)),
+                              SizedBox(width: 10),
+                              Text(
+                                "Temukan tempat liburanmu",
+                                style: TextStyle(color: Color(0xff828282), fontSize: 16),
+                              ),
+                            ],
                           ),
                         ),
                       ),

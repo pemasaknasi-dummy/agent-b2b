@@ -5,6 +5,7 @@ import 'package:travel_buddies_apps/pages/detail_order.dart';
 import 'package:travel_buddies_apps/pages/login.dart';
 import 'package:travel_buddies_apps/pages/order_summary.dart';
 import 'package:travel_buddies_apps/pages/register.dart';
+import 'package:travel_buddies_apps/pages/search_results.dart';
 import 'package:travel_buddies_apps/screens/main_screen.dart';
 
 void main() async {
@@ -33,6 +34,7 @@ class TravelBuddiesApp extends StatelessWidget {
         "detailTrip" : (context) => DetailTrip(),
         "detailOrder" : (context) => DetailOrder(),
         "orderSummary" : (context) => OrderSummary(),
+        "searchResults" : (context) => SearchResults(),
       },
     );
   }

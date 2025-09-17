@@ -212,6 +212,23 @@ class _ProfilePageState extends State<ProfilePage> {
                         setState(() {
                           _isEditing = false;
                         });
+                        //* Show Snackbar
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            backgroundColor: Colors.green,
+                            duration: Duration(seconds: 2),
+                            content: Row(
+                              children: [
+                                Icon(Icons.check_circle, color: Colors.white),
+                                SizedBox(width: 5),
+                                Text(
+                                  "Data berhasil disimpan",
+                                  style: TextStyle(color: Colors.white),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
                       },
                       child: const Text(
                         "Simpan",

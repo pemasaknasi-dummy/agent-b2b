@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:travel_buddies_apps/pages/detail_trippage.dart';
 
 class TripPage extends StatelessWidget {
   const TripPage({super.key});
@@ -10,7 +11,7 @@ class TripPage extends StatelessWidget {
       {
         "id": "TB-10092025-001",
         "title": "Open Trip Banda Neira 2D1N",
-        "desc": "Explore the Beauty of Indonesia...",
+        "desc": "Explore the Beauty of Indonesia's Spice Islands",
         "price": "Rp 301.560",
         "status": "success",
         "statusText": "Pembayaran Berhasil",
@@ -18,7 +19,7 @@ class TripPage extends StatelessWidget {
       {
         "id": "TB-10092025-001",
         "title": "Open Trip Banda Neira 2D1N",
-        "desc": "Explore the Beauty of Indonesia...",
+        "desc": "Explore the Beauty of Singapore's Spice Islands",
         "price": "Rp 301.560",
         "status": "failed",
         "statusText": "Pembayaran Gagal",
@@ -26,7 +27,7 @@ class TripPage extends StatelessWidget {
       {
         "id": "TB-10092025-001",
         "title": "Open Trip Banda Neira 2D1N",
-        "desc": "Explore the Beauty of Indonesia...",
+        "desc": "Explore the Beauty of Indonesia's Spice Islands",
         "price": "Rp 301.560",
         "status": "expired",
         "statusText": "Pembayaran Expired",
@@ -34,7 +35,7 @@ class TripPage extends StatelessWidget {
       {
         "id": "TB-10092025-001",
         "title": "Open Trip Banda Neira 2D1N",
-        "desc": "Explore the Beauty of Indonesia...",
+        "desc": "Explore the Beauty of Indonesia's Spice Islands",
         "price": "Rp 301.560",
         "status": "pending",
         "statusText": "Menunggu Pembayaran 52:45",
@@ -42,6 +43,7 @@ class TripPage extends StatelessWidget {
     ];
 
     return Scaffold(
+      backgroundColor: Colors.grey.shade50,
       body: Padding(
         padding: EdgeInsets.only(top: 50),
           child: ListView.builder(
@@ -49,13 +51,25 @@ class TripPage extends StatelessWidget {
           itemCount: trips.length,
           itemBuilder: (context, index) {
             final trip = trips[index];
-            return _buildTripCard(
-              id: trip["id"]!,
-              title: trip["title"]!,
-              desc: trip["desc"]!,
-              price: trip["price"]!,
-              status: trip["status"]!,
-              statusText: trip["statusText"]!,
+            return GestureDetector(
+              onTap: () {
+                //* Navigate to detail page
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => DetailTripPage(trip: trip),
+                  ),
+                );
+              },
+              child: _buildTripCard(
+                context: context,
+                id: trip["id"]!,
+                title: trip["title"]!,
+                desc: trip["desc"]!,
+                price: trip["price"]!,
+                status: trip["status"]!,
+                statusText: trip["statusText"]!,
+              ),
             );
           },
         ),
@@ -64,6 +78,7 @@ class TripPage extends StatelessWidget {
   }
 
   Widget _buildTripCard({
+    required BuildContext context,
     required String id,
     required String title,
     required String desc,
@@ -77,7 +92,6 @@ class TripPage extends StatelessWidget {
     switch (status) {
       case "success":
         statusColor = Colors.green;
-        // borderColor = Colors.blue; // highlight success card
         break;
       case "failed":
         statusColor = Colors.red;
@@ -97,7 +111,7 @@ class TripPage extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(
           color: borderColor,
           width: borderColor == Colors.transparent ? 0 : 2,
@@ -115,7 +129,7 @@ class TripPage extends StatelessWidget {
         children: [
           //* Booking ID + Copy
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            mainAxisAlignment: MainAxisAlignment.start,
             children: [
               Text(
                 "Booking ID : $id",
@@ -124,19 +138,23 @@ class TripPage extends StatelessWidget {
                   fontSize: 13,
                 ),
               ),
+              SizedBox(width: 5),
               GestureDetector(
                 onTap: () {
                   Clipboard.setData(ClipboardData(text: id));
-                  ScaffoldMessenger.of(_globalKey.currentContext!)
-                      .showSnackBar(const SnackBar(
-                    content: Text("Booking ID disalin"),
-                  ));
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text(
+                      "Booking ID disalin",
+                      style: TextStyle(fontWeight: FontWeight.bold)
+                    ),
+                    backgroundColor: Colors.grey),
+                  );
                 },
                 child: Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: Colors.grey.shade100,
+                    color: Colors.blue.shade50,
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Row(
@@ -181,7 +199,7 @@ class TripPage extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const Divider(height: 22),
 
           //* Status
           Container(
@@ -204,7 +222,3 @@ class TripPage extends StatelessWidget {
     );
   }
 }
-
-// Create a global key for snackbar context
-final GlobalKey<ScaffoldMessengerState> _globalKey =
-    GlobalKey<ScaffoldMessengerState>();

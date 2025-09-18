@@ -40,16 +40,16 @@ class _HomePageState extends State<HomePage> {
                     Padding(
                       padding: const EdgeInsets.only(left: 20, top: 50, right: 20, bottom: 20),
                       child: GestureDetector(
-                        onTap: () => Navigator.pushNamed(context, "searchResults"),
+                        onTap: () => Navigator.pushNamed(context, "feedback"),
                         child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+                          padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Row(
                             children: const [
-                              Icon(Icons.search, size: 35, color: Color(0xff828282)),
+                              Icon(Icons.search, size: 25, color: Color(0xff828282)),
                               SizedBox(width: 10),
                               Text(
                                 "Temukan tempat liburanmu",

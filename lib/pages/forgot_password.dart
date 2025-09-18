@@ -55,7 +55,7 @@ class _ForgotPasswordPageState extends State<ForgotPassword> {
                       SizedBox(height: 20),
 
                       //* Email field
-                      _buildTextField("Alamat Email", Icons.email_outlined, "Masukan alamat email"),
+                      _buildTextField("Alamat Email", Icons.email_outlined, "Masukkan alamat email"),
                       const SizedBox(height: 30),
 
                       //* Login button
@@ -69,7 +69,7 @@ class _ForgotPasswordPageState extends State<ForgotPassword> {
                               borderRadius: BorderRadius.circular(8),
                             ),
                           ),
-                          onPressed: () {},
+                          onPressed: () => Navigator.pushNamed(context, "newPassword"),
                           child: const Text(
                             "Reset Password",
                             style: TextStyle(
@@ -101,14 +101,14 @@ class _ForgotPasswordPageState extends State<ForgotPassword> {
         TextField(
           decoration: InputDecoration(
             filled: true,
-            fillColor: Colors.grey.shade100,
+            fillColor: Colors.grey.shade50,
             prefixIcon: Icon(icon),
             hintText: hint,
             hintStyle: const TextStyle(color: Colors.grey),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: Colors.grey),
+              borderSide: const BorderSide(color: Colors.black),
             ),
             enabledBorder: OutlineInputBorder(
               borderSide: BorderSide(color: Colors.grey.shade300)

@@ -49,6 +49,7 @@ class _TravelCardsState extends State<TravelCards> {
   @override
   Widget build(BuildContext context) {
     return Container(
+      height: 320,
       decoration: BoxDecoration(
         gradient: widget.backgroundGradient,
       ),
@@ -106,92 +107,105 @@ class _TravelCardsState extends State<TravelCards> {
                         : "General";
 
                     return Container(
-                      width: 180,
+                      width: 150,
                       margin: const EdgeInsets.only(right: 12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          InkWell(
-                            onTap: () {
-                              Navigator.pushNamed(context, "detailTrip",
-                                arguments: trip);
-                            },
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(12),
-                              child: Image.network(
-                                trip["image"],
-                                height: 120,
-                                width: double.infinity,
-                                fit: BoxFit.cover,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-
-                          //* Category
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: Colors.grey.shade200,
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              category,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-
-                          //* Title
-                          Text(
-                            trip["title"],
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: widget.textColor,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-
-                          //* Rating + Views
-                          Row(
-                            children: [
-                              const Icon(Icons.star,
-                                size: 16, color: Colors.amber),
-                              const SizedBox(width: 4),
-                              Text(
-                                trip["rating"].toString(),
-                                style: TextStyle(
-                                    fontSize: 12, color: widget.textColor),
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                "• ${trip["views"]} kali dilihat",
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: widget.textColor,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.grey.shade300)
+                      ),
+                      child: SizedBox(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            InkWell(
+                              onTap: () {
+                                Navigator.pushNamed(context, "detailTrip",
+                                  arguments: trip);
+                              },
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
+                                child: Image.network(
+                                  trip["image"],
+                                  height: 120,
+                                  width: double.infinity,
+                                  fit: BoxFit.cover,
                                 ),
                               ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-
-                          //* Price
-                          Text(
-                            "Rp ${trip["promoPrice"]}",
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                              color: widget.textColor,
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: 8),
+
+                            //* Category
+                            Container(
+                              margin: EdgeInsets.symmetric(horizontal: 8),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: Colors.grey.shade200,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                category,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 5),
+
+                            //* Title
+                            Container(
+                              margin: EdgeInsets.symmetric(horizontal: 8),
+                              child: Text(
+                                trip["title"],
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 5),
+
+                            //* Rating + Views
+                            Container(
+                              margin: EdgeInsets.symmetric(horizontal: 8),
+                              child: Row(
+                                children: [
+                                  const Icon(Icons.star,
+                                    size: 16, color: Colors.amber),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    trip["rating"].toString(),
+                                    style: TextStyle(fontSize: 12),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    "• ${trip["views"]} kali dilihat",
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 5),
+
+                            //* Price
+                            Container(
+                              margin: EdgeInsets.symmetric(horizontal: 8),
+                              child: Text(
+                                "Rp ${trip["promoPrice"]}",
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     );
                   },

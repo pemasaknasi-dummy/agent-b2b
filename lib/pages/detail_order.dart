@@ -84,12 +84,12 @@ class _DetailOrderState extends State<DetailOrder> {
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Row(
+                            mainAxisSize: MainAxisSize.min,
                             children: const [
-                              Icon(Icons.calendar_today, size: 14, color: Colors.grey),
+                              Icon(Icons.calendar_today, size: 14),
                               SizedBox(width: 4),
                               Text(
                                 "27/08/2025",
-                                style: TextStyle(color: Colors.grey),
                               ),
                             ],
                           ),

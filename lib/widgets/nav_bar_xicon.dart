@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 class NavBarXIcon extends StatelessWidget implements PreferredSizeWidget {
@@ -22,7 +23,7 @@ class NavBarXIcon extends StatelessWidget implements PreferredSizeWidget {
       ),
       leading: showBack
           ? IconButton(
-              icon: const Icon(Icons.cancel_outlined, color: Colors.black),
+              icon: const Icon(CupertinoIcons.clear, color: Colors.black, size: 15),
               onPressed: () => Navigator.pop(context),
             )
           : null,

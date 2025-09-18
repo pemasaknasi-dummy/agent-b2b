@@ -67,14 +67,17 @@ class _LoginPageState extends State<Login> {
                   ),
                   const SizedBox(height: 10),
 
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: Text(
-                      "Lupa Password?",
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: Colors.white,
+                  GestureDetector(
+                    onTap: () => Navigator.pushNamed(context, "forgotPassword"),
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        "Lupa Password?",
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                   ),

@@ -31,35 +31,28 @@ class _HomePageState extends State<HomePage> {
             floating: false,
             backgroundColor: const Color(0xff25A6DD),
             elevation: 0,
-            expandedHeight: 70,
-            flexibleSpace: FlexibleSpaceBar(
-              background: Column(
-                children: [
-                  const SizedBox(height: 20),
-                  Padding(
-                    padding: const EdgeInsets.only(left: 20, top: 50, right: 20, bottom: 20),
-                    child: GestureDetector(
-                      onTap: () => Navigator.pushNamed(context, "feedback"),
-                      child: Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Row(
-                          children: const [
-                            Icon(Icons.search, size: 25, color: Color(0xff828282)),
-                            SizedBox(width: 10),
-                            Text(
-                              "Temukan tempat liburanmu",
-                              style: TextStyle(color: Color(0xff828282), fontSize: 16),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+            toolbarHeight: 70,
+            title: Padding(
+              padding: const EdgeInsets.all(5),
+              child: GestureDetector(
+                onTap: () => Navigator.pushNamed(context, "feedback"),
+                child: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(10),
                   ),
-                ],
+                  child: Row(
+                    children: const [
+                      Icon(Icons.search, size: 30, color: Color(0xff828282)),
+                      SizedBox(width: 10),
+                      Text(
+                        "Temukan tempat liburanmu",
+                        style: TextStyle(color: Color(0xff828282), fontSize: 16),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),

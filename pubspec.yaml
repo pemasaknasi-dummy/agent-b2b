@@ -43,6 +43,7 @@ dependencies:
   json_serializable: ^6.11.1
   image_picker: ^1.0.7
   url_launcher: ^6.3.1
+  intl: ^0.19.0
 
 dev_dependencies:
   flutter_test:
@@ -71,6 +72,8 @@ flutter:
   - .env
   - assets/logo.webp
   - assets/bg_auth.webp
+  - assets/bg_feedback.webp
+  - assets/camera.webp
   - assets/card_promo.webp
   - assets/bca.webp
   - assets/bni.webp

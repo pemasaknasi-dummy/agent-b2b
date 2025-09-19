@@ -81,7 +81,7 @@ class _TravelCardsState extends State<TravelCards> {
 
           //* Horizontal List with API
           SizedBox(
-            height: 240,
+            height: 260,
             child: FutureBuilder<List<dynamic>>(
               future: _tripsFuture,
               builder: (context, snapshot) {
@@ -107,7 +107,7 @@ class _TravelCardsState extends State<TravelCards> {
                         : "General";
 
                     return Container(
-                      width: 150,
+                      width: 170,
                       margin: const EdgeInsets.only(right: 12),
                       decoration: BoxDecoration(
                         color: Colors.white,

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
+import 'package:travel_buddies_apps/helpers/formatter.dart';
 
 class TravelCards extends StatefulWidget {
   final String title;
@@ -49,7 +50,8 @@ class _TravelCardsState extends State<TravelCards> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 320,
+      padding: EdgeInsets.symmetric(vertical: 16),
+      height: 360,
       decoration: BoxDecoration(
         gradient: widget.backgroundGradient,
       ),
@@ -126,7 +128,7 @@ class _TravelCardsState extends State<TravelCards> {
                               child: ClipRRect(
                                 borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
                                 child: Image.network(
-                                  trip["image"],
+                                  trip["image"]["url"],
                                   height: 120,
                                   width: double.infinity,
                                   fit: BoxFit.cover,
@@ -176,12 +178,11 @@ class _TravelCardsState extends State<TravelCards> {
                                 children: [
                                   const Icon(Icons.star,
                                     size: 16, color: Colors.amber),
-                                  const SizedBox(width: 4),
                                   Text(
                                     trip["rating"].toString(),
                                     style: TextStyle(fontSize: 12),
                                   ),
-                                  const SizedBox(width: 6),
+                                  const SizedBox(width: 2),
                                   Text(
                                     "• ${trip["views"]} kali dilihat",
                                     style: TextStyle(
@@ -197,7 +198,7 @@ class _TravelCardsState extends State<TravelCards> {
                             Container(
                               margin: EdgeInsets.symmetric(horizontal: 8),
                               child: Text(
-                                "Rp ${trip["promoPrice"]}",
+                                Formatter.formatPrice(int.parse(trip["promoPrice"])),
                                 style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.bold,

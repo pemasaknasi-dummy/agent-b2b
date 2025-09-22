@@ -65,21 +65,24 @@ class _SearchResultsState extends State<SearchResults> {
             Row(
               children: [
                 Expanded(
-                  child: Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Row(
-                      children: const [
-                        Icon(Icons.search, size: 25, color: Color(0xff828282)),
-                        SizedBox(width: 5),
-                        Text(
-                          "Temukan tempat liburanmu",
-                          style: TextStyle(color: Color(0xff828282)),
-                        ),
-                      ],
+                  child: GestureDetector(
+                    onTap: () => Navigator.pushNamed(context, "search"),
+                    child: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Row(
+                        children: const [
+                          Icon(Icons.search, size: 25, color: Color(0xff828282)),
+                          SizedBox(width: 5),
+                          Text(
+                            "Temukan tempat liburanmu",
+                            style: TextStyle(color: Color(0xff828282)),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),

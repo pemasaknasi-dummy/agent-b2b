@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:travel_buddies_apps/widgets/nav_bar_xicon.dart';
+import 'package:travel_buddies_apps/widgets/rating_card.dart';
 
 class FeedBack extends StatefulWidget {
   const FeedBack({super.key});
@@ -10,32 +11,39 @@ class FeedBack extends StatefulWidget {
 
 class _FeedBackState extends State<FeedBack> {
   // Controllers
+  final tourLeaderController = TextEditingController();
   final nameController = TextEditingController();
   final phoneController = TextEditingController();
   final destinationController = TextEditingController();
   final dateController = TextEditingController();
   final feedbackController = TextEditingController();
+  final descRatingController = TextEditingController();
 
   // State
   String tripType = "";
-  int? scoreLeader;
-  int? scoreService;
-  int? scoreFacility;
-  int? scoreItinerary;
-  int? scoreDocumentation;
+  final Map<String, int> ratings = {
+    "penampilan": 0,
+    "pelayanan": 0,
+    "fasilitas": 0,
+    "itinerary": 0,
+    "dokumentasi": 0,
+  };
 
   bool get isFormValid {
-    return nameController.text.isNotEmpty &&
+    return tourLeaderController.text.isNotEmpty &&
+        tripType.isNotEmpty &&
+        nameController.text.isNotEmpty &&
         phoneController.text.isNotEmpty &&
         destinationController.text.isNotEmpty &&
         dateController.text.isNotEmpty &&
-        tripType.isNotEmpty &&
-        scoreLeader != null &&
-        scoreService != null &&
-        scoreFacility != null &&
-        scoreItinerary != null &&
-        scoreDocumentation != null &&
+        ratings.values.every((stars) => stars > 0) &&
         feedbackController.text.isNotEmpty;
+  }
+
+  void _updateRating(String key, int stars) {
+    setState(() {
+      ratings[key] = stars;
+    });
   }
 
   Future<void> _pickDate() async {
@@ -106,6 +114,7 @@ class _FeedBackState extends State<FeedBack> {
                   SizedBox(
                     width: double.infinity,
                     child: TextField(
+                      controller: tourLeaderController,
                       decoration: InputDecoration(
                         filled: true,
                         fillColor: Colors.grey.shade100,
@@ -245,33 +254,32 @@ class _FeedBackState extends State<FeedBack> {
             ),
             const SizedBox(height: 20),
 
-            // Scores
-            Container(
-              decoration: BoxDecoration(
-                color: Colors.white,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text("Beri Penilaianmu", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 5),
-                  Column(
-                    children: [
-                      _buildScoreRow("Skor penampilan tour leader*", scoreLeader, (val) => scoreLeader = val),
-                      const SizedBox(height: 20),
-                      _buildScoreRow("Skor pelayanan tour leader*", scoreService, (val) => scoreService = val),
-                      const SizedBox(height: 20),
-                      _buildScoreRow("Skor Fasilitas", scoreFacility, (val) => scoreFacility = val),
-                      const SizedBox(height: 20),
-                      _buildScoreRow("Skor Itinerary", scoreItinerary, (val) => scoreItinerary = val),
-                      const SizedBox(height: 20),
-                      _buildScoreRow("Skor Dokumentasi", scoreDocumentation, (val) => scoreDocumentation = val),
-                      const SizedBox(height: 20),
-                    ]
-                  ),
-                ],
-              ),
+            //* Scores Section using Rating
+            RatingCard(
+              title: "Skor Penampilan Tour Leader*",
+              onChanged: (stars) => _updateRating("penampilan", stars),
             ),
+            const SizedBox(height: 20),
+            RatingCard(
+              title: "Skor Pelayanan Tour Leader*",
+              onChanged: (stars) => _updateRating("pelayanan", stars),
+            ),
+            const SizedBox(height: 20),
+            RatingCard(
+              title: "Skor Fasilitas*",
+              onChanged: (stars) => _updateRating("fasilitas", stars),
+            ),
+            const SizedBox(height: 20),
+            RatingCard(
+              title: "Skor Itinerary*",
+              onChanged: (stars) => _updateRating("itinerary", stars),
+            ),
+            const SizedBox(height: 20),
+            RatingCard(
+              title: "Skor Pengalaman Dokumentasi*",
+              onChanged: (stars) => _updateRating("dokumentasi", stars),
+            ),
+            const SizedBox(height: 20),
 
             // Kritik & Saran
             Container(
@@ -281,7 +289,7 @@ class _FeedBackState extends State<FeedBack> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text("Kritik dan saran", style: TextStyle(fontWeight: FontWeight.w500)),
+                  const Text("Kritik dan Saran", style: TextStyle(fontWeight: FontWeight.w500)),
                   const SizedBox(height: 10),
                   SizedBox(
                     width: double.infinity,
@@ -333,49 +341,6 @@ class _FeedBackState extends State<FeedBack> {
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildScoreRow(String label, int? selectedScore, Function(int) onChanged) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: const TextStyle(fontWeight: FontWeight.w500)),
-        const SizedBox(height: 6),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: List.generate(5, (index) {
-            final score = index + 1;
-
-            // Custom text for score 1 and 5
-            String? extraLabel;
-            if (score == 1) extraLabel = "Sangat Tidak Puas";
-            if (score == 2) extraLabel = " ";
-            if (score == 3) extraLabel = " ";
-            if (score == 4) extraLabel = " ";
-            if (score == 5) extraLabel = "Sangat Puas";
-            return Column(
-              children: [
-                Radio<int>(
-                  value: score,
-                  groupValue: selectedScore,
-                  activeColor: Colors.black,
-                  onChanged: (val) => setState(() => onChanged(val!)),
-                ),
-                Text("$score"),
-                const SizedBox(height: 10),
-                if (extraLabel != null) ...[
-                  Text(
-                    extraLabel,
-                    style: const TextStyle(fontSize: 12, color: Colors.black),
-                  ),
-                ],
-              ],
-            );
-          }),
-        ),
-        const SizedBox(height: 12),
-      ],
     );
   }
 }

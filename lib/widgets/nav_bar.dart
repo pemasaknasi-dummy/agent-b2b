@@ -16,6 +16,9 @@ class NavBar extends StatelessWidget implements PreferredSizeWidget {
       elevation: 0,
       backgroundColor: Colors.white,
       centerTitle: true,
+      shape: const Border(
+        bottom: BorderSide(color: Colors.grey, width: 0.5),
+      ),
       title: Text(
         title,
         style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold, fontSize: 16),

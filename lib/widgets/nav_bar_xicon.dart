@@ -23,7 +23,7 @@ class NavBarXIcon extends StatelessWidget implements PreferredSizeWidget {
       ),
       leading: showBack
           ? IconButton(
-              icon: const Icon(CupertinoIcons.clear, color: Colors.black, size: 15),
+              icon: const Icon(CupertinoIcons.clear, color: Colors.black, size: 20),
               onPressed: () => Navigator.pop(context),
             )
           : null,

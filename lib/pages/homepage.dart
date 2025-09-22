@@ -35,7 +35,7 @@ class _HomePageState extends State<HomePage> {
             title: Padding(
               padding: const EdgeInsets.all(5),
               child: GestureDetector(
-                onTap: () => Navigator.pushNamed(context, "feedback"),
+                onTap: () => Navigator.pushNamed(context, "searchResults"),
                 child: Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(

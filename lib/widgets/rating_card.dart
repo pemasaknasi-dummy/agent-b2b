@@ -63,6 +63,7 @@ class _RatingCardState extends State<RatingCard> {
                       setState(() {
                         selectedStars = index + 1;
                       });
+                      widget.onChanged?.call(selectedStars);
                     },
                     icon: Icon(
                       Icons.star,

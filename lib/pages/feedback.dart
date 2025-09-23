@@ -125,6 +125,7 @@ class _FeedBackState extends State<FeedBack> {
                         hintText: "Nama Tour Leader / Crew yang bertugas",
                         hintStyle: TextStyle(color: Colors.grey.shade500, fontSize: 14),
                       ),
+                      onChanged: (_) => setState(() {}),
                     ),
                   ),
                 ],
@@ -140,7 +141,7 @@ class _FeedBackState extends State<FeedBack> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text("Jenis Trip*", style: TextStyle(fontWeight: FontWeight.w500)),
+                  const Text("Jenis Trip*", style: TextStyle(fontWeight: FontWeight.w500, fontSize: 16)),
                   const SizedBox(height: 10),
                   Row(
                     children: [
@@ -289,7 +290,7 @@ class _FeedBackState extends State<FeedBack> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text("Kritik dan Saran", style: TextStyle(fontWeight: FontWeight.w500)),
+                  const Text("Kritik dan Saran", style: TextStyle(fontWeight: FontWeight.w500, fontSize: 16)),
                   const SizedBox(height: 10),
                   SizedBox(
                     width: double.infinity,

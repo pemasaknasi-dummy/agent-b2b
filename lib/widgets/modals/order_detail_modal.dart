@@ -283,7 +283,7 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
           ),
         ),
         hint: Text(hint, style: TextStyle(color: Colors.grey.shade400)),
-        style: const TextStyle(fontSize: 15, color: Colors.black),
+        style: const TextStyle(fontSize: 14, color: Colors.black),
         items: options
           .map((value) => DropdownMenuItem(value: value, child: Text(value)))
           .toList(),

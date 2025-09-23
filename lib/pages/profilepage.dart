@@ -250,19 +250,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   ),
 
                 const SizedBox(height: 32),
-
-                //* Login Button
-                GestureDetector(
-                  onTap: () => Navigator.pushNamed(context, "login"),
-                  child: const Text(
-                    "Ke Halaman Login",
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.blue,
-                    ),
-                  ),
-                ),
+                
                 //* Logout Button
                 GestureDetector(
                   onTap: () async {

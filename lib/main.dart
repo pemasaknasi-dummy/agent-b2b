@@ -8,6 +8,7 @@ import 'package:travel_buddies_apps/pages/forgot_password.dart';
 import 'package:travel_buddies_apps/pages/login.dart';
 import 'package:travel_buddies_apps/pages/new_password.dart';
 import 'package:travel_buddies_apps/pages/order_summary.dart';
+import 'package:travel_buddies_apps/pages/otp.dart';
 import 'package:travel_buddies_apps/pages/register.dart';
 import 'package:travel_buddies_apps/pages/search.dart';
 import 'package:travel_buddies_apps/pages/search_results.dart';
@@ -20,7 +21,6 @@ Future<void> main() async {
   final prefs = await SharedPreferences.getInstance();
   final token = prefs.getString("auth_token");
 
-  // runApp(const TravelBuddiesApp());
   runApp(TravelBuddiesApp(initialRoute: token != null ? "/" : "login"));
 }
 
@@ -51,6 +51,7 @@ class TravelBuddiesApp extends StatelessWidget {
         "search" : (context) => Search(),
         "searchResults" : (context) => SearchResults(),
         "feedback" : (context) => FeedBack(),
+        "otp" : (context) => Otp(),
       },
     );
   }

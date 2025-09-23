@@ -27,6 +27,7 @@ class _HomePageState extends State<HomePage> {
         slivers: [
           //* Sticky Search Bar
           SliverAppBar(
+            automaticallyImplyLeading: false,
             pinned: true,
             floating: false,
             backgroundColor: const Color(0xff25A6DD),

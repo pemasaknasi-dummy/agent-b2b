@@ -15,11 +15,11 @@ class _CategoryCardsState extends State<CategoryCards> {
   bool isLoading = true;
 
   // Map API category name → IconData
-  final Map<String, IconData> categoryIcons = {
-    "Pantai": Icons.beach_access,
-    "Gunung": Icons.terrain,
-    "Petualangan": Icons.explore,
-    "Outdoor": Icons.outdoor_grill,
+  final Map<String, String> categoryImages = {
+    "Pantai": "assets/icon_pantai.webp",
+    "Gunung": "assets/icon_gunung.webp",
+    "Budaya": "assets/icon_petualangan.webp",
+    "Tur Kota": "assets/icon_outdoor.webp",
   };
 
   @override
@@ -40,7 +40,7 @@ class _CategoryCardsState extends State<CategoryCards> {
           final name = item["name"].toString();
           return {
             "name": name,
-            "icon": categoryIcons[name] ?? Icons.category, // fallback icon
+            "image": categoryImages[name] ?? "",
           };
         }).toList();
 
@@ -59,13 +59,26 @@ class _CategoryCardsState extends State<CategoryCards> {
     }
   }
 
-  Widget _buildCategory(IconData icon, String label) {
+  Widget _buildCategory(dynamic image, String label) {
+    Widget child;
+    
+    if (image is String && image.isNotEmpty) {
+      child = Image.asset(
+        image,
+        fit: BoxFit.cover,
+      );
+    } else if (image is IconData) {
+      child = Icon(image, size: 28, color: Colors.teal);
+    } else {
+      child = const Icon(Icons.help_outline, size: 38, color: Colors.black);
+    }
+
     return Column(
       children: [
         CircleAvatar(
           radius: 28,
           backgroundColor: Colors.orange.shade50,
-          child: Icon(icon, color: Colors.orange, size: 28),
+          child: child,
         ),
         const SizedBox(height: 8),
         Text(label, style: const TextStyle(fontSize: 14)),
@@ -95,7 +108,10 @@ class _CategoryCardsState extends State<CategoryCards> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: categories.map((cat) {
-              return _buildCategory(cat["icon"], cat["name"]);
+              final image = (cat["image"] as String?) ?? "";
+              final label = (cat["name"] as String?) ?? "Unknown";
+
+              return _buildCategory(image, label);
             }).toList(),
           ),
       ],

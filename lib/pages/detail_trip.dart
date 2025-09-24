@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:travel_buddies_apps/pages/gallery.dart';
 import 'package:travel_buddies_apps/widgets/detail_bottom_bar.dart';
 import 'package:travel_buddies_apps/widgets/itinerary.dart';
 import 'package:travel_buddies_apps/widgets/modals/calendar_modal.dart';
@@ -23,13 +24,13 @@ class DetailTrip extends StatelessWidget {
                     "https://picsum.photos/600/300", // replace with your image
                     width: double.infinity,
                     height: 400,
-                    fit: BoxFit.fill,
+                    fit: BoxFit.cover,
                   ),
                 ),
 
                 // Back Button
                 Positioned(
-                  top: 40,
+                  top: 70,
                   left: 16,
                   child: CircleAvatar(
                     backgroundColor: Colors.white,
@@ -42,7 +43,7 @@ class DetailTrip extends StatelessWidget {
 
                 // Gallery Button
                 Positioned(
-                  top: 200,
+                  top: 180,
                   right: 16,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
@@ -51,10 +52,26 @@ class DetailTrip extends StatelessWidget {
                         borderRadius: BorderRadius.circular(10),
                       ),
                     ),
-                    onPressed: () {},
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => Gallery(
+                            images: [
+                              "https://picsum.photos/800/600",
+                              "https://picsum.photos/801/600",
+                              "https://picsum.photos/802/600",
+                              "https://picsum.photos/803/600",
+                              "https://picsum.photos/804/600",
+                            ],
+                            initialIndex: 0,
+                          ),
+                        ),
+                      );
+                    },
                     child: const Text(
-                      "Gallery",
-                      style: TextStyle(color: Colors.white),
+                      "Galeri",
+                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
                     ), 
                   ),
                 ),

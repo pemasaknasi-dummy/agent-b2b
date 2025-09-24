@@ -100,6 +100,10 @@ flutter:
   - assets/visa.webp
   - assets/icon_wallet.webp
   - assets/icon_empty.webp
+  - assets/icon_gunung.webp
+  - assets/icon_outdoor.webp
+  - assets/icon_pantai.webp
+  - assets/icon_petualangan.webp
   - assets/icons_google.png
 
   # An image asset can refer to one or more resolution-specific "variants", see

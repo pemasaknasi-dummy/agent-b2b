@@ -24,7 +24,7 @@ class _ProfilePageState extends State<ProfilePage> {
       TextEditingController();
   final TextEditingController _dobController =
       TextEditingController();
-  String _gender = "Laki - laki";
+  String _gender = "";
 
   Future<void> _pickImage(ImageSource source) async {
     try {
@@ -172,7 +172,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 
                 _isEditing
                     ? DropdownButtonFormField<String>(
-                        value: _gender,
+                        value: _gender.isNotEmpty ? _gender : null,
                         decoration: InputDecoration(
                           filled: true,
                           fillColor: Colors.grey.shade100,
@@ -181,12 +181,13 @@ class _ProfilePageState extends State<ProfilePage> {
                             borderSide: BorderSide.none,
                           ),
                           contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 14),
+                              horizontal: 8, vertical: 14),
                         ),
+                        hint: const Text("Jenis Kelamin", style: TextStyle(fontSize: 16)),
                         items: const [
                           DropdownMenuItem(
-                            value: "Laki - laki",
-                            child: Text("Laki - laki"),
+                            value: "Laki - Laki",
+                            child: Text("Laki - Laki"),
                           ),
                           DropdownMenuItem(
                             value: "Perempuan",
@@ -195,11 +196,12 @@ class _ProfilePageState extends State<ProfilePage> {
                         ],
                         onChanged: (value) {
                           setState(() {
-                            _gender = value ?? "Laki - laki";
+                            _gender = value ?? "";
                           });
                         },
                       )
-                    : _buildReadOnlyField(" $_gender",
+                    : _buildReadOnlyField(
+                        _gender.isNotEmpty ? _gender : "Jenis Kelamin",
                         isDropdown: true),
 
                 const SizedBox(height: 24),
@@ -249,7 +251,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     ),
                   ),
 
-                const SizedBox(height: 32),
+                const SizedBox(height: 22),
                 
                 //* Logout Button
                 GestureDetector(
@@ -319,7 +321,7 @@ class _ProfilePageState extends State<ProfilePage> {
           Expanded(
             child: Text(
               text,
-              style: TextStyle(color: Colors.grey.shade600, fontSize: 15),
+              style: TextStyle(color: Colors.grey.shade500, fontSize: 16),
             ),
           ),
           if (isDropdown) const Icon(Icons.keyboard_arrow_down, color: Colors.grey),

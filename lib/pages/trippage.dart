@@ -7,7 +7,7 @@ class TripPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final trips = [
+    final List<Map<String, dynamic>> trips = [
       {
         "id": "TB-10092025-001",
         "title": "Open Trip Banda Neira 2D1N",
@@ -17,26 +17,26 @@ class TripPage extends StatelessWidget {
         "statusText": "Pembayaran Berhasil",
       },
       {
-        "id": "TB-10092025-001",
-        "title": "Open Trip Banda Neira 2D1N",
-        "desc": "Explore the Beauty of Singapore's Spice Islands",
-        "price": "Rp 301.560",
+        "id": "TB-10092025-002",
+        "title": "Open Trip Pulau Harapan 2D1N",
+        "desc": "Explore the Beauty of Indonesia's Spice Islands",
+        "price": "Rp 201.560",
         "status": "failed",
         "statusText": "Pembayaran Gagal",
       },
       {
-        "id": "TB-10092025-001",
-        "title": "Open Trip Banda Neira 2D1N",
+        "id": "TB-10092025-003",
+        "title": "Open Trip Pahawang 4D3N",
         "desc": "Explore the Beauty of Indonesia's Spice Islands",
-        "price": "Rp 301.560",
+        "price": "Rp 401.560",
         "status": "expired",
         "statusText": "Pembayaran Expired",
       },
       {
-        "id": "TB-10092025-001",
-        "title": "Open Trip Banda Neira 2D1N",
+        "id": "TB-10092025-004",
+        "title": "Open Trip Mandalika 3D2N",
         "desc": "Explore the Beauty of Indonesia's Spice Islands",
-        "price": "Rp 301.560",
+        "price": "Rp 501.560",
         "status": "pending",
         "statusText": "Menunggu Pembayaran 52:45",
       },
@@ -44,7 +44,9 @@ class TripPage extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: Colors.grey.shade50,
-      body: Padding(
+      body: trips.isEmpty
+        ? _buildEmptyState()
+        : Padding(
         padding: EdgeInsets.only(top: 50),
           child: ListView.builder(
           padding: const EdgeInsets.all(16),
@@ -73,6 +75,27 @@ class TripPage extends StatelessWidget {
             );
           },
         ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyState() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Image.asset("assets/icon_empty.webp", height: 180), // replace with your image
+          const SizedBox(height: 16),
+          const Text(
+            "Belum Ada Riwayat Pesanan",
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            "Semua perjalananmu akan tercatat di sini setelah kamu melakukan pemesanan.",
+            textAlign: TextAlign.center,
+          ),
+        ],
       ),
     );
   }
@@ -107,7 +130,7 @@ class TripPage extends StatelessWidget {
     }
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
+      margin: const EdgeInsets.only(top: 16),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Colors.white,

@@ -99,6 +99,7 @@ flutter:
   - assets/trip_inactive.webp
   - assets/visa.webp
   - assets/icon_wallet.webp
+  - assets/icon_empty.webp
   - assets/icons_google.png
 
   # An image asset can refer to one or more resolution-specific "variants", see

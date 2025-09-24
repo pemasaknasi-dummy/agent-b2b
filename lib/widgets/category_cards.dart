@@ -75,11 +75,7 @@ class _CategoryCardsState extends State<CategoryCards> {
 
     return Column(
       children: [
-        CircleAvatar(
-          radius: 28,
-          backgroundColor: Colors.orange.shade50,
-          child: child,
-        ),
+        child,
         const SizedBox(height: 8),
         Text(label, style: const TextStyle(fontSize: 14)),
       ],

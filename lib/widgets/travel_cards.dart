@@ -8,12 +8,14 @@ class TravelCards extends StatefulWidget {
   final String title;
   final Gradient? backgroundGradient;
   final Color textColor;
+  final String? filterSection;
 
   const TravelCards({
     super.key,
     required this.title,
     this.backgroundGradient,
     this.textColor = Colors.black,
+    this.filterSection,
   });
 
   @override
@@ -97,12 +99,20 @@ class _TravelCardsState extends State<TravelCards> {
 
                 final trips = snapshot.data!;
 
+                //* filter by section if provided
+                final filteredTrips = widget.filterSection == null
+                    ? trips
+                    : trips.where((trip) {
+                        final sections = (trip["sections"] as List?)?.cast<String>() ?? [];
+                        return sections.contains(widget.filterSection);
+                      }).toList();
+
                 return ListView.builder(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  itemCount: trips.length,
+                  itemCount: filteredTrips.length,
                   itemBuilder: (context, index) {
-                    final trip = trips[index];
+                    final trip = filteredTrips[index];
 
                     final category = (trip["categories"] as List).isNotEmpty
                         ? trip["categories"][0]["name"]

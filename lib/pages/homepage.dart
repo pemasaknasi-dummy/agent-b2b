@@ -122,10 +122,11 @@ class _HomePageState extends State<HomePage> {
           const SliverToBoxAdapter(child: SizedBox(height: 16)),
 
           //* Travel Cards
-          SliverToBoxAdapter(child: TravelCards(title: "Perjalanan Terpopuler")),
+          SliverToBoxAdapter(child: TravelCards(title: "Perjalanan Terpopuler", filterSection: "popular")),
           SliverToBoxAdapter(
             child: TravelCards(
               title: "Trip Rekomendasi Terbaru",
+              filterSection: "recommended",
               backgroundGradient: const LinearGradient(
                 colors: [Color(0xff00578D), Color(0xff0096F3)],
                 begin: Alignment.centerLeft,

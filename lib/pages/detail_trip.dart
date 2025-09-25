@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:travel_buddies_apps/models/trip.dart';
 import 'package:travel_buddies_apps/pages/gallery.dart';
 import 'package:travel_buddies_apps/widgets/detail_bottom_bar.dart';
 import 'package:travel_buddies_apps/widgets/itinerary.dart';
@@ -9,6 +10,7 @@ class DetailTrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final trip = ModalRoute.of(context)!.settings.arguments as Trip;
     return Scaffold(
       body: SingleChildScrollView(
         child: Column(
@@ -21,7 +23,7 @@ class DetailTrip extends StatelessWidget {
               children: [
                 ClipRRect(
                   child: Image.network(
-                    "https://picsum.photos/600/300", // replace with your image
+                    "https://picsum.photos/600/300",
                     width: double.infinity,
                     height: 400,
                     fit: BoxFit.cover,
@@ -64,7 +66,6 @@ class DetailTrip extends StatelessWidget {
                               "https://picsum.photos/803/600",
                               "https://picsum.photos/804/600",
                             ],
-                            initialIndex: 0,
                           ),
                         ),
                       );
@@ -92,20 +93,20 @@ class DetailTrip extends StatelessWidget {
                     ),
                     padding: const EdgeInsets.all(16.0),
                     child: Column(
-                      children: const [
+                      children: [
                         Text(
-                          "Open Trip Banda Neira 2D1N",
+                          "${trip.title} ${trip.days}D${trip.nights}N",
                           style: TextStyle(fontSize: 16),
                         ),
                         SizedBox(height: 8),
                         Text(
-                          "Explore the Beauty of Indonesia's Spice Islands",
+                          trip.subtitle,
                           textAlign: TextAlign.center,
                           style: TextStyle(fontSize: 27, fontWeight: FontWeight.bold),
                         ),
                         SizedBox(height: 4),
                         Text(
-                          "Kabupaten Maluku Tengah, Maluku.",
+                          trip.location,
                           style: TextStyle(color: Colors.grey),
                         ),
                       ],
@@ -122,13 +123,13 @@ class DetailTrip extends StatelessWidget {
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(16),
-              child: const Column(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text("Deskripsi",
+                  const Text("Deskripsi",
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                  SizedBox(height: 8),
-                  Text("Nikmati keindahan alam dan sejarah Banda Neira, mutiara di Kepulauan Maluku yang dikenal sebagai Pulau Rempah. Dalam perjalanan ini, Anda akan diajak menyelami pesona bawah laut yang masih alami, menapaki jejak sejarah rempah dunia, hingga menikmati panorama Gunung Api Banda yang ikonik.",
+                  const SizedBox(height: 8),
+                  Text(trip.description,
                   ),
                 ],
               ),

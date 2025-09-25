@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
 import 'package:travel_buddies_apps/helpers/formatter.dart';
+import 'package:travel_buddies_apps/models/trip.dart';
 
 class TravelCards extends StatefulWidget {
   final String title;
@@ -132,8 +133,12 @@ class _TravelCardsState extends State<TravelCards> {
                           children: [
                             InkWell(
                               onTap: () {
-                                Navigator.pushNamed(context, "detailTrip",
-                                  arguments: trip);
+                                final tripObj = Trip.fromJson(trip);
+                                Navigator.pushNamed(
+                                  context,
+                                  "detailTrip",
+                                  arguments: tripObj,
+                                );
                               },
                               child: ClipRRect(
                                 borderRadius: BorderRadius.vertical(top: Radius.circular(8)),

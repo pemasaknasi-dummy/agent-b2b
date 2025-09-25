@@ -1,7 +1,9 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:travel_buddies_apps/helpers/api_service.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -15,6 +17,7 @@ class _ProfilePageState extends State<ProfilePage> {
   final ImagePicker _picker = ImagePicker();
 
   bool _isEditing = false;
+  bool _isLoading = true;
 
   final TextEditingController _nameController =
       TextEditingController();
@@ -25,6 +28,126 @@ class _ProfilePageState extends State<ProfilePage> {
   final TextEditingController _dobController =
       TextEditingController();
   String _gender = "";
+
+  int? _userId;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchProfile();
+  }
+
+  Future<void> _fetchProfile() async {
+    final prefs = await SharedPreferences.getInstance();
+    _userId = prefs.getInt("userId");
+
+    if (_userId == null) {
+      setState(() {
+        _isLoading = false; //* stop loading if no userId
+      });
+      return;
+    }
+
+    try {
+      final response = await ApiService.get("/users/$_userId");
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+
+        setState(() {
+          _nameController.text = data["name"] ?? "";
+          _emailController.text = data["email"] ?? "";
+          _phoneController.text = data["phone"] ?? "";
+          _dobController.text = data["dateOfBirth"]?.substring(0, 10) ?? "";
+          _gender = data["gender"] ?? "";
+          _isLoading = false;
+        });
+      } 
+    } catch (e) {
+      setState(() {
+        _isLoading = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Failed to load profile: $e")),
+      );
+    }
+  }
+
+  Future<void> _updateProfile() async {
+    if (_userId == null) {
+      setState(() {
+        _isLoading = false; //* stop loading if no userId
+      });
+      return;
+    }
+
+    try {
+      // Convert _dobController text (dd/MM/yyyy) into proper YYYY-MM-DD format
+      String? formattedDob;
+      if (_dobController.text.isNotEmpty) {
+        try {
+          final parts = _dobController.text.split("/");
+          if (parts.length == 3) {
+            final day = int.parse(parts[0]);
+            final month = int.parse(parts[1]);
+            final year = int.parse(parts[2]);
+            final dob = DateTime(day, month, year);
+            formattedDob =
+                "${dob.day.toString().padLeft(2, '0')}/${dob.month.toString().padLeft(2, '0')}/${dob.year}";
+          }
+        } catch (e) {
+          debugPrint("Invalid DOB format: $e");
+        }
+      }
+
+      final body = {
+        "name": _nameController.text.trim(),
+        "email": _emailController.text.trim(),
+        "phone": _phoneController.text.trim(),
+        "gender": _gender,
+        "dateOfBirth": formattedDob, //* formatted or null
+      };
+
+      final response = await ApiService.put("/users/$_userId", body);
+      if (response.statusCode == 200) {
+        setState(() {
+          _isEditing = false;
+        });
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            backgroundColor: Colors.green,
+            content: Text("Profil berhasil diperbarui"),
+          ),
+        );
+      } 
+    } catch (e) {
+      setState(() {
+        _isLoading = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: Colors.red,
+          content: Text("Failed to updating profile: $e")
+        ),
+      );
+    }
+  }
+
+  Future<void> _pickDate() async {
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: DateTime.now().subtract(const Duration(days: 365 * 20)), // default 20 years ago
+      firstDate: DateTime(1900),
+      lastDate: DateTime.now(),
+    );
+
+    if (picked != null) {
+      setState(() {
+        _dobController.text =
+            "${picked.day.toString().padLeft(2, '0')}/${picked.month.toString().padLeft(2, '0')}/${picked.year}";
+      });
+    }
+  }
 
   Future<void> _pickImage(ImageSource source) async {
     try {
@@ -42,6 +165,7 @@ class _ProfilePageState extends State<ProfilePage> {
   Future<void> logout(BuildContext context) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove("auth_token");
+    await prefs.remove("userId");
 
     Navigator.pushReplacementNamed(context, "login");
   }
@@ -86,6 +210,12 @@ class _ProfilePageState extends State<ProfilePage> {
 
   @override
   Widget build(BuildContext context) {
+    if (_isLoading) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
@@ -167,9 +297,8 @@ class _ProfilePageState extends State<ProfilePage> {
                 _buildTextField("Alamat Email", _emailController,
                     enabled: _isEditing,
                     keyboardType: TextInputType.emailAddress),
-                _buildTextField("Tanggal Lahir", _dobController,
-                    enabled: _isEditing, icon: Icons.calendar_today),
-                
+                _buildDateField("Tanggal Lahir", _dobController, enabled: _isEditing, icon: Icons.calendar_today),
+
                 _isEditing
                     ? DropdownButtonFormField<String>(
                         value: _gender.isNotEmpty ? _gender : null,
@@ -218,10 +347,8 @@ class _ProfilePageState extends State<ProfilePage> {
                           borderRadius: BorderRadius.circular(8),
                         ),
                       ),
-                      onPressed: () {
-                        setState(() {
-                          _isEditing = false;
-                        });
+                      onPressed: () async {
+                        await _updateProfile();
                         //* Show Snackbar
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
@@ -279,10 +406,10 @@ class _ProfilePageState extends State<ProfilePage> {
   Widget _buildTextField(
     String label,
     TextEditingController controller, {
-    bool enabled = false,
-    IconData? icon,
-    TextInputType keyboardType = TextInputType.text,
-  }) {
+      bool enabled = false,
+      IconData? icon,
+      TextInputType keyboardType = TextInputType.text,
+    }) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       child: TextField(
@@ -290,6 +417,33 @@ class _ProfilePageState extends State<ProfilePage> {
         enabled: enabled,
         keyboardType: keyboardType,
         decoration: InputDecoration(
+          prefixIcon: icon != null ? Icon(icon, size: 18) : null,
+          labelText: label,
+          filled: true,
+          fillColor: Colors.grey.shade100,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: BorderSide.none,
+          ),
+        ),
+      ),
+    );
+  }
+
+  // Special Date Picker field
+  Widget _buildDateField(
+    String label,
+    TextEditingController controller, {IconData? icon, bool enabled = false}) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: TextField(
+        controller: controller,
+        enabled: enabled,
+        readOnly: true,
+        onTap: _pickDate,
+        decoration: InputDecoration(
+          hintText: "Tanggal Lahir",
+          hintStyle: TextStyle(fontSize: 15, color: Colors.grey.shade400),
           prefixIcon: icon != null ? Icon(icon, size: 18) : null,
           labelText: label,
           filled: true,

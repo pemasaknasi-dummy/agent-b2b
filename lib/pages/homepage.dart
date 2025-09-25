@@ -1,7 +1,10 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:travel_buddies_apps/helpers/api_service.dart';
 import 'package:travel_buddies_apps/widgets/category_cards.dart';
 import 'package:travel_buddies_apps/widgets/header.dart';
+import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
 import 'package:travel_buddies_apps/widgets/travel_cards.dart';
 
 class HomePage extends StatefulWidget {
@@ -13,16 +16,32 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   int _selectedIndex = 0;
+  bool isLoading = true;
 
   final String? baseUrl = dotenv.env['API_BASE_URL'];
 
-  late final List<Widget> _pages;
+  late final List<Widget> pages;
+
+  Future<void> _fetchData() async {
+    await ApiService.get("/categories");
+    await ApiService.get("/trips");
+    // simulate API delay
+    // await Future.delayed(const Duration(seconds: 3));
+
+    setState(() {
+      isLoading = false;
+    });
+  }
 
   @override
   void initState() {
     super.initState();
+    _fetchData();
+  }
 
-    _pages = [
+  @override
+  Widget build(BuildContext context) {
+    final pages = [
       CustomScrollView(
         slivers: [
           //* Sticky Search Bar
@@ -60,12 +79,34 @@ class _HomePageState extends State<HomePage> {
 
           //* Banner
           SliverToBoxAdapter(
-            child: HeaderSlider(),
+            child: FutureBuilder(
+              future: ApiService.get("/banners"), // example
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const HeaderSliderSkeleton();
+                } else if (snapshot.hasError) {
+                  return Center(child: Text("Error: ${snapshot.error}"));
+                } else if (!snapshot.hasData || snapshot.data!.statusCode != 200) {
+                  return const Center(child: Text("No slides available"));
+                }
+                
+                final response = snapshot.data!;
+                final data = json.decode(response.body);
+                final items = data["items"] as List<dynamic>;
+                final slides = items.map((item) => item["imageUrl"].toString()).toList();
+
+                if (slides.isEmpty) {
+                  return const Center(child: Text("No slides available"));
+                }
+
+                return HeaderSlider(images: slides);
+              },
+            ),
           ),
 
           //* Feedback
           SliverToBoxAdapter(
-            child: Container(
+            child: isLoading ? const SkeletonBox(width: 100, height: 50) : Container(
               margin: const EdgeInsets.all(16),
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
@@ -118,13 +159,15 @@ class _HomePageState extends State<HomePage> {
           ),
 
           //* Categories
-          SliverToBoxAdapter(child: CategoryCards()),
+          SliverToBoxAdapter(child: isLoading ? const CategoryCardsSkeleton() : CategoryCards()),
           const SliverToBoxAdapter(child: SizedBox(height: 16)),
 
           //* Travel Cards
-          SliverToBoxAdapter(child: TravelCards(title: "Perjalanan Terpopuler", filterSection: "popular")),
           SliverToBoxAdapter(
-            child: TravelCards(
+            child: isLoading ? const TravelCardsSkeleton() : TravelCards(title: "Perjalanan Terpopuler", filterSection: "popular"),
+          ),
+          SliverToBoxAdapter(
+            child: isLoading ? const TravelCardsSkeleton() : TravelCards(
               title: "Trip Rekomendasi Terbaru",
               filterSection: "recommended",
               backgroundGradient: const LinearGradient(
@@ -135,7 +178,9 @@ class _HomePageState extends State<HomePage> {
               textColor: Colors.white,
             ),
           ),
-          SliverToBoxAdapter(child: TravelCards(title: "Private Trip Ekslusif")),
+          SliverToBoxAdapter(
+            child: isLoading ? const TravelCardsSkeleton() : TravelCards(title: "Private Trip Ekslusif"),
+          ),
           const SliverToBoxAdapter(child: SizedBox(height: 16)),
         ],
       ),
@@ -145,13 +190,10 @@ class _HomePageState extends State<HomePage> {
       const Center(child: Text("Promo Page")),
       const Center(child: Text("Profile Page")),
     ];
-  }
 
-  @override
-  Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      body: _pages[_selectedIndex],
+      body: pages[_selectedIndex],
     );
   }
 }

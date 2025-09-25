@@ -46,6 +46,10 @@ class _LoginPageState extends State<Login> {
         if (token != null) {
           final prefs = await SharedPreferences.getInstance();
           await prefs.setString("auth_token", token);
+
+          // TODO: Save userId from response
+          await prefs.setInt("userId", data["data"]["id"]);
+
         }
 
         _showMessage("Login berhasil!");

@@ -1,9 +1,9 @@
 import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
 import 'package:travel_buddies_apps/helpers/formatter.dart';
-import 'package:travel_buddies_apps/models/trip.dart';
 
 class TravelCards extends StatefulWidget {
   final String title;
@@ -24,13 +24,11 @@ class TravelCards extends StatefulWidget {
 }
 
 class _TravelCardsState extends State<TravelCards> {
-  late Future<List<dynamic>> _tripsFuture;
+  bool isLoading = true;
 
-  @override
-  void initState() {
-    super.initState();
-    _tripsFuture = fetchTrips();
-  }
+  final String? baseUrl = dotenv.env['API_BASE_URL'];
+
+  late Future<List<dynamic>>? _tripsFuture;
 
   Future<List<dynamic>> fetchTrips() async {
     final apiUrl = dotenv.env['API_BASE_URL'];
@@ -42,12 +40,18 @@ class _TravelCardsState extends State<TravelCards> {
       final decoded = jsonDecode(response.body);
 
       if (decoded is Map && decoded.containsKey("items")) {
-        return decoded["items"]; //* your trips array
+        return decoded["items"]; //* trips array
       }
       throw Exception("Unexpected JSON structure: $decoded");
     } else {
       throw Exception("Failed to load trips: ${response.reasonPhrase}");
     }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _tripsFuture = fetchTrips();
   }
 
   @override
@@ -119,28 +123,28 @@ class _TravelCardsState extends State<TravelCards> {
                         ? trip["categories"][0]["name"]
                         : "General";
 
-                    return Container(
-                      width: 170,
-                      margin: const EdgeInsets.only(right: 12),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: Colors.grey.shade300)
-                      ),
-                      child: SizedBox(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            InkWell(
-                              onTap: () {
-                                final tripObj = Trip.fromJson(trip);
-                                Navigator.pushNamed(
-                                  context,
-                                  "detailTrip",
-                                  arguments: tripObj,
-                                );
-                              },
-                              child: ClipRRect(
+                    return GestureDetector(
+                      onTap: () {
+                        final tripId = trip["id"];
+                        Navigator.pushNamed(
+                          context,
+                          "detailTrip",
+                          arguments: tripId,
+                        );
+                      },
+                      child: Container(
+                        width: 170,
+                        margin: const EdgeInsets.only(right: 12),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: Colors.grey.shade300)
+                        ),
+                        child: SizedBox(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              ClipRRect(
                                 borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
                                 child: Image.network(
                                   trip["image"]["url"],
@@ -149,78 +153,78 @@ class _TravelCardsState extends State<TravelCards> {
                                   fit: BoxFit.cover,
                                 ),
                               ),
-                            ),
-                            const SizedBox(height: 8),
+                              const SizedBox(height: 8),
 
-                            //* Category
-                            Container(
-                              margin: EdgeInsets.symmetric(horizontal: 8),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: Colors.grey.shade200,
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                category,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w500,
+                              //* Category
+                              Container(
+                                margin: EdgeInsets.symmetric(horizontal: 8),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: Colors.grey.shade200,
+                                  borderRadius: BorderRadius.circular(6),
                                 ),
-                              ),
-                            ),
-                            const SizedBox(height: 5),
-
-                            //* Title
-                            Container(
-                              margin: EdgeInsets.symmetric(horizontal: 8),
-                              child: Text(
-                                trip["title"],
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 5),
-
-                            //* Rating + Views
-                            Container(
-                              margin: EdgeInsets.symmetric(horizontal: 8),
-                              child: Row(
-                                children: [
-                                  const Icon(Icons.star,
-                                    size: 16, color: Colors.amber),
-                                  Text(
-                                    trip["rating"].toString(),
-                                    style: TextStyle(fontSize: 12),
+                                child: Text(
+                                  category,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
                                   ),
-                                  const SizedBox(width: 2),
-                                  Text(
-                                    "• ${trip["views"]} kali dilihat",
-                                    style: TextStyle(
-                                      fontSize: 12,
+                                ),
+                              ),
+                              const SizedBox(height: 5),
+
+                              //* Title
+                              Container(
+                                margin: EdgeInsets.symmetric(horizontal: 8),
+                                child: Text(
+                                  trip["title"],
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 5),
+
+                              //* Rating + Views
+                              Container(
+                                margin: EdgeInsets.symmetric(horizontal: 8),
+                                child: Row(
+                                  children: [
+                                    const Icon(Icons.star,
+                                      size: 16, color: Colors.amber),
+                                    Text(
+                                      trip["rating"].toString(),
+                                      style: TextStyle(fontSize: 12),
                                     ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 5),
-
-                            //* Price
-                            Container(
-                              margin: EdgeInsets.symmetric(horizontal: 8),
-                              child: Text(
-                                Formatter.formatPrice(int.parse(trip["promoPrice"])),
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.bold,
+                                    const SizedBox(width: 2),
+                                    Text(
+                                      "• ${trip["views"]} kali dilihat",
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                            ),
-                          ],
+                              const SizedBox(height: 5),
+
+                              //* Price
+                              Container(
+                                margin: EdgeInsets.symmetric(horizontal: 8),
+                                child: Text(
+                                  Formatter.formatPrice(int.parse(trip["promoPrice"])),
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     );

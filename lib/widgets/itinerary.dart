@@ -106,26 +106,6 @@ class ItinerarySection extends StatelessWidget {
               ],
             ),
           ),
-
-          //* Button
-          Container(
-            width: double.infinity,
-            margin: const EdgeInsets.all(16),
-            child: ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.blue.shade50,
-                elevation: 0,
-                shape: const RoundedRectangleBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(8))
-                ),
-              ),
-              onPressed: () {},
-              child: const Text(
-                "Detail Itinerary",
-                style: TextStyle(color: Colors.blue, fontWeight: FontWeight.bold),
-              ),
-            ),
-          )
         ],
       ),
     );

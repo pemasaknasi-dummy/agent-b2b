@@ -4,19 +4,15 @@ class Trip {
   final String subtitle;
   final String description;
   final String location;
-  final String basePrice;
-  final String price;
-  final String promoPrice;
+  final int price;
+  final int? promoPrice;
   final String days;
   final String nights;
-  // final List<String> inclusions;
-  // final List<String> exclusions;
-  // final List<String> rules;
-  // final List<String> facilities;
+  final List<String> facilities;
   // final List<TripImage> images;
-  // final List<MeetingPoint> meetingPoints;
-  // final List<ItineraryDay> itineraries;
-  // final List<AvailableDate> availableDates;
+  final List<MeetingPoint> meetingPoints;
+  final List<Itinerary> itineraries;
+  final List<AvailableDate> availableDates;
 
   Trip({
     required this.id,
@@ -24,50 +20,88 @@ class Trip {
     required this.subtitle,
     required this.description,
     required this.location,
-    required this.basePrice,
     required this.price,
-    required this.promoPrice,
+    this.promoPrice,
     required this.days,
     required this.nights,
-    // required this.inclusions,
-    // required this.exclusions,
-    // required this.rules,
-    // required this.facilities,
+    required this.facilities,
     // required this.images,
-    // required this.meetingPoints,
-    // required this.itineraries,
-    // required this.availableDates,
+    required this.meetingPoints,
+    required this.itineraries,
+    required this.availableDates,
   });
 
   factory Trip.fromJson(Map<String, dynamic> json) {
     return Trip(
-      id: json['id'] ?? 0,
-      title: json['title'] ?? "",
-      subtitle: json['subtitle'] ?? "",
-      description: json['description'] ?? "",
-      location: json['location'] ?? "",
-      basePrice: json['basePrice']?.toString() ?? "",
-      price: json['price']?.toString() ?? "",
-      promoPrice: json['promoPrice']?.toString() ?? "",
+      id: json['id'] is int ? json['id'] : int.tryParse(json['id']?.toString() ?? "0") ?? 0,
+      title: json['title']?.toString() ?? "",
+      subtitle: json['subtitle']?.toString() ?? "",
+      description: json['description']?.toString() ?? "",
+      location: json['location']?.toString() ?? "",
+      price: int.tryParse(json['price']?.toString() ?? "0") ?? 0,
+      promoPrice: json['promoPrice'] == null
+          ? null
+          : int.tryParse(json['promoPrice'].toString()),
       days: json['days']?.toString() ?? "",
       nights: json['nights']?.toString() ?? "",
-      // inclusions: List<String>.from(json['inclusions']),
-      // exclusions: List<String>.from(json['exclusions']),
-      // rules: List<String>.from(json['rules']),
-      // facilities: List<String>.from(json['facilities']),
+      facilities: (json["facilities"] as List<dynamic>?)
+              ?.map((f) => f.toString())
+              .toList() ??
+          [],
       // images: (json['images'] as List)
       //     .map((i) => TripImage.fromJson(i))
       //     .toList(),
-      // meetingPoints: (json['meetingPoint'] as List)
-      //     .map((m) => MeetingPoint.fromJson(m))
-      //     .toList(),
-      // itineraries: (json['itineraries'] as List)
-      //     .map((i) => ItineraryDay.fromJson(i))
-      //     .toList(),
-      // availableDates: (json['avilable_dates'] as List)
-      //     .map((d) => AvailableDate.fromJson(d))
-      //     .toList(),
+      meetingPoints: (json['meetingPoint'] as List<dynamic>?)
+              ?.map((m) => MeetingPoint.fromJson(m))
+              .toList() ??
+          [],
+      itineraries: (json['itineraries'] as List)
+          .map((i) => Itinerary.fromJson(i))
+          .toList(),
+      availableDates: (json['avilable_dates'] as List)
+          .map((d) => AvailableDate.fromJson(d))
+          .toList(),
     );
+  }
+}
+
+class MeetingPoint {
+  final String time;
+  final String location;
+
+  MeetingPoint({required this.time, required this.location});
+
+  factory MeetingPoint.fromJson(Map<String, dynamic> json) {
+    return MeetingPoint(
+      time: json["time"] ?? "",
+      location: json["location"] ?? "",
+    );
+  }
+}
+
+class Itinerary {
+  final int day;
+  final List<Activity> activities;
+
+  Itinerary({required this.day, required this.activities});
+  factory Itinerary.fromJson(Map<String, dynamic> json) {
+    return Itinerary(
+      day: json['day'],
+      activities: (json['activity'] as List)
+          .map((a) => Activity.fromJson(a))
+          .toList(),
+    );
+  }
+}
+
+class Activity {
+  final String time;
+  final String activity;
+
+  Activity({required this.time, required this.activity});
+  
+  factory Activity.fromJson(Map<String, dynamic> json) {
+    return Activity(time: json['time'], activity: json['activity']);
   }
 }
 
@@ -80,48 +114,20 @@ class Trip {
 //   }
 // }
 
-// class MeetingPoint {
-//   final String time;
-//   final String location;
-//   MeetingPoint({required this.time, required this.location});
-//   factory MeetingPoint.fromJson(Map<String, dynamic> json) {
-//     return MeetingPoint(time: json['time'], location: json['location']);
-//   }
-// }
+class AvailableDate {
+  final String date;
+  final int quota;
+  final int booked;
 
-// class ItineraryDay {
-//   final int day;
-//   final List<Activity> activities;
-//   ItineraryDay({required this.day, required this.activities});
-//   factory ItineraryDay.fromJson(Map<String, dynamic> json) {
-//     return ItineraryDay(
-//       day: json['day'],
-//       activities: (json['activity'] as List)
-//           .map((a) => Activity.fromJson(a))
-//           .toList(),
-//     );
-//   }
-// }
+  int get remaining => quota - booked;
 
-// class Activity {
-//   final String time;
-//   final String activity;
-//   Activity({required this.time, required this.activity});
-//   factory Activity.fromJson(Map<String, dynamic> json) {
-//     return Activity(time: json['time'], activity: json['activity']);
-//   }
-// }
+  AvailableDate({required this.date, required this.quota, required this.booked});
 
-// class AvailableDate {
-//   final String date;
-//   final int quota;
-//   final int remaining;
-//   AvailableDate({required this.date, required this.quota, required this.remaining});
-//   factory AvailableDate.fromJson(Map<String, dynamic> json) {
-//     return AvailableDate(
-//       date: json['date'],
-//       quota: json['quota'],
-//       remaining: json['remaining'],
-//     );
-//   }
-// }
+  factory AvailableDate.fromJson(Map<String, dynamic> json) {
+    return AvailableDate(
+      date: json['date']?.toString() ?? "",
+      quota: int.tryParse(json['quota']?.toString() ?? "0") ?? 0,
+      booked: int.tryParse(json['booked']?.toString() ?? "0") ?? 0,
+    );
+  }
+}

@@ -1,12 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:travel_buddies_apps/models/trip.dart';
 
 class ItinerarySection extends StatelessWidget {
-  const ItinerarySection({super.key});
+  final List<Itinerary> itineraries;
+
+  const ItinerarySection({super.key, required this.itineraries});
 
   @override
   Widget build(BuildContext context) {
+    if (itineraries.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.all(16.0),
+        child: Text("Tidak ada itinerary tersedia."),
+      );
+    }
+
     return DefaultTabController(
-      length: 2, // Hari - 1 & Hari - 2
+      length: itineraries.length, //* Panjang hari
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -19,91 +29,33 @@ class ItinerarySection extends StatelessWidget {
           const SizedBox(height: 8),
 
           //* Tabs
-          const TabBar(
+          TabBar(
             indicatorColor: Colors.blue,
             labelColor: Colors.blue,
             unselectedLabelColor: Colors.grey,
-            tabs: [
-              Tab(text: "Hari - 1"),
-              Tab(text: "Hari - 2"),
-            ],
+            tabs: itineraries
+                .map((it) => Tab(text: "Hari - ${it.day}"))
+                .toList(),
           ),
 
           //* Tab Content
           SizedBox(
-            height: 250, // fixed height so TabBarView works
+            height: 280, //* fixed height so TabBarView works
             child: TabBarView(
-              children: [
-                //* Hari - 1 Timeline
-                ListView(
+              children: itineraries.map((itinerary) {
+                return ListView.builder(
                   padding: const EdgeInsets.all(16),
-                  children: const [
-                    TimelineItem(
-                      time: "08:00",
-                      description: "Tiba di Bandara Pattimura Ambon, lanjut penerbangan ke Banda Neira",
-                    ),
-                    TimelineItem(
-                      time: "11:00",
-                      description: "Check-in penginapan, istirahat sebentar",
-                    ),
-                    TimelineItem(
-                      time: "13:00",
-                      description: "Makan siang bersama",
-                    ),
-                    TimelineItem(
-                      time: "14:00",
-                      description: "City tour: Benteng Belgica, Istana Mini, Rumah pengasingan Bung Hatta",
-                    ),
-                    TimelineItem(
-                      time: "17:30",
-                      description: "Menikmati sunset di Pantai Banda Neira",
-                    ),
-                    TimelineItem(
-                      time: "19:00",
-                      description: "Makan malam bersama & briefing trip",
-                    ),
-                    TimelineItem(
-                      time: "21:00",
-                      description: "Istirahat",
-                    ),
-                  ],
-                ),
-
-                //* Hari - 2 Timeline
-                ListView(
-                  padding: const EdgeInsets.all(16),
-                  children: const [
-                    TimelineItem(
-                      time: "08:00",
-                      description: "Tiba di Bandara Pattimura Ambon, lanjut penerbangan ke Banda Neira",
-                    ),
-                    TimelineItem(
-                      time: "11:00",
-                      description: "Check-in penginapan, istirahat sebentar",
-                    ),
-                    TimelineItem(
-                      time: "13:00",
-                      description: "Makan siang bersama",
-                    ),
-                    TimelineItem(
-                      time: "14:00",
-                      description: "City tour: Benteng Belgica, Istana Mini, Rumah pengasingan Bung Hatta",
-                    ),
-                    TimelineItem(
-                      time: "17:30",
-                      description: "Menikmati sunset di Pantai Banda Neira",
-                    ),
-                    TimelineItem(
-                      time: "19:00",
-                      description: "Makan malam bersama & briefing trip",
-                    ),
-                    TimelineItem(
-                      time: "21:00",
-                      description: "Istirahat",
-                    ),
-                  ],
-                ),
-              ],
+                  itemCount: itinerary.activities.length,
+                  itemBuilder: (context, index) {
+                    final activity = itinerary.activities[index];
+                    return TimelineItem(
+                      time: activity.time,
+                      description: activity.activity,
+                      isLast: index == itinerary.activities.length - 1,
+                    );
+                  },
+                );
+              }).toList(),
             ),
           ),
         ],
@@ -115,11 +67,13 @@ class ItinerarySection extends StatelessWidget {
 class TimelineItem extends StatelessWidget {
   final String time;
   final String description;
+  final bool isLast;
 
   const TimelineItem({
     super.key,
     required this.time,
     required this.description,
+    this.isLast = false,
   });
 
   @override
@@ -138,11 +92,12 @@ class TimelineItem extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
             ),
-            Container(
-              width: 2,
-              height: 55,
-              color: Colors.grey.shade300,
-            ),
+            if (!isLast)
+              Container(
+                width: 2,
+                height: 55,
+                color: Colors.grey.shade300,
+              ),
           ],
         ),
 

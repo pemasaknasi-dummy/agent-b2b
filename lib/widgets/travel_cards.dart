@@ -119,9 +119,23 @@ class _TravelCardsState extends State<TravelCards> {
                   itemBuilder: (context, index) {
                     final trip = filteredTrips[index];
 
-                    final category = (trip["categories"] as List).isNotEmpty
-                        ? trip["categories"][0]["name"]
+                    final category = (trip["categories"] as List?)?.isNotEmpty == true
+                        ? (trip["categories"]?[0]?["name"] ?? "General")
                         : "General";
+                    
+                    final imageUrl = trip["image"]?["url"] ?? 
+                        "https://via.placeholder.com/300x200.png?text=No+Image";
+
+                    final title = trip["title"] ?? "Untitled Trip";
+                    final rating = trip["rating"]?.toString() ?? "0";
+                    final views = trip["views"]?.toString() ?? "0";
+
+                    final promoPriceStr = trip["promoPrice"]?.toString();
+                    final priceStr = trip["price"]?.toString();
+
+                    //* Convert safely to int
+                    final int? promoPrice = promoPriceStr != null ? int.tryParse(promoPriceStr) : null;
+                    final int? price = priceStr != null ? int.tryParse(priceStr) : null;
 
                     return GestureDetector(
                       onTap: () {
@@ -134,6 +148,7 @@ class _TravelCardsState extends State<TravelCards> {
                       },
                       child: Container(
                         width: 170,
+                        padding:const EdgeInsets.only(bottom: 5),
                         margin: const EdgeInsets.only(right: 12),
                         decoration: BoxDecoration(
                           color: Colors.white,
@@ -143,85 +158,111 @@ class _TravelCardsState extends State<TravelCards> {
                         child: SizedBox(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              ClipRRect(
-                                borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
-                                child: Image.network(
-                                  trip["image"]["url"],
-                                  height: 120,
-                                  width: double.infinity,
-                                  fit: BoxFit.cover,
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-
-                              //* Category
-                              Container(
-                                margin: EdgeInsets.symmetric(horizontal: 8),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: Colors.grey.shade200,
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: Text(
-                                  category,
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 5),
-
-                              //* Title
-                              Container(
-                                margin: EdgeInsets.symmetric(horizontal: 8),
-                                child: Text(
-                                  trip["title"],
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 5),
-
-                              //* Rating + Views
-                              Container(
-                                margin: EdgeInsets.symmetric(horizontal: 8),
-                                child: Row(
-                                  children: [
-                                    const Icon(Icons.star,
-                                      size: 16, color: Colors.amber),
-                                    Text(
-                                      trip["rating"].toString(),
-                                      style: TextStyle(fontSize: 12),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
+                                    child: Image.network(
+                                      imageUrl,
+                                      height: 120,
+                                      width: double.infinity,
+                                      fit: BoxFit.cover,
                                     ),
-                                    const SizedBox(width: 2),
-                                    Text(
-                                      "• ${trip["views"]} kali dilihat",
-                                      style: TextStyle(
+                                  ),
+                                  const SizedBox(height: 8),
+
+                                  //* Category
+                                  Container(
+                                    margin: EdgeInsets.symmetric(horizontal: 8),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8, vertical: 4),
+                                    decoration: BoxDecoration(
+                                      color: Colors.grey.shade200,
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: Text(
+                                      category,
+                                      style: const TextStyle(
                                         fontSize: 12,
+                                        fontWeight: FontWeight.w500,
                                       ),
                                     ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 5),
-
-                              //* Price
-                              Container(
-                                margin: EdgeInsets.symmetric(horizontal: 8),
-                                child: Text(
-                                  Formatter.formatPrice(int.parse(trip["promoPrice"])),
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.bold,
                                   ),
-                                ),
+                                  const SizedBox(height: 5),
+
+                                  //* Title
+                                  Container(
+                                    margin: EdgeInsets.symmetric(horizontal: 8),
+                                    child: Text(
+                                      title,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 5),
+
+                                  //* Rating + Views
+                                  Container(
+                                    margin: EdgeInsets.symmetric(horizontal: 8),
+                                    child: Row(
+                                      children: [
+                                        const Icon(Icons.star,
+                                          size: 16, color: Colors.amber),
+                                        Text(
+                                          rating.toString(),
+                                          style: TextStyle(fontSize: 12),
+                                        ),
+                                        const SizedBox(width: 2),
+                                        Text(
+                                          "• $views kali dilihat",
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+
+                              //* Price (with promo handling)
+                              Container(
+                                margin: const EdgeInsets.symmetric(horizontal: 8),
+                                child: (promoPrice != null && price != null && promoPrice < price)
+                                    ? Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            Formatter.formatPrice(price),
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                              color: Colors.grey,
+                                              decoration: TextDecoration.lineThrough,
+                                            ),
+                                          ),
+                                          Text(
+                                            Formatter.formatPrice(promoPrice),
+                                            style: const TextStyle(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        ],
+                                      )
+                                    : Text(
+                                        Formatter.formatPrice(price ?? 0),
+                                        style: const TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
                               ),
                             ],
                           ),

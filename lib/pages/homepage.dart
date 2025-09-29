@@ -178,9 +178,9 @@ class _HomePageState extends State<HomePage> {
               textColor: Colors.white,
             ),
           ),
-          SliverToBoxAdapter(
-            child: isLoading ? const TravelCardsSkeleton() : TravelCards(title: "Private Trip Ekslusif"),
-          ),
+          // SliverToBoxAdapter(
+          //   child: isLoading ? const TravelCardsSkeleton() : TravelCards(title: "Private Trip Ekslusif"),
+          // ),
           const SliverToBoxAdapter(child: SizedBox(height: 16)),
         ],
       ),

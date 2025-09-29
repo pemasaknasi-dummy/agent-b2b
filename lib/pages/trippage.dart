@@ -38,7 +38,15 @@ class TripPage extends StatelessWidget {
         "desc": "Explore the Beauty of Indonesia's Spice Islands",
         "price": "Rp 501.560",
         "status": "pending",
-        "statusText": "Menunggu Pembayaran 52:45",
+        "statusText": "Menunggu",
+      },
+      {
+        "id": "TB-10092025-005",
+        "title": "Open Trip Dieng 3D2N",
+        "desc": "Explore the Beauty of Indonesia's Spice Islands",
+        "price": "Rp 301.560",
+        "status": "completed",
+        "statusText": "Selesai",
       },
     ];
 

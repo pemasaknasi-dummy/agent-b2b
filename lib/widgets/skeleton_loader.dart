@@ -75,3 +75,36 @@ class TravelCardsSkeleton extends StatelessWidget {
     );
   }
 }
+
+class FormProfileSkeleton extends StatelessWidget {
+  const FormProfileSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        children: const [
+          SkeletonBox(width: 100, height: 20), // Title
+          SizedBox(height: 24),
+          SkeletonBox(width: 100, height: 100, borderRadius: 50), // Avatar
+          SizedBox(height: 8),
+          SkeletonBox(width: 80, height: 16), // Edit Foto
+          SizedBox(height: 24),
+          SkeletonBox(width: double.infinity, height: 20), // Personal Data
+          SizedBox(height: 16),
+          SkeletonBox(width: double.infinity, height: 50), // Field 1
+          SkeletonBox(width: double.infinity, height: 50), // Field 2
+          SkeletonBox(width: double.infinity, height: 50), // Field 3
+          SkeletonBox(width: double.infinity, height: 50), // Field 4
+          SkeletonBox(width: double.infinity, height: 50), // Dropdown
+          SizedBox(height: 24),
+          SkeletonBox(width: double.infinity, height: 50), // Save Button
+          SizedBox(height: 22),
+          SkeletonBox(width: 120, height: 20), // Logout
+        ],
+      ),
+    );
+  }
+}
+

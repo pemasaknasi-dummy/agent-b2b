@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:travel_buddies_apps/helpers/api_service.dart';
+import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -212,7 +213,7 @@ class _ProfilePageState extends State<ProfilePage> {
   Widget build(BuildContext context) {
     if (_isLoading) {
       return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
+        body: SafeArea(child: FormProfileSkeleton()),
       );
     }
 

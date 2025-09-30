@@ -4,6 +4,7 @@ import 'package:travel_buddies_apps/widgets/add_on.dart';
 import 'package:travel_buddies_apps/widgets/nav_bar.dart';
 import 'package:travel_buddies_apps/widgets/order_summary_bottom_bar.dart';
 import 'package:travel_buddies_apps/widgets/participant_data.dart';
+import 'package:travel_buddies_apps/widgets/voucher_card.dart';
 
 class OrderSummary extends StatefulWidget {
   const OrderSummary({super.key});
@@ -268,62 +269,7 @@ class _OrderSummaryState extends State<OrderSummary> {
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 16),
-                  Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(8),
-                      image: const DecorationImage(
-                        image: AssetImage("assets/card_promo.webp"),
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: const [
-                              Text(
-                                "Diskon Rp 20 Ribu",
-                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                              ),
-                              Text(
-                                "Berlaku untuk pengguna baru",
-                                style: TextStyle(fontSize: 12),
-                              ),
-                              SizedBox(height: 6),
-                              Text(
-                                "Syarat dan ketentuan",
-                                style: TextStyle(fontSize: 12),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              TextButton(
-                                style: TextButton.styleFrom(
-                                  backgroundColor: Colors.orange,
-                                  foregroundColor: Colors.black,
-                                  shape: const RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.all(Radius.circular(10))
-                                  ),
-                                  textStyle: TextStyle(fontWeight: FontWeight.bold),
-                                  padding: EdgeInsets.symmetric(horizontal: 30),
-                                ),
-                                onPressed: () { },
-                                child: Text('Klaim'),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  VoucherCard(title: "Diskon Rp 20 Ribu", subtitle: "Berlaku untuk pengguna baru"),
                 ],
               ),
             ),

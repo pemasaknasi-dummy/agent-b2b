@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:travel_buddies_apps/helpers/api_service.dart';
@@ -163,7 +164,7 @@ class _DetailTripState extends State<DetailTrip> {
                                 trip.subtitle,
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(
-                                  fontSize: 27,
+                                  fontSize: 23,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
@@ -203,7 +204,7 @@ class _DetailTripState extends State<DetailTrip> {
 
                   // Schedule
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -216,7 +217,7 @@ class _DetailTripState extends State<DetailTrip> {
                         Wrap(
                           spacing: 5,
                           children: [
-                            ...trip.availableDates.map((date) {
+                            ...trip.availableDates.take(3).map((date) {
                               final parsedDate = DateTime.parse(date.date);
                               final remaining = date.remaining;
                               final isAvailable = remaining > 0;
@@ -224,7 +225,7 @@ class _DetailTripState extends State<DetailTrip> {
                               
                               return Chip(
                                 label: Text(
-                                  "$formattedDate (sisa ${date.remaining})",
+                                  "$formattedDate",
                                   style: TextStyle(
                                     color: isAvailable ? Colors.black : Colors.red,
                                     fontWeight: FontWeight.w500,
@@ -238,13 +239,26 @@ class _DetailTripState extends State<DetailTrip> {
 
                             // "Tanggal Lainnya" chip
                             ActionChip(
+                              padding: const EdgeInsets.symmetric(horizontal: 2),
                               avatar: const Icon(
                                 Icons.calendar_today,
                                 size: 12,
                                 color: Colors.black,
                               ),
-                              onPressed: () => openCalendarModal(context),
-                              label: const Text("Tanggal Lainnya"),
+                              onPressed: () => openCalendarModal(context, trip.availableDates),
+                              label: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text("Tanggal Lainnya"),
+                                  SizedBox(width: 2),
+                                  Icon(
+                                    CupertinoIcons.right_chevron,
+                                    size: 14,
+                                    color: Colors.black,
+                                  ),
+                                ],
+                              ),
                               backgroundColor: Colors.grey.shade100,
                             ),
                           ],

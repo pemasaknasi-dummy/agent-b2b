@@ -70,7 +70,7 @@ class _CategoryCardsState extends State<CategoryCards> {
     } else if (image is IconData) {
       child = Icon(image, size: 28, color: Colors.teal);
     } else {
-      child = const Icon(Icons.help_outline, size: 38, color: Colors.black);
+      child = const Icon(Icons.help_outline, size: 58, color: Colors.black);
     }
 
     return Column(
@@ -101,14 +101,22 @@ class _CategoryCardsState extends State<CategoryCards> {
         else if (categories.isEmpty)
           const Center(child: Text("No categories available"))
         else
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: categories.map((cat) {
-              final image = (cat["image"] as String?) ?? "";
-              final label = (cat["name"] as String?) ?? "Unknown";
+          SizedBox(
+            height: 100, // atur sesuai tinggi card kategori kamu
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: categories.map((cat) {
+                  final image = (cat["image"] as String?) ?? "";
+                  final label = (cat["name"] as String?) ?? "Unknown";
 
-              return _buildCategory(image, label);
-            }).toList(),
+                  return Padding(
+                    padding: const EdgeInsets.only(left: 16, right: 8),
+                    child: _buildCategory(image, label),
+                  );
+                }).toList(),
+              ),
+            ),
           ),
       ],
     );

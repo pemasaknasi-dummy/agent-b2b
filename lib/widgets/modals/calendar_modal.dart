@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:table_calendar/table_calendar.dart';
+import 'package:travel_buddies_apps/models/trip.dart';
 
-/// A reusable Calendar Modal widget that can be shown as a bottom sheet
+//* A reusable Calendar Modal widget that can be shown as a bottom sheet
 class CalendarModal extends StatefulWidget {
-  const CalendarModal({super.key});
+  final List<AvailableDate> availableDates;
+
+  const CalendarModal({super.key, required this.availableDates});
 
   @override
   State<CalendarModal> createState() => _CalendarModalState();
@@ -12,6 +15,18 @@ class CalendarModal extends StatefulWidget {
 class _CalendarModalState extends State<CalendarModal> {
   DateTime _focusedDay = DateTime.now();
   DateTime? _selectedDay;
+
+  //* Convert available dates to a set of DateTime
+  late final Set<DateTime> availableDateSet;
+
+  @override
+  void initState() {
+    super.initState();
+    availableDateSet = widget.availableDates
+        .where((d) => d.remaining > 0) // only if quota still available
+        .map((d) => DateTime.parse(d.date))
+        .toSet();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -51,11 +66,24 @@ class _CalendarModalState extends State<CalendarModal> {
             lastDay: DateTime.utc(2030, 12, 31),
             focusedDay: _focusedDay,
             selectedDayPredicate: (day) => isSameDay(_selectedDay, day),
+
+            //* Only enable available dates
+            enabledDayPredicate: (day) {
+              return availableDateSet.any((d) =>
+                d.year == day.year && d.month == day.month && d.day == day.day);
+            },
+
             onDaySelected: (selectedDay, focusedDay) {
-              setState(() {
-                _selectedDay = selectedDay;
-                _focusedDay = focusedDay;
-              });
+              if (availableDateSet.any((d) =>
+                  d.year == selectedDay.year &&
+                  d.month == selectedDay.month &&
+                  d.day == selectedDay.day)) {
+                setState(() {
+                  _selectedDay = selectedDay;
+                  _focusedDay = focusedDay;
+                });
+                Navigator.pop(context, selectedDay); //* return the chosen date
+              }
             },
             headerStyle: const HeaderStyle(
               formatButtonVisible: false,
@@ -69,11 +97,16 @@ class _CalendarModalState extends State<CalendarModal> {
 }
 
 /// Helper function to open modal
-void openCalendarModal(BuildContext context) {
-  showModalBottomSheet(
+void openCalendarModal(BuildContext context, List<AvailableDate> availableDates) async {
+  final selectedDate = await showModalBottomSheet<DateTime>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (context) => const CalendarModal(),
+    builder: (context) => CalendarModal(availableDates: availableDates),
   );
+
+  if (selectedDate != null) {
+    debugPrint("Selected date: $selectedDate");
+    // You can handle the picked date here
+  }
 }

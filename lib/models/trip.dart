@@ -6,10 +6,11 @@ class Trip {
   final String location;
   final int price;
   final int? promoPrice;
-  final String days;
-  final String nights;
+  final int days;
+  final int nights;
   final List<String> facilities;
-  // final List<TripImage> images;
+  final List<ImageItem> images;
+  final List<Destination> destinations;
   final List<MeetingPoint> meetingPoints;
   final List<Itinerary> itineraries;
   final List<AvailableDate> availableDates;
@@ -25,7 +26,8 @@ class Trip {
     required this.days,
     required this.nights,
     required this.facilities,
-    // required this.images,
+    required this.images,
+    required this.destinations,
     required this.meetingPoints,
     required this.itineraries,
     required this.availableDates,
@@ -37,30 +39,74 @@ class Trip {
       title: json['title']?.toString() ?? "",
       subtitle: json['subtitle']?.toString() ?? "",
       description: json['description']?.toString() ?? "",
-      location: json['location']?.toString() ?? "",
+      location: (json['location']?.toString().isNotEmpty ?? false)
+        ? json['location'].toString()
+        : ((json['destinations'] != null && (json['destinations'] as List).isNotEmpty)
+            ? (json['destinations'][0]['location']?.toString() ?? "")
+            : ""),
       price: int.tryParse(json['price']?.toString() ?? "0") ?? 0,
       promoPrice: json['promoPrice'] == null
           ? null
           : int.tryParse(json['promoPrice'].toString()),
-      days: json['days']?.toString() ?? "",
-      nights: json['nights']?.toString() ?? "",
+      days: json['days'] is int ? json['days'] : int.tryParse(json['days'].toString()) ?? 0,
+      nights: json['nights'] is int ? json['nights'] : int.tryParse(json['nights'].toString()) ?? 0,
       facilities: (json["facilities"] as List<dynamic>?)
               ?.map((f) => f.toString())
               .toList() ??
           [],
-      // images: (json['images'] as List)
-      //     .map((i) => TripImage.fromJson(i))
-      //     .toList(),
-      meetingPoints: (json['meetingPoint'] as List<dynamic>?)
+      meetingPoints: (json['meetingPoints'] as List<dynamic>?)
               ?.map((m) => MeetingPoint.fromJson(m))
               .toList() ??
           [],
-      itineraries: (json['itineraries'] as List)
-          .map((i) => Itinerary.fromJson(i))
-          .toList(),
-      availableDates: (json['avilable_dates'] as List)
-          .map((d) => AvailableDate.fromJson(d))
-          .toList(),
+      itineraries: (json['itineraries'] as List<dynamic>?)
+              ?.map((i) => Itinerary.fromJson(i))
+              .toList() ??
+          [],
+      images: (json['images'] as List<dynamic>?)
+              ?.map((img) => ImageItem.fromJson(img))
+              .toList() ??
+          [],
+      destinations: (json['destinations'] as List<dynamic>?)
+              ?.map((d) => Destination.fromJson(d))
+              .toList() ??
+          [],
+      availableDates: (json['availableDates'] as List<dynamic>?)
+              ?.map((d) => AvailableDate.fromJson(d))
+              .toList() ??
+          [],
+    );
+  }
+}
+
+class Destination {
+  final int id;
+  final String title;
+  final String subtitle;
+  final String description;
+  final String location;
+  final List<ImageItem> images;
+
+  Destination({
+    required this.id,
+    required this.title,
+    required this.subtitle,
+    required this.description,
+    required this.location,
+    required this.images,
+  });
+
+  factory Destination.fromJson(Map<String, dynamic> json) {
+    return Destination(
+      id: json['id'] ?? 0,
+      title: json['title'] ?? "",
+      subtitle: json['subtitle'] ?? "",
+      description: json['description'] ?? "",
+      location: json['location'] ?? "",
+      images: (json['images'] is List)
+            ? (json['images'] as List<dynamic>)
+                .map((i) => ImageItem.fromJson(i))
+                .toList()
+            : [],
     );
   }
 }
@@ -105,14 +151,19 @@ class Activity {
   }
 }
 
-// class TripImage {
-//   final String url;
-//   final String title;
-//   TripImage({required this.url, required this.title});
-//   factory TripImage.fromJson(Map<String, dynamic> json) {
-//     return TripImage(url: json['url'], title: json['title']);
-//   }
-// }
+class ImageItem {
+  final String url;
+  final String title;
+
+  ImageItem({required this.url, required this.title});
+
+  factory ImageItem.fromJson(Map<String, dynamic> json) {
+    return ImageItem(
+      url: json['url'] ?? "",
+      title: json['title'] ?? "",
+    );
+  }
+}
 
 class AvailableDate {
   final String date;

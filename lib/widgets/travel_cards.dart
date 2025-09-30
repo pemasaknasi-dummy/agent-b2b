@@ -90,7 +90,7 @@ class _TravelCardsState extends State<TravelCards> {
 
           //* Horizontal List with API
           SizedBox(
-            height: 260,
+            height: 270,
             child: FutureBuilder<List<dynamic>>(
               future: _tripsFuture,
               builder: (context, snapshot) {
@@ -147,7 +147,7 @@ class _TravelCardsState extends State<TravelCards> {
                         );
                       },
                       child: Container(
-                        width: 170,
+                        width: 180,
                         padding:const EdgeInsets.only(bottom: 5),
                         margin: const EdgeInsets.only(right: 12),
                         decoration: BoxDecoration(
@@ -221,7 +221,7 @@ class _TravelCardsState extends State<TravelCards> {
                                         ),
                                         const SizedBox(width: 2),
                                         Text(
-                                          "• $views kali dilihat",
+                                          "• ${formatViews(views)} kali dilihat",
                                           style: TextStyle(
                                             fontSize: 12,
                                           ),
@@ -277,5 +277,25 @@ class _TravelCardsState extends State<TravelCards> {
         ],
       ),
     );
+  }
+
+  String formatViews(dynamic views) {
+    int number = (views is int) ? views : int.tryParse(views.toString()) ?? 0;
+
+    String formatNumber(double number, String suffix) {
+      String str = number.toStringAsFixed(1);
+      if (str.endsWith('.0')) {
+        str = str.substring(0, str.length - 2);
+      }
+      return "$str$suffix";
+    }
+
+    if (number >= 1000000) {
+      return formatNumber(number / 1000000, "M");
+    } else if (number >= 1000) {
+      return formatNumber(number / 1000, "K");
+    } else {
+      return number.toString();
+    }
   }
 }

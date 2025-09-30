@@ -18,7 +18,7 @@ class _RatingCardState extends State<RatingCard> {
     4: "Sesuai Harapan Peserta",
     3: "Standar, Bisa Ditingkatkan",
     2: "Kurang Baik",
-    1: "Dokumentasi Tidak Layak",
+    1: "Tidak Layak",
   };
 
   // final List<String> penampilan = [

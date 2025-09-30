@@ -300,7 +300,7 @@ class _DetailOrderState extends State<DetailOrder> {
                                     )
                                   : Row(
                                     children: [
-                                      const Icon(Icons.person_add_alt, color: Colors.grey),
+                                      Icon(Icons.person_add_alt, color: Colors.grey.shade500),
                                       const SizedBox(width: 10),
                                       Text(
                                         "Masukan data peserta ${index + 1}",

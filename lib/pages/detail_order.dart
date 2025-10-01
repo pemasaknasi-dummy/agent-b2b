@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:travel_buddies_apps/models/trip.dart';
+import 'package:travel_buddies_apps/pages/order_summary.dart';
 import 'package:travel_buddies_apps/widgets/modals/order_detail_modal.dart';
 import 'package:travel_buddies_apps/widgets/modals/participant_data_modal.dart';
 import 'package:travel_buddies_apps/widgets/nav_bar.dart';
 import 'package:travel_buddies_apps/widgets/order_bottom_bar.dart';
 
 class DetailOrder extends StatefulWidget {
-  const DetailOrder({super.key});
+  final Trip trip;
+
+  const DetailOrder({super.key, required this.trip});
 
   @override
   State<DetailOrder> createState() => _DetailOrderState();
@@ -19,6 +24,9 @@ class _DetailOrderState extends State<DetailOrder> {
 
   //* Store participant names (null = empty slot)
   List<Map<String, dynamic>> participants = [];
+
+  final NumberFormat _currencyFormatter =
+    NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
 
   void _openParticipantModal(int index) async {
     final result = await showModalBottomSheet<Map<String, dynamic>>(
@@ -44,6 +52,8 @@ class _DetailOrderState extends State<DetailOrder> {
 
   @override
   Widget build(BuildContext context) {
+    final trip = widget.trip;
+
     return Scaffold(
       backgroundColor: Colors.grey.shade200,
       appBar: const NavBar(title: "Isi Data Pesanan"),
@@ -66,7 +76,9 @@ class _DetailOrderState extends State<DetailOrder> {
                   ClipRRect(
                     borderRadius: BorderRadius.circular(8),
                     child: Image.network(
-                      "https://picsum.photos/200",
+                      trip.images.isNotEmpty
+                          ? trip.images.first.url
+                          : "https://picsum.photos/200",
                       width: 80,
                       height: 80,
                       fit: BoxFit.cover,
@@ -95,13 +107,16 @@ class _DetailOrderState extends State<DetailOrder> {
                           ),
                         ),
                         const SizedBox(height: 4),
-                        const Text(
-                          "Open Trip Banda Neira 2D1N",
+                        Text(
+                          "${trip.title} ${trip.days}D${trip.nights}N",
                           style: TextStyle(fontSize: 12, fontWeight: FontWeight.w400),
                         ),
-                        const Text(
-                          "Explore the Beauty of Indonesia's Spice Islands",
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.black54),
+                        Text(
+                          trip.subtitle,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                         const SizedBox(height: 4),
                         Container(
@@ -239,23 +254,64 @@ class _DetailOrderState extends State<DetailOrder> {
                         ),
                       );
                     },
-                    child: Container(
-                      padding: EdgeInsets.symmetric(horizontal: 12, vertical: 16),
-                      decoration: BoxDecoration(
-                        border: Border.all(color: Colors.grey.shade300),
-                        borderRadius: BorderRadius.circular(8),
-                        color: Colors.white,
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            "Masukkan data pemesan",
-                            style: TextStyle(color: Colors.grey.shade500),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          padding: EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+                          decoration: BoxDecoration(
+                            border: Border.all(color: Colors.grey.shade300),
+                            borderRadius: BorderRadius.circular(8),
+                            color: pemesanData != null ? Colors.grey.shade100 : Colors.white,
                           ),
-                          Icon(Icons.add, color: Colors.grey.shade500),
-                        ],
-                      ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              //* Show saved name or placeholder
+                              Text(
+                                pemesanData != null
+                                    ? pemesanData!["name"] ?? "-"
+                                    : "Masukkan data pemesan",
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                  color: pemesanData != null ? Colors.black87 : Colors.grey.shade500,
+                                ),
+                              ),
+                              pemesanData == null
+                                ? Icon(Icons.add, color: Colors.grey.shade500)
+                                : const Icon(Icons.check_circle, color: Colors.green, size: 22),
+                            ],
+                          ),
+                        ),
+
+                        //* Toggle if pemesan is also participant
+                        if (pemesanData != null)
+                          Container(
+                            padding: EdgeInsetsGeometry.symmetric(horizontal: 10),
+                            decoration: BoxDecoration(
+                              color: Colors.blue.shade50,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  "Tambahkan sebagai peserta",
+                                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w400),
+                                ),
+                                Switch(
+                                  value: pemesanData?["isParticipant"] ?? false,
+                                  onChanged: (val) {
+                                    setState(() {
+                                      pemesanData!["isParticipant"] = val;
+                                    });
+                                  },
+                                ),
+                              ],
+                            ),
+                          )
+                      ],
                     ),
                   ),
                 ],
@@ -325,11 +381,21 @@ class _DetailOrderState extends State<DetailOrder> {
       ),
 
       bottomNavigationBar: OrderBottomBar(
-        priceTitle: "Total Harga",
-        priceText: "Rp 10.220.000",
+        title: "Harga",
+        price: _currencyFormatter.format(trip.price),
+        promoPrice: trip.promoPrice != null && trip.promoPrice! < trip.price
+                ? _currencyFormatter.format(trip.promoPrice)
+                : null,
         paxText: "/Pax",
         buttonText: "Selanjutnya",
-        onNext: () => Navigator.pushNamed(context, "orderSummary")
+        onNext: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => OrderSummary(trip: trip)
+            )
+          );
+        }
       ),
     );
   }

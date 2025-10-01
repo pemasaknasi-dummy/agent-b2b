@@ -50,7 +50,9 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
     emailController.addListener(_updateState);
   }
 
-  void _updateState() => setState(() {});
+  void _updateState() {
+    setState(() {});
+  }
 
   @override
   void dispose() {
@@ -180,7 +182,7 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
                     ),
                     onPressed: isFormValid
                       ? () {
-                          Navigator.pop(context, {
+                          final data = {
                             "name": nameController.text,
                             "ktp": ktpController.text,
                             "dob": dobController.text,
@@ -188,7 +190,10 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
                             "email": emailController.text,
                             "gender": gender,
                             "meetingPoint": meetingPoint,
-                          });
+                          };
+
+                          widget.onSave(data);
+                          Navigator.pop(context);
                         }
                       : null,
                     child: const Text(
@@ -213,6 +218,7 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           TextField(
+            controller: controller,
             decoration: InputDecoration(
               hintText: hint,
               hintStyle: TextStyle(fontSize: 15, color: Colors.grey.shade400),

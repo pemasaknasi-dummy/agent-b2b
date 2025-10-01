@@ -2,12 +2,10 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:travel_buddies_apps/pages/detail_trip.dart';
-import 'package:travel_buddies_apps/pages/detail_order.dart';
 import 'package:travel_buddies_apps/pages/feedback.dart';
 import 'package:travel_buddies_apps/pages/forgot_password.dart';
 import 'package:travel_buddies_apps/pages/login.dart';
 import 'package:travel_buddies_apps/pages/new_password.dart';
-import 'package:travel_buddies_apps/pages/order_summary.dart';
 import 'package:travel_buddies_apps/pages/otp.dart';
 import 'package:travel_buddies_apps/pages/register.dart';
 import 'package:travel_buddies_apps/pages/search.dart';
@@ -45,8 +43,6 @@ class TravelBuddiesApp extends StatelessWidget {
         "forgotPassword" : (context) => ForgotPassword(),
         "newPassword" : (context) => NewPassword(),
         "detailTrip" : (context) => DetailTrip(),
-        "detailOrder" : (context) => DetailOrder(),
-        "orderSummary" : (context) => OrderSummary(),
         "search" : (context) => Search(),
         "searchResults" : (context) => SearchResults(),
         "feedback" : (context) => FeedBack(),

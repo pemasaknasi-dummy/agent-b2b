@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:travel_buddies_apps/helpers/api_service.dart';
 import 'package:travel_buddies_apps/models/trip.dart';
+import 'package:travel_buddies_apps/pages/detail_order.dart';
 import 'package:travel_buddies_apps/pages/gallery.dart';
 import 'package:travel_buddies_apps/widgets/detail_bottom_bar.dart';
 import 'package:travel_buddies_apps/widgets/itinerary.dart';
@@ -81,7 +82,9 @@ class _DetailTripState extends State<DetailTrip> {
                     children: [
                       ClipRRect(
                         child: Image.network(
-                          "https://picsum.photos/600/300",
+                          trip.images.isNotEmpty
+                              ? trip.images.first.url
+                              : "https://picsum.photos/600/300",
                           width: double.infinity,
                           height: 400,
                           fit: BoxFit.cover,
@@ -359,7 +362,15 @@ class _DetailTripState extends State<DetailTrip> {
                       : null,
               paxText: "/Pax",
               buttonText: "Selanjutnya",
-              onNext: () => Navigator.pushNamed(context, "detailOrder"),
+              onNext: () {
+                // final selectedDate = trip.availableDates.first;
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => DetailOrder(trip: trip),
+                  ),
+                );
+              }
             ),
           );
         },

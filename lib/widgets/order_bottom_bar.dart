@@ -1,16 +1,18 @@
 import 'package:flutter/material.dart';
 
 class OrderBottomBar extends StatelessWidget {
-  final String priceTitle;
-  final String priceText;
+  final String title;
+  final String price;
+  final String? promoPrice;
   final String paxText;
   final String buttonText;
   final VoidCallback onNext;
 
   const OrderBottomBar({
     super.key,
-    required this.priceTitle,
-    required this.priceText,
+    required this.title,
+    required this.price,
+    this.promoPrice,
     required this.paxText,
     required this.buttonText,
     required this.onNext,
@@ -34,14 +36,32 @@ class OrderBottomBar extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  priceTitle,
-                  style: TextStyle(fontSize: 12, color: Colors.grey),
+                //* Show strike-through only if promoPrice exists
+                if (promoPrice != null) Row(
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      price,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey,
+                        decoration: TextDecoration.lineThrough,
+                      ),
+                    ),
+                  ],
                 ),
+
                 Row(
                   children: [
                     Text(
-                      priceText,
+                      promoPrice ?? price, //* show promo if available, else normal price
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 18,
@@ -49,12 +69,10 @@ class OrderBottomBar extends StatelessWidget {
                     ),
                     Text(
                       paxText,
-                      style: const TextStyle(
-                        fontSize: 12,
-                      ),
+                      style: const TextStyle(fontSize: 12),
                     ),
                   ],
-                )
+                ),
               ],
             ),
             ElevatedButton(

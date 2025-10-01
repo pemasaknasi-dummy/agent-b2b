@@ -32,7 +32,9 @@ class _DetailOrderState extends State<DetailOrder> {
     final result = await showModalBottomSheet<Map<String, dynamic>>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => const ParticipantDataModal(),
+      builder: (_) => ParticipantDataModal(
+        initialData: participants.length > index ? participants[index] : null,
+      ),
     );
 
     if (result != null && result.isNotEmpty) {
@@ -247,6 +249,7 @@ class _DetailOrderState extends State<DetailOrder> {
                         context: context,
                         isScrollControlled: true,
                         builder: (_) => OrderDetailModal(
+                          initialData: pemesanData,
                           onSave: (data) {
                             setState(() => pemesanData = data);
                             print("Saved Data Pemesan: $data");
@@ -392,7 +395,11 @@ class _DetailOrderState extends State<DetailOrder> {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) => OrderSummary(trip: trip)
+              builder: (context) => OrderSummary(
+                trip: trip,
+                participants: participants,
+                pemesanData: pemesanData,
+              )
             )
           );
         }

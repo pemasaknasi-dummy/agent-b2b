@@ -1,26 +1,46 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:travel_buddies_apps/models/trip.dart';
 import 'package:travel_buddies_apps/pages/payment_method.dart';
 import 'package:travel_buddies_apps/widgets/add_on.dart';
 import 'package:travel_buddies_apps/widgets/nav_bar.dart';
 import 'package:travel_buddies_apps/widgets/order_summary_bottom_bar.dart';
 import 'package:travel_buddies_apps/widgets/participant_data.dart';
+// import 'package:travel_buddies_apps/widgets/participant_data.dart';
 import 'package:travel_buddies_apps/widgets/voucher_card.dart';
 
 class OrderSummary extends StatefulWidget {
-  const OrderSummary({super.key});
+  final Trip trip;
+  final List<Map<String, dynamic>> participants;
+  final Map<String, dynamic>? pemesanData;
+
+  const OrderSummary({
+    super.key,
+    required this.trip,
+    required this.participants,
+    this.pemesanData,
+  });
 
   @override
   State<OrderSummary> createState() => _OrderSummaryState();
 }
 
 class _OrderSummaryState extends State<OrderSummary> {
-  Map<String, String>? selectedPayment;
   int totalOrder = 4;
+
+  Map<String, String>? selectedPayment;
+
   final List<TextEditingController> pesertaControllers =
-      List.generate(4, (_) => TextEditingController());
+    List.generate(4, (_) => TextEditingController());
+
+  final NumberFormat _currencyFormatter =
+    NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
 
   @override
   Widget build(BuildContext context) {
+    final trip = widget.trip;
+    final pemesan = widget.pemesanData;
+
     return Scaffold(
       backgroundColor: Colors.grey.shade200,
       appBar: const  NavBar(title: "Ringkasan Pemesanan"),
@@ -43,7 +63,9 @@ class _OrderSummaryState extends State<OrderSummary> {
                   ClipRRect(
                     borderRadius: BorderRadius.circular(8),
                     child: Image.network(
-                      "https://picsum.photos/200",
+                      trip.images.isNotEmpty
+                          ? trip.images.first.url
+                          : "https://picsum.photos/200",
                       width: 80,
                       height: 80,
                       fit: BoxFit.cover,
@@ -61,24 +83,27 @@ class _OrderSummaryState extends State<OrderSummary> {
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Row(
+                            mainAxisSize: MainAxisSize.min,
                             children: const [
-                              Icon(Icons.calendar_today, size: 14, color: Colors.grey),
+                              Icon(Icons.calendar_today, size: 14),
                               SizedBox(width: 4),
                               Text(
                                 "27/08/2025",
-                                style: TextStyle(color: Colors.grey),
                               ),
                             ],
                           ),
                         ),
                         const SizedBox(height: 4),
-                        const Text(
-                          "Open Trip Banda Neira 2D1N",
+                        Text(
+                          "${trip.title} ${trip.days}D${trip.nights}N",
                           style: TextStyle(fontSize: 12, fontWeight: FontWeight.w400),
                         ),
-                        const Text(
-                          "Explore the Beauty of Indonesia's Spice Islands",
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w400, color: Colors.black54),
+                        Text(
+                          trip.subtitle,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                         const SizedBox(height: 4),
                         Container(
@@ -104,52 +129,54 @@ class _OrderSummaryState extends State<OrderSummary> {
             const SizedBox(height: 16),
 
             //* Detail Pemesan
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    "Detail Pemesan",
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 8),
-                  Container(
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade100,
-                      borderRadius: BorderRadius.circular(8),
+            if (pemesan != null)
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      "Detail Pemesan",
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: const [
-                              Text(
-                                "John Doe",
-                                style: TextStyle(fontSize: 14),
-                              ),
-                              Icon(Icons.check_circle_outline, color: Colors.green),
-                            ],
+                    const SizedBox(height: 8),
+                    Container(
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade100,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  pemesan["name"] ?? "-",
+                                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                                ),
+                                Icon(Icons.check_circle_outline, color: Colors.green),
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
 
             const SizedBox(height: 16),
 
             //* Data Peserta
-            ParticipantData(),
+            if (widget.participants.isNotEmpty)
+              ParticipantData(participants: widget.participants),
 
             const SizedBox(height: 16),
 
@@ -278,9 +305,12 @@ class _OrderSummaryState extends State<OrderSummary> {
       ),
 
       bottomNavigationBar: OrderSummaryBottomBar(
-        priceTitle: "Total Harga",
+        title: "Harga",
         buttonPriceDetail: "Detail Harga",
-        priceText: "Rp 10.220.000",
+        price: _currencyFormatter.format(trip.price),
+        promoPrice: trip.promoPrice != null && trip.promoPrice! < trip.price
+                ? _currencyFormatter.format(trip.promoPrice)
+                : null,
         paxText: "/Pax",
         buttonText: "Bayar Sekarang",
         onNext: () {

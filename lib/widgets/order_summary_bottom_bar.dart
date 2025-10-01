@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:travel_buddies_apps/widgets/modals/price_detail_modal.dart';
 
 class OrderSummaryBottomBar extends StatelessWidget {
-  final String priceTitle;
-  final String priceText;
+  final String title;
+  final String price;
+  final String? promoPrice;
   final String paxText;
   final String buttonPriceDetail;
   final String buttonText;
@@ -11,8 +12,9 @@ class OrderSummaryBottomBar extends StatelessWidget {
 
   const OrderSummaryBottomBar({
     super.key,
-    required this.priceTitle,
-    required this.priceText,
+    required this.title,
+    required this.price,
+    this.promoPrice,
     required this.paxText,
     required this.buttonPriceDetail,
     required this.buttonText,
@@ -37,48 +39,60 @@ class OrderSummaryBottomBar extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Text(
-                      priceTitle,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.grey,
-                      ),
-                    ),
-                    SizedBox(width: 4),
-                    Ink(
-                      color: Colors.grey.shade200,
-                      child: GestureDetector(
-                        child: Row(
-                          children: [
-                            Text(
-                              buttonPriceDetail,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            SizedBox(width: 4),
-                            Icon(Icons.arrow_drop_down, size: 15)
-                          ],
+                //* Show strike-through only if promoPrice exists
+                if (promoPrice != null) 
+                  Row(
+                    children: [
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Colors.grey,
                         ),
-                        onTap: () {
-                          showModalBottomSheet(
-                            context: context,
-                            isScrollControlled: true,
-                            backgroundColor: Colors.transparent,
-                            builder: (_) => PriceDetailModal(),
-                          );
-                        },
                       ),
-                    )
-                  ],
-                ),
+                      const SizedBox(width: 4),
+                      Text(
+                        price,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Colors.grey,
+                          decoration: TextDecoration.lineThrough,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Ink(
+                        color: Colors.grey.shade200,
+                        child: GestureDetector(
+                          child: Row(
+                            children: [
+                              Text(
+                                buttonPriceDetail,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              SizedBox(width: 4),
+                              Icon(Icons.arrow_drop_down, size: 15)
+                            ],
+                          ),
+                          onTap: () {
+                            showModalBottomSheet(
+                              context: context,
+                              isScrollControlled: true,
+                              backgroundColor: Colors.transparent,
+                              builder: (_) => PriceDetailModal(),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+
                 Row(
                   children: [
                     Text(
-                      priceText,
+                      promoPrice ?? price,
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 18,
@@ -86,9 +100,7 @@ class OrderSummaryBottomBar extends StatelessWidget {
                     ),
                     Text(
                       paxText,
-                      style: const TextStyle(
-                        fontSize: 12,
-                      ),
+                      style: const TextStyle(fontSize: 12),
                     ),
                   ],
                 )
@@ -102,7 +114,7 @@ class OrderSummaryBottomBar extends StatelessWidget {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 padding:
-                  const EdgeInsets.symmetric(vertical: 12, horizontal: 24),
+                  const EdgeInsets.symmetric(vertical: 12, horizontal: 18),
               ),
               onPressed: onNext,
               child: Text(buttonText),

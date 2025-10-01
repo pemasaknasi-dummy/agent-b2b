@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
 class ParticipantDataModal extends StatefulWidget {
-  final String? initialName;
+  final Map<String, dynamic>? initialData;
 
-  const ParticipantDataModal({super.key, this.initialName});
+  const ParticipantDataModal({super.key, this.initialData});
 
   @override
   State<ParticipantDataModal> createState() => _ParticipantDataModalState();
@@ -29,6 +29,16 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
   @override
   void initState() {
     super.initState();
+
+    if (widget.initialData != null) {
+      nameController.text = widget.initialData!["name"] ?? "";
+      ktpController.text = widget.initialData!["ktp"] ?? "";
+      phoneController.text = widget.initialData!["phone"] ?? "";
+      emailController.text = widget.initialData!["email"] ?? "";
+      gender = widget.initialData!["gender"];
+      meetingPoint = widget.initialData!["meetingPoint"];
+    }
+
     nameController.addListener(_updateState);
     ktpController.addListener(_updateState);
     phoneController.addListener(_updateState);
@@ -104,7 +114,7 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
                 // Form fields
                 _buildTextField("Nama Lengkap", nameController, helper: "Pastikan sesuai dengan KTP"),
                 _buildTextField("Nomor KTP", ktpController, helper: "Diperuntukkan bagi keperluan pihak asuransi perjalanan"),
-                _buildDropdown("Jenis Kelamin", ["Laki-laki", "Perempuan"],
+                _buildDropdown("Jenis Kelamin", ["Laki-laki", "Perempuan"], value: gender,
                 onChanged: (val) {
                   setState(() => gender = val);
                 }),
@@ -115,7 +125,9 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
                   "20:00 WIB - Jakarta, Halte Stasiun Cawang Atas",
                   "21:00 WIB - Tangerang Selatan, BSD Plaza",
                   "21:30 WIB - Bekasi, Hotel Amarossa",
-                ], onChanged: (val) {
+                ], 
+                value: meetingPoint,
+                onChanged: (val) {
                   setState(() => meetingPoint = val);
                 }),
                 const Text(
@@ -197,12 +209,16 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
   }
 
   // Helper for Dropdown
-  static Widget _buildDropdown(String hint, List<String> options,
-  {required ValueChanged<String?> onChanged}) {
+  static Widget _buildDropdown(
+    String hint,
+    List<String> options, {
+      required String? value,
+      required ValueChanged<String?> onChanged
+    }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: DropdownButtonFormField<String>(
-        value: null,
+        value: value,
         decoration: InputDecoration(
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(8),

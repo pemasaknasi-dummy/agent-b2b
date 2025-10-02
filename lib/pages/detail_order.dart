@@ -34,6 +34,16 @@ class _DetailOrderState extends State<DetailOrder> {
       isScrollControlled: true,
       builder: (_) => ParticipantDataModal(
         initialData: participants.length > index ? participants[index] : null,
+        destination: widget.trip.destinations.first, // ✅ isi Destination sesuai logika
+        onSave: (data) {
+          setState(() {
+            if (participants.length < totalOrder) {
+              participants.add(data);
+            } else {
+              participants[index] = data;
+            }
+          });
+        },
       ),
     );
 
@@ -248,12 +258,14 @@ class _DetailOrderState extends State<DetailOrder> {
                       showModalBottomSheet(
                         context: context,
                         isScrollControlled: true,
+                        useSafeArea: true,
                         builder: (_) => OrderDetailModal(
                           initialData: pemesanData,
                           onSave: (data) {
                             setState(() => pemesanData = data);
                             print("Saved Data Pemesan: $data");
                           },
+                          destination: trip.destinations[0],
                         ),
                       );
                     },

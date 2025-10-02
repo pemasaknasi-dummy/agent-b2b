@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:travel_buddies_apps/models/trip.dart';
 
 class ParticipantDataModal extends StatefulWidget {
   final Map<String, dynamic>? initialData;
+  final Function(Map<String, dynamic>) onSave;
+  final Destination destination;
 
-  const ParticipantDataModal({super.key, this.initialData});
+  const ParticipantDataModal({super.key, this.initialData, required this.onSave, required this.destination});
 
   @override
   State<ParticipantDataModal> createState() => _ParticipantDataModalState();
@@ -37,6 +40,12 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
       emailController.text = widget.initialData!["email"] ?? "";
       gender = widget.initialData!["gender"];
       meetingPoint = widget.initialData!["meetingPoint"];
+    }
+
+    //* Set default meeting point kalau hanya ada 1
+    if (widget.destination.meetingPoints.length == 1) {
+      final mp = widget.destination.meetingPoints.first;
+      meetingPoint = "${mp.time} WIB - ${mp.location}";
     }
 
     nameController.addListener(_updateState);
@@ -120,16 +129,16 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
                 }),
                 _buildTextField("Nomor Ponsel", phoneController),
                 _buildTextField("Alamat Email", emailController),
-                _buildDropdown("Pilih lokasi meeting point", [
-                  "20:00 WIB - Jakarta, Plaza Semanggi",
-                  "20:00 WIB - Jakarta, Halte Stasiun Cawang Atas",
-                  "21:00 WIB - Tangerang Selatan, BSD Plaza",
-                  "21:30 WIB - Bekasi, Hotel Amarossa",
-                ], 
-                value: meetingPoint,
-                onChanged: (val) {
-                  setState(() => meetingPoint = val);
-                }),
+                _buildDropdown(
+                  "Pilih lokasi meeting point",
+                  widget.destination.meetingPoints
+                      .map((mp) => "${mp.time} WIB - ${mp.location}")
+                      .toList(),
+                  value: meetingPoint,
+                  onChanged: (val) {
+                    setState(() => meetingPoint = val);
+                  }
+                ),
                 const Text(
                   "Agar mudah, meeting point bisa disesuaikan dengan lokasi peserta yang paling dekat",
                   style: TextStyle(fontSize: 12, color: Colors.black54),
@@ -212,13 +221,14 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
   static Widget _buildDropdown(
     String hint,
     List<String> options, {
-      required String? value,
-      required ValueChanged<String?> onChanged
+    String? value,
+    required ValueChanged<String?> onChanged
     }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: DropdownButtonFormField<String>(
-        value: value,
+        value: options.contains(value) ? value : null,
+        isExpanded: true,
         decoration: InputDecoration(
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(8),

@@ -9,8 +9,9 @@ import 'package:travel_buddies_apps/widgets/order_bottom_bar.dart';
 
 class DetailOrder extends StatefulWidget {
   final Trip trip;
+  final AvailableDate? selectedDate;
 
-  const DetailOrder({super.key, required this.trip});
+  const DetailOrder({super.key, required this.trip, this.selectedDate});
 
   @override
   State<DetailOrder> createState() => _DetailOrderState();
@@ -109,11 +110,15 @@ class _DetailOrderState extends State<DetailOrder> {
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
-                            children: const [
+                            children: [
                               Icon(Icons.calendar_today, size: 14),
                               SizedBox(width: 4),
                               Text(
-                                "27/08/2025",
+                                widget.selectedDate != null
+                                    ? "${widget.selectedDate!.date.day.toString().padLeft(2, '0')}/"
+                                      "${widget.selectedDate!.date.month.toString().padLeft(2, '0')}/"
+                                      "${widget.selectedDate!.date.year}"
+                                    : "Belum pilih tanggal",
                               ),
                             ],
                           ),

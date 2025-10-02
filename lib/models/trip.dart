@@ -173,7 +173,7 @@ class ImageItem {
 }
 
 class AvailableDate {
-  final String date;
+  final DateTime date;
   final int quota;
   final int booked;
 
@@ -183,7 +183,7 @@ class AvailableDate {
 
   factory AvailableDate.fromJson(Map<String, dynamic> json) {
     return AvailableDate(
-      date: json['date']?.toString() ?? "",
+      date: DateTime.tryParse(json['date']?.toString() ?? "") ?? DateTime.now(),
       quota: int.tryParse(json['quota']?.toString() ?? "0") ?? 0,
       booked: int.tryParse(json['booked']?.toString() ?? "0") ?? 0,
     );

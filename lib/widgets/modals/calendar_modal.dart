@@ -24,7 +24,7 @@ class _CalendarModalState extends State<CalendarModal> {
     super.initState();
     availableDateSet = widget.availableDates
         .where((d) => d.remaining > 0) // only if quota still available
-        .map((d) => DateTime.parse(d.date))
+        .map((d) => d.date)
         .toSet();
   }
 
@@ -77,15 +77,15 @@ class _CalendarModalState extends State<CalendarModal> {
               //* Find the matching AvailableDate
               final picked = widget.availableDates.firstWhere(
                 (d) {
-                  final parsed = DateTime.parse(d.date);
+                  final parsed = d.date;
                   return parsed.year == selectedDay.year &&
                         parsed.month == selectedDay.month &&
                         parsed.day == selectedDay.day;
                 },
-                orElse: () => AvailableDate(date: "", quota: 0, booked: 0),
+                orElse: () => AvailableDate(date: DateTime.now(), quota: 0, booked: 0),
               );
 
-              if (picked.date.isNotEmpty) {
+              if (picked.date != null) {
                 setState(() {
                   _selectedDay = selectedDay;
                   _focusedDay = focusedDay;

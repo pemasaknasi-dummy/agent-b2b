@@ -231,7 +231,7 @@ class _DetailTripState extends State<DetailTrip> {
                           spacing: 5,
                           children: [
                             ...trip.availableDates.take(3).map((date) {
-                              final parsedDate = DateTime.parse(date.date);
+                              final parsedDate = date.date;
                               final remaining = date.remaining;
                               final isAvailable = remaining > 0;
                               final formattedDate = formatIndoDate(parsedDate);
@@ -302,23 +302,25 @@ class _DetailTripState extends State<DetailTrip> {
                           style: TextStyle(
                               fontSize: 16, fontWeight: FontWeight.bold),
                         ),
-                        const SizedBox(width: 12),
-                        OutlinedButton(
-                          onPressed: () {},
-                          style: OutlinedButton.styleFrom(
-                            backgroundColor: const Color(0xffE0F3FF),
-                            foregroundColor: Colors.black,
-                            side: BorderSide(color: Colors.lightBlue.shade100),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
+                        const SizedBox(height: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                          decoration: BoxDecoration(
+                            color: const Color(0xffE0F3FF),
+                            border: Border.all(color: Colors.lightBlue.shade50),
+                            borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
                             selectedDate != null
                                 ? "${selectedDate!.remaining} dari ${selectedDate!.quota} peserta"
                                 : "Silahkan pilih tanggal",
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                              color: Colors.black,
+                            ),
                           ),
-                        ),
+                        )
                       ],
                     ),
                   ),
@@ -388,11 +390,14 @@ class _DetailTripState extends State<DetailTrip> {
               paxText: "/Pax",
               buttonText: "Selanjutnya",
               onNext: () {
-                //* final selectedDate = trip.availableDates.first;
+                // final selectedDate = trip.availableDates.first;
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (context) => DetailOrder(trip: trip),
+                    builder: (context) => DetailOrder(
+                      trip: trip,
+                      selectedDate: selectedDate,
+                    ),
                   ),
                 );
               }

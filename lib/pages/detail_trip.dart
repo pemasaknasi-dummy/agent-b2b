@@ -11,7 +11,9 @@ import 'package:travel_buddies_apps/widgets/itinerary.dart';
 import 'package:travel_buddies_apps/widgets/modals/calendar_modal.dart';
 
 class DetailTrip extends StatefulWidget {
-  const DetailTrip({super.key});
+  final int tripId;
+
+  const DetailTrip({super.key, required this.tripId});
 
   @override
   State<DetailTrip> createState() => _DetailTripState();
@@ -21,18 +23,26 @@ class _DetailTripState extends State<DetailTrip> {
   late int tripId;
   late Future<Trip> _tripFuture;
 
+  AvailableDate? selectedDate; //* store selected AvailableDate directly
+
+  void _onDateSelected(AvailableDate date) {
+    setState(() {
+      selectedDate = date;
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    // Initialize once using the tripId
+    _tripFuture = fetchTrip(widget.tripId);
+  }
+
   final NumberFormat _currencyFormatter =
     NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
   
   String formatIndoDate(DateTime date) {
     return DateFormat("d MMM", "id_ID").format(date);
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    tripId = ModalRoute.of(context)!.settings.arguments as int;
-    _tripFuture = fetchTrip(tripId);
   }
 
   Future<Trip> fetchTrip(int id) async {
@@ -76,7 +86,7 @@ class _DetailTripState extends State<DetailTrip> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Top Image Banner
+                  //* Top Image Banner
                   Stack(
                     clipBehavior: Clip.none,
                     children: [
@@ -91,7 +101,7 @@ class _DetailTripState extends State<DetailTrip> {
                         ),
                       ),
 
-                      // Back Button
+                      //* Back Button
                       Positioned(
                         top: 70,
                         left: 16,
@@ -104,7 +114,7 @@ class _DetailTripState extends State<DetailTrip> {
                         ),
                       ),
 
-                      // Gallery Button
+                      //* Gallery Button
                       Positioned(
                         top: 180,
                         right: 16,
@@ -141,7 +151,7 @@ class _DetailTripState extends State<DetailTrip> {
                         ),
                       ),
 
-                      // Title & Subtitle
+                      //* Title & Subtitle
                       Positioned(
                         bottom: -20,
                         left: 0,
@@ -186,7 +196,7 @@ class _DetailTripState extends State<DetailTrip> {
 
                   const Divider(height: 30),
 
-                  // Deskripsi
+                  //* Deskripsi
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(16),
@@ -205,7 +215,7 @@ class _DetailTripState extends State<DetailTrip> {
                   ),
                   const SizedBox(height: 16),
 
-                  // Schedule
+                  //* Schedule
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Column(
@@ -226,21 +236,26 @@ class _DetailTripState extends State<DetailTrip> {
                               final isAvailable = remaining > 0;
                               final formattedDate = formatIndoDate(parsedDate);
                               
-                              return Chip(
+                              return ChoiceChip(
                                 label: Text(
-                                  "$formattedDate",
+                                  formattedDate,
                                   style: TextStyle(
                                     color: isAvailable ? Colors.black : Colors.red,
                                     fontWeight: FontWeight.w500,
                                   ),
                                 ),
                                 padding: const EdgeInsets.symmetric(horizontal: 2),
+                                selected: selectedDate?.date == date.date,
+                                onSelected: (_) {
+                                  _onDateSelected(date);
+                                },
                                 backgroundColor:
                                     isAvailable ? Colors.grey.shade100 : Colors.red.shade50,
+                                selectedColor: Colors.blue.shade100,
                               );
                             }).toList(),
 
-                            // "Tanggal Lainnya" chip
+                            //* "Tanggal Lainnya" chip
                             ActionChip(
                               padding: const EdgeInsets.symmetric(horizontal: 2),
                               avatar: const Icon(
@@ -248,7 +263,12 @@ class _DetailTripState extends State<DetailTrip> {
                                 size: 12,
                                 color: Colors.black,
                               ),
-                              onPressed: () => openCalendarModal(context, trip.availableDates),
+                              onPressed: () async {
+                                final picked = await openCalendarModal(context, trip.availableDates);
+                                if (picked != null) {
+                                  _onDateSelected(picked); //* picked is AvailableDate
+                                }
+                              },
                               label: Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 mainAxisSize: MainAxisSize.min,
@@ -271,7 +291,7 @@ class _DetailTripState extends State<DetailTrip> {
                     ),
                   ),
 
-                  // Quota
+                  //* Quota
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16.0),
                     child: Column(
@@ -293,14 +313,18 @@ class _DetailTripState extends State<DetailTrip> {
                               borderRadius: BorderRadius.circular(10),
                             ),
                           ),
-                          child: const Text("10 dari 10 peserta"),
+                          child: Text(
+                            selectedDate != null
+                                ? "${selectedDate!.remaining} dari ${selectedDate!.quota} peserta"
+                                : "Silahkan pilih tanggal",
+                          ),
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(height: 16),
 
-                  // Facilities
+                  //* Facilities
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16.0),
                     child: const Text(
@@ -322,7 +346,7 @@ class _DetailTripState extends State<DetailTrip> {
 
                   const SizedBox(height: 16),
 
-                  // Meeting Point
+                  //* Meeting Point
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16.0),
                     child: const Text(
@@ -335,10 +359,11 @@ class _DetailTripState extends State<DetailTrip> {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16.0),
                     child: Column(
-                      children: trip.meetingPoints.isNotEmpty
-                      ? trip.meetingPoints.map((meepo) {
-                          return meetingPointItem("• ${meepo.time} WIB - ${meepo.location}");
-                        }).toList()
+                      children: trip.destinations.isNotEmpty &&
+                                trip.destinations[0].meetingPoints.isNotEmpty
+                            ? trip.destinations[0].meetingPoints.map((meepo) {
+                                return meetingPointItem("• ${meepo.time} WIB - ${meepo.location}");
+                              }).toList()
                       : [
                           const Text(
                             "No meeting points available",
@@ -363,7 +388,7 @@ class _DetailTripState extends State<DetailTrip> {
               paxText: "/Pax",
               buttonText: "Selanjutnya",
               onNext: () {
-                // final selectedDate = trip.availableDates.first;
+                //* final selectedDate = trip.availableDates.first;
                 Navigator.push(
                   context,
                   MaterialPageRoute(
@@ -379,7 +404,7 @@ class _DetailTripState extends State<DetailTrip> {
   }
 }
 
-// Widget for Meeting Point Item
+//* Widget for Meeting Point Item
 class meetingPointItem extends StatelessWidget {
   final String text;
   const meetingPointItem(this.text, {super.key});

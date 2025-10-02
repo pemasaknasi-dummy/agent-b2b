@@ -74,15 +74,23 @@ class _CalendarModalState extends State<CalendarModal> {
             },
 
             onDaySelected: (selectedDay, focusedDay) {
-              if (availableDateSet.any((d) =>
-                  d.year == selectedDay.year &&
-                  d.month == selectedDay.month &&
-                  d.day == selectedDay.day)) {
+              //* Find the matching AvailableDate
+              final picked = widget.availableDates.firstWhere(
+                (d) {
+                  final parsed = DateTime.parse(d.date);
+                  return parsed.year == selectedDay.year &&
+                        parsed.month == selectedDay.month &&
+                        parsed.day == selectedDay.day;
+                },
+                orElse: () => AvailableDate(date: "", quota: 0, booked: 0),
+              );
+
+              if (picked.date.isNotEmpty) {
                 setState(() {
                   _selectedDay = selectedDay;
                   _focusedDay = focusedDay;
                 });
-                Navigator.pop(context, selectedDay); //* return the chosen date
+                Navigator.pop(context, picked); //* return AvailableDate, not DateTime
               }
             },
             headerStyle: const HeaderStyle(
@@ -97,16 +105,16 @@ class _CalendarModalState extends State<CalendarModal> {
 }
 
 /// Helper function to open modal
-void openCalendarModal(BuildContext context, List<AvailableDate> availableDates) async {
-  final selectedDate = await showModalBottomSheet<DateTime>(
+Future<AvailableDate?> openCalendarModal(
+  BuildContext context,
+  List<AvailableDate> availableDates,
+) async {
+  final selected = await showModalBottomSheet<AvailableDate>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
     builder: (context) => CalendarModal(availableDates: availableDates),
   );
 
-  if (selectedDate != null) {
-    debugPrint("Selected date: $selectedDate");
-    // You can handle the picked date here
-  }
+  return selected; // return it to the caller
 }

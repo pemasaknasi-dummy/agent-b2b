@@ -35,18 +35,39 @@ class TravelBuddiesApp extends StatelessWidget {
         primarySwatch: Colors.teal,
         useMaterial3: true,
       ),
-      routes: {
-        "splash" : (context) => SplashScreen(),
-        "/" : (_) => MainScreen(),
-        "login" : (_) => Login(),
-        "register" : (_) => Register(),
-        "forgotPassword" : (context) => ForgotPassword(),
-        "newPassword" : (context) => NewPassword(),
-        "detailTrip" : (context) => DetailTrip(),
-        "search" : (context) => Search(),
-        "searchResults" : (context) => SearchResults(),
-        "feedback" : (context) => FeedBack(),
-        "otp" : (context) => Otp(),
+      onGenerateRoute: (settings) {
+        switch (settings.name) {
+          case "splash":
+            return MaterialPageRoute(builder: (_) => SplashScreen());
+          case "/":
+            return MaterialPageRoute(builder: (_) => MainScreen());
+          case "login":
+            return MaterialPageRoute(builder: (_) => Login());
+          case "register":
+            return MaterialPageRoute(builder: (_) => Register());
+          case "forgotPassword":
+            return MaterialPageRoute(builder: (_) => ForgotPassword());
+          case "newPassword":
+            return MaterialPageRoute(builder: (_) => NewPassword());
+          case "search":
+            return MaterialPageRoute(builder: (_) => Search());
+          case "searchResults":
+            return MaterialPageRoute(builder: (_) => SearchResults());
+          case "feedback":
+            return MaterialPageRoute(builder: (_) => FeedBack());
+          case "otp":
+            return MaterialPageRoute(builder: (_) => Otp());
+
+          case "detailTrip":
+            final tripId = settings.arguments as int?;
+            if (tripId == null) {
+              return MaterialPageRoute(builder: (_) => Scaffold(
+                body: Center(child: Text("No Trip ID provided")),
+              ));
+            }
+            return MaterialPageRoute(builder: (_) => DetailTrip(tripId: tripId));
+        }
+        return null;
       },
     );
   }

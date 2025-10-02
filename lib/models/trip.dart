@@ -85,6 +85,7 @@ class Destination {
   final String description;
   final String location;
   final List<ImageItem> images;
+  final List<MeetingPoint> meetingPoints;
 
   Destination({
     required this.id,
@@ -93,6 +94,7 @@ class Destination {
     required this.description,
     required this.location,
     required this.images,
+    required this.meetingPoints,
   });
 
   factory Destination.fromJson(Map<String, dynamic> json) {
@@ -107,6 +109,11 @@ class Destination {
                 .map((i) => ImageItem.fromJson(i))
                 .toList()
             : [],
+      meetingPoints: (json['meetingPoints'] is List)
+            ? (json['meetingPoints'] as List<dynamic>)
+                .map((m) => MeetingPoint.fromJson(m))
+                .toList()
+            : [], 
     );
   }
 }

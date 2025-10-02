@@ -139,11 +139,10 @@ class _TravelCardsState extends State<TravelCards> {
 
                     return GestureDetector(
                       onTap: () {
-                        final tripId = trip["id"];
                         Navigator.pushNamed(
                           context,
                           "detailTrip",
-                          arguments: tripId,
+                          arguments: trip["id"], //* Pass only the ID of Travel Card
                         );
                       },
                       child: Container(

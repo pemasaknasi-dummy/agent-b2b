@@ -24,82 +24,77 @@ class _ForgotPasswordPageState extends State<ForgotPassword> {
       appBar: const NavBarXIcon(title: "Lupa Password"),
       body: GestureDetector(
         onTap: () => FocusScope.of(context).unfocus(),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            //* Background image
-            Image.asset(
-              "assets/bg_auth.webp",
-              fit: BoxFit.cover,
+        child: Container(
+          width: double.infinity,
+          height: double.infinity,
+          decoration: BoxDecoration(
+            color: Colors.blue,
+            image: const DecorationImage(
+              image: AssetImage("assets/bg_auth.webp"),
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.bottomCenter,
+              opacity: 0.2,
             ),
+          ),
 
-            //* Blur effect
-            BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
-              child: Container(
-                color: Colors.black.withOpacity(0.2),
-              ),
-            ),
+          //* Content
+          child: SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      SizedBox(height: 15),
 
-            //* Content
-            SafeArea(
-              child: Center(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-                  child: Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        SizedBox(height: 15),
+                      Text("Masukkan email Anda, kami akan kirim link untuk mengatur ulang password",
+                      textAlign: TextAlign.center, style: TextStyle(fontSize: 16)),
+                      SizedBox(height: 20),
 
-                        Text("Masukkan email Anda, kami akan kirim link untuk mengatur ulang password",
-                        textAlign: TextAlign.center, style: TextStyle(fontSize: 16)),
-                        SizedBox(height: 20),
+                      //* Email field
+                      _buildTextField(
+                        "Alamat Email",
+                        Icons.email_outlined,
+                        "Masukkan alamat email",
+                        _emailFocus,
+                      ),
+                      const SizedBox(height: 30),
 
-                        //* Email field
-                        _buildTextField(
-                          "Alamat Email",
-                          Icons.email_outlined,
-                          "Masukkan alamat email",
-                          _emailFocus,
-                        ),
-                        const SizedBox(height: 30),
-
-                        //* Login button
-                        SizedBox(
-                          width: double.infinity,
-                          child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.blue,
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(8),
-                              ),
+                      //* Login button
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.blue,
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
                             ),
-                            onPressed: () => Navigator.pushNamed(context, "newPassword"),
-                            child: const Text(
-                              "Reset Password",
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                              ),
+                          ),
+                          onPressed: () => Navigator.pushNamed(context, "newPassword"),
+                          child: const Text(
+                            "Reset Password",
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
                             ),
                           ),
                         ),
-                        const SizedBox(height: 20),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(height: 20),
+                    ],
                   ),
                 ),
               ),
             ),
-          ],
+          ),
         ),
       ),
     );

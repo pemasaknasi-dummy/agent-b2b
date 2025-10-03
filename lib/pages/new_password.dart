@@ -29,87 +29,82 @@ class _NewPasswordPageState extends State<NewPassword> {
       appBar: const NavBarXIcon(title: "Buat Kata Sandi"),
       body: GestureDetector(
         onTap: () => FocusScope.of(context).unfocus(),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            //* Background image
-            Image.asset(
-              "assets/bg_auth.webp",
-              fit: BoxFit.cover,
+        child: Container(
+          width: double.infinity,
+          height: double.infinity,
+          decoration: BoxDecoration(
+            color: Colors.blue,
+            image: const DecorationImage(
+              image: AssetImage("assets/bg_auth.webp"),
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.bottomCenter,
+              opacity: 0.2,
             ),
+          ),
+          
+          //* Content
+          child: SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      SizedBox(height: 15),
 
-            //* Blur effect
-            BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
-              child: Container(
-                color: Colors.black.withOpacity(0.2),
-              ),
-            ),
+                      Text("Masukkan kata sandi baru kamu untuk bisa login kembali ke aplikasi Travel Buddies",
+                      textAlign: TextAlign.center, style: TextStyle(fontSize: 16)),
+                      SizedBox(height: 20),
 
-            //* Content
-            SafeArea(
-              child: Center(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-                  child: Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        SizedBox(height: 15),
+                      //* Password field
+                      _buildPasswordField(
+                      "Buat Password Baru",
+                      obscurePassword,
+                      () => setState(() => obscurePassword = !obscurePassword), _passwordFocus),
+                      const SizedBox(height: 16),
 
-                        Text("Masukkan kata sandi baru kamu untuk bisa login kembali ke aplikasi Travel Buddies",
-                        textAlign: TextAlign.center, style: TextStyle(fontSize: 16)),
-                        SizedBox(height: 20),
+                      //* Confirm Password field
+                      _buildPasswordField(
+                        "Konfirmasi Password Baru",
+                        obscureConfirmPassword,
+                        () => setState(() => obscureConfirmPassword = !obscureConfirmPassword), _confirmFocus),
+                      const SizedBox(height: 16),
 
-                        //* Password field
-                        _buildPasswordField(
-                        "Buat Password Baru",
-                        obscurePassword,
-                        () => setState(() => obscurePassword = !obscurePassword), _passwordFocus),
-                        const SizedBox(height: 16),
-
-                        //* Confirm Password field
-                        _buildPasswordField(
-                          "Konfirmasi Password Baru",
-                          obscureConfirmPassword,
-                          () => setState(() => obscureConfirmPassword = !obscureConfirmPassword), _confirmFocus),
-                        const SizedBox(height: 16),
-
-                        //* Login button
-                        SizedBox(
-                          width: double.infinity,
-                          child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.blue,
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(8),
-                              ),
+                      //* Login button
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.blue,
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
                             ),
-                            onPressed: () {},
-                            child: const Text(
-                              "Reset Password",
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                              ),
+                          ),
+                          onPressed: () {},
+                          child: const Text(
+                            "Reset Password",
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
                             ),
                           ),
                         ),
-                        const SizedBox(height: 20),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(height: 20),
+                    ],
                   ),
                 ),
               ),
             ),
-          ],
+          ),
         ),
       ),
     );

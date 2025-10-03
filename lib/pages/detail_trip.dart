@@ -251,7 +251,7 @@ class _DetailTripState extends State<DetailTrip> {
                                 },
                                 backgroundColor:
                                     isAvailable ? Colors.grey.shade100 : Colors.red.shade50,
-                                selectedColor: Colors.blue.shade100,
+                                selectedColor: Colors.blue.shade50,
                               );
                             }).toList(),
 
@@ -307,7 +307,7 @@ class _DetailTripState extends State<DetailTrip> {
                           padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
                           decoration: BoxDecoration(
                             color: const Color(0xffE0F3FF),
-                            border: Border.all(color: Colors.lightBlue.shade50),
+                            border: Border.all(color: Colors.blue.shade50),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(

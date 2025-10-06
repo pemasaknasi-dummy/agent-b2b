@@ -14,8 +14,9 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
-  File? _imageFile;
   final ImagePicker _picker = ImagePicker();
+  File? _imageFile;
+  String? _photoUrl;
 
   bool _isEditing = false;
   bool _isLoading = true;
@@ -29,7 +30,7 @@ class _ProfilePageState extends State<ProfilePage> {
   final TextEditingController _dobController =
       TextEditingController();
   String _gender = "";
-
+  
   int? _userId;
 
   @override
@@ -58,8 +59,33 @@ class _ProfilePageState extends State<ProfilePage> {
           _nameController.text = data["name"] ?? "";
           _emailController.text = data["email"] ?? "";
           _phoneController.text = data["phone"] ?? "";
-          _dobController.text = data["dateOfBirth"]?.substring(0, 10) ?? "";
+          if (data["dateOfBirth"] != null && data["dateOfBirth"].toString().isNotEmpty) {
+            final rawDob = data["dateOfBirth"].toString();
+
+            //* Handle both "YYYY-MM-DD" or "DD/MM/YYYY" formats safely
+            DateTime? dob;
+            if (rawDob.contains('-')) {
+              dob = DateTime.tryParse(rawDob);
+            } else if (rawDob.contains('/')) {
+              final parts = rawDob.split('/');
+              if (parts.length == 3) {
+                final day = int.tryParse(parts[0]);
+                final month = int.tryParse(parts[1]);
+                final year = int.tryParse(parts[2]);
+                if (day != null && month != null && year != null) {
+                  dob = DateTime(year, month, day);
+                }
+              }
+            }
+
+            if (dob != null) {
+              _dobController.text =
+                  "${dob.day.toString().padLeft(2, '0')}/${dob.month.toString().padLeft(2, '0')}/${dob.year}";
+            }
+          }
+
           _gender = data["gender"] ?? "";
+          _photoUrl = data["photo"];
           _isLoading = false;
         });
       } 
@@ -75,14 +101,33 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Future<void> _updateProfile() async {
     if (_userId == null) {
-      setState(() {
-        _isLoading = false; //* stop loading if no userId
-      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("User ID tidak ditemukan")),
+      );
       return;
     }
 
     try {
-      // Convert _dobController text (dd/MM/yyyy) into proper YYYY-MM-DD format
+      setState(() => _isLoading = true);
+
+      //* Upload photo if a new one was selected
+      String? photoUrl;
+      if (_imageFile != null) {
+        photoUrl = await ApiService.uploadPhoto(_imageFile!, _userId!);
+
+        if (photoUrl == null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              backgroundColor: Colors.red,
+              content: Text("Gagal mengunggah foto ke server"),
+            ),
+          );
+          setState(() => _isLoading = false);
+          return;
+        }
+      }
+
+      //* Convert _dobController text (dd/MM/yyyy) into "DD/MM/YYYY" format safely
       String? formattedDob;
       if (_dobController.text.isNotEmpty) {
         try {
@@ -91,7 +136,7 @@ class _ProfilePageState extends State<ProfilePage> {
             final day = int.parse(parts[0]);
             final month = int.parse(parts[1]);
             final year = int.parse(parts[2]);
-            final dob = DateTime(day, month, year);
+            final dob = DateTime(year, month, day);
             formattedDob =
                 "${dob.day.toString().padLeft(2, '0')}/${dob.month.toString().padLeft(2, '0')}/${dob.year}";
           }
@@ -105,13 +150,16 @@ class _ProfilePageState extends State<ProfilePage> {
         "email": _emailController.text.trim(),
         "phone": _phoneController.text.trim(),
         "gender": _gender,
-        "dateOfBirth": formattedDob, //* formatted or null
+        "dateOfBirth": formattedDob,
+        if (photoUrl != null) "photo": photoUrl, //* only update photo if uploaded
       };
 
       final response = await ApiService.put("/users/$_userId", body);
+
       if (response.statusCode == 200) {
         setState(() {
           _isEditing = false;
+          _isLoading = false;
         });
 
         ScaffoldMessenger.of(context).showSnackBar(
@@ -120,24 +168,46 @@ class _ProfilePageState extends State<ProfilePage> {
             content: Text("Profil berhasil diperbarui"),
           ),
         );
-      } 
+      } else {
+        setState(() => _isLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: Colors.red,
+            content: Text("Gagal memperbarui profil (${response.statusCode})"),
+          ),
+        );
+      }
     } catch (e) {
-      setState(() {
-        _isLoading = false;
-      });
+      setState(() => _isLoading = false);
+      debugPrint("Error updating profile: $e");
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           backgroundColor: Colors.red,
-          content: Text("Failed to updating profile: $e")
+          content: Text("Terjadi kesalahan saat memperbarui profil: $e"),
         ),
       );
     }
   }
 
   Future<void> _pickDate() async {
+    DateTime initialDate = DateTime.now().subtract(const Duration(days: 365 * 20));
+
+    //* If user already has a date, use that as the initial value
+    if (_dobController.text.isNotEmpty) {
+      try {
+        final parts = _dobController.text.split('/');
+        if (parts.length == 3) {
+          final day = int.parse(parts[0]);
+          final month = int.parse(parts[1]);
+          final year = int.parse(parts[2]);
+          initialDate = DateTime(year, month, day);
+        }
+      } catch (_) {}
+    }
+
     final DateTime? picked = await showDatePicker(
       context: context,
-      initialDate: DateTime.now().subtract(const Duration(days: 365 * 20)), // default 20 years ago
+      initialDate: initialDate,
       firstDate: DateTime(1900),
       lastDate: DateTime.now(),
     );
@@ -152,14 +222,34 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Future<void> _pickImage(ImageSource source) async {
     try {
-      final pickedFile = await _picker.pickImage(source: source, imageQuality: 75);
-      if (pickedFile != null) {
-        setState(() {
-          _imageFile = File(pickedFile.path);
-        });
+      final pickedFile = await _picker.pickImage(source: source, imageQuality: 85);
+      if (pickedFile == null) return;
+
+      final file = File(pickedFile.path);
+
+      //* Check file size before allowing preview (max 2 MB)
+      final fileSizeInBytes = await file.length();
+      final fileSizeInMB = fileSizeInBytes / (1024 * 1024);
+
+      if (fileSizeInMB > 2) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            backgroundColor: Colors.red,
+            content: Text("Ukuran foto terlalu besar (maksimum 2MB)"),
+          ),
+        );
+        return;
       }
+
+      //* Only show preview — not upload yet
+      setState(() {
+        _imageFile = file;
+      });
     } catch (e) {
       debugPrint("Error picking image: $e");
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Gagal memilih foto: $e")),
+      );
     }
   }
 
@@ -226,43 +316,87 @@ class _ProfilePageState extends State<ProfilePage> {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 //* Title
-                const Text(
-                  "Profil",
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
+                Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    const Center(
+                      child: Text(
+                        "Profil",
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      right: 0,
+                      child: GestureDetector(
+                        onTap: () {
+                          setState(() {
+                            _isEditing = !_isEditing;
+                          });
+                        },
+                        child: Text(
+                          _isEditing ? "Batal" : "Edit",
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                            color: _isEditing ? Colors.red : Colors.blue,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
+
                 const SizedBox(height: 24),
 
-                //* Avatar
-                CircleAvatar(
-                  radius: 50,
-                  backgroundImage:
-                      _imageFile != null ? FileImage(_imageFile!) : null,
-                  backgroundColor: Colors.grey.shade300,
-                  child: _imageFile == null
-                      ? const Icon(Icons.person, size: 60, color: Colors.white)
-                      : null,
-                ),
-                const SizedBox(height: 8),
-
+                //* Avatar (with edit toggle)
                 GestureDetector(
-                  onTap: _showImagePickerOptions,
-                  child: const Text(
-                    "Edit Foto",
-                    style: TextStyle(
-                      color: Colors.blue,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
-                    ),
+                  onTap: _isEditing
+                      ? _showImagePickerOptions //* only allow when editing
+                      : null,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      CircleAvatar(
+                        radius: 50,
+                        backgroundImage:
+                            _imageFile != null 
+                            ? FileImage(_imageFile!)
+                            : (_photoUrl != null
+                                ? NetworkImage(_photoUrl!)
+                                : null) as ImageProvider?,
+                        backgroundColor: Colors.grey.shade300,
+                        child: _imageFile == null && _photoUrl == null
+                            ? const Icon(Icons.person, size: 60, color: Colors.white)
+                            : null,
+                      ),
+
+                      //* Small camera icon overlay when editing
+                      if (_isEditing)
+                        Positioned(
+                          bottom: 4,
+                          right: 4,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: Colors.blue,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            padding: const EdgeInsets.all(6),
+                            child: const Icon(Icons.camera_alt,
+                                color: Colors.white, size: 18),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
+
                 const SizedBox(height: 24),
 
                 //* Personal Data
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  mainAxisAlignment: MainAxisAlignment.start,
                   children: [
                     const Text(
                       "Personal Data",
@@ -271,23 +405,9 @@ class _ProfilePageState extends State<ProfilePage> {
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    GestureDetector(
-                      onTap: () {
-                        setState(() {
-                          _isEditing = !_isEditing;
-                        });
-                      },
-                      child: Text(
-                        _isEditing ? "Batal" : "Edit",
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
-                          color: _isEditing ? Colors.red : Colors.blue,
-                        ),
-                      ),
-                    ),
                   ],
                 ),
+
                 const SizedBox(height: 16),
 
                 //* Fields
@@ -431,7 +551,7 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  // Special Date Picker field
+  //* Special Date Picker field
   Widget _buildDateField(
     String label,
     TextEditingController controller, {IconData? icon, bool enabled = false}) {

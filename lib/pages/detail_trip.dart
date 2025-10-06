@@ -9,6 +9,7 @@ import 'package:travel_buddies_apps/pages/gallery.dart';
 import 'package:travel_buddies_apps/widgets/detail_bottom_bar.dart';
 import 'package:travel_buddies_apps/widgets/itinerary.dart';
 import 'package:travel_buddies_apps/widgets/modals/calendar_modal.dart';
+import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
 
 class DetailTrip extends StatefulWidget {
   final int tripId;
@@ -72,7 +73,7 @@ class _DetailTripState extends State<DetailTrip> {
         future: _tripFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
+            return const Center(child: SkeletonDetailTrip());
           } else if (snapshot.hasError) {
             return Center(child: Text("Error: ${snapshot.error}"));
           } else if (!snapshot.hasData) {

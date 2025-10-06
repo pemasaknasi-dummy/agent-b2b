@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 class HeaderSlider extends StatefulWidget {
@@ -11,6 +13,36 @@ class HeaderSlider extends StatefulWidget {
 class _HeaderSliderState extends State<HeaderSlider> {
   final PageController _controller = PageController();
   int _currentPage = 0;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _startAutoSlide();
+  }
+
+  void _startAutoSlide() {
+    _timer?.cancel();
+    _timer = Timer.periodic(const Duration(seconds: 3), (timer) {
+      if (widget.images.isNotEmpty && _controller.hasClients) {
+        int nextPage = _currentPage + 1;
+        if (nextPage >= widget.images.length) nextPage = 0;
+
+        _controller.animateToPage(
+          nextPage,
+          duration: const Duration(milliseconds: 400),
+          curve: Curves.easeInOut,
+        );
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -61,11 +93,12 @@ class _HeaderSliderState extends State<HeaderSlider> {
           ),
           const SizedBox(height: 8),
 
-          // Dots Indicator
+          //* Dots Indicator
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: List.generate(widget.images.length, (index) {
-              return Container(
+              return AnimatedContainer(
+                duration: const Duration(milliseconds: 300),
                 margin: const EdgeInsets.symmetric(horizontal: 4),
                 width: _currentPage == index ? 12 : 8,
                 height: 8,

@@ -18,8 +18,8 @@ class _CategoryCardsState extends State<CategoryCards> {
   final Map<String, String> categoryImages = {
     "Pantai": "assets/icon_pantai.webp",
     "Gunung": "assets/icon_gunung.webp",
-    "Budaya": "assets/icon_petualangan.webp",
     "Tur Kota": "assets/icon_outdoor.webp",
+    "Petualangan": "assets/icon_petualangan.webp",
   };
 
   @override

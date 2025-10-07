@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
 import 'package:travel_buddies_apps/helpers/formatter.dart';
+import 'package:travel_buddies_apps/pages/detail_trip.dart';
 
 class TravelCards extends StatefulWidget {
   final String title;
@@ -139,10 +140,12 @@ class _TravelCardsState extends State<TravelCards> {
 
                     return GestureDetector(
                       onTap: () {
-                        Navigator.pushNamed(
+                        final tripId = int.tryParse(trip["id"].toString()) ?? 0;
+                        Navigator.push(
                           context,
-                          "detailTrip",
-                          arguments: trip["id"], //* Pass only the ID of Travel Card
+                          MaterialPageRoute(
+                            builder: (context) => DetailTrip(tripId: tripId),
+                          ),
                         );
                       },
                       child: Container(

@@ -53,8 +53,13 @@ class _DetailTripState extends State<DetailTrip> {
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body);
 
-        if (decoded is Map<String, dynamic>) {
-          return Trip.fromJson(decoded);
+        //* Handle different response structures safely
+        final data = (decoded is Map<String, dynamic>)
+            ? (decoded["data"] ?? decoded["item"] ?? decoded)
+            : null;
+
+        if (data is Map<String, dynamic>) {
+          return Trip.fromJson(data);
         } else {
           throw Exception("Unexpected JSON structure: $decoded");
         }

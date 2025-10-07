@@ -11,7 +11,6 @@ class Trip {
   final List<String> facilities;
   final List<ImageItem> images;
   final List<Destination> destinations;
-  final List<MeetingPoint> meetingPoints;
   final List<Itinerary> itineraries;
   final List<AvailableDate> availableDates;
 
@@ -28,7 +27,6 @@ class Trip {
     required this.facilities,
     required this.images,
     required this.destinations,
-    required this.meetingPoints,
     required this.itineraries,
     required this.availableDates,
   });
@@ -50,20 +48,19 @@ class Trip {
           : int.tryParse(json['promoPrice'].toString()),
       days: json['days'] is int ? json['days'] : int.tryParse(json['days'].toString()) ?? 0,
       nights: json['nights'] is int ? json['nights'] : int.tryParse(json['nights'].toString()) ?? 0,
-      facilities: (json["facilities"] as List<dynamic>?)
-              ?.map((f) => f.toString())
-              .toList() ??
-          [],
-      meetingPoints: (json['meetingPoints'] as List<dynamic>?)
-              ?.map((m) => MeetingPoint.fromJson(m))
-              .toList() ??
+      facilities: (json['facilities'] as List?)?.map((f) => f.toString()).toList() ?? [],
+      images: (json['images'] as List?)?.map((img) {
+            if (img is String) {
+              return ImageItem(url: img, title: '');
+            } else if (img is Map<String, dynamic>) {
+              return ImageItem.fromJson(img);
+            } else {
+              return ImageItem(url: '', title: '');
+            }
+          }).toList() ??
           [],
       itineraries: (json['itineraries'] as List<dynamic>?)
               ?.map((i) => Itinerary.fromJson(i))
-              .toList() ??
-          [],
-      images: (json['images'] as List<dynamic>?)
-              ?.map((img) => ImageItem.fromJson(img))
               .toList() ??
           [],
       destinations: (json['destinations'] as List<dynamic>?)
@@ -104,16 +101,22 @@ class Destination {
       subtitle: json['subtitle'] ?? "",
       description: json['description'] ?? "",
       location: json['location'] ?? "",
-      images: (json['images'] is List)
-            ? (json['images'] as List<dynamic>)
-                .map((i) => ImageItem.fromJson(i))
-                .toList()
-            : [],
-      meetingPoints: (json['meetingPoints'] is List)
-            ? (json['meetingPoints'] as List<dynamic>)
-                .map((m) => MeetingPoint.fromJson(m))
-                .toList()
-            : [], 
+      images: (json['images'] as List?)
+              ?.map((i) {
+                if (i is String) {
+                  return ImageItem(url: i, title: '');
+                } else if (i is Map<String, dynamic>) {
+                  return ImageItem.fromJson(i);
+                } else {
+                  return ImageItem(url: '', title: '');
+                }
+              })
+              .toList() ??
+          [],
+      meetingPoints: (json['meetingPoints'] as List?)
+              ?.map((m) => MeetingPoint.fromJson(m))
+              .toList() ??
+          [],
     );
   }
 }
@@ -126,8 +129,8 @@ class MeetingPoint {
 
   factory MeetingPoint.fromJson(Map<String, dynamic> json) {
     return MeetingPoint(
-      time: json["time"] ?? "",
-      location: json["location"] ?? "",
+      time: json['time']?.toString() ?? '',
+      location: json['location']?.toString() ?? '',
     );
   }
 }
@@ -140,9 +143,10 @@ class Itinerary {
   factory Itinerary.fromJson(Map<String, dynamic> json) {
     return Itinerary(
       day: json['day'],
-      activities: (json['activity'] as List)
-          .map((a) => Activity.fromJson(a))
-          .toList(),
+      activities: (json['activity'] as List?)
+              ?.map((a) => Activity.fromJson(a))
+              .toList() ??
+          [],
     );
   }
 }
@@ -154,7 +158,10 @@ class Activity {
   Activity({required this.time, required this.activity});
   
   factory Activity.fromJson(Map<String, dynamic> json) {
-    return Activity(time: json['time'], activity: json['activity']);
+    return Activity(
+      time: json['time']?.toString() ?? '',
+      activity: json['activity']?.toString() ?? '',
+    );
   }
 }
 

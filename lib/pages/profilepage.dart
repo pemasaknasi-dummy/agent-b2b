@@ -155,7 +155,6 @@ class _ProfilePageState extends State<ProfilePage> {
       };
 
       final response = await ApiService.put("/users/$_userId", body);
-      debugPrint("${response.body}");
 
 
       if (response.statusCode == 200) {

@@ -293,3 +293,47 @@ class SkeletonPromoPage extends StatelessWidget {
     );
   }
 }
+
+class SkeletonFeedback extends StatelessWidget {
+  const SkeletonFeedback({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        children: const [
+          //* Feedback Announcement
+          SkeletonBox(width: double.infinity, height: 400),
+          //* Data Peserta
+          SkeletonBox(width: double.infinity, height: 20),
+          SkeletonBox(width: double.infinity, height: 120),
+          //* Jenis Trip
+          SkeletonBox(width: double.infinity, height: 20),
+          SkeletonBox(width: double.infinity, height: 100),
+          SizedBox(height: 5),
+          SkeletonBox(width: double.infinity, height: 120),
+          SkeletonBox(width: double.infinity, height: 120),
+          SkeletonBox(width: double.infinity, height: 120),
+          SkeletonBox(width: double.infinity, height: 120),
+          //* Skor
+          SkeletonBox(width: double.infinity, height: 20),
+          SkeletonBox(width: double.infinity, height: 150),
+          SkeletonBox(width: double.infinity, height: 20),
+          SkeletonBox(width: double.infinity, height: 150),
+          SkeletonBox(width: double.infinity, height: 20),
+          SkeletonBox(width: double.infinity, height: 150),
+          SkeletonBox(width: double.infinity, height: 20),
+          SkeletonBox(width: double.infinity, height: 150),
+          SkeletonBox(width: double.infinity, height: 20),
+          SkeletonBox(width: double.infinity, height: 150),
+          //* Kritik dan Saran
+          SkeletonBox(width: double.infinity, height: 20),
+          SkeletonBox(width: double.infinity, height: 200),
+          //* Button
+          SkeletonBox(width: double.infinity, height: 50),
+        ],
+      ),
+    );
+  }
+}

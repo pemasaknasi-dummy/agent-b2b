@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:travel_buddies_apps/widgets/nav_bar_xicon.dart';
 import 'package:travel_buddies_apps/widgets/rating_card.dart';
+import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
 
 class FeedBack extends StatefulWidget {
   const FeedBack({super.key});
@@ -10,6 +11,8 @@ class FeedBack extends StatefulWidget {
 }
 
 class _FeedBackState extends State<FeedBack> {
+  bool _isLoading = true;
+
   // Controllers
   final tourLeaderController = TextEditingController();
   final nameController = TextEditingController();
@@ -40,6 +43,18 @@ class _FeedBackState extends State<FeedBack> {
         feedbackController.text.isNotEmpty;
   }
 
+  @override
+  void initState() {
+    super.initState();
+    _loadData(); //* simulate API or heavy data
+  }
+
+  Future<void> _loadData() async {
+    //* Simulate loading from API (1.5s delay)
+    await Future.delayed(const Duration(seconds: 1));
+    setState(() => _isLoading = false);
+  }
+
   void _updateRating(String key, int stars) {
     setState(() {
       ratings[key] = stars;
@@ -64,7 +79,9 @@ class _FeedBackState extends State<FeedBack> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: NavBarXIcon(title: "Feedback"),
-      body: SingleChildScrollView(
+      body: _isLoading
+          ? const SkeletonFeedback()
+          : SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

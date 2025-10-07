@@ -138,7 +138,7 @@ class _ProfilePageState extends State<ProfilePage> {
             final year = int.parse(parts[2]);
             final dob = DateTime(year, month, day);
             formattedDob =
-                "${dob.day.toString().padLeft(2, '0')}/${dob.month.toString().padLeft(2, '0')}/${dob.year}";
+                "${dob.year.toString().padLeft(4, '0')}/${dob.month.toString().padLeft(2, '0')}/${dob.day.toString().padLeft(2, '0')}";
           }
         } catch (e) {
           debugPrint("Invalid DOB format: $e");
@@ -155,6 +155,8 @@ class _ProfilePageState extends State<ProfilePage> {
       };
 
       final response = await ApiService.put("/users/$_userId", body);
+      debugPrint("${response.body}");
+
 
       if (response.statusCode == 200) {
         setState(() {

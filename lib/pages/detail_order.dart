@@ -49,7 +49,7 @@ class _DetailOrderState extends State<DetailOrder> {
       isScrollControlled: true,
       builder: (_) => ParticipantDataModal(
         initialData: participants.length > index ? participants[index] : null,
-        destination: widget.trip.destinations.first, // ✅ isi Destination sesuai logika
+        destination: widget.trip.destinations.first,
         onSave: (data) {
           setState(() {
             if (participants.length < totalOrder) {
@@ -191,8 +191,10 @@ class _DetailOrderState extends State<DetailOrder> {
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(6),
                         ),
-                        child: const Text(
-                          "Sisa 6 Kuota",
+                        child: Text(
+                          widget.selectedDate != null
+                              ? "Sisa ${widget.selectedDate!.remaining} Kuota"
+                              : "Pilih jadwal terlebih dahulu",
                           style: TextStyle(fontWeight: FontWeight.bold),
                         ),
                       ),
@@ -283,8 +285,8 @@ class _DetailOrderState extends State<DetailOrder> {
                         builder: (_) => OrderDetailModal(
                           initialData: pemesanData,
                           onSave: (data) {
-                            setState(() => pemesanData = data);
-                            print("Saved Data Pemesan: $data");
+                            setState(() => pemesanData = Map<String, dynamic>.from(data));
+                            debugPrint("Saved Data Pemesan: $data");
                           },
                           destination: trip.destinations[0],
                         ),
@@ -316,7 +318,7 @@ class _DetailOrderState extends State<DetailOrder> {
                               ),
                               pemesanData == null
                                 ? Icon(Icons.add, color: Colors.grey.shade500)
-                                : const Icon(Icons.check_circle, color: Colors.green, size: 22),
+                                : const Icon(Icons.check_circle_outline, color: Colors.green, size: 25),
                             ],
                           ),
                         ),
@@ -340,7 +342,22 @@ class _DetailOrderState extends State<DetailOrder> {
                                   value: pemesanData?["isParticipant"] ?? false,
                                   onChanged: (val) {
                                     setState(() {
+                                      pemesanData = Map<String, dynamic>.from(pemesanData ?? {});
                                       pemesanData!["isParticipant"] = val;
+
+                                      if (val) {
+                                        //* Add pemesan as participant if not already present
+                                        final alreadyExists = participants.any((p) => p["isPemesan"] == true);
+                                        if (!alreadyExists) {
+                                          participants.insert(
+                                            0,
+                                            {...pemesanData!, "isPemesan": true}, //* mark to identify later
+                                          );
+                                        }
+                                      } else {
+                                        //* Remove pemesan participant if toggled off
+                                        participants.removeWhere((p) => p["isPemesan"] == true);
+                                      }
                                     });
                                   },
                                 ),
@@ -372,10 +389,20 @@ class _DetailOrderState extends State<DetailOrder> {
                   const SizedBox(height: 8),
                   Column(
                     children: List.generate(totalOrder, (index) {
+                      if (index >= participants.length) {
+                        participants.add({});
+                      }
+
+                      final participant = participants[index];
+                      final isPemesan = participant["isPemesan"] == true;
+
                       return Padding(
                         padding: const EdgeInsets.symmetric(vertical: 6),
                         child: InkWell(
-                          onTap: () async => _openParticipantModal(index),
+                          onTap: () {
+                            if (isPemesan) return;
+                            _openParticipantModal(index);
+                          },
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
                             decoration: BoxDecoration(
@@ -386,9 +413,10 @@ class _DetailOrderState extends State<DetailOrder> {
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                participants.length > index
+                                participants[index].isNotEmpty
                                   ? Text(
                                     participants[index]["name"] ?? "Peserta ${index + 1}",
+                                    style: TextStyle(color: Colors.black87),
                                     )
                                   : Row(
                                     children: [
@@ -400,7 +428,9 @@ class _DetailOrderState extends State<DetailOrder> {
                                       ),
                                     ],
                                   ),
-                                if (participants.length > index)
+                                if (!isPemesan && participants[index].isNotEmpty)
+                                  const Icon(Icons.edit, color: Colors.black54),
+                                if (isPemesan)
                                   const Icon(Icons.edit, color: Colors.black54),
                               ],
                             ),

@@ -1,23 +1,49 @@
 import 'package:flutter/material.dart';
+import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
 
-class PromoPage extends StatelessWidget {
+class PromoPage extends StatefulWidget {
   const PromoPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final List<Map<String, dynamic>> promos = [
-      {
-        "title": "Diskon Rp 20.000",
-        "desc": "Untuk open trip Dieng culture festival",
-        "kode": "TB0231OO",
-        "date": "08 November 2025",
-        "image": "https://picsum.photos/400/200?random=1",
-      },
-    ];
+  State<PromoPage> createState() => _PromoPageState();
+}
 
+class _PromoPageState extends State<PromoPage> {
+  bool _isLoading = true;
+  late List<Map<String, dynamic>> promos;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPromos();
+  }
+
+  Future<void> _loadPromos() async {
+    //* simulate API request delay
+    await Future.delayed(const Duration(seconds: 1));
+
+    setState(() {
+      promos = [
+        {
+          "title": "Diskon Rp 20.000",
+          "desc": "Untuk open trip Dieng culture festival",
+          "kode": "TB0231OO",
+          "date": "08 November 2025",
+          "image": "https://picsum.photos/400/200?random=1",
+        },
+      ];
+
+      _isLoading = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.grey.shade50,
-      body: promos.isEmpty
+      body: _isLoading
+          ? const SkeletonPromoPage()
+          : promos.isEmpty
         ? _buildEmptyState()
         : Padding(
         padding: const EdgeInsets.only(left: 16, top: 80, right: 16, bottom: 16),
@@ -55,6 +81,9 @@ class PromoPage extends StatelessWidget {
                         child: TextField(
                           decoration: InputDecoration(
                             hintText: "Masukan kode vouchermu",
+                            hintStyle: TextStyle(
+                              color: Colors.grey.shade400,
+                            ),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(8),
                             ),

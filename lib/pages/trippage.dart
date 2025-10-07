@@ -1,58 +1,84 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:travel_buddies_apps/pages/detail_trippage.dart';
+import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
 
-class TripPage extends StatelessWidget {
+class TripPage extends StatefulWidget {
   const TripPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final List<Map<String, dynamic>> trips = [
-      {
-        "id": "TB-10092025-001",
-        "title": "Open Trip Banda Neira 2D1N",
-        "desc": "Explore the Beauty of Indonesia's Spice Islands",
-        "price": "Rp 301.560",
-        "status": "success",
-        "statusText": "Pembayaran Berhasil",
-      },
-      {
-        "id": "TB-10092025-002",
-        "title": "Open Trip Pulau Harapan 2D1N",
-        "desc": "Explore the Beauty of Indonesia's Spice Islands",
-        "price": "Rp 201.560",
-        "status": "failed",
-        "statusText": "Pembayaran Gagal",
-      },
-      {
-        "id": "TB-10092025-003",
-        "title": "Open Trip Pahawang 4D3N",
-        "desc": "Explore the Beauty of Indonesia's Spice Islands",
-        "price": "Rp 401.560",
-        "status": "expired",
-        "statusText": "Pembayaran Expired",
-      },
-      {
-        "id": "TB-10092025-004",
-        "title": "Open Trip Mandalika 3D2N",
-        "desc": "Explore the Beauty of Indonesia's Spice Islands",
-        "price": "Rp 501.560",
-        "status": "pending",
-        "statusText": "Menunggu",
-      },
-      {
-        "id": "TB-10092025-005",
-        "title": "Open Trip Dieng 3D2N",
-        "desc": "Explore the Beauty of Indonesia's Spice Islands",
-        "price": "Rp 301.560",
-        "status": "completed",
-        "statusText": "Selesai",
-      },
-    ];
+  State<TripPage> createState() => _TripPageState();
+}
 
+class _TripPageState extends State<TripPage> {
+  bool _isLoading = true; //* control skeleton visibility
+  late List<Map<String, dynamic>> trips;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadTrips();
+  }
+
+  Future<void> _loadTrips() async {
+    //* simulate API request delay
+    await Future.delayed(const Duration(seconds: 1));
+
+    setState(() {
+      trips = [
+        {
+          "id": "TB-10092025-001",
+          "title": "Open Trip Banda Neira 2D1N",
+          "desc": "Explore the Beauty of Indonesia's Spice Islands",
+          "price": "Rp 301.560",
+          "status": "success",
+          "statusText": "Pembayaran Berhasil",
+        },
+        {
+          "id": "TB-10092025-002",
+          "title": "Open Trip Pulau Harapan 2D1N",
+          "desc": "Explore the Beauty of Indonesia's Spice Islands",
+          "price": "Rp 201.560",
+          "status": "failed",
+          "statusText": "Pembayaran Gagal",
+        },
+        {
+          "id": "TB-10092025-003",
+          "title": "Open Trip Pahawang 4D3N",
+          "desc": "Explore the Beauty of Indonesia's Spice Islands",
+          "price": "Rp 401.560",
+          "status": "expired",
+          "statusText": "Pembayaran Expired",
+        },
+        {
+          "id": "TB-10092025-004",
+          "title": "Open Trip Mandalika 3D2N",
+          "desc": "Explore the Beauty of Indonesia's Spice Islands",
+          "price": "Rp 501.560",
+          "status": "pending",
+          "statusText": "Menunggu",
+        },
+        {
+          "id": "TB-10092025-005",
+          "title": "Open Trip Dieng 3D2N",
+          "desc": "Explore the Beauty of Indonesia's Spice Islands",
+          "price": "Rp 301.560",
+          "status": "completed",
+          "statusText": "Selesai",
+        },
+      ];
+
+      _isLoading = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.grey.shade50,
-      body: trips.isEmpty
+      body: _isLoading
+          ? const SkeletonTripPage()
+          : trips.isEmpty
         ? _buildEmptyState()
         : Padding(
         padding: EdgeInsets.only(top: 50),

@@ -207,3 +207,89 @@ class SkeletonOrderSummary extends StatelessWidget {
     );
   }
 }
+
+class SkeletonPaymentMethod extends StatelessWidget {
+  const SkeletonPaymentMethod({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        children: const [
+          SizedBox(height: 8),
+          //* QRIS
+          SkeletonBox(width: double.infinity, height: 20),
+          SkeletonBox(width: double.infinity, height: 100),
+          //* E-Wallet
+          SkeletonBox(width: double.infinity, height: 20),
+          SkeletonBox(width: double.infinity, height: 100),
+          SkeletonBox(width: double.infinity, height: 100),
+          SkeletonBox(width: double.infinity, height: 100),
+          //* Transfer VA
+          SkeletonBox(width: double.infinity, height: 20),
+          SkeletonBox(width: double.infinity, height: 100),
+          SkeletonBox(width: double.infinity, height: 100),
+          SkeletonBox(width: double.infinity, height: 100),
+          SkeletonBox(width: double.infinity, height: 100),
+          SkeletonBox(width: double.infinity, height: 100),
+          //* Credit Cards
+          SkeletonBox(width: double.infinity, height: 20),
+          SkeletonBox(width: double.infinity, height: 100),
+          SkeletonBox(width: double.infinity, height: 100),
+          SkeletonBox(width: double.infinity, height: 100),
+          SkeletonBox(width: double.infinity, height: 100),
+          SkeletonBox(width: double.infinity, height: 100),
+          SkeletonBox(width: double.infinity, height: 100),
+          //* Credit Cardless
+          SkeletonBox(width: double.infinity, height: 20),
+          SkeletonBox(width: double.infinity, height: 100),
+        ],
+      ),
+    );
+  }
+}
+
+class SkeletonTripPage extends StatelessWidget {
+  const SkeletonTripPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        children: const [
+          SizedBox(height: 45),
+          //* List Trip
+          SkeletonBox(width: double.infinity, height: 150),
+          SkeletonBox(width: double.infinity, height: 150),
+          SkeletonBox(width: double.infinity, height: 150),
+          SkeletonBox(width: double.infinity, height: 150),
+          SkeletonBox(width: double.infinity, height: 150),
+        ],
+      ),
+    );
+  }
+}
+
+class SkeletonPromoPage extends StatelessWidget {
+  const SkeletonPromoPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        children: const [
+          SizedBox(height: 45),
+          //* Input Kode Promo
+          SkeletonBox(width: double.infinity, height: 20),
+          SkeletonBox(width: double.infinity, height: 100),
+          SizedBox(height: 10),
+          //* Promo Card
+          SkeletonBox(width: double.infinity, height: 120),
+        ],
+      ),
+    );
+  }
+}

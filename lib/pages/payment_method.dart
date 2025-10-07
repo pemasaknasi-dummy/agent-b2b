@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:travel_buddies_apps/widgets/nav_bar.dart';
+import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
 
 class PaymentMethod extends StatefulWidget {
   const PaymentMethod({super.key});
@@ -10,12 +11,27 @@ class PaymentMethod extends StatefulWidget {
 
 class _PaymentMethodState extends State<PaymentMethod> {
   String? selectedMethod;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadData(); //* simulate API or heavy data
+  }
+
+  Future<void> _loadData() async {
+    //* Simulate loading from API (1.5s delay)
+    await Future.delayed(const Duration(seconds: 1));
+    setState(() => _isLoading = false);
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: const  NavBar(title: "Pilih Metode Pembayaran"),
-      body: ListView(
+      body: _isLoading
+          ? const SkeletonPaymentMethod()
+          : ListView(
         padding: const EdgeInsets.all(16),
         children: [
 

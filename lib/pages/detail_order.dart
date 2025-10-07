@@ -6,6 +6,7 @@ import 'package:travel_buddies_apps/widgets/modals/order_detail_modal.dart';
 import 'package:travel_buddies_apps/widgets/modals/participant_data_modal.dart';
 import 'package:travel_buddies_apps/widgets/nav_bar.dart';
 import 'package:travel_buddies_apps/widgets/order_bottom_bar.dart';
+import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
 
 class DetailOrder extends StatefulWidget {
   final Trip trip;
@@ -19,6 +20,7 @@ class DetailOrder extends StatefulWidget {
 
 class _DetailOrderState extends State<DetailOrder> {
   int totalOrder = 1;
+  bool _isLoading = true;
 
   //* Store pemesan data
   Map<String, dynamic>? pemesanData;
@@ -28,6 +30,18 @@ class _DetailOrderState extends State<DetailOrder> {
 
   final NumberFormat _currencyFormatter =
     NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+
+  @override
+  void initState() {
+    super.initState();
+    _loadData(); //* simulate API or heavy data
+  }
+
+  Future<void> _loadData() async {
+    //* Simulate loading from API (1.5s delay)
+    await Future.delayed(const Duration(seconds: 1));
+    setState(() => _isLoading = false);
+  }
 
   void _openParticipantModal(int index) async {
     final result = await showModalBottomSheet<Map<String, dynamic>>(
@@ -71,7 +85,9 @@ class _DetailOrderState extends State<DetailOrder> {
       backgroundColor: Colors.grey.shade200,
       appBar: const NavBar(title: "Isi Data Pesanan"),
       
-      body: SingleChildScrollView(
+      body: _isLoading
+          ? const SkeletonDetailOrder()
+          : SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

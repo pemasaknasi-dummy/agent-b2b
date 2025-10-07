@@ -85,26 +85,125 @@ class FormProfileSkeleton extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       child: Column(
         children: const [
-          SkeletonBox(width: 100, height: 20), // Title
+          SkeletonBox(width: 100, height: 20), //* Title
           SizedBox(height: 24),
-          SkeletonBox(width: 100, height: 100, borderRadius: 50), // Avatar
+          SkeletonBox(width: 100, height: 100, borderRadius: 50), //* Avatar
           SizedBox(height: 8),
-          SkeletonBox(width: 80, height: 16), // Edit Foto
+          SkeletonBox(width: 80, height: 16), //* Edit Foto
           SizedBox(height: 24),
-          SkeletonBox(width: double.infinity, height: 20), // Personal Data
+          SkeletonBox(width: double.infinity, height: 20), //* Personal Data
           SizedBox(height: 16),
-          SkeletonBox(width: double.infinity, height: 50), // Field 1
-          SkeletonBox(width: double.infinity, height: 50), // Field 2
-          SkeletonBox(width: double.infinity, height: 50), // Field 3
-          SkeletonBox(width: double.infinity, height: 50), // Field 4
-          SkeletonBox(width: double.infinity, height: 50), // Dropdown
+          SkeletonBox(width: double.infinity, height: 50), //* Field 1
+          SkeletonBox(width: double.infinity, height: 50), //* Field 2
+          SkeletonBox(width: double.infinity, height: 50), //* Field 3
+          SkeletonBox(width: double.infinity, height: 50), //* Field 4
+          SkeletonBox(width: double.infinity, height: 50), //* Dropdown
           SizedBox(height: 24),
-          SkeletonBox(width: double.infinity, height: 50), // Save Button
+          SkeletonBox(width: double.infinity, height: 50), //* Save Button
           SizedBox(height: 22),
-          SkeletonBox(width: 120, height: 20), // Logout
+          SkeletonBox(width: 120, height: 20), //* Logout
         ],
       ),
     );
   }
 }
 
+class SkeletonDetailTrip extends StatelessWidget {
+  const SkeletonDetailTrip({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        children: const [
+          SkeletonBox(width: double.infinity, height: 300), //* Banner
+          SkeletonBox(width: double.infinity, height: 16), //* Title
+          SkeletonBox(width: double.infinity, height: 56), //* Subtitle
+          SkeletonBox(width: double.infinity, height: 16), //* Location
+          SizedBox(height: 8),
+          //* Description
+          SkeletonBox(width: double.infinity, height: 20),
+          SkeletonBox(width: double.infinity, height: 200),
+          //* Schedule
+          SkeletonBox(width: double.infinity, height: 20),
+          SkeletonBox(width: double.infinity, height: 50),
+          //* Quota
+          SkeletonBox(width: double.infinity, height: 20),
+          SkeletonBox(width: double.infinity, height: 50),
+          //* Facilities
+          SkeletonBox(width: double.infinity, height: 20),
+          SkeletonBox(width: double.infinity, height: 200),
+          //* Meeting Points
+          SkeletonBox(width: double.infinity, height: 20),
+          SkeletonBox(width: double.infinity, height: 200),
+          //* Itinerary
+          SkeletonBox(width: double.infinity, height: 20),
+          SkeletonBox(width: double.infinity, height: 600),
+          SkeletonBox(width: double.infinity, height: 100), //* BottomNav
+        ],
+      ),
+    );
+  }
+}
+
+class SkeletonDetailOrder extends StatelessWidget {
+  const SkeletonDetailOrder({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        children: const [
+          SizedBox(height: 8),
+          //* Detail Trip Card
+          SkeletonBox(width: double.infinity, height: 150),
+          //* Number of Orders
+          SkeletonBox(width: double.infinity, height: 150),
+          //* Order Detail
+          SkeletonBox(width: double.infinity, height: 20),
+          SkeletonBox(width: double.infinity, height: 50),
+          //* Participant Data
+          SkeletonBox(width: double.infinity, height: 20),
+          SkeletonBox(width: double.infinity, height: 200),
+          //* BottomNav
+          SkeletonBox(width: double.infinity, height: 100),
+        ],
+      ),
+    );
+  }
+}
+
+class SkeletonOrderSummary extends StatelessWidget {
+  const SkeletonOrderSummary({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        children: const [
+          SizedBox(height: 8),
+          //* Detail Trip Card
+          SkeletonBox(width: double.infinity, height: 150),
+          //* Order Details
+          SkeletonBox(width: double.infinity, height: 20),
+          SkeletonBox(width: double.infinity, height: 120),
+          //* List of Participants
+          SkeletonBox(width: double.infinity, height: 20),
+          SkeletonBox(width: double.infinity, height: 150),
+          //* Payment Methods
+          SkeletonBox(width: double.infinity, height: 20),
+          SkeletonBox(width: double.infinity, height: 120),
+          //* Code Promo
+          SkeletonBox(width: double.infinity, height: 20),
+          SkeletonBox(width: double.infinity, height: 120),
+          //* Voucher
+          SkeletonBox(width: double.infinity, height: 20),
+          SkeletonBox(width: double.infinity, height: 150),
+        ],
+      ),
+    );
+  }
+}

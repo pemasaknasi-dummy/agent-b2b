@@ -6,7 +6,7 @@ import 'package:travel_buddies_apps/widgets/add_on.dart';
 import 'package:travel_buddies_apps/widgets/nav_bar.dart';
 import 'package:travel_buddies_apps/widgets/order_summary_bottom_bar.dart';
 import 'package:travel_buddies_apps/widgets/participant_data.dart';
-// import 'package:travel_buddies_apps/widgets/participant_data.dart';
+import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
 import 'package:travel_buddies_apps/widgets/voucher_card.dart';
 
 class OrderSummary extends StatefulWidget {
@@ -27,6 +27,7 @@ class OrderSummary extends StatefulWidget {
 
 class _OrderSummaryState extends State<OrderSummary> {
   int totalOrder = 4;
+  bool _isLoading = true;
 
   Map<String, String>? selectedPayment;
 
@@ -35,6 +36,18 @@ class _OrderSummaryState extends State<OrderSummary> {
 
   final NumberFormat _currencyFormatter =
     NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+  
+  @override
+  void initState() {
+    super.initState();
+    _loadData(); //* simulate API or heavy data
+  }
+
+  Future<void> _loadData() async {
+    //* Simulate loading from API (1.5s delay)
+    await Future.delayed(const Duration(seconds: 1));
+    setState(() => _isLoading = false);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -45,7 +58,9 @@ class _OrderSummaryState extends State<OrderSummary> {
       backgroundColor: Colors.grey.shade200,
       appBar: const  NavBar(title: "Ringkasan Pemesanan"),
       
-      body: SingleChildScrollView(
+      body: _isLoading
+          ? const SkeletonOrderSummary()
+          : SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

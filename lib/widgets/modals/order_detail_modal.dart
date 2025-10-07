@@ -104,9 +104,9 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
   Widget build(BuildContext context) {
     return DraggableScrollableSheet(
       expand: false,
-      initialChildSize: 0.9,
-      minChildSize: 0.5,
-      maxChildSize: 0.95,
+      initialChildSize: 0.95,
+      minChildSize: 0.6,
+      maxChildSize: 1.0,
       builder: (context, scrollController) {
         return Container(
           padding: const EdgeInsets.all(16),
@@ -116,103 +116,106 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
           ),
           child: SingleChildScrollView(
             controller: scrollController,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Close button & title
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    IconButton(
-                      icon: const Icon(Icons.close, size: 28),
-                      onPressed: () => Navigator.pop(context),
-                    ),
-                    const Text(
-                      "Data Pemesan",
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 35),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Close button & title
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.close, size: 28),
+                        onPressed: () => Navigator.pop(context),
                       ),
-                    ),
-                    const SizedBox(width: 40), // to balance layout
-                  ],
-                ),
-                const SizedBox(height: 8),
-
-                // Info box
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.amber.shade100,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Text(
-                    "Data Anda digunakan hanya untuk administrasi dan pendataan selama perjalanan.",
-                    style: TextStyle(fontSize: 13, color: Colors.black87),
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                // Form fields
-                _buildTextField("Nama Lengkap", nameController, helper: "Pastikan sesuai dengan KTP"),
-                _buildTextField("Nomor KTP", ktpController, helper: "Diperuntukkan bagi keperluan pihak asuransi perjalanan"),
-                _buildDateField(),
-                _buildDropdown("Jenis Kelamin", ["Laki-laki", "Perempuan"],
-                onChanged: (val) {
-                  setState(() => gender = val);
-                }),
-                _buildTextField("Nomor Ponsel", phoneController),
-                _buildTextField("Alamat Email", emailController),
-                _buildDropdown(
-                  "Pilih lokasi meeting point",
-                  widget.destination.meetingPoints
-                      .map((mp) => "${mp.time} WIB - ${mp.location}")
-                      .toList(),
-                  value: meetingPoint,
-                  onChanged: (val) {
-                    setState(() => meetingPoint = val);
-                  }
-                ),
-                const Text(
-                  "Agar mudah, meeting point bisa disesuaikan dengan lokasi peserta yang paling dekat",
-                  style: TextStyle(fontSize: 12, color: Colors.black54),
-                ),
-                const SizedBox(height: 30),
-
-                // Button
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: isFormValid ? Colors.blue : Colors.grey,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
+                      const Text(
+                        "Data Pemesan",
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                    ),
-                    onPressed: isFormValid
-                      ? () {
-                          final data = {
-                            "name": nameController.text,
-                            "ktp": ktpController.text,
-                            "dob": dobController.text,
-                            "phone": phoneController.text,
-                            "email": emailController.text,
-                            "gender": gender,
-                            "meetingPoint": meetingPoint,
-                          };
+                      const SizedBox(width: 40), // to balance layout
+                    ],
+                  ),
+                  const SizedBox(height: 8),
 
-                          widget.onSave(data);
-                          Navigator.pop(context);
-                        }
-                      : null,
+                  // Info box
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.amber.shade100,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
                     child: const Text(
-                      "Tambahkan",
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
+                      "Data Anda digunakan hanya untuk administrasi dan pendataan selama perjalanan.",
+                      style: TextStyle(fontSize: 13, color: Colors.black87),
                     ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 16),
+
+                  // Form fields
+                  _buildTextField("Nama Lengkap", nameController, helper: "Pastikan sesuai dengan KTP"),
+                  _buildTextField("Nomor KTP", ktpController, helper: "Diperuntukkan bagi keperluan pihak asuransi perjalanan"),
+                  _buildDateField(),
+                  _buildDropdown("Jenis Kelamin", ["Laki-laki", "Perempuan"],
+                  onChanged: (val) {
+                    setState(() => gender = val);
+                  }),
+                  _buildTextField("Nomor Ponsel", phoneController),
+                  _buildTextField("Alamat Email", emailController),
+                  _buildDropdown(
+                    "Pilih lokasi meeting point",
+                    widget.destination.meetingPoints
+                        .map((mp) => "${mp.time} WIB - ${mp.location}")
+                        .toList(),
+                    value: meetingPoint,
+                    onChanged: (val) {
+                      setState(() => meetingPoint = val);
+                    }
+                  ),
+                  const Text(
+                    "Agar mudah, meeting point bisa disesuaikan dengan lokasi peserta yang paling dekat",
+                    style: TextStyle(fontSize: 12, color: Colors.black54),
+                  ),
+                  const SizedBox(height: 30),
+
+                  // Button
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: isFormValid ? Colors.blue : Colors.grey,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      onPressed: isFormValid
+                        ? () {
+                            final data = {
+                              "name": nameController.text,
+                              "ktp": ktpController.text,
+                              "dob": dobController.text,
+                              "phone": phoneController.text,
+                              "email": emailController.text,
+                              "gender": gender,
+                              "meetingPoint": meetingPoint,
+                            };
+
+                            widget.onSave(data);
+                            Navigator.pop(context);
+                          }
+                        : null,
+                      child: const Text(
+                        "Tambahkan",
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         );

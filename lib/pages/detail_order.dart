@@ -216,7 +216,7 @@ class _DetailOrderState extends State<DetailOrder> {
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: IconButton(
-                              iconSize: 15,
+                              iconSize: 20,
                               onPressed: () {
                                 if (totalOrder > 1) {
                                   setState(() => totalOrder--);
@@ -228,7 +228,7 @@ class _DetailOrderState extends State<DetailOrder> {
                           Container(
                             margin: EdgeInsets.symmetric(horizontal: 5),
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 18, vertical: 15
+                              horizontal: 20, vertical: 13
                             ),
                             decoration: BoxDecoration(
                               color: Colors.grey.shade100,
@@ -245,7 +245,7 @@ class _DetailOrderState extends State<DetailOrder> {
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: IconButton(
-                              iconSize: 15,
+                              iconSize: 20,
                               onPressed: () {
                                 setState(() => totalOrder++);
                               },

@@ -58,6 +58,11 @@ class _OrderSummaryState extends State<OrderSummary> {
 
     final pemesan = widget.pemesanData;
 
+    final validParticipants = widget.participants.where((p) {
+      final name = (p["name"] ?? "").toString().trim();
+      return name.isNotEmpty && name != "-";
+    }).toList();
+
     return Scaffold(
       backgroundColor: Colors.grey.shade200,
       appBar: const  NavBar(title: "Ringkasan Pemesanan"),
@@ -194,8 +199,9 @@ class _OrderSummaryState extends State<OrderSummary> {
             const SizedBox(height: 16),
 
             //* Data Peserta
-            if (widget.participants.isNotEmpty)
-              ParticipantData(participants: widget.participants),
+            if (validParticipants.isNotEmpty)
+              ParticipantData(participants: validParticipants),
+
 
             const SizedBox(height: 16),
 

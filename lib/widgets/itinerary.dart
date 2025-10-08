@@ -33,9 +33,10 @@ class ItinerarySection extends StatelessWidget {
             indicatorColor: Colors.blue,
             labelColor: Colors.blue,
             unselectedLabelColor: Colors.grey,
-            tabs: itineraries
-                .map((it) => Tab(text: "Hari - ${it.day}"))
-                .toList(),
+            tabs: List.generate(
+              itineraries.length,
+              (index) => Tab(text: "Hari - ${index + 1}"),
+            ),
           ),
 
           //* Tab Content
@@ -43,6 +44,7 @@ class ItinerarySection extends StatelessWidget {
             height: 280, //* fixed height so TabBarView works
             child: TabBarView(
               children: itineraries.map((itinerary) {
+                
                 return ListView.builder(
                   padding: const EdgeInsets.all(16),
                   itemCount: itinerary.activities.length,

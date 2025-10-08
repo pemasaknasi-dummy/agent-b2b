@@ -136,14 +136,12 @@ class MeetingPoint {
 }
 
 class Itinerary {
-  final int day;
   final List<Activity> activities;
 
-  Itinerary({required this.day, required this.activities});
+  Itinerary({required this.activities});
   factory Itinerary.fromJson(Map<String, dynamic> json) {
     return Itinerary(
-      day: json['day'],
-      activities: (json['activity'] as List?)
+      activities: (json['activities'] as List?)
               ?.map((a) => Activity.fromJson(a))
               .toList() ??
           [],

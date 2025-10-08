@@ -26,6 +26,7 @@ class OrderSummary extends StatefulWidget {
 }
 
 class _OrderSummaryState extends State<OrderSummary> {
+  int _totalPrice = 0;
   int totalOrder = 4;
   bool _isLoading = true;
 
@@ -51,7 +52,10 @@ class _OrderSummaryState extends State<OrderSummary> {
 
   @override
   Widget build(BuildContext context) {
-    final trip = widget.trip;
+    final destinationId = widget.trip.destinations.isNotEmpty
+        ? widget.trip.destinations.first.id
+        : null;
+
     final pemesan = widget.pemesanData;
 
     return Scaffold(
@@ -78,8 +82,8 @@ class _OrderSummaryState extends State<OrderSummary> {
                   ClipRRect(
                     borderRadius: BorderRadius.circular(8),
                     child: Image.network(
-                      trip.images.isNotEmpty
-                          ? trip.images.first.url
+                      widget.trip.images.isNotEmpty
+                          ? widget.trip.images.first.url
                           : "https://picsum.photos/200",
                       width: 80,
                       height: 80,
@@ -110,11 +114,11 @@ class _OrderSummaryState extends State<OrderSummary> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          "${trip.title} ${trip.days}D${trip.nights}N",
+                          "${widget.trip.title} ${widget.trip.days}D${widget.trip.nights}N",
                           style: TextStyle(fontSize: 12, fontWeight: FontWeight.w400),
                         ),
                         Text(
-                          trip.subtitle,
+                          widget.trip.subtitle,
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
@@ -196,7 +200,15 @@ class _OrderSummaryState extends State<OrderSummary> {
             const SizedBox(height: 16),
 
             //* Add On Activities
-            AddOn(),
+            AddOn(
+              destinationId: destinationId,
+              onTotalChanged: (int total) {
+                setState(() {
+                  _totalPrice = total;
+                });
+              },
+            ),
+
 
             const SizedBox(height: 16),
 
@@ -320,12 +332,11 @@ class _OrderSummaryState extends State<OrderSummary> {
       ),
 
       bottomNavigationBar: OrderSummaryBottomBar(
-        title: "Harga",
+        title: "Total Harga",
         buttonPriceDetail: "Detail Harga",
-        price: _currencyFormatter.format(trip.price),
-        promoPrice: trip.promoPrice != null && trip.promoPrice! < trip.price
-                ? _currencyFormatter.format(trip.promoPrice)
-                : null,
+        promoPrice: widget.trip.promoPrice != null && widget.trip.promoPrice! < widget.trip.price
+            ? _currencyFormatter.format((widget.trip.promoPrice ?? 0) + _totalPrice)
+            : _currencyFormatter.format(widget.trip.price + _totalPrice),
         paxText: "/Pax",
         buttonText: "Bayar Sekarang",
         onNext: () {

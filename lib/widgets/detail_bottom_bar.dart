@@ -42,9 +42,9 @@ class DetailBottomBar extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: Colors.grey,
+                        color: Colors.grey.shade600,
                       ),
                     ),
                     const SizedBox(width: 4),

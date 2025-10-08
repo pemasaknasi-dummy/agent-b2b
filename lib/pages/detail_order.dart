@@ -447,7 +447,7 @@ class _DetailOrderState extends State<DetailOrder> {
       ),
 
       bottomNavigationBar: OrderBottomBar(
-        title: "Harga",
+        title: "Total Harga",
         price: _currencyFormatter.format(trip.price),
         promoPrice: trip.promoPrice != null && trip.promoPrice! < trip.price
                 ? _currencyFormatter.format(trip.promoPrice)

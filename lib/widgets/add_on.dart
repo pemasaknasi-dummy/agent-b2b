@@ -1,21 +1,111 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:travel_buddies_apps/helpers/api_service.dart';
 
 class AddOn extends StatefulWidget {
-  const AddOn({super.key});
+  final int? destinationId;
+  final Function(int)? onTotalChanged;
+
+  const AddOn({super.key, required this.destinationId, this.onTotalChanged});
 
   @override
   State<AddOn> createState() => _AddOnState();
 }
 
 class _AddOnState extends State<AddOn> {
-  final Map<String, int> _quantities = {
-    "Drone": 0,
-    "Snorkling": 0,
-    "Flying Fox": 0,
-  };
+  final NumberFormat _currencyFormatter =
+      NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+
+  bool _isLoading = true;
+  List<Map<String, dynamic>> _addOns = [];
+  final Map<int, int> _quantities = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchAddOns();
+  }
+
+  Future<void> _fetchAddOns() async {
+    try {
+      final response = await ApiService.get("/destinations/${widget.destinationId}");
+      final data = json.decode(response.body);
+
+      if (response.statusCode == 200 && data != null) {
+        final additions = List<Map<String, dynamic>>.from(data["additionals"] ?? []);
+        final addPrices = List<Map<String, dynamic>>.from(data["additional_prices"] ?? []);
+
+        final addOns = additions.map((item) {
+          final priceObj = addPrices.firstWhere(
+            (p) => p["additionalId"] == item["id"],
+            orElse: () => <String, dynamic>{},
+          );
+
+          final price = (priceObj["price"] ?? 0) as num;
+          final promoPrice = (priceObj["promoPrice"] ?? 0) as num;
+
+          final effectivePromoPrice = (promoPrice == 0) ? price : promoPrice;
+
+          return {
+            "id": item["id"] as int,
+            "name": item["name"] as String,
+            "unit": item["unit"] as String,
+            "price": price.toInt(),
+            "promoPrice": effectivePromoPrice.toInt(),
+          };
+        }).toList();
+
+        setState(() {
+          _addOns = addOns;
+          _isLoading = false;
+        });
+
+        debugPrint("AddOns Loaded: $_addOns");
+      } else {
+        debugPrint("No data found or invalid response");
+        setState(() => _isLoading = false);
+      }
+    } catch (e) {
+      debugPrint("Error fetching add-ons: $e");
+      setState(() => _isLoading = false);
+    }
+  }
+
+  void _updateTotal() {
+    int total = 0;
+    for (var addOn in _addOns) {
+      final int qty = _quantities[addOn['id']] ?? 0;
+      final int price = ((addOn['promoPrice'] != null && addOn['promoPrice']! > 0
+              ? addOn['promoPrice']
+              : addOn['price']) as num)
+          .toInt();
+      total += qty * price;
+    }
+    widget.onTotalChanged?.call(total); //* this triggers parent
+  }
 
   @override
   Widget build(BuildContext context) {
+    if (_isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (_addOns.isEmpty) {
+      return Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: const Text(
+          "Tidak ada aktivitas tambahan untuk destinasi ini.",
+          style: TextStyle(fontSize: 15),
+        ),
+      );
+    }
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -31,15 +121,22 @@ class _AddOnState extends State<AddOn> {
           ),
           const SizedBox(height: 12),
 
-          _buildAddOnCard("Drone", "Rp 150.000", "Rp 185.000", "Group"),
-          _buildAddOnCard("Snorkling", "Rp 30.000", "Rp 55.000", "Pax"),
-          _buildAddOnCard("Flying Fox", "Rp 35.000", "Rp 45.000", "Pax"),
+          for (var addOn in _addOns) _buildAddOnCard(addOn),
         ],
       ),
     );
   }
 
-  Widget _buildAddOnCard(String title, String price, String oldPrice, String unit) {
+  Widget _buildAddOnCard(Map<String, dynamic> addOn) {
+    final id = addOn['id'];
+    final name = addOn['name'];
+    final price = addOn['price'];
+    final promoPrice = addOn['promoPrice'];
+    final unit = addOn['unit'];
+    final quantity = _quantities[id] ?? 0;
+
+    final hasDiscount = promoPrice != null && promoPrice < price;
+
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(12),
@@ -50,17 +147,18 @@ class _AddOnState extends State<AddOn> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Title
-          Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+          //* Title
+          Text(name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
           const SizedBox(height: 4),
 
-          // Price Row
+          //* Price Row
           Row(
             children: [
-              Text("Mulai dari ",
-                  style: TextStyle(color: Colors.grey.shade700)),
+              Text("Mulai dari ", style: TextStyle(color: Colors.grey.shade700)),
+
+              //* If discounted, show promo price first
               Text(
-                price,
+                _currencyFormatter.format(hasDiscount ? promoPrice : price),
                 style: const TextStyle(
                   fontWeight: FontWeight.bold,
                   color: Colors.black,
@@ -69,19 +167,22 @@ class _AddOnState extends State<AddOn> {
               Text("/$unit",
                   style: const TextStyle(fontWeight: FontWeight.bold)),
               const SizedBox(width: 8),
-              Text(
-                oldPrice,
-                style: const TextStyle(
-                  decoration: TextDecoration.lineThrough,
-                  color: Colors.grey,
+
+              //* If discounted, show old price with strikethrough
+              if (hasDiscount)
+                Text(
+                  _currencyFormatter.format(price),
+                  style: const TextStyle(
+                    decoration: TextDecoration.lineThrough,
+                    color: Colors.grey,
+                  ),
                 ),
-              ),
             ],
           ),
 
           const SizedBox(height: 12),
 
-          // Counter
+          //* Counter
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -94,14 +195,17 @@ class _AddOnState extends State<AddOn> {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: IconButton(
-                      icon: const Icon(Icons.remove, size: 10),
+                      icon: const Icon(Icons.remove, size: 20),
                       style: ButtonStyle(
                         backgroundColor: MaterialStateProperty.all(Colors.blue.shade50),
                       ),
                       onPressed: () {
-                        setState(() {
-                          if (_quantities[title]! > 0) _quantities[title] = _quantities[title]! - 1;
-                        });
+                        if (quantity > 0) {
+                          setState(() {
+                            _quantities[id] = quantity - 1;
+                          });
+                          _updateTotal();
+                        }
                       },
                     ),
                   ),
@@ -113,7 +217,7 @@ class _AddOnState extends State<AddOn> {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      "${_quantities[title]}",
+                      "$quantity",
                       style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                     ),
                   ),
@@ -123,14 +227,15 @@ class _AddOnState extends State<AddOn> {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: IconButton(
-                      icon: const Icon(Icons.add, size: 10),
+                      icon: const Icon(Icons.add, size: 20),
                       style: ButtonStyle(
                         backgroundColor: MaterialStateProperty.all(Colors.blue.shade50),
                       ),
                       onPressed: () {
                         setState(() {
-                          _quantities[title] = _quantities[title]! + 1;
+                          _quantities[id] = quantity + 1;
                         });
+                        _updateTotal();
                       },
                     ),
                   ),

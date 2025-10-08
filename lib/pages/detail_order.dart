@@ -286,7 +286,6 @@ class _DetailOrderState extends State<DetailOrder> {
                           initialData: pemesanData,
                           onSave: (data) {
                             setState(() => pemesanData = Map<String, dynamic>.from(data));
-                            debugPrint("Saved Data Pemesan: $data");
                           },
                           destination: trip.destinations[0],
                         ),

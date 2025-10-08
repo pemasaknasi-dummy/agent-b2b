@@ -61,8 +61,6 @@ class _AddOnState extends State<AddOn> {
           _addOns = addOns;
           _isLoading = false;
         });
-
-        debugPrint("AddOns Loaded: $_addOns");
       } else {
         debugPrint("No data found or invalid response");
         setState(() => _isLoading = false);

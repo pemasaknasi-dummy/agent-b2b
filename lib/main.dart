@@ -2,6 +2,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:travel_buddies_apps/pages/detail_trip.dart';
+import 'package:travel_buddies_apps/pages/documentation.dart';
 import 'package:travel_buddies_apps/pages/feedback.dart';
 import 'package:travel_buddies_apps/pages/forgot_password.dart';
 import 'package:travel_buddies_apps/pages/login.dart';
@@ -57,6 +58,8 @@ class TravelBuddiesApp extends StatelessWidget {
             return MaterialPageRoute(builder: (_) => FeedBack());
           case "otp":
             return MaterialPageRoute(builder: (_) => Otp());
+          case "documentation":
+            return MaterialPageRoute(builder: (_) => Documentation());
 
           case "detailTrip":
             final tripId = settings.arguments as int?;

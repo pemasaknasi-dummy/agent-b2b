@@ -86,16 +86,23 @@ class _ProfilePageState extends State<ProfilePage> {
 
           _gender = data["gender"] ?? "";
           _photoUrl = data["photo"];
-          _isLoading = false;
         });
-      } 
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text("Failed to load profile: (${response.statusCode})"),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
     } catch (e) {
-      setState(() {
-        _isLoading = false;
-      });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text("Failed to load profile: $e")),
       );
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     }
   }
 

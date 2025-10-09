@@ -1,5 +1,4 @@
 import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:travel_buddies_apps/helpers/api_service.dart';
@@ -7,8 +6,9 @@ import 'package:travel_buddies_apps/helpers/api_service.dart';
 class AddOn extends StatefulWidget {
   final int? destinationId;
   final Function(int)? onTotalChanged;
+  final Function(List<Map<String, dynamic>>)? onSelectedAddOnsChanged;
 
-  const AddOn({super.key, required this.destinationId, this.onTotalChanged});
+  const AddOn({super.key, required this.destinationId, this.onTotalChanged, this.onSelectedAddOnsChanged});
 
   @override
   State<AddOn> createState() => _AddOnState();
@@ -21,6 +21,7 @@ class _AddOnState extends State<AddOn> {
   bool _isLoading = true;
   List<Map<String, dynamic>> _addOns = [];
   final Map<int, int> _quantities = {};
+  List<Map<String, dynamic>> _selectedAddOns = [];
 
   @override
   void initState() {
@@ -73,6 +74,8 @@ class _AddOnState extends State<AddOn> {
 
   void _updateTotal() {
     int total = 0;
+    final List<Map<String, dynamic>> updatedSelectedAddOns = [];
+
     for (var addOn in _addOns) {
       final int qty = _quantities[addOn['id']] ?? 0;
       final int price = ((addOn['promoPrice'] != null && addOn['promoPrice']! > 0
@@ -80,8 +83,19 @@ class _AddOnState extends State<AddOn> {
               : addOn['price']) as num)
           .toInt();
       total += qty * price;
+
+      updatedSelectedAddOns.add({
+        "id": addOn["id"],
+        "name": addOn["name"],
+        "price": price,
+        "quantity": qty,
+      });
     }
+    setState(() {
+    _selectedAddOns = updatedSelectedAddOns;
+  });
     widget.onTotalChanged?.call(total); //* this triggers parent
+    widget.onSelectedAddOnsChanged?.call(_selectedAddOns);
   }
 
   @override

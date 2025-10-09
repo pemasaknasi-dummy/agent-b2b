@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:travel_buddies_apps/models/trip.dart';
 import 'package:travel_buddies_apps/widgets/modals/price_detail_modal.dart';
 
 class OrderSummaryBottomBar extends StatelessWidget {
@@ -8,6 +9,9 @@ class OrderSummaryBottomBar extends StatelessWidget {
   final String buttonPriceDetail;
   final String buttonText;
   final VoidCallback onNext;
+  final Trip trip;
+  final int totalPrice;
+  final List<Map<String, dynamic>> selectedAddOns;
 
   const OrderSummaryBottomBar({
     super.key,
@@ -17,6 +21,9 @@ class OrderSummaryBottomBar extends StatelessWidget {
     required this.buttonPriceDetail,
     required this.buttonText,
     required this.onNext,
+    required this.trip,
+    required this.totalPrice,
+    required this.selectedAddOns,
   });
 
   @override
@@ -68,7 +75,11 @@ class OrderSummaryBottomBar extends StatelessWidget {
                             context: context,
                             isScrollControlled: true,
                             backgroundColor: Colors.transparent,
-                            builder: (_) => PriceDetailModal(),
+                            builder: (_) => PriceDetailModal(
+                              trip: trip,
+                              totalPrice: totalPrice,
+                              selectedAddOns: selectedAddOns,
+                            ),
                           );
                         },
                       ),

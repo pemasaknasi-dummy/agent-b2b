@@ -1,13 +1,49 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:travel_buddies_apps/models/trip.dart';
 
 class PriceDetailModal extends StatelessWidget {
-  const PriceDetailModal({super.key});
+  final Trip trip;
+  final int totalPrice;
+  final List<Map<String, dynamic>> selectedAddOns;
+
+  const PriceDetailModal({
+    super.key,
+    required this.trip,
+    required this.totalPrice,
+    required this.selectedAddOns,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final NumberFormat currencyFormatter = NumberFormat.currency(
+      locale: 'id_ID',
+      symbol: 'Rp ',
+      decimalDigits: 0,
+    );
+
+    final basePrice = (trip.promoPrice != null && trip.promoPrice! < trip.price)
+        ? trip.promoPrice!
+        : trip.price;
+
+    final totalAddOnPrice = selectedAddOns.fold<int>(
+      0,
+      (sum, addOn) {
+        final qty = (addOn['quantity'] ?? 0) as int;
+        final rawPromo = addOn['promoPrice'];
+        final rawPrice = addOn['price'];
+        final promoPrice = (rawPromo is num) ? rawPromo : 0;
+        final basePrice = (rawPrice is num) ? rawPrice : 0;
+        final price = promoPrice > 0 ? promoPrice : basePrice;
+        return sum + (price * qty).toInt();
+      },
+    );
+
+    final finalPrice = basePrice + totalAddOnPrice;
+
     return DraggableScrollableSheet(
       expand: false,
-      initialChildSize: 0.6,
+      initialChildSize: 0.5,
       minChildSize: 0.4,
       maxChildSize: 0.9,
       builder: (context, scrollController) {
@@ -63,18 +99,20 @@ class PriceDetailModal extends StatelessWidget {
                           fontSize: 15,
                         ),
                       ),
+
                       const SizedBox(height: 4),
+
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: const [
+                        children: [
                           Expanded(
                             child: Text(
-                              "Explore the Beauty of Indonesia's Spice Islands (x5)",
+                              trip.title,
                               style: TextStyle(fontSize: 14),
                             ),
                           ),
                           Text(
-                            "Rp 10.000.000",
+                            currencyFormatter.format(basePrice),
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.bold,
@@ -82,6 +120,7 @@ class PriceDetailModal extends StatelessWidget {
                           ),
                         ],
                       ),
+
                       const SizedBox(height: 16),
 
                       //* Upgrade Item
@@ -92,32 +131,47 @@ class PriceDetailModal extends StatelessWidget {
                           fontSize: 15,
                         ),
                       ),
+
                       const SizedBox(height: 4),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: const [
-                          Text("• Snorkling (x5)", style: TextStyle(fontSize: 14)),
-                          Text("Rp 150.000",
-                              style: TextStyle(
-                                  fontSize: 14, fontWeight: FontWeight.bold)),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: const [
-                          Text("• Flying Fox (x2)", style: TextStyle(fontSize: 14)),
-                          Text("Rp 70.000",
-                              style: TextStyle(
-                                  fontSize: 14, fontWeight: FontWeight.bold)),
-                        ],
-                      ),
+
+                      if (selectedAddOns.isEmpty)
+                        const Text("Tidak ada aktivitas tambahan yang dipilih.")
+                      else
+                        Column(
+                          children: selectedAddOns.map((item) {
+                            final qty = (item['quantity'] ?? 0) as int;
+                            final rawPromo = item['promoPrice'];
+                            final rawPrice = item['price'];
+                            final promoPrice =
+                                (rawPromo is num) ? rawPromo : 0;
+                            final basePrice =
+                                (rawPrice is num) ? rawPrice : 0;
+                            final price =
+                                promoPrice > 0 ? promoPrice : basePrice;
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 2),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text("• ${item['name']} (x$qty)",
+                                      style: const TextStyle(fontSize: 14)),
+                                  Text(
+                                    currencyFormatter.format(price * qty),
+                                    style: const TextStyle(
+                                        fontSize: 14, fontWeight: FontWeight.bold),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }).toList(),
+                        ),
+
                       const Divider(height: 24, thickness: 1),
 
                       //* Total Harga
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: const [
+                        children: [
                           Text(
                             "Total Harga",
                             style: TextStyle(
@@ -126,7 +180,7 @@ class PriceDetailModal extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            "Rp 10.220.000",
+                            currencyFormatter.format(finalPrice),
                             style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.bold,

@@ -26,11 +26,13 @@ class OrderSummary extends StatefulWidget {
 }
 
 class _OrderSummaryState extends State<OrderSummary> {
+  int _addOnTotal = 0;
   int _totalPrice = 0;
   int totalOrder = 4;
   bool _isLoading = true;
 
   Map<String, String>? selectedPayment;
+  List<Map<String, dynamic>> selectedAddOns = [];
 
   final List<TextEditingController> pesertaControllers =
     List.generate(4, (_) => TextEditingController());
@@ -62,6 +64,15 @@ class _OrderSummaryState extends State<OrderSummary> {
       final name = (p["name"] ?? "").toString().trim();
       return name.isNotEmpty && name != "-";
     }).toList();
+
+    //* Calculate base trip price
+    final int basePrice = (widget.trip.promoPrice != null &&
+            widget.trip.promoPrice! < widget.trip.price)
+        ? widget.trip.promoPrice!
+        : widget.trip.price;
+
+    //* Combine base price + add-on total
+    final int totalPrice = basePrice + _addOnTotal;
 
     return Scaffold(
       backgroundColor: Colors.grey.shade200,
@@ -202,7 +213,6 @@ class _OrderSummaryState extends State<OrderSummary> {
             if (validParticipants.isNotEmpty)
               ParticipantData(participants: validParticipants),
 
-
             const SizedBox(height: 16),
 
             //* Add On Activities
@@ -213,8 +223,12 @@ class _OrderSummaryState extends State<OrderSummary> {
                   _totalPrice = total;
                 });
               },
+              onSelectedAddOnsChanged: (List<Map<String, dynamic>> selected) {
+                setState(() {
+                  selectedAddOns = selected;
+                });
+              },
             ),
-
 
             const SizedBox(height: 16),
 
@@ -349,6 +363,9 @@ class _OrderSummaryState extends State<OrderSummary> {
           // go to next page`
           debugPrint("Next pressed!");
         },
+        trip: widget.trip,
+        totalPrice: totalPrice,
+        selectedAddOns: selectedAddOns,
       ),
     );
   }

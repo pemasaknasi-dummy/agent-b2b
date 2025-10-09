@@ -14,12 +14,12 @@ class _CategoryCardsState extends State<CategoryCards> {
   List<Map<String, dynamic>> categories = [];
   bool isLoading = true;
 
-  // Map API category name → IconData
+  //* Map API category name → IconData
   final Map<String, String> categoryImages = {
-    "Pantai": "assets/icon_pantai.webp",
-    "Gunung": "assets/icon_gunung.webp",
-    "Tur Kota": "assets/icon_outdoor.webp",
+    "Alam": "assets/icon_alam.webp",
     "Petualangan": "assets/icon_petualangan.webp",
+    "Umum": "assets/icon_umum.webp",
+    "Budaya": "assets/icon_budaya.webp",
   };
 
   @override
@@ -102,7 +102,7 @@ class _CategoryCardsState extends State<CategoryCards> {
           const Center(child: Text("No categories available"))
         else
           SizedBox(
-            height: 100, // atur sesuai tinggi card kategori kamu
+            height: 100,
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(

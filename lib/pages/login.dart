@@ -37,7 +37,6 @@ class _LoginPageState extends State<Login> {
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
-        _showMessage("Login berhasil!");
 
         // TODO: Save token if needed
         final token = data["token"];
@@ -47,10 +46,9 @@ class _LoginPageState extends State<Login> {
 
           // TODO: Save userId from response
           await prefs.setInt("userId", data["data"]["id"]);
-
         }
-
         _showMessage("Login berhasil!");
+
         // TODO: Navigate to home/dashboard
         Navigator.pushReplacementNamed(context, "/");
       } else {
@@ -65,7 +63,29 @@ class _LoginPageState extends State<Login> {
   }
 
   void _showMessage(String msg) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+    Color bgColor = Colors.blueGrey; // default color
+
+    if (msg.toLowerCase().contains("berhasil")) {
+      bgColor = Colors.green;
+    } else if (msg.toLowerCase().contains("gagal") || msg.toLowerCase().contains("error")) {
+      bgColor = Colors.red;
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          msg,
+          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        ),
+        backgroundColor: bgColor,
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.all(12),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+        ),
+        duration: const Duration(seconds: 2),
+      ),
+    );
   }
 
   @override

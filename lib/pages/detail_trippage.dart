@@ -428,7 +428,7 @@ class _DetailTripPageState extends State<DetailTripPage> {
                   color: Color(0XFF0BCB00),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+                margin: const EdgeInsets.only(left: 16, right: 16, bottom: 40),
                 padding: const EdgeInsets.all(12),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.start,

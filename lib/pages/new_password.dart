@@ -1,6 +1,4 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
-import 'package:travel_buddies_apps/widgets/nav_bar_xicon.dart';
 
 class NewPassword extends StatefulWidget {
   const NewPassword({super.key});
@@ -26,7 +24,28 @@ class _NewPasswordPageState extends State<NewPassword> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const NavBarXIcon(title: "Buat Kata Sandi"),
+      appBar: AppBar(
+        backgroundColor: Colors.blue,
+        elevation: 0,
+        centerTitle: true,
+        title: const Text(
+          "Buat Kata Sandi Baru",
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18),
+        ),
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 16, top: 8, bottom: 8),
+          child: Container(
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              color: Colors.white,
+            ),
+            child: IconButton(
+              icon: const Icon(Icons.close, color: Colors.black, size: 25),
+              onPressed: () => Navigator.pushNamed(context, "login"),
+            ),
+          ),
+        ),
+      ),
       body: GestureDetector(
         onTap: () => FocusScope.of(context).unfocus(),
         child: Container(
@@ -59,8 +78,8 @@ class _NewPasswordPageState extends State<NewPassword> {
                       SizedBox(height: 15),
 
                       Text("Masukkan kata sandi baru kamu untuk bisa login kembali ke aplikasi Travel Buddies",
-                      textAlign: TextAlign.center, style: TextStyle(fontSize: 16)),
-                      SizedBox(height: 20),
+                      textAlign: TextAlign.center, style: TextStyle(fontSize: 15)),
+                      SizedBox(height: 25),
 
                       //* Password field
                       _buildPasswordField(
@@ -127,7 +146,7 @@ class _NewPasswordPageState extends State<NewPassword> {
               icon: Icon(obscure ? Icons.visibility : Icons.visibility_off),
               onPressed: onToggle,
             ),
-            hintText: "Masukan password",
+            hintText: "Masukan password baru",
             hintStyle: const TextStyle(color: Colors.grey),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
             focusedBorder: OutlineInputBorder(

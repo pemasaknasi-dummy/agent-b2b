@@ -13,7 +13,7 @@ class FeedBack extends StatefulWidget {
 class _FeedBackState extends State<FeedBack> {
   bool _isLoading = true;
 
-  // Controllers
+  //* Controllers
   final tourLeaderController = TextEditingController();
   final nameController = TextEditingController();
   final phoneController = TextEditingController();
@@ -22,7 +22,7 @@ class _FeedBackState extends State<FeedBack> {
   final feedbackController = TextEditingController();
   final descRatingController = TextEditingController();
 
-  // State
+  //* State
   String tripType = "";
   final Map<String, int> ratings = {
     "penampilan": 0,
@@ -96,26 +96,15 @@ class _FeedBackState extends State<FeedBack> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: const [
-                  Text("Form feedback trip Travel Buddies", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                  SizedBox(height: 12),
-                  Text("Halo Buddies!", style: TextStyle(fontWeight: FontWeight.bold),),
-                  Text("Wah, liburannya sudah selesai nih. Tapi semoga hubungan seru antara kamu dan Travel Buddies tetap lanjut ya! 😚",),
-                  Text("Kami ingin dengar cerita seru dan masukan dari kamu selama trip kemarin. Yuk bantu Travel Buddies terus berkembang dengan memberikan penilaian dari 1 sampai 5."),
-                  SizedBox(height: 20),
-                  Text("Keterangan Skor:"),
-                  Text("1 (Tidak Layak)"),
-                  Text("2 (Kurang Baik)"),
-                  Text("3 (Standar, Bisa Ditingkatkan)"),
-                  Text("4 (Sesuai Harapan Peserta)"),
-                  Text("5 (Sangat Baik)"),
-                  SizedBox(height: 20),
-                  Text("✨ Setelah mengisi review nanti, kamu akan mendapatkan link dokumentasi foto liburanmu! ✨"),
+                  Text("Hai Buddies! 🌴", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                  Text("Liburannya seru kan? Yuk, bantu Travel Buddies berkembang dengan kasih review singkat tentang trip kamu kemarin."),
+                  Text("Setelah isi review, kamu bakal dapat link foto liburanmu! ✨"),
                 ],
               ),
             ),
             SizedBox(height: 12),
 
-            //* Data Peserta
+            //* Nama Tour Leader
             Container(
               decoration: BoxDecoration(
                 color: Colors.white,
@@ -124,7 +113,7 @@ class _FeedBackState extends State<FeedBack> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    "Data Peserta",
+                    "Nama Tour Leader",
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 16),
@@ -193,7 +182,7 @@ class _FeedBackState extends State<FeedBack> {
             ),
             const SizedBox(height: 16),
 
-            // Form fields
+            //* Form fields
             SizedBox(
               width: double.infinity,
               child: TextField(
@@ -299,7 +288,7 @@ class _FeedBackState extends State<FeedBack> {
             ),
             const SizedBox(height: 20),
 
-            // Kritik & Saran
+            //* Kritik & Saran
             Container(
               decoration: BoxDecoration(
                 color: Colors.white,
@@ -332,7 +321,7 @@ class _FeedBackState extends State<FeedBack> {
             ),
             const SizedBox(height: 30),
 
-            // Submit Button
+            //* Submit Button
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
@@ -346,8 +335,17 @@ class _FeedBackState extends State<FeedBack> {
                 onPressed: isFormValid
                     ? () {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text("Feedback berhasil dikirim")),
+                          const SnackBar(
+                            content: Text("Feedback berhasil dikirim"),
+                            backgroundColor: Colors.green,
+                            behavior: SnackBarBehavior.floating,
+                          ),
                         );
+
+                        //* Delay navigation slightly so user can see the SnackBar first
+                        Future.delayed(const Duration(seconds: 1), () {
+                          Navigator.pushNamed(context, "documentation");
+                        });
                       }
                     : null,
                 child: const Text(
@@ -356,6 +354,7 @@ class _FeedBackState extends State<FeedBack> {
                 ),
               ),
             ),
+            SizedBox(height: 40)
           ],
         ),
       ),

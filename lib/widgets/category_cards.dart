@@ -52,7 +52,6 @@ class _CategoryCardsState extends State<CategoryCards> {
         throw Exception("Failed to load categories");
       }
     } catch (e) {
-      debugPrint("Error fetching categories: $e");
       setState(() {
         isLoading = false;
       });

@@ -11,12 +11,14 @@ import 'package:travel_buddies_apps/widgets/voucher_card.dart';
 
 class OrderSummary extends StatefulWidget {
   final Trip trip;
+  final AvailableDate? selectedDate;
   final List<Map<String, dynamic>> participants;
   final Map<String, dynamic>? pemesanData;
 
   const OrderSummary({
     super.key,
     required this.trip,
+    this.selectedDate,
     required this.participants,
     this.pemesanData,
   });
@@ -74,6 +76,10 @@ class _OrderSummaryState extends State<OrderSummary> {
     //* Combine base price + add-on total
     final int totalPrice = basePrice + _addOnTotal;
 
+    final String formattedDate = widget.selectedDate != null
+        ? DateFormat('dd/MM/yyyy', 'id_ID').format(widget.selectedDate!.date)
+        : '-';
+
     return Scaffold(
       backgroundColor: Colors.grey.shade200,
       appBar: const  NavBar(title: "Ringkasan Pemesanan"),
@@ -119,12 +125,10 @@ class _OrderSummaryState extends State<OrderSummary> {
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
-                            children: const [
+                            children: [
                               Icon(Icons.calendar_today, size: 14),
                               SizedBox(width: 4),
-                              Text(
-                                "27/08/2025",
-                              ),
+                              Text(formattedDate),
                             ],
                           ),
                         ),

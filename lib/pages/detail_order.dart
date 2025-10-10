@@ -311,7 +311,7 @@ class _DetailOrderState extends State<DetailOrder> {
                                     : "Masukkan data pemesan",
                                 style: TextStyle(
                                   fontSize: 15,
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.w400,
                                   color: pemesanData != null ? Colors.black87 : Colors.grey.shade500,
                                 ),
                               ),
@@ -459,6 +459,7 @@ class _DetailOrderState extends State<DetailOrder> {
             MaterialPageRoute(
               builder: (context) => OrderSummary(
                 trip: trip,
+                selectedDate: widget.selectedDate,
                 participants: participants,
                 pemesanData: pemesanData,
               )

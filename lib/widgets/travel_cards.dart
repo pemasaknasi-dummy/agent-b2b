@@ -124,7 +124,7 @@ class _TravelCardsState extends State<TravelCards> {
                         ? (trip["categories"]?[0]?["name"] ?? "General")
                         : "General";
                     
-                    final imageUrl = trip["image"]?["url"] ?? 
+                    final imageUrl = trip["image"] ?? 
                         "https://via.placeholder.com/300x200.png?text=No+Image";
 
                     final title = trip["title"] ?? "Untitled Trip";

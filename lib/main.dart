@@ -9,8 +9,8 @@ import 'package:travel_buddies_apps/pages/login.dart';
 import 'package:travel_buddies_apps/pages/new_password.dart';
 import 'package:travel_buddies_apps/pages/otp.dart';
 import 'package:travel_buddies_apps/pages/register.dart';
-import 'package:travel_buddies_apps/pages/search.dart';
 import 'package:travel_buddies_apps/pages/search_results.dart';
+import 'package:travel_buddies_apps/pages/search_filter.dart';
 import 'package:travel_buddies_apps/screens/main_screen.dart';
 import 'package:travel_buddies_apps/screens/splash_screen.dart';
 
@@ -50,10 +50,10 @@ class TravelBuddiesApp extends StatelessWidget {
             return MaterialPageRoute(builder: (_) => ForgotPassword());
           case "newPassword":
             return MaterialPageRoute(builder: (_) => NewPassword());
-          case "search":
-            return MaterialPageRoute(builder: (_) => Search());
           case "searchResults":
             return MaterialPageRoute(builder: (_) => SearchResults());
+          case "searchFilter":
+            return MaterialPageRoute(builder: (_) => SearchFilter());
           case "feedback":
             return MaterialPageRoute(builder: (_) => FeedBack());
           case "otp":

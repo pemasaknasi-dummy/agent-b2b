@@ -7,7 +7,6 @@ class Trip {
   final int price;
   final int? promoPrice;
   final int days;
-  final int nights;
   final List<String> facilities;
   final List<ImageItem> images;
   final List<Destination> destinations;
@@ -23,7 +22,6 @@ class Trip {
     required this.price,
     this.promoPrice,
     required this.days,
-    required this.nights,
     required this.facilities,
     required this.images,
     required this.destinations,
@@ -47,18 +45,31 @@ class Trip {
           ? null
           : int.tryParse(json['promoPrice'].toString()),
       days: json['days'] is int ? json['days'] : int.tryParse(json['days'].toString()) ?? 0,
-      nights: json['nights'] is int ? json['nights'] : int.tryParse(json['nights'].toString()) ?? 0,
-      facilities: (json['facilities'] as List?)?.map((f) => f.toString()).toList() ?? [],
-      images: (json['images'] as List?)?.map((img) {
-            if (img is String) {
-              return ImageItem(url: img, title: '');
-            } else if (img is Map<String, dynamic>) {
-              return ImageItem.fromJson(img);
-            } else {
-              return ImageItem(url: '', title: '');
+      facilities: (json['inclusions'] as List?)?.map((f) => f.toString()).toList() ?? [],
+      images: (json['images'] as List?)
+        ?.expand((imgGroup) {
+          if (imgGroup is Map) {
+            final Map<String, dynamic> group = Map<String, dynamic>.from(imgGroup);
+            //* Case: nested group format like {"name": "...", "images": ["url1", "url2"]}
+            if (group['images'] is List) {
+              return (group['images'] as List)
+                  .map((url) => ImageItem(
+                        url: url.toString(),
+                        title: group['name']?.toString() ?? '',
+                      ))
+                  .toList();
+            } else if (group.containsKey('url')) {
+              //* Case: flat map with "url"
+              return [ImageItem.fromJson(group)];
             }
-          }).toList() ??
-          [],
+          } else if (imgGroup is String) {
+            //* Case: simple string list
+            return [ImageItem(url: imgGroup, title: '')];
+          }
+          return <ImageItem>[];
+        })
+        .toList() ??
+        [],
       itineraries: (json['itineraries'] as List<dynamic>?)
               ?.map((i) => Itinerary.fromJson(i))
               .toList() ??
@@ -102,17 +113,29 @@ class Destination {
       description: json['description'] ?? "",
       location: json['location'] ?? "",
       images: (json['images'] as List?)
-              ?.map((i) {
-                if (i is String) {
-                  return ImageItem(url: i, title: '');
-                } else if (i is Map<String, dynamic>) {
-                  return ImageItem.fromJson(i);
-                } else {
-                  return ImageItem(url: '', title: '');
-                }
-              })
-              .toList() ??
-          [],
+        ?.expand((imgGroup) {
+          if (imgGroup is Map) {
+            final Map<String, dynamic> group = Map<String, dynamic>.from(imgGroup);
+            //* Case: nested group format like {"name": "...", "images": ["url1", "url2"]}
+            if (group['images'] is List) {
+              return (group['images'] as List)
+                  .map((url) => ImageItem(
+                        url: url.toString(),
+                        title: group['name']?.toString() ?? '',
+                      ))
+                  .toList();
+            } else if (group.containsKey('url')) {
+              //* Case: flat map with "url"
+              return [ImageItem.fromJson(group)];
+            }
+          } else if (imgGroup is String) {
+            //* Case: simple string list
+            return [ImageItem(url: imgGroup, title: '')];
+          }
+          return <ImageItem>[];
+        })
+        .toList() ??
+        [],
       meetingPoints: (json['meetingPoints'] as List?)
               ?.map((m) => MeetingPoint.fromJson(m))
               .toList() ??

@@ -175,7 +175,7 @@ class _DetailTripState extends State<DetailTrip> {
                           child: Column(
                             children: [
                               Text(
-                                "${trip.title} ${trip.days}D${trip.nights}N",
+                                "${trip.title} ${trip.days}D${trip.days - 1}N",
                                 style: const TextStyle(fontSize: 16),
                               ),
                               const SizedBox(height: 8),
@@ -396,7 +396,6 @@ class _DetailTripState extends State<DetailTrip> {
               paxText: "/Pax",
               buttonText: "Selanjutnya",
               onNext: () {
-                // final selectedDate = trip.availableDates.first;
                 Navigator.push(
                   context,
                   MaterialPageRoute(

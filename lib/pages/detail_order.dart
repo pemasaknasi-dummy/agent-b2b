@@ -141,7 +141,7 @@ class _DetailOrderState extends State<DetailOrder> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          "${trip.title} ${trip.days}D${trip.nights}N",
+                          "${trip.title} ${trip.days}D${trip.days - 1}N",
                           style: TextStyle(fontSize: 12, fontWeight: FontWeight.w400),
                         ),
                         Text(

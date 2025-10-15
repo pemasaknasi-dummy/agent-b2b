@@ -16,10 +16,10 @@ class _CategoryCardsState extends State<CategoryCards> {
 
   //* Map API category name → IconData
   final Map<String, String> categoryImages = {
-    "Alam": "assets/icon_alam.webp",
-    "Petualangan": "assets/icon_petualangan.webp",
-    "Umum": "assets/icon_umum.webp",
-    "Budaya": "assets/icon_budaya.webp",
+    "Budaya": "assets/icon_budaya.png",
+    "Umum": "assets/icon_umum.png",
+    "Petualangan": "assets/icon_petualangan.png",
+    "Alam": "assets/icon_alam.png",
   };
 
   @override
@@ -64,7 +64,9 @@ class _CategoryCardsState extends State<CategoryCards> {
     if (image is String && image.isNotEmpty) {
       child = Image.asset(
         image,
-        fit: BoxFit.cover,
+        width: 70,
+        height: 70,
+        fit: BoxFit.contain,
       );
     } else if (image is IconData) {
       child = Icon(image, size: 28, color: Colors.teal);

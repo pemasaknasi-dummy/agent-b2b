@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:travel_buddies_apps/helpers/api_service.dart';
 import 'package:travel_buddies_apps/helpers/formatter.dart';
+import 'package:travel_buddies_apps/pages/detail_trip.dart';
 import 'package:travel_buddies_apps/widgets/nav_bar.dart';
 
 class SearchResults extends StatefulWidget {
@@ -60,7 +61,7 @@ class _SearchResultsState extends State<SearchResults> {
           throw Exception("Invalid JSON format from backend: ${response.body}");
         }
 
-        // Handle both API response formats
+        //* Handle both API response formats
         final results = data is Map && data["items"] != null
             ? data["items"]
             : (data is List ? data : []);
@@ -220,80 +221,91 @@ class _SearchResultsState extends State<SearchResults> {
         promoPriceStr != null ? int.tryParse(promoPriceStr) : null;
     final int? price = priceStr != null ? int.tryParse(priceStr) : null;
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        boxShadow: [
-          BoxShadow(color: Colors.black12, blurRadius: 4, offset: const Offset(0, 2))
-        ],
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: Image.network(
-              imageUrl,
-              width: 110,
-              height: 120,
-              fit: BoxFit.cover,
-            ),
+    return GestureDetector(
+      onTap: () {
+        final tripId = int.tryParse(trip["id"].toString()) ?? 0;
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => DetailTrip(tripId: tripId),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade200,
-                    borderRadius: BorderRadius.circular(6),
+        );
+      },
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(8),
+          boxShadow: [
+            BoxShadow(color: Colors.black12, blurRadius: 4, offset: const Offset(0, 2))
+          ],
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Image.network(
+                imageUrl,
+                width: 110,
+                height: 120,
+                fit: BoxFit.cover,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade200,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(category, style: const TextStyle(fontSize: 12)),
                   ),
-                  child: Text(category, style: const TextStyle(fontSize: 12)),
-                ),
-                const SizedBox(height: 8),
-                Text(title,
-                    style: const TextStyle(
-                        fontSize: 12, fontWeight: FontWeight.w400)),
-                Text(subtitle,
-                    style: const TextStyle(
-                        fontSize: 12, fontWeight: FontWeight.w600)),
-                const SizedBox(height: 10),
-                if (promoPrice != null &&
-                    price != null &&
-                    promoPrice < price)
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        Formatter.formatPrice(price),
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: Colors.grey,
-                          decoration: TextDecoration.lineThrough,
+                  const SizedBox(height: 8),
+                  Text(title,
+                      style: const TextStyle(
+                          fontSize: 12, fontWeight: FontWeight.w400)),
+                  Text(subtitle,
+                      style: const TextStyle(
+                          fontSize: 12, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 10),
+                  if (promoPrice != null &&
+                      price != null &&
+                      promoPrice < price)
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          Formatter.formatPrice(price),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey,
+                            decoration: TextDecoration.lineThrough,
+                          ),
                         ),
-                      ),
-                      Text(
-                        Formatter.formatPrice(promoPrice),
-                        style: const TextStyle(
-                            fontSize: 14, fontWeight: FontWeight.bold),
-                      ),
-                    ],
-                  )
-                else
-                  Text(
-                    Formatter.formatPrice(price ?? 0),
-                    style: const TextStyle(
-                        fontSize: 14, fontWeight: FontWeight.bold),
-                  ),
-              ],
+                        Text(
+                          Formatter.formatPrice(promoPrice),
+                          style: const TextStyle(
+                              fontSize: 14, fontWeight: FontWeight.bold),
+                        ),
+                      ],
+                    )
+                  else
+                    Text(
+                      Formatter.formatPrice(price ?? 0),
+                      style: const TextStyle(
+                          fontSize: 14, fontWeight: FontWeight.bold),
+                    ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -246,33 +246,47 @@ class _DetailTripState extends State<DetailTrip> {
                         Wrap(
                           spacing: 5,
                           children: [
-                            ...trip.availableDates.take(3).map((date) {
-                              final parsedDate = date.date;
-                              final remaining = date.remaining;
-                              final isAvailable = remaining > 0;
-                              final formattedDate = formatIndoDate(parsedDate);
-                              
-                              return ChoiceChip(
-                                label: Text(
-                                  formattedDate,
-                                  style: TextStyle(
-                                    color: isAvailable ? Colors.black : Colors.red,
-                                    fontWeight: FontWeight.w500,
+                            ...(() {
+                              //* Take the first 3 available dates
+                              final visibleDates = trip.availableDates.take(3).toList();
+
+                              //* If user selected a date that's not in the first 3, show it at the top
+                              if (selectedDate != null &&
+                                  !visibleDates.any((d) =>
+                                      d.date.year == selectedDate!.date.year &&
+                                      d.date.month == selectedDate!.date.month &&
+                                      d.date.day == selectedDate!.date.day)) {
+                                visibleDates.insert(0, selectedDate!); //* put selected date first
+                              }
+
+                              return visibleDates.map((date) {
+                                final parsedDate = date.date;
+                                final remaining = date.remaining;
+                                final isAvailable = remaining > 0;
+                                final formattedDate = formatIndoDate(parsedDate);
+
+                                return ChoiceChip(
+                                  label: Text(
+                                    formattedDate,
+                                    style: TextStyle(
+                                      color: isAvailable ? Colors.black : Colors.red,
+                                      fontWeight: FontWeight.w500,
+                                    ),
                                   ),
-                                ),
-                                padding: const EdgeInsets.symmetric(horizontal: 2),
-                                selected: selectedDate?.date == date.date,
-                                onSelected: isAvailable
-                                    ? (_) {
-                                        _onDateSelected(date);
-                                      }
-                                    : null,
-                                backgroundColor:
-                                    isAvailable ? Colors.grey.shade100 : Colors.red.shade50,
-                                selectedColor: Colors.blue.shade50,
-                                disabledColor: Colors.red.shade50,
-                              );
-                            }).toList(),
+                                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                                  selected: selectedDate?.date == date.date,
+                                  onSelected: isAvailable
+                                      ? (_) {
+                                          _onDateSelected(date);
+                                        }
+                                      : null,
+                                  backgroundColor:
+                                      isAvailable ? Colors.grey.shade100 : Colors.red.shade50,
+                                  selectedColor: Colors.blue.shade50,
+                                  disabledColor: Colors.red.shade50,
+                                );
+                              }).toList();
+                            })(),
 
                             //* "Tanggal Lainnya" chip
                             ActionChip(
@@ -283,7 +297,11 @@ class _DetailTripState extends State<DetailTrip> {
                                 color: Colors.black,
                               ),
                               onPressed: () async {
-                                final picked = await openCalendarModal(context, trip.availableDates);
+                                final picked = await openCalendarModal(
+                                  context,
+                                  trip.availableDates,
+                                );
+
                                 if (picked != null) {
                                   _onDateSelected(picked); //* picked is AvailableDate
                                 }
@@ -291,7 +309,7 @@ class _DetailTripState extends State<DetailTrip> {
                               label: Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 mainAxisSize: MainAxisSize.min,
-                                children: [
+                                children: const [
                                   Text("Tanggal Lainnya"),
                                   SizedBox(width: 2),
                                   Icon(
@@ -356,7 +374,7 @@ class _DetailTripState extends State<DetailTrip> {
                             }
 
                             return Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+                              padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
                                 color: const Color(0xffE0F3FF),
                                 border: Border.all(color: borderColor),

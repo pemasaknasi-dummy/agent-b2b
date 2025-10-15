@@ -30,9 +30,11 @@ class ItinerarySection extends StatelessWidget {
 
           //* Tabs
           TabBar(
+            isScrollable: true,
             indicatorColor: Colors.blue,
             labelColor: Colors.blue,
             unselectedLabelColor: Colors.grey,
+            labelStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
             tabs: List.generate(
               itineraries.length,
               (index) => Tab(text: "Hari - ${index + 1}"),

@@ -132,18 +132,28 @@ class _DetailTripState extends State<DetailTrip> {
                             ),
                           ),
                           onPressed: () {
+                            final List<ImageItem> imageList = trip.images;
+
+                            if (imageList.isEmpty) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text("Tidak ada foto tersedia.")),
+                              );
+                              return;
+                            }
+
+                            final List<String> allImages = imageList.map((img) => img.url).toList();
+
+                            if (allImages.isEmpty) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text("Tidak ada foto ditemukan.")),
+                              );
+                              return;
+                            }
+
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (context) => Gallery(
-                                  images: [
-                                    "https://picsum.photos/800/600",
-                                    "https://picsum.photos/801/600",
-                                    "https://picsum.photos/802/600",
-                                    "https://picsum.photos/803/600",
-                                    "https://picsum.photos/804/600",
-                                  ],
-                                ),
+                                builder: (context) => Gallery(images: allImages),
                               ),
                             );
                           },
@@ -252,12 +262,15 @@ class _DetailTripState extends State<DetailTrip> {
                                 ),
                                 padding: const EdgeInsets.symmetric(horizontal: 2),
                                 selected: selectedDate?.date == date.date,
-                                onSelected: (_) {
-                                  _onDateSelected(date);
-                                },
+                                onSelected: isAvailable
+                                    ? (_) {
+                                        _onDateSelected(date);
+                                      }
+                                    : null,
                                 backgroundColor:
                                     isAvailable ? Colors.grey.shade100 : Colors.red.shade50,
                                 selectedColor: Colors.blue.shade50,
+                                disabledColor: Colors.red.shade50,
                               );
                             }).toList(),
 
@@ -309,24 +322,75 @@ class _DetailTripState extends State<DetailTrip> {
                               fontSize: 16, fontWeight: FontWeight.bold),
                         ),
                         const SizedBox(height: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-                          decoration: BoxDecoration(
-                            color: const Color(0xffE0F3FF),
-                            border: Border.all(color: Colors.blue.shade50),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text(
-                            selectedDate != null
-                                ? "${selectedDate!.remaining} dari ${selectedDate!.quota} peserta"
-                                : "Silahkan pilih tanggal",
-                            style: const TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                              color: Colors.black,
-                            ),
-                          ),
-                        )
+                        Builder(
+                          builder: (_) {
+                            if (selectedDate == null) {
+                              return const Text(
+                                "Silahkan pilih tanggal",
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w500,
+                                  color: Colors.black,
+                                ),
+                              );
+                            }
+
+                            //* Get remaining and quota
+                            final remaining = selectedDate!.remaining;
+
+                            //* Condition logic
+                            String statusText;
+                            Color textColor = Colors.black;
+                            Color borderColor = Colors.black;
+
+                            if (remaining <= 0) {
+                              statusText = "Tidak Tersedia";
+                              textColor = Colors.red;
+                              borderColor = Colors.red.shade50;
+                            } else if (remaining <= 5) {
+                              statusText = "${remaining} Peserta";
+                              borderColor = Colors.blue.shade50;
+                            } else {
+                              statusText = "Tersedia";
+                              borderColor = Colors.blue.shade50;
+                            }
+
+                            return Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+                              decoration: BoxDecoration(
+                                color: const Color(0xffE0F3FF),
+                                border: Border.all(color: borderColor),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                statusText,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w500,
+                                  color: textColor,
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                        // Container(
+                        //   padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                        //   decoration: BoxDecoration(
+                        //     color: const Color(0xffE0F3FF),
+                        //     border: Border.all(color: Colors.blue.shade50),
+                        //     borderRadius: BorderRadius.circular(10),
+                        //   ),
+                        //   child: Text(
+                        //     selectedDate != null
+                        //         ? "${selectedDate!.remaining} dari ${selectedDate!.quota} peserta"
+                        //         : "Silahkan pilih tanggal",
+                        //     style: const TextStyle(
+                        //       fontSize: 14,
+                        //       fontWeight: FontWeight.w500,
+                        //       color: Colors.black,
+                        //     ),
+                        //   ),
+                        // )
                       ],
                     ),
                   ),

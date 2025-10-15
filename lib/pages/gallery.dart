@@ -32,20 +32,23 @@ class _GalleryState extends State<Gallery> {
       body: SafeArea(
         child: Column(
           children: [
-            // Top bar with back button
-            Row(
-              children: [
-                CircleAvatar(
-                  backgroundColor: Colors.white,
-                  child: IconButton(
-                    icon: const Icon(Icons.arrow_back),
-                    onPressed: () => Navigator.pop(context),
+            //* Top bar with back button
+            Padding(
+              padding: const EdgeInsets.only(left: 12, top: 8),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    backgroundColor: Colors.white,
+                    child: IconButton(
+                      icon: const Icon(Icons.arrow_back),
+                      onPressed: () => Navigator.pop(context),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
 
-            // Main image viewer
+            //* Main image viewer
             Expanded(
               child: PageView.builder(
                 controller: _pageController,
@@ -67,21 +70,21 @@ class _GalleryState extends State<Gallery> {
               ),
             ),
 
-            // Thumbnail & caption section
+            //* Thumbnail & caption section
             Container(
               color: Colors.black,
               padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Caption (optional: you can replace with your API data)
+                  //* Caption (optional: you can replace with your API data)
                   Text(
                     "Image ${currentIndex + 1}",
                     style: const TextStyle(color: Colors.white, fontSize: 14),
                   ),
                   const SizedBox(height: 8),
 
-                  // Thumbnails
+                  //* Thumbnails
                   SizedBox(
                     height: 80,
                     child: ListView.builder(

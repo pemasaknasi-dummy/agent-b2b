@@ -373,24 +373,6 @@ class _DetailTripState extends State<DetailTrip> {
                             );
                           },
                         ),
-                        // Container(
-                        //   padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-                        //   decoration: BoxDecoration(
-                        //     color: const Color(0xffE0F3FF),
-                        //     border: Border.all(color: Colors.blue.shade50),
-                        //     borderRadius: BorderRadius.circular(10),
-                        //   ),
-                        //   child: Text(
-                        //     selectedDate != null
-                        //         ? "${selectedDate!.remaining} dari ${selectedDate!.quota} peserta"
-                        //         : "Silahkan pilih tanggal",
-                        //     style: const TextStyle(
-                        //       fontSize: 14,
-                        //       fontWeight: FontWeight.w500,
-                        //       color: Colors.black,
-                        //     ),
-                        //   ),
-                        // )
                       ],
                     ),
                   ),

@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:travel_buddies_apps/helpers/api_service.dart';
+import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/helpers/formatter.dart';
 import 'package:travel_buddies_apps/pages/detail_trip.dart';
 import 'package:travel_buddies_apps/widgets/nav_bar.dart';

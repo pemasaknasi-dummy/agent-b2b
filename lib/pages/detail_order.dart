@@ -19,6 +19,7 @@ class DetailOrder extends StatefulWidget {
 }
 
 class _DetailOrderState extends State<DetailOrder> {
+  bool _showPemesanError = false;
   int totalOrder = 1;
   bool _isLoading = true;
 
@@ -322,6 +323,15 @@ class _DetailOrderState extends State<DetailOrder> {
                           ),
                         ),
 
+                        if (_showPemesanError && (pemesanData == null || pemesanData!.isEmpty))
+                        const Padding(
+                          padding: EdgeInsets.only(top: 6, left: 4),
+                          child: Text(
+                            "Data pemesan tidak boleh kosong",
+                            style: TextStyle(color: Colors.red, fontSize: 13),
+                          ),
+                        ),
+
                         //* Toggle if pemesan is also participant
                         if (pemesanData != null)
                           Container(
@@ -454,6 +464,17 @@ class _DetailOrderState extends State<DetailOrder> {
         paxText: "/Pax",
         buttonText: "Selanjutnya",
         onNext: () {
+          bool hasError = false;
+
+          if (pemesanData == null || pemesanData!.isEmpty) {
+            setState(() => _showPemesanError = true);
+            hasError = true;
+          } else {
+            setState(() => _showPemesanError = false);
+          }
+          
+          if (hasError) return;
+
           Navigator.push(
             context,
             MaterialPageRoute(

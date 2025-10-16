@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:travel_buddies_apps/helpers/api_service.dart';
+import 'package:travel_buddies_apps/services/api_service.dart';
 
 class Login extends StatefulWidget {
   const Login({super.key});
@@ -11,18 +11,29 @@ class Login extends StatefulWidget {
 }
 
 class _LoginPageState extends State<Login> {
+  String? emailError;
+  String? passwordError;
   bool obscurePassword = true;
+  bool isLoading = false;
 
   final TextEditingController emailController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
 
-  bool isLoading = false;
-
   Future<void> login() async {
-    if (emailController.text.isEmpty || passwordController.text.isEmpty) {
-      _showMessage("Email dan password wajib diisi");
-      return;
+    setState(() {
+      emailError = null;
+      passwordError = null;
+    });
+
+    if (emailController.text.isEmpty) {
+      setState(() => emailError = "Email wajib diisi");
     }
+
+    if (passwordController.text.isEmpty) {
+      setState(() => passwordError = "Password wajib diisi");
+    }
+
+    if (emailError != null || passwordError != null) return;
 
     setState(() => isLoading = true);
 
@@ -37,52 +48,40 @@ class _LoginPageState extends State<Login> {
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
-
-        // TODO: Save token if needed
         final token = data["token"];
-        if (token != null) {
+        final refreshToken = data["refreshToken"];
+
+        if (token != null && refreshToken != null) {
           final prefs = await SharedPreferences.getInstance();
           await prefs.setString("auth_token", token);
-
-          // TODO: Save userId from response
+          await prefs.setString("refresh_token", refreshToken);
+          await prefs.setInt(
+            "token_expiry",
+            DateTime.now().add(const Duration(minutes: 15)).millisecondsSinceEpoch,
+          );
           await prefs.setInt("userId", data["data"]["id"]);
-        }
-        _showMessage("Login berhasil!");
 
-        // TODO: Navigate to home/dashboard
-        Navigator.pushReplacementNamed(context, "/");
+          _showMessage("Login berhasil!", success: true);
+          Navigator.pushReplacementNamed(context, "/");
+        } else {
+          _showMessage("Token tidak valid dari server");
+        }
       } else {
         final error = jsonDecode(response.body);
         _showMessage("Login gagal: ${error["error"] ?? response.body}");
       }
     } catch (e) {
-      _showMessage("Error: $e");
+      _showMessage("Terjadi kesalahan: $e");
     } finally {
       setState(() => isLoading = false);
     }
   }
 
-  void _showMessage(String msg) {
-    Color bgColor = Colors.blueGrey; // default color
-
-    if (msg.toLowerCase().contains("berhasil")) {
-      bgColor = Colors.green;
-    } else if (msg.toLowerCase().contains("gagal") || msg.toLowerCase().contains("error")) {
-      bgColor = Colors.red;
-    }
-
+  void _showMessage(String msg, {bool success = false}) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
-          msg,
-          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-        ),
-        backgroundColor: bgColor,
-        behavior: SnackBarBehavior.floating,
-        margin: const EdgeInsets.all(12),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-        ),
+        content: Text(msg),
+        backgroundColor: success ? Colors.green : Colors.red,
         duration: const Duration(seconds: 2),
       ),
     );
@@ -153,7 +152,14 @@ class _LoginPageState extends State<Login> {
                   const SizedBox(height: 10),
 
                   //* Email field
-                  _buildTextField("Alamat Email", Icons.email_outlined, "Masukan alamat email", emailController),
+                  _buildTextField(
+                    "Alamat Email",
+                    Icons.email_outlined,
+                    "Masukan alamat email",
+                    emailController,
+                    errorText: emailError,
+                  ),
+
                   const SizedBox(height: 16),
 
                   //* Password field
@@ -162,7 +168,9 @@ class _LoginPageState extends State<Login> {
                     obscurePassword,
                     passwordController,
                     () => setState(() => obscurePassword = !obscurePassword),
+                    errorText: passwordError,
                   ),
+
                   const SizedBox(height: 10),
 
                   GestureDetector(
@@ -179,6 +187,7 @@ class _LoginPageState extends State<Login> {
                       ),
                     ),
                   ),
+
                   const SizedBox(height: 20),
 
                   //* Login button
@@ -193,14 +202,16 @@ class _LoginPageState extends State<Login> {
                         ),
                       ),
                       onPressed: isLoading ? null : login,
-                      child: const Text(
-                        "Masuk",
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                      ),
+                      child: isLoading
+                          ? const CircularProgressIndicator(color: Colors.white)
+                          : const Text(
+                              "Masuk",
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
                     ),
                   ),
                   const SizedBox(height: 20),
@@ -273,7 +284,13 @@ class _LoginPageState extends State<Login> {
     );
   }
 
-  Widget _buildTextField(String label, IconData icon, String hint, TextEditingController controller) {
+  Widget _buildTextField(
+    String label,
+    IconData icon,
+    String hint,
+    TextEditingController controller, {
+    String? errorText,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -287,6 +304,7 @@ class _LoginPageState extends State<Login> {
             prefixIcon: Icon(icon),
             hintText: hint,
             hintStyle: const TextStyle(color: Colors.grey),
+            errorText: errorText,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
@@ -298,7 +316,13 @@ class _LoginPageState extends State<Login> {
     );
   }
 
-  Widget _buildPasswordField(String label, bool obscure, TextEditingController controller, VoidCallback onToggle) {
+  Widget _buildPasswordField(
+    String label,
+    bool obscure,
+    TextEditingController controller,
+    VoidCallback onToggle, {
+    String? errorText,
+    }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -317,6 +341,7 @@ class _LoginPageState extends State<Login> {
             ),
             hintText: "Masukan password",
             hintStyle: const TextStyle(color: Colors.grey),
+            errorText: errorText,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
           ),
         ),

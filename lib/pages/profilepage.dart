@@ -3,7 +3,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:travel_buddies_apps/helpers/api_service.dart';
+import 'package:travel_buddies_apps/services/api_service.dart';
+import 'package:travel_buddies_apps/services/auth_service.dart';
 import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
 
 class ProfilePage extends StatefulWidget {
@@ -511,9 +512,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 
                 //* Logout Button
                 GestureDetector(
-                  onTap: () async {
-                    await logout(context);
-                  },
+                  onTap: () => AuthService.logout(context),
                   child: const Text(
                     "Keluar Akun",
                     style: TextStyle(

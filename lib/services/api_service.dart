@@ -1,0 +1,261 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:http/http.dart' as http;
+import 'package:path/path.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class ApiService {
+  static final String? baseUrl = dotenv.env['API_BASE_URL'];
+
+  // Todo: TOKEN MANAGEMENT LOGIC
+
+  //* Get access token
+  static Future<String?> _getAccessToken() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString("auth_token");
+  }
+
+  //* Get refresh token
+  static Future<String?> _getRefreshToken() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString("refresh_token");
+  }
+
+  //* Get expiry time
+  static Future<int?> _getExpiryTime() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getInt("token_expiry");
+  }
+
+  //* Save new tokens
+  static Future<void> _saveTokens({
+    required String accessToken,
+    required String refreshToken,
+    required int expiresInMinutes,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString("auth_token", accessToken);
+    await prefs.setString("refresh_token", refreshToken);
+    await prefs.setInt(
+      "token_expiry",
+      DateTime.now().add(Duration(minutes: expiresInMinutes)).millisecondsSinceEpoch,
+    );
+  }
+
+  //* Clear tokens (logout)
+  static Future<void> clearTokens() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove("auth_token");
+    await prefs.remove("refresh_token");
+    await prefs.remove("token_expiry");
+  }
+
+  // Todo: REFRESH TOKEN FLOW
+
+  static Future<bool> refreshToken({BuildContext? context}) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final refreshToken = prefs.getString("refresh_token");
+
+      if (refreshToken == null) return false;
+
+      final url = Uri.parse("$baseUrl/auth/refresh-token");
+      final response = await http.post(
+        url,
+        headers: {"Content-Type": "application/json"},
+        body: jsonEncode({"refreshToken": refreshToken}),
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final newAccessToken = data["token"];
+        final newRefreshToken = data["refreshToken"];
+
+        await _saveTokens(
+          accessToken: newAccessToken,
+          refreshToken: newRefreshToken,
+          expiresInMinutes: 15,
+        );
+        return true;
+      } else {
+        print("Failed to refresh token: ${response.statusCode}");
+        await clearTokens();
+
+        //* Auto logout when context is available
+        if (context != null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            Navigator.of(context).pushNamedAndRemoveUntil("login", (r) => false);
+          });
+        }
+
+        return false;
+      }
+    } catch (e) {
+      print("Exception while refreshing token: $e");
+      await clearTokens();
+      if (context != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          Navigator.of(context).pushNamedAndRemoveUntil("login", (r) => false);
+        });
+      }
+      return false;
+    }
+  }
+
+  //* Check token validity before every request
+  static Future<void> _ensureTokenValid() async {
+    final expiry = await _getExpiryTime();
+    if (expiry == null) return;
+    final now = DateTime.now().millisecondsSinceEpoch;
+
+    //* Refresh if expired or within 1 minute of expiry
+    if (now >= expiry - 60000) {
+      final refreshed = await refreshToken();
+      if (!refreshed) {
+        print("⚠️ Token refresh failed or expired");
+      }
+    }
+  }
+
+  // Todo: API REQUEST HELPERS
+
+  static Map<String, String> _headers(String? token) {
+    final headers = {
+      "Content-Type": "application/json",
+      "Accept": "application/json",
+    };
+    if (token != null) headers["Authorization"] = "Bearer $token";
+    return headers;
+  }
+
+  //* Generic GET
+  static Future<http.Response> get(String endpoint) async {
+    await _ensureTokenValid();
+    final token = await _getAccessToken();
+    final url = Uri.parse("$baseUrl$endpoint");
+    var response = await http.get(url, headers: _headers(token));
+
+    if (response.statusCode == 401 || response.statusCode == 403) {
+      final refreshed = await refreshToken();
+      if (refreshed) {
+        final newToken = await _getAccessToken();
+        response = await http.get(url, headers: _headers(newToken));
+      }
+    }
+
+    return response;
+  }
+
+  //* Generic POST
+  static Future<http.Response> post(String endpoint, {Map<String, dynamic>? body}) async {
+    await _ensureTokenValid();
+    final token = await _getAccessToken();
+    final url = Uri.parse("$baseUrl$endpoint");
+
+    var response = await http.post(
+      url,
+      headers: _headers(token),
+      body: body != null ? jsonEncode(body) : null,
+    );
+
+    if (response.statusCode == 401 || response.statusCode == 403) {
+      final refreshed = await refreshToken();
+      if (refreshed) {
+        final newToken = await _getAccessToken();
+        response = await http.post(
+          url,
+          headers: _headers(newToken),
+          body: body != null ? jsonEncode(body) : null,
+        );
+      }
+    }
+
+    return response;
+  }
+
+  //* Generic PUT
+  static Future<http.Response> put(String endpoint, Map<String, dynamic> body) async {
+    await _ensureTokenValid();
+    final token = await _getAccessToken();
+    final url = Uri.parse("$baseUrl$endpoint");
+
+    var response = await http.put(
+      url,
+      headers: _headers(token),
+      body: jsonEncode(body),
+    );
+
+    if (response.statusCode == 401 || response.statusCode == 403) {
+      final refreshed = await refreshToken();
+      if (refreshed) {
+        final newToken = await _getAccessToken();
+        response = await http.put(
+          url,
+          headers: _headers(newToken),
+          body: jsonEncode(body),
+        );
+      }
+    }
+
+    return response;
+  }
+
+  //* Generic DELETE
+  static Future<http.Response> delete(String endpoint) async {
+    await _ensureTokenValid();
+    final token = await _getAccessToken();
+    final url = Uri.parse("$baseUrl$endpoint");
+
+    var response = await http.delete(url, headers: _headers(token));
+
+    if (response.statusCode == 401 || response.statusCode == 403) {
+      final refreshed = await refreshToken();
+      if (refreshed) {
+        final newToken = await _getAccessToken();
+        response = await http.delete(url, headers: _headers(newToken));
+      }
+    }
+
+    return response;
+  }
+  
+  //* Upload
+  static Future<String?> uploadPhoto(File file, int userId) async {
+    await _ensureTokenValid();
+    final token = await _getAccessToken();
+    final url = Uri.parse("$baseUrl/upload");
+
+    final request = http.MultipartRequest('POST', url);
+    request.headers['Authorization'] = 'Bearer $token';
+    request.files.add(await http.MultipartFile.fromPath(
+      'file',
+      file.path,
+      filename: basename(file.path),
+    ));
+
+    final response = await request.send();
+    final responseBody = await response.stream.bytesToString();
+
+    if (response.statusCode == 200) {
+      final data = json.decode(responseBody);
+      return data['photo'] ?? data['photoUrl'] ?? data['url'];
+    } else if (response.statusCode == 401) {
+      final refreshed = await refreshToken();
+      if (refreshed) {
+        final newToken = await _getAccessToken();
+        request.headers['Authorization'] = 'Bearer $newToken';
+        final retry = await request.send();
+        final retryBody = await retry.stream.bytesToString();
+        if (retry.statusCode == 200) {
+          final data = json.decode(retryBody);
+          return data['photo'] ?? data['photoUrl'] ?? data['url'];
+        }
+      }
+    }
+
+    print("Upload failed: ${response.statusCode} $responseBody");
+    return null;
+  }
+}

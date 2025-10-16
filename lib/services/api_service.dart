@@ -114,7 +114,7 @@ class ApiService {
     if (now >= expiry - 60000) {
       final refreshed = await refreshToken();
       if (!refreshed) {
-        print("⚠️ Token refresh failed or expired");
+        print("Token refresh expired");
       }
     }
   }

@@ -8,12 +8,26 @@ class ForgotPassword extends StatefulWidget {
 }
 
 class _ForgotPasswordPageState extends State<ForgotPassword> {
+  String? emailError;
+
+  final TextEditingController emailController = TextEditingController();
   final FocusNode _emailFocus = FocusNode();
 
   @override
   void dispose() {
     _emailFocus.dispose();
+    emailController.dispose();
     super.dispose();
+  }
+
+  void _onResetPassword() {
+    setState(() {
+      if (emailController.text.isEmpty) {
+        emailError = "Email wajib diisi";
+      } else {
+        Navigator.pushNamed(context, "newPassword");
+      }
+    });
   }
 
   @override
@@ -72,8 +86,12 @@ class _ForgotPasswordPageState extends State<ForgotPassword> {
                     children: [
                       SizedBox(height: 15),
 
-                      Text("Masukkan email Anda, kami akan kirim link untuk mengatur ulang password",
-                      textAlign: TextAlign.center, style: TextStyle(fontSize: 16)),
+                      Text(
+                        "Masukkan email Anda, kami akan kirim link untuk mengatur ulang password",
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 16),
+                      ),
+
                       SizedBox(height: 20),
 
                       //* Email field
@@ -82,6 +100,8 @@ class _ForgotPasswordPageState extends State<ForgotPassword> {
                         Icons.email_outlined,
                         "Masukkan alamat email",
                         _emailFocus,
+                        controller: emailController,
+                        errorText: emailError,
                       ),
                       const SizedBox(height: 30),
 
@@ -96,7 +116,7 @@ class _ForgotPasswordPageState extends State<ForgotPassword> {
                               borderRadius: BorderRadius.circular(8),
                             ),
                           ),
-                          onPressed: () => Navigator.pushNamed(context, "newPassword"),
+                          onPressed: _onResetPassword,
                           child: const Text(
                             "Reset Password",
                             style: TextStyle(
@@ -119,7 +139,14 @@ class _ForgotPasswordPageState extends State<ForgotPassword> {
     );
   }
 
-  Widget _buildTextField(String label, IconData icon, String hint, FocusNode focusNode) {
+  Widget _buildTextField(
+    String label,
+    IconData icon,
+    String hint,
+    FocusNode focusNode, {
+    required TextEditingController controller,
+    String? errorText,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -140,6 +167,11 @@ class _ForgotPasswordPageState extends State<ForgotPassword> {
             ),
             enabledBorder: OutlineInputBorder(
               borderSide: BorderSide(color: Colors.grey.shade300)
+            ),
+            errorText: errorText,
+            errorStyle: const TextStyle(
+              color: Colors.red,
+              fontSize: 13,
             ),
           ),
         ),

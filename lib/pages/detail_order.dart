@@ -19,7 +19,7 @@ class DetailOrder extends StatefulWidget {
 }
 
 class _DetailOrderState extends State<DetailOrder> {
-  bool _showPemesanError = false;
+  bool _showError = false;
   int totalOrder = 1;
   bool _isLoading = true;
 
@@ -184,24 +184,24 @@ class _DetailOrderState extends State<DetailOrder> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          widget.selectedDate != null
-                              ? "Sisa ${widget.selectedDate!.remaining} Kuota"
-                              : "Pilih jadwal terlebih dahulu",
-                          style: TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
+                  // Row(
+                  //   mainAxisAlignment: MainAxisAlignment.end,
+                  //   children: [
+                  //     Container(
+                  //       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  //       decoration: BoxDecoration(
+                  //         borderRadius: BorderRadius.circular(6),
+                  //       ),
+                  //       child: Text(
+                  //         widget.selectedDate != null
+                  //             ? "Sisa ${widget.selectedDate!.remaining} Kuota"
+                  //             : "Pilih jadwal terlebih dahulu",
+                  //         style: TextStyle(fontWeight: FontWeight.bold),
+                  //       ),
+                  //     ),
+                  //   ],
+                  // ),
+                  // const SizedBox(height: 8),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -323,7 +323,7 @@ class _DetailOrderState extends State<DetailOrder> {
                           ),
                         ),
 
-                        if (_showPemesanError && (pemesanData == null || pemesanData!.isEmpty))
+                        if (_showError && (pemesanData == null || pemesanData!.isEmpty))
                         const Padding(
                           padding: EdgeInsets.only(top: 6, left: 4),
                           child: Text(
@@ -448,6 +448,15 @@ class _DetailOrderState extends State<DetailOrder> {
                       );
                     }),
                   ),
+
+                  if (_showError && (participants.isEmpty))
+                    const Padding(
+                      padding: EdgeInsets.only(top: 6, left: 4),
+                      child: Text(
+                        "Data peserta tidak boleh kosong",
+                        style: TextStyle(color: Colors.red, fontSize: 13),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -467,10 +476,10 @@ class _DetailOrderState extends State<DetailOrder> {
           bool hasError = false;
 
           if (pemesanData == null || pemesanData!.isEmpty) {
-            setState(() => _showPemesanError = true);
+            setState(() => _showError = true);
             hasError = true;
           } else {
-            setState(() => _showPemesanError = false);
+            setState(() => _showError = false);
           }
           
           if (hasError) return;

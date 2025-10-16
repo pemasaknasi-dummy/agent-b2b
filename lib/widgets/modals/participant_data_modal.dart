@@ -142,14 +142,14 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
                           const SizedBox(height: 16),
 
                           //* Form fields
-                          _buildTextField("Nama Lengkap", nameController, helper: "Pastikan sesuai dengan KTP"),
-                          _buildNumberField("Nomor KTP", ktpController, helper: "Diperuntukkan bagi keperluan pihak asuransi perjalanan"),
+                          _buildTextField(context, "Nama Lengkap", nameController, helper: "Pastikan sesuai dengan KTP"),
+                          _buildNumberField(context, "Nomor KTP", ktpController, helper: "Diperuntukkan bagi keperluan pihak asuransi perjalanan"),
                           _buildDropdown("Jenis Kelamin", ["Laki-laki", "Perempuan"], value: gender,
                           onChanged: (val) {
                             setState(() => gender = val);
                           }),
-                          _buildNumberField("Nomor Ponsel", phoneController),
-                          _buildTextField("Alamat Email", emailController),
+                          _buildNumberField(context, "Nomor Ponsel", phoneController),
+                          _buildTextField(context, "Alamat Email", emailController),
                           _buildDropdown(
                             "Pilih lokasi meeting point",
                             widget.destination.meetingPoints
@@ -209,85 +209,97 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
   }
 
   //* Helper for TextField
-  static Widget _buildTextField(String hint, TextEditingController controller, {String? helper}) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          TextField(
-            controller: controller,
-            decoration: InputDecoration(
-              hintText: hint,
-              hintStyle: TextStyle(fontSize: 15, color: Colors.grey.shade400),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: Colors.grey.shade300),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: const BorderSide(color: Colors.black),
+  static Widget _buildTextField(
+    BuildContext context,
+    String hint,
+    TextEditingController controller, {
+    String? helper
+    }) {
+    return GestureDetector(
+      onTap: () => FocusScope.of(context).unfocus(),
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              controller: controller,
+              decoration: InputDecoration(
+                hintText: hint,
+                hintStyle: TextStyle(fontSize: 15, color: Colors.grey.shade400),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: BorderSide(color: Colors.grey.shade300),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: const BorderSide(color: Colors.black),
+                ),
               ),
             ),
-          ),
-          if (helper != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 4, left: 4),
-              child: Text(
-                helper,
-                style: const TextStyle(fontSize: 12, color: Colors.black54),
+            if (helper != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 4, left: 4),
+                child: Text(
+                  helper,
+                  style: const TextStyle(fontSize: 12, color: Colors.black54),
+                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
   //* Helper for Number Field
   static Widget _buildNumberField(
+    BuildContext context,
     String hint,
     TextEditingController controller, {
     String? helper,
     IconData? icon,
     bool isNumber = false,
   }) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          TextField(
-            controller: controller,
-            keyboardType: isNumber
-                ? const TextInputType.numberWithOptions(decimal: false)
-                : TextInputType.text,
-            inputFormatters: isNumber
-                ? [FilteringTextInputFormatter.digitsOnly]
-                : [],
-            decoration: InputDecoration(
-              hintText: hint,
-              hintStyle: TextStyle(fontSize: 15, color: Colors.grey.shade400),
-              prefixIcon:
-                  icon != null ? Icon(icon, color: Colors.grey.shade300) : null,
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: Colors.grey.shade300),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: const BorderSide(color: Colors.black),
-              ),
-            ),
-          ),
-          if (helper != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 4, left: 4),
-              child: Text(
-                helper,
-                style: const TextStyle(fontSize: 12, color: Colors.black54),
+    return GestureDetector(
+      onTap: () => FocusScope.of(context).unfocus(),
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              controller: controller,
+              keyboardType: isNumber
+                  ? const TextInputType.numberWithOptions(decimal: false)
+                  : TextInputType.text,
+              inputFormatters: isNumber
+                  ? [FilteringTextInputFormatter.digitsOnly]
+                  : [],
+              decoration: InputDecoration(
+                hintText: hint,
+                hintStyle: TextStyle(fontSize: 15, color: Colors.grey.shade400),
+                prefixIcon:
+                    icon != null ? Icon(icon, color: Colors.grey.shade300) : null,
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: BorderSide(color: Colors.grey.shade300),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: const BorderSide(color: Colors.black),
+                ),
               ),
             ),
-        ],
+            if (helper != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 4, left: 4),
+                child: Text(
+                  helper,
+                  style: const TextStyle(fontSize: 12, color: Colors.black54),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

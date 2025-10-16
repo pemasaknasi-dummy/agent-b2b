@@ -422,7 +422,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 //* Fields
                 _buildTextField("Nama Lengkap", _nameController,
                     enabled: _isEditing),
-                _buildTextField("Nomor Telepon", _phoneController,
+                _buildNumberField("Nomor Telepon", _phoneController,
                     enabled: _isEditing, keyboardType: TextInputType.phone),
                 _buildTextField("Alamat Email", _emailController,
                     enabled: _isEditing,
@@ -546,6 +546,32 @@ class _ProfilePageState extends State<ProfilePage> {
         keyboardType: keyboardType,
         decoration: InputDecoration(
           prefixIcon: icon != null ? Icon(icon, size: 18) : null,
+          labelText: label,
+          filled: true,
+          fillColor: Colors.grey.shade100,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: BorderSide.none,
+          ),
+        ),
+      ),
+    );
+  }
+
+  //* Reusable number field widget
+  Widget _buildNumberField(
+    String label,
+    TextEditingController controller, {
+      bool enabled = false,
+      TextInputType keyboardType = TextInputType.number,
+    }) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: TextField(
+        controller: controller,
+        enabled: enabled,
+        keyboardType: keyboardType,
+        decoration: InputDecoration(
           labelText: label,
           filled: true,
           fillColor: Colors.grey.shade100,

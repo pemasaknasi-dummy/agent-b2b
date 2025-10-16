@@ -11,6 +11,10 @@ class Register extends StatefulWidget {
 }
 
 class _RegisterPageState extends State<Register> {
+  String? nameError;
+  String? emailError;
+  String? passwordError;
+  String? confirmPasswordError;
   bool agreeToTerms = false;
   bool obscurePassword = true;
   bool obscureConfirmPassword = true;
@@ -27,6 +31,31 @@ class _RegisterPageState extends State<Register> {
     final String? baseUrl = dotenv.env['API_BASE_URL'];
     final url = "$baseUrl/auth/register";
 
+    setState(() {
+      nameError = null;
+      emailError = null;
+      passwordError = null;
+      confirmPasswordError = null;
+    });
+
+    if (nameController.text.isEmpty) {
+      setState(() => nameError = "Nama Lengkap wajib diisi");
+    }
+
+    if (emailController.text.isEmpty) {
+      setState(() => emailError = "Email wajib diisi");
+    }
+
+    if (passwordController.text.isEmpty) {
+      setState(() => passwordError = "Password wajib diisi");
+    }
+
+    if (confirmPasswordController.text.isEmpty) {
+      setState(() => confirmPasswordError = "Confirm Password wajib diisi");
+    }
+
+    if (nameError != null || emailError != null || passwordError != null || confirmPasswordError != null) return;
+
     if (!agreeToTerms) {
       _showMessage("Harap setujui syarat & ketentuan");
       return;
@@ -42,7 +71,7 @@ class _RegisterPageState extends State<Register> {
       "email": emailController.text.trim(),
       "password": passwordController.text,
       "name": nameController.text.trim(),
-      "role": 2, // traveler
+      "role": 2,
       "fromApp": true,
     };
 
@@ -132,23 +161,40 @@ class _RegisterPageState extends State<Register> {
                     "Silahkan isi detail informasi di bawah ini",
                     style: TextStyle(color: Colors.white),
                   ),
+
                   const SizedBox(height: 20),
 
                   //* Full Name field
-                _buildTextField("Nama Lengkap", Icons.person_2_outlined, "Masukan nama lengkap", nameController),
-                const SizedBox(height: 16),
+                  _buildTextField(
+                    "Nama Lengkap",
+                    Icons.person_2_outlined,
+                    "Masukan nama lengkap",
+                    nameController,
+                    errorText: nameError,
+                  ),
+
+                  const SizedBox(height: 16),
 
                   //* Email field
-                  _buildTextField("Alamat Email", Icons.email_outlined, "Masukan alamat email", emailController),
+                  _buildTextField(
+                    "Alamat Email",
+                    Icons.email_outlined,
+                    "Masukan alamat email",
+                    emailController,
+                    errorText: emailError,
+                  ),
+
                   const SizedBox(height: 16),
 
                   //* Password field
                   _buildPasswordField(
-                  "Password",
-                  obscurePassword,
-                  passwordController,
-                  () => setState(() => obscurePassword = !obscurePassword),
-                ),
+                    "Password",
+                    obscurePassword,
+                    passwordController,
+                    () => setState(() => obscurePassword = !obscurePassword),
+                    errorText: passwordError,
+                  ),
+
                   const SizedBox(height: 16),
 
                   //* Confirm Password field
@@ -157,7 +203,9 @@ class _RegisterPageState extends State<Register> {
                     obscureConfirmPassword,
                     confirmPasswordController,
                     () => setState(() => obscureConfirmPassword = !obscureConfirmPassword),
+                    errorText: confirmPasswordError,
                   ),
+
                   const SizedBox(height: 16),
 
                   //* Terms & Conditions
@@ -274,7 +322,13 @@ class _RegisterPageState extends State<Register> {
     );
   }
 
-  Widget _buildTextField(String label, IconData icon, String hint, TextEditingController controller) {
+  Widget _buildTextField(
+    String label,
+    IconData icon,
+    String hint,
+    TextEditingController controller, {
+    String? errorText,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -295,11 +349,39 @@ class _RegisterPageState extends State<Register> {
             ),
           ),
         ),
+        if (errorText != null) ...[
+          const SizedBox(height: 6),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            decoration: BoxDecoration(
+              color: Colors.red,
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.error_outline, color: Colors.white, size: 16),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    errorText,
+                    style: const TextStyle(color: Colors.white, fontSize: 13),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ],
     );
   }
 
-  Widget _buildPasswordField(String label, bool obscure, TextEditingController controller, VoidCallback onToggle) {
+  Widget _buildPasswordField(
+    String label,
+    bool obscure,
+    TextEditingController controller,
+    VoidCallback onToggle, {
+    String? errorText,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -321,6 +403,28 @@ class _RegisterPageState extends State<Register> {
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
           ),
         ),
+        if (errorText != null) ...[
+          const SizedBox(height: 6),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            decoration: BoxDecoration(
+              color: Colors.red,
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.error_outline, color: Colors.white, size: 16),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    errorText,
+                    style: const TextStyle(color: Colors.white, fontSize: 13),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ],
     );
   }

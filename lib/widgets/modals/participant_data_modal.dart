@@ -258,7 +258,7 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
     TextEditingController controller, {
     String? helper,
     IconData? icon,
-    bool isNumber = false,
+    bool isNumber = true,
   }) {
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),

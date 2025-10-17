@@ -29,15 +29,19 @@ class ItinerarySection extends StatelessWidget {
           const SizedBox(height: 8),
 
           //* Tabs
-          TabBar(
-            isScrollable: true,
-            indicatorColor: Colors.blue,
-            labelColor: Colors.blue,
-            unselectedLabelColor: Colors.grey,
-            labelStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-            tabs: List.generate(
-              itineraries.length,
-              (index) => Tab(text: "Hari - ${index + 1}"),
+          Transform.translate(
+            offset: const Offset(-30, 0),
+            child: TabBar(
+              isScrollable: true,
+              labelPadding: const EdgeInsets.symmetric(horizontal: 8),
+              padding: EdgeInsets.zero,
+              indicatorColor: Colors.blue,
+              labelColor: Colors.blue,
+              unselectedLabelColor: Colors.grey,
+              tabs: List.generate(
+                itineraries.length,
+                (index) => Tab(text: "Hari - ${index + 1}"),
+              ),
             ),
           ),
 
@@ -90,7 +94,7 @@ class TimelineItem extends StatelessWidget {
           children: [
             Container(
               width: 12,
-              height: 12,
+              height: 20,
               decoration: const BoxDecoration(
                 color: Colors.grey,
                 shape: BoxShape.circle,
@@ -99,7 +103,7 @@ class TimelineItem extends StatelessWidget {
             if (!isLast)
               Container(
                 width: 2,
-                height: 55,
+                height: 50,
                 color: Colors.grey.shade300,
               ),
           ],

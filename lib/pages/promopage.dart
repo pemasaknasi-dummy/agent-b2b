@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
 
 class PromoPage extends StatefulWidget {
@@ -39,6 +40,13 @@ class _PromoPageState extends State<PromoPage> {
 
   @override
   Widget build(BuildContext context) {
+    SystemChrome.setSystemUIOverlayStyle(
+      SystemUiOverlayStyle(
+        statusBarColor: Colors.white,
+        statusBarIconBrightness: Brightness.dark, //* Android: dark icons
+        statusBarBrightness: Brightness.light,    //* iOS: dark icons
+      ),
+    );
     return Scaffold(
       backgroundColor: Colors.grey.shade50,
       body: _isLoading

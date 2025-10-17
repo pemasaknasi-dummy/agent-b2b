@@ -74,6 +74,13 @@ class _TripPageState extends State<TripPage> {
 
   @override
   Widget build(BuildContext context) {
+    SystemChrome.setSystemUIOverlayStyle(
+      SystemUiOverlayStyle(
+        statusBarColor: Colors.white,
+        statusBarIconBrightness: Brightness.dark, //* Android: dark icons
+        statusBarBrightness: Brightness.light,    //* iOS: dark icons
+      ),
+    );
     return Scaffold(
       backgroundColor: Colors.grey.shade50,
       body: _isLoading
@@ -81,7 +88,7 @@ class _TripPageState extends State<TripPage> {
           : trips.isEmpty
         ? _buildEmptyState()
         : Padding(
-        padding: EdgeInsets.only(top: 50),
+        padding: EdgeInsets.only(top: 70),
           child: ListView.builder(
           padding: const EdgeInsets.all(16),
           itemCount: trips.length,

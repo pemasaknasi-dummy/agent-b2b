@@ -120,7 +120,7 @@ class _HomePageState extends State<HomePage> {
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   SizedBox(
-                    width: 270,
+                    width: 230,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [

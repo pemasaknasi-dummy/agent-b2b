@@ -59,7 +59,15 @@ class _LoginPageState extends State<Login> {
             "token_expiry",
             DateTime.now().add(const Duration(minutes: 15)).millisecondsSinceEpoch,
           );
-          await prefs.setInt("userId", data["data"]["id"]);
+
+          //* Store user ID safely
+          final userId = data["data"]["id"];
+          if (userId != null) {
+            await prefs.setInt("userId", userId);
+            print("User ID saved to local storage: $userId");
+          } else {
+            print("userId not found in response: ${data["data"]}");
+          }
 
           _showMessage("Login berhasil!", success: true);
           Navigator.pushReplacementNamed(context, "/");

@@ -48,7 +48,7 @@ class _CalendarModalState extends State<CalendarModal> {
             d.date.year == _selectedDay!.year &&
             d.date.month == _selectedDay!.month &&
             d.date.day == _selectedDay!.day,
-        orElse: () => AvailableDate(date: _selectedDay!, quota: 1, booked: 0),
+        orElse: () => AvailableDate(id: 0, date: _selectedDay!, quota: 1, booked: 0),
       );
 
       displayedDates.insert(0, selectedAvailable);
@@ -117,7 +117,7 @@ class _CalendarModalState extends State<CalendarModal> {
                     d.date.year == selectedDay.year &&
                     d.date.month == selectedDay.month &&
                     d.date.day == selectedDay.day,
-                orElse: () => AvailableDate(date: selectedDay, quota: 1, booked: 0),
+                orElse: () => AvailableDate(id: 0, date: selectedDay, quota: 1, booked: 0),
               );
 
               setState(() {

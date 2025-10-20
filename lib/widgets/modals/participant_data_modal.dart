@@ -144,10 +144,26 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
                           //* Form fields
                           _buildTextField(context, "Nama Lengkap", nameController, helper: "Pastikan sesuai dengan KTP"),
                           _buildNumberField(context, "Nomor KTP", ktpController, helper: "Diperuntukkan bagi keperluan pihak asuransi perjalanan"),
-                          _buildDropdown("Jenis Kelamin", ["Laki-laki", "Perempuan"], value: gender,
-                          onChanged: (val) {
-                            setState(() => gender = val);
-                          }),
+                          _buildDropdown(
+                            "Jenis Kelamin",
+                            ["Laki-laki", "Perempuan"],
+                            value: gender == "male"
+                                ? "Laki-laki"
+                                : gender == "female"
+                                    ? "Perempuan"
+                                    : null,
+                            onChanged: (val) {
+                              setState(() {
+                                if (val == "Laki-laki") {
+                                  gender = "male";
+                                } else if (val == "Perempuan") {
+                                  gender = "female";
+                                } else {
+                                  gender = null;
+                                }
+                              });
+                            },
+                          ),
                           _buildNumberField(context, "Nomor Ponsel", phoneController),
                           _buildTextField(context, "Alamat Email", emailController),
                           _buildDropdown(

@@ -258,4 +258,55 @@ class ApiService {
     print("Upload failed: ${response.statusCode} $responseBody");
     return null;
   }
+
+  //* Create booking & process payment
+  static Future<Map<String, dynamic>?> createBooking(int tripId, Map<String, dynamic> payload) async {
+    try {
+      await _ensureTokenValid();
+      final token = await _getAccessToken();
+      final url = Uri.parse("$baseUrl/bookings/$tripId");
+
+      final response = await http.post(
+        url,
+        headers: _headers(token),
+        body: jsonEncode(payload),
+      );
+
+      if (response.statusCode == 401 || response.statusCode == 403) {
+        final refreshed = await refreshToken();
+        if (refreshed) {
+          final newToken = await _getAccessToken();
+          final retryResponse = await http.post(
+            url,
+            headers: _headers(newToken),
+            body: jsonEncode(payload),
+          );
+          return _handleBookingResponse(retryResponse);
+        }
+      }
+
+      return _handleBookingResponse(response);
+    } catch (e) {
+      debugPrint("Booking error: $e");
+      return {"error": "Terjadi kesalahan jaringan"};
+    }
+  }
+
+  //* Helper to handle booking response
+  static Map<String, dynamic>? _handleBookingResponse(http.Response response) {
+    try {
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        return data;
+      } else {
+        debugPrint("Booking failed [${response.statusCode}]: ${response.body}");
+        return {"error": data["message"] ?? "Gagal membuat booking"};
+      }
+    } catch (e) {
+      debugPrint("Error parsing booking response: $e");
+      return {"error": "Respon server tidak valid"};
+    }
+  }
+
 }

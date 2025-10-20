@@ -65,11 +65,20 @@ class _DetailOrderState extends State<DetailOrder> {
 
     if (result != null && result.isNotEmpty) {
       setState(() {
+        //* Replace meetingPoint string with numeric ID for backend payload
+        final participantData = {
+          "name": result["name"],
+          "noKtp": result["noKtp"],
+          "phone": result["phone"],
+          "email": result["email"],
+          "gender": result["gender"],
+          "meetingPoint": result["meetingPoint"],
+        };
+
         if (participants.length < totalOrder) {
-          participants.add(result);
+          participants.add(participantData);
         } else {
-          //* Replace existing if editing
-          participants[index] = result;
+          participants[index] = participantData;
         }
       });
     }

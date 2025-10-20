@@ -145,13 +145,21 @@ class Destination {
 }
 
 class MeetingPoint {
+  final int id;
   final String time;
   final String location;
 
-  MeetingPoint({required this.time, required this.location});
+  MeetingPoint({
+    required this.id,
+    required this.time,
+    required this.location
+  });
 
   factory MeetingPoint.fromJson(Map<String, dynamic> json) {
     return MeetingPoint(
+      id: json['id'] is int
+          ? json['id']
+          : int.tryParse(json['id']?.toString() ?? "0") ?? 0,
       time: json['time']?.toString() ?? '',
       location: json['location']?.toString() ?? '',
     );
@@ -201,16 +209,23 @@ class ImageItem {
 }
 
 class AvailableDate {
+  final int id;
   final DateTime date;
   final int quota;
   final int booked;
 
   int get remaining => quota - booked;
 
-  AvailableDate({required this.date, required this.quota, required this.booked});
+  AvailableDate({
+    required this.id,
+    required this.date,
+    required this.quota,
+    required this.booked
+  });
 
   factory AvailableDate.fromJson(Map<String, dynamic> json) {
     return AvailableDate(
+      id: json['id'] ?? 0,
       date: DateTime.tryParse(json['date']?.toString() ?? "") ?? DateTime.now(),
       quota: int.tryParse(json['quota']?.toString() ?? "0") ?? 0,
       booked: int.tryParse(json['booked']?.toString() ?? "0") ?? 0,

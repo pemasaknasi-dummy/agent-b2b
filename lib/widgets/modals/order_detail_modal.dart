@@ -38,8 +38,8 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
 
     if (widget.initialData != null) {
       nameController.text = widget.initialData!["name"] ?? "";
-      ktpController.text = widget.initialData!["ktp"] ?? "";
-      dobController.text = widget.initialData!["dob"] ?? "";
+      ktpController.text = widget.initialData!["noKtp"] ?? "";
+      dobController.text = widget.initialData!["dateOfBirth"] ?? "";
       phoneController.text = widget.initialData!["phone"] ?? "";
       emailController.text = widget.initialData!["email"] ?? "";
       gender = widget.initialData!["gender"];
@@ -228,8 +228,8 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
                                 ? () {
                                     final data = {
                                       "name": nameController.text,
-                                      "ktp": ktpController.text,
-                                      "dob": dobController.text,
+                                      "noKtp": ktpController.text,
+                                      "dateOfBirth": dobController.text,
                                       "phone": phoneController.text,
                                       "email": emailController.text,
                                       "gender": gender,

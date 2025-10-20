@@ -1,13 +1,17 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:travel_buddies_apps/models/trip.dart';
 import 'package:travel_buddies_apps/pages/payment_method.dart';
+import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/widgets/add_on.dart';
 import 'package:travel_buddies_apps/widgets/nav_bar.dart';
 import 'package:travel_buddies_apps/widgets/order_summary_bottom_bar.dart';
 import 'package:travel_buddies_apps/widgets/participant_data.dart';
 import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
 import 'package:travel_buddies_apps/widgets/voucher_card.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class OrderSummary extends StatefulWidget {
   final Trip trip;
@@ -31,10 +35,12 @@ class _OrderSummaryState extends State<OrderSummary> {
   int _addOnTotal = 0;
   int _totalPrice = 0;
   int totalOrder = 4;
+  int? _userId;
   bool _isLoading = true;
 
   Map<String, String>? selectedPayment;
   List<Map<String, dynamic>> selectedAddOns = [];
+  List<Map<String, dynamic>> participantList = [];
 
   final List<TextEditingController> pesertaControllers =
     List.generate(4, (_) => TextEditingController());
@@ -45,7 +51,23 @@ class _OrderSummaryState extends State<OrderSummary> {
   @override
   void initState() {
     super.initState();
+    _loadUserId();
     _loadData(); //* simulate API or heavy data
+  }
+
+  Future<void> _loadUserId() async {
+    final prefs = await SharedPreferences.getInstance();
+    final userId = prefs.getInt("userId");
+
+    if (userId == null) {
+      debugPrint("No userId found in SharedPreferences!");
+    } else {
+      debugPrint("Loaded userId: $userId");
+    }
+
+    setState(() {
+      _userId = userId;
+    });
   }
 
   Future<void> _loadData() async {
@@ -363,9 +385,81 @@ class _OrderSummaryState extends State<OrderSummary> {
             : _currencyFormatter.format(widget.trip.price + _totalPrice),
         paxText: "/Pax",
         buttonText: "Bayar Sekarang",
-        onNext: () {
-          // go to next page`
-          debugPrint("Next pressed!");
+        onNext: () async {
+          try {
+            final participants = participantList.map((p) => {
+              "name": p["name"],
+              "email": p["email"],
+              "phone": p["phone"],
+              "gender": p["gender"],
+              "noKtp": p["noKtp"],
+            }).toList();
+
+            final meetingPointIds = participantList
+                .map((p) => p["meetingPoint"])
+                .whereType<int>()
+                .toSet()
+                .toList();
+
+            final payload = {
+              "userId": _userId,
+              "tripDateId": widget.selectedDate?.id,
+              "slots": widget.participants.length,
+              "isPicGoing": false,
+              "promoId": null,
+              "sourceId": 1, //* apps
+              "participants": participants,
+              "meetingPoint": meetingPointIds,
+              "additional_order": selectedAddOns.where((a) => a["quantity"] > 0).toList(),
+              "paymentMethod": selectedPayment?["id"],
+            };
+
+            print("🛰 Sending booking payload:");
+            debugPrint(const JsonEncoder.withIndent('  ').convert(payload));
+
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text("Membuat booking...")),
+            );
+
+            final result = await ApiService.createBooking(widget.trip.id, payload);
+
+            if (result == null) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text("Gagal membuat booking")),
+              );
+              return;
+            }
+
+            if (result["error"] != null) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(result["error"])),
+              );
+              return;
+            }
+
+            //* Extract invoice_url from nested `payment` object
+            final invoiceUrl = result["payment"]?["invoice_url"];
+
+            if (invoiceUrl != null) {
+              final uri = Uri.parse(invoiceUrl);
+              if (await canLaunchUrl(uri)) {
+                await launchUrl(uri, mode: LaunchMode.externalApplication);
+              } else {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text("Tidak dapat membuka halaman pembayaran")),
+                );
+              }
+            } else {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text("Tidak ada link pembayaran")),
+              );
+            }
+          } catch (e) {
+            debugPrint("Booking error: $e");
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text("Terjadi kesalahan saat membuat booking")),
+            );
+          }
         },
         trip: widget.trip,
         totalPrice: totalPrice,

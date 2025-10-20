@@ -36,7 +36,7 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
 
     if (widget.initialData != null) {
       nameController.text = widget.initialData!["name"] ?? "";
-      ktpController.text = widget.initialData!["ktp"] ?? "";
+      ktpController.text = widget.initialData!["noKtp"] ?? "";
       phoneController.text = widget.initialData!["phone"] ?? "";
       emailController.text = widget.initialData!["email"] ?? "";
       gender = widget.initialData!["gender"];
@@ -197,7 +197,7 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
                                 ? () {
                                     Navigator.pop(context, {
                                       "name": nameController.text,
-                                      "ktp": ktpController.text,
+                                      "noKtp": ktpController.text,
                                       "phone": phoneController.text,
                                       "email": emailController.text,
                                       "gender": gender,

@@ -41,7 +41,11 @@ class _PaymentMethodState extends State<PaymentMethod> {
             subtitle: "Tinggal scan, Beres.",
             color: Colors.grey.shade200,
             children: [
-              paymentOption("QRIS", "assets/qris.webp"),
+              paymentOption(
+                id: "QRIS",
+                label: "QRIS",
+                assetPath: "assets/qris.webp",
+              ),
             ],
           ),
           const SizedBox(height: 16),
@@ -52,9 +56,21 @@ class _PaymentMethodState extends State<PaymentMethod> {
             subtitle: "Pembayaran terhubung langsung dengan aplikasi e-wallet kamu",
             color: Colors.amber.shade50,
             children: [
-              paymentOption("ShopeePay", "assets/shopee_pay.webp"),
-              paymentOption("Gopay", "assets/gopay.webp"),
-              paymentOption("LinkAja", "assets/link_aja.webp"),
+              paymentOption(
+                id: "SPY",
+                label: "ShopeePay",
+                assetPath: "assets/shopee_pay.webp",
+              ),
+              paymentOption(
+                id: "GOPAY",
+                label: "Gopay",
+                assetPath: "assets/gopay.webp",
+              ),
+              paymentOption(
+                id: "LINKAJA",
+                label: "LinkAja",
+                assetPath: "assets/link_aja.webp",
+              ),
             ],
           ),
           const SizedBox(height: 16),
@@ -65,11 +81,31 @@ class _PaymentMethodState extends State<PaymentMethod> {
             subtitle: "Proses cepat, Verifikasi otomatis",
             color: Colors.blue.shade50,
             children: [
-              paymentOption("BCA Virtual Account", "assets/bca.webp"),
-              paymentOption("BRI Virtual Account", "assets/bri.webp"),
-              paymentOption("Mandiri Virtual Account", "assets/mandiri.webp"),
-              paymentOption("BNI Virtual Account", "assets/bni.webp"),
-              paymentOption("Permata Virtual Account", "assets/permata.webp"),
+              paymentOption(
+                id: "BCA",
+                label: "BCA Virtual Account",
+                assetPath: "assets/bca.webp",
+              ),
+              paymentOption(
+                id: "BRI",
+                label: "BRI Virtual Account",
+                assetPath: "assets/bri.webp",
+              ),
+              paymentOption(
+                id: "MANDIRI",
+                label: "Mandiri Virtual Account",
+                assetPath: "assets/mandiri.webp",
+              ),
+              paymentOption(
+                id: "BNI",
+                label: "BNI Virtual Account",
+                assetPath: "assets/bni.webp",
+              ),
+              paymentOption(
+                id: "PERMATA",
+                label: "Permata Virtual Account",
+                assetPath: "assets/permata.webp",
+              ),
             ],
           ),
           const SizedBox(height: 16),
@@ -80,12 +116,36 @@ class _PaymentMethodState extends State<PaymentMethod> {
             subtitle: "Lunasi pembayaran secara berkala",
             color: Colors.deepPurple.shade50,
             children: [
-              paymentOption("Bank Danamon", "assets/danamon.webp"),
-              paymentOption("Bank Mandiri", "assets/mandiri.webp"),
-              paymentOption("Bank BNI", "assets/bni.webp"),
-              paymentOption("Bank OCBC", "assets/ocbc.webp"),
-              paymentOption("Bank BRI", "assets/bri.webp"),
-              paymentOption("Bank DBS", "assets/digibank.webp"),
+              paymentOption(
+                id: "DANAMON",
+                label: "Bank Danamon",
+                assetPath: "assets/danamon.webp",
+              ),
+              paymentOption(
+                id: "MANDIRI_CC",
+                label: "Bank Mandiri",
+                assetPath: "assets/mandiri.webp",
+              ),
+              paymentOption(
+                id: "BNI_CC",
+                label: "Bank BNI",
+                assetPath: "assets/bni.webp",
+              ),
+              paymentOption(
+                id: "OCBC",
+                label: "Bank OCBC",
+                assetPath: "assets/ocbc.webp",
+              ),
+              paymentOption(
+                id: "BRI_CC",
+                label: "Bank BRI",
+                assetPath: "assets/bri.webp",
+              ),
+              paymentOption(
+                id: "DBS",
+                label: "Bank DBS",
+                assetPath: "assets/d,"
+              ),
             ],
           ),
           const SizedBox(height: 16),
@@ -96,7 +156,11 @@ class _PaymentMethodState extends State<PaymentMethod> {
             subtitle: "Liburan menyenangkan dengan cicilan",
             color: Colors.green.shade50,
             children: [
-              paymentOption("Kredivo", "assets/kredivo.webp"),
+              paymentOption(
+                id: "KREDIVO",
+                label: "Kredivo",
+                assetPath: "assets/kredivo.webp",
+              ),
             ],
           ),
         ],
@@ -128,12 +192,17 @@ class _PaymentMethodState extends State<PaymentMethod> {
   }
 
   // Payment option widget
-  Widget paymentOption(String id, String assetPath, {String? label}) {
+  Widget paymentOption({
+    required String id,
+    required String label,
+    required String assetPath,
+  }) {
     return InkWell(
       onTap: () => {
         setState(() => selectedMethod = id),
         Navigator.pop(context, {
-          "name": id,
+          "id": id,
+          "name": label,
           "icon": assetPath,
         }),
       },
@@ -152,7 +221,7 @@ class _PaymentMethodState extends State<PaymentMethod> {
           children: [
             Image.asset(assetPath, height: 20),
             const SizedBox(width: 12),
-            if (label != null) Text(label) else Text(id),
+            if (label != null) Text(label),
             const Spacer(),
             Radio<String>(
               value: id,
@@ -160,7 +229,8 @@ class _PaymentMethodState extends State<PaymentMethod> {
               onChanged: (value) {
                 setState(() => selectedMethod = value!);
                 Navigator.pop(context, {
-                  "name": value!,
+                  "id": value!,
+                  "name": label,
                   "icon": assetPath,
                 });
               },

@@ -144,7 +144,7 @@ class _PaymentMethodState extends State<PaymentMethod> {
               paymentOption(
                 id: "DBS",
                 label: "Bank DBS",
-                assetPath: "assets/d,"
+                assetPath: "assets/digibank.webp"
               ),
             ],
           ),

@@ -21,6 +21,7 @@ class DetailOrder extends StatefulWidget {
 class _DetailOrderState extends State<DetailOrder> {
   bool _showError = false;
   int totalOrder = 1;
+  int calculatedPrice = 0;
   bool _isLoading = true;
 
   //* Store pemesan data
@@ -41,7 +42,12 @@ class _DetailOrderState extends State<DetailOrder> {
   Future<void> _loadData() async {
     //* Simulate loading from API (1.5s delay)
     await Future.delayed(const Duration(seconds: 1));
-    setState(() => _isLoading = false);
+    setState(() {
+      _isLoading = false;
+      calculatedPrice = widget.trip.promoPrice != null && widget.trip.promoPrice! < widget.trip.price
+          ? widget.trip.promoPrice!
+          : widget.trip.price;
+    });
   }
 
   void _openParticipantModal(int index) async {
@@ -69,10 +75,12 @@ class _DetailOrderState extends State<DetailOrder> {
         final participantData = {
           "name": result["name"],
           "noKtp": result["noKtp"],
+          "dateOfBirth": result["dateOfBirth"],
           "phone": result["phone"],
           "email": result["email"],
           "gender": result["gender"],
           "meetingPoint": result["meetingPoint"],
+          "meetingPointId": result["meetingPointId"],
         };
 
         if (participants.length < totalOrder) {
@@ -229,7 +237,12 @@ class _DetailOrderState extends State<DetailOrder> {
                               iconSize: 20,
                               onPressed: () {
                                 if (totalOrder > 1) {
-                                  setState(() => totalOrder--);
+                                  setState(() {
+                                    totalOrder--;
+                                    calculatedPrice = (widget.trip.promoPrice != null && widget.trip.promoPrice! < widget.trip.price)
+                                        ? widget.trip.promoPrice! * totalOrder
+                                        : widget.trip.price * totalOrder;
+                                  });
                                 }
                               },
                               icon: const Icon(Icons.remove),
@@ -257,7 +270,12 @@ class _DetailOrderState extends State<DetailOrder> {
                             child: IconButton(
                               iconSize: 20,
                               onPressed: () {
-                                setState(() => totalOrder++);
+                                setState(() {
+                                  totalOrder++;
+                                  calculatedPrice = (widget.trip.promoPrice != null && widget.trip.promoPrice! < widget.trip.price)
+                                      ? widget.trip.promoPrice! * totalOrder
+                                      : widget.trip.price * totalOrder;
+                                });
                               },
                               icon: const Icon(Icons.add),
                             ),
@@ -364,16 +382,34 @@ class _DetailOrderState extends State<DetailOrder> {
                                       pemesanData!["isParticipant"] = val;
 
                                       if (val) {
+                                        //* set status isPicGoing = true when toggled on
+                                        pemesanData!["isPicGoing"] = true;
+
                                         //* Add pemesan as participant if not already present
                                         final alreadyExists = participants.any((p) => p["isPemesan"] == true);
                                         if (!alreadyExists) {
                                           participants.insert(
                                             0,
-                                            {...pemesanData!, "isPemesan": true}, //* mark to identify later
+                                            {
+                                              ...pemesanData!,
+                                              "isPemesan": true,
+                                              "isPicGoing": true,
+                                            },
                                           );
+                                        } else {
+                                          //* Update existing pemesan participant
+                                          final idx = participants.indexWhere((p) => p["isPemesan"] == true);
+                                          if (idx != -1) {
+                                            participants[idx] = {
+                                              ...participants[idx],
+                                              ...pemesanData!,
+                                              "isPicGoing": true,
+                                            };
+                                          }
                                         }
                                       } else {
                                         //* Remove pemesan participant if toggled off
+                                        pemesanData!.remove("isPicGoing");
                                         participants.removeWhere((p) => p["isPemesan"] == true);
                                       }
                                     });
@@ -475,9 +511,9 @@ class _DetailOrderState extends State<DetailOrder> {
 
       bottomNavigationBar: OrderBottomBar(
         title: "Total Harga",
-        price: _currencyFormatter.format(trip.price),
+        price: _currencyFormatter.format(calculatedPrice),
         promoPrice: trip.promoPrice != null && trip.promoPrice! < trip.price
-                ? _currencyFormatter.format(trip.promoPrice)
+                ? _currencyFormatter.format(calculatedPrice)
                 : null,
         paxText: "/Pax",
         buttonText: "Selanjutnya",
@@ -501,10 +537,12 @@ class _DetailOrderState extends State<DetailOrder> {
                 selectedDate: widget.selectedDate,
                 participants: participants,
                 pemesanData: pemesanData,
+                totalOrder: totalOrder,
+                totalTripPrice: calculatedPrice,
               )
             )
           );
-        }
+        },
       ),
     );
   }

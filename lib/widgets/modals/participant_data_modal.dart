@@ -16,19 +16,23 @@ class ParticipantDataModal extends StatefulWidget {
 class _ParticipantDataModalState extends State<ParticipantDataModal> {
   final TextEditingController nameController = TextEditingController();
   final TextEditingController ktpController = TextEditingController();
+  final TextEditingController dobController = TextEditingController();
   final TextEditingController phoneController = TextEditingController();
   final TextEditingController emailController = TextEditingController();
 
   String? gender;
   String? meetingPoint;
+  int? meetingPointId;
+  String? selectedDateIso;
 
   bool get isFormValid =>
     nameController.text.isNotEmpty &&
     ktpController.text.isNotEmpty &&
+    dobController.text.isNotEmpty &&
     phoneController.text.isNotEmpty &&
     emailController.text.isNotEmpty &&
     gender != null &&
-    meetingPoint != null;
+    meetingPointId != null;
 
   @override
   void initState() {
@@ -37,20 +41,37 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
     if (widget.initialData != null) {
       nameController.text = widget.initialData!["name"] ?? "";
       ktpController.text = widget.initialData!["noKtp"] ?? "";
+      // dobController.text = widget.initialData!["dateOfBirth"] ?? "";
       phoneController.text = widget.initialData!["phone"] ?? "";
       emailController.text = widget.initialData!["email"] ?? "";
       gender = widget.initialData!["gender"];
+      meetingPointId = widget.initialData!["meetingPointId"];
       meetingPoint = widget.initialData!["meetingPoint"];
+
+      // ✅ Handle both UI and backend formats for DOB
+      final dob = widget.initialData!["dateOfBirth"];
+      if (dob != null && dob.toString().contains("T")) {
+        final parsed = DateTime.tryParse(dob);
+        if (parsed != null) {
+          dobController.text =
+              "${parsed.day}/${parsed.month}/${parsed.year}";
+          selectedDateIso = parsed.toUtc().toIso8601String();
+        }
+      } else {
+        dobController.text = dob ?? "";
+      }
     }
 
-    //* Set default meeting point kalau hanya ada 1
+    //* Auto-select if only one meeting point exists
     if (widget.destination.meetingPoints.length == 1) {
       final mp = widget.destination.meetingPoints.first;
+      meetingPointId = mp.id;
       meetingPoint = "${mp.time} WIB - ${mp.location}";
     }
 
     nameController.addListener(_updateState);
     ktpController.addListener(_updateState);
+    dobController.addListener(_updateState);
     phoneController.addListener(_updateState);
     emailController.addListener(_updateState);
   }
@@ -63,9 +84,44 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
   void dispose() {
     nameController.dispose();
     ktpController.dispose();
+    dobController.dispose();
     phoneController.dispose();
     emailController.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickDate() async {
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: DateTime.now(),
+      firstDate: DateTime(1900),
+      lastDate: DateTime.now(),
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: const ColorScheme.light(
+              primary: Colors.blue,
+              onPrimary: Colors.white,
+              onSurface: Colors.black,
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+
+    if (picked != null) {
+      setState(() {
+        dobController.text = "${picked.day}/${picked.month}/${picked.year}";
+
+        // 2️⃣ Save ISO 8601 date for backend
+        selectedDateIso = DateTime(
+          picked.year,
+          picked.month,
+          picked.day,
+        ).toUtc().toIso8601String();
+      });
+    }
   }
 
   @override
@@ -144,20 +200,21 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
                           //* Form fields
                           _buildTextField(context, "Nama Lengkap", nameController, helper: "Pastikan sesuai dengan KTP"),
                           _buildNumberField(context, "Nomor KTP", ktpController, helper: "Diperuntukkan bagi keperluan pihak asuransi perjalanan"),
+                          _buildDateField(),
                           _buildDropdown(
                             "Jenis Kelamin",
                             ["Laki-laki", "Perempuan"],
-                            value: gender == "male"
+                            value: gender == "Male"
                                 ? "Laki-laki"
-                                : gender == "female"
+                                : gender == "Female"
                                     ? "Perempuan"
                                     : null,
                             onChanged: (val) {
                               setState(() {
                                 if (val == "Laki-laki") {
-                                  gender = "male";
+                                  gender = "Male";
                                 } else if (val == "Perempuan") {
-                                  gender = "female";
+                                  gender = "Female";
                                 } else {
                                   gender = null;
                                 }
@@ -173,8 +230,16 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
                                 .toList(),
                             value: meetingPoint,
                             onChanged: (val) {
-                              setState(() => meetingPoint = val);
-                            }
+                              final selected = widget.destination.meetingPoints
+                                  .firstWhere((mp) =>
+                                      "${mp.time} WIB - ${mp.location}" ==
+                                      val);
+                              setState(() {
+                                meetingPointId = selected.id;
+                                meetingPoint =
+                                    "${selected.time} WIB - ${selected.location}";
+                              });
+                            },
                           ),
                           const Text(
                             "Agar mudah, meeting point bisa disesuaikan dengan lokasi peserta yang paling dekat",
@@ -195,14 +260,17 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
                               ),
                               onPressed: isFormValid
                                 ? () {
-                                    Navigator.pop(context, {
+                                    final data = {
                                       "name": nameController.text,
                                       "noKtp": ktpController.text,
+                                      "dateOfBirth": selectedDateIso ?? dobController.text,
                                       "phone": phoneController.text,
                                       "email": emailController.text,
                                       "gender": gender,
+                                      "meetingPointId": meetingPointId,
                                       "meetingPoint": meetingPoint,
-                                    });
+                                    };
+                                    Navigator.pop(context, data);
                                   }
                                 : null,
                               child: const Text(
@@ -315,6 +383,31 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
                 ),
               ),
           ],
+        ),
+      ),
+    );
+  }
+
+  //* Special Date Picker field
+  Widget _buildDateField() {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: TextField(
+        controller: dobController,
+        readOnly: true,
+        onTap: _pickDate,
+        decoration: InputDecoration(
+          hintText: "Tanggal Lahir",
+          hintStyle: TextStyle(fontSize: 15, color: Colors.grey.shade400),
+          prefixIcon: const Icon(Icons.calendar_today, color: Colors.grey),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: BorderSide(color: Colors.grey.shade300),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: const BorderSide(color: Colors.black),
+          ),
         ),
       ),
     );

@@ -178,17 +178,17 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
                           _buildDropdown(
                             "Jenis Kelamin",
                             ["Laki-laki", "Perempuan"],
-                            value: gender == "male"
+                            value: gender == "Male"
                                 ? "Laki-laki"
-                                : gender == "female"
+                                : gender == "Female"
                                     ? "Perempuan"
                                     : null,
                             onChanged: (val) {
                               setState(() {
                                 if (val == "Laki-laki") {
-                                  gender = "male";
+                                  gender = "Male";
                                 } else if (val == "Perempuan") {
-                                  gender = "female";
+                                  gender = "Female";
                                 } else {
                                   gender = null;
                                 }

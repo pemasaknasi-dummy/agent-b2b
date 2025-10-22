@@ -18,6 +18,8 @@ class OrderSummary extends StatefulWidget {
   final AvailableDate? selectedDate;
   final List<Map<String, dynamic>> participants;
   final Map<String, dynamic>? pemesanData;
+  final int totalOrder;
+  final int totalTripPrice;
 
   const OrderSummary({
     super.key,
@@ -25,6 +27,8 @@ class OrderSummary extends StatefulWidget {
     this.selectedDate,
     required this.participants,
     this.pemesanData,
+    required this.totalOrder,
+    required this.totalTripPrice,
   });
 
   @override
@@ -53,6 +57,7 @@ class _OrderSummaryState extends State<OrderSummary> {
     super.initState();
     _loadUserId();
     _loadData(); //* simulate API or heavy data
+    participantList = List<Map<String, dynamic>>.from(widget.participants);
   }
 
   Future<void> _loadUserId() async {
@@ -84,19 +89,8 @@ class _OrderSummaryState extends State<OrderSummary> {
 
     final pemesan = widget.pemesanData;
 
-    final validParticipants = widget.participants.where((p) {
-      final name = (p["name"] ?? "").toString().trim();
-      return name.isNotEmpty && name != "-";
-    }).toList();
-
-    //* Calculate base trip price
-    final int basePrice = (widget.trip.promoPrice != null &&
-            widget.trip.promoPrice! < widget.trip.price)
-        ? widget.trip.promoPrice!
-        : widget.trip.price;
-
-    //* Combine base price + add-on total
-    final int totalPrice = basePrice + _addOnTotal;
+    //* Use total price passed from DetailOrder + add-ons
+    final int totalPrice = widget.totalTripPrice + _addOnTotal;
 
     final String formattedDate = widget.selectedDate != null
         ? DateFormat('dd/MM/yyyy', 'id_ID').format(widget.selectedDate!.date)
@@ -235,9 +229,9 @@ class _OrderSummaryState extends State<OrderSummary> {
 
             const SizedBox(height: 16),
 
-            //* Data Peserta
-            if (validParticipants.isNotEmpty)
-              ParticipantData(participants: validParticipants),
+            //* Daftar Peserta
+            if (participantList.isNotEmpty)
+              ParticipantData(participants: participantList),
 
             const SizedBox(height: 16),
 
@@ -380,37 +374,49 @@ class _OrderSummaryState extends State<OrderSummary> {
       bottomNavigationBar: OrderSummaryBottomBar(
         title: "Total Harga",
         buttonPriceDetail: "Detail Harga",
-        promoPrice: widget.trip.promoPrice != null && widget.trip.promoPrice! < widget.trip.price
-            ? _currencyFormatter.format((widget.trip.promoPrice ?? 0) + _totalPrice)
-            : _currencyFormatter.format(widget.trip.price + _totalPrice),
+        promoPrice: _currencyFormatter.format(totalPrice + _totalPrice),
         paxText: "/Pax",
         buttonText: "Bayar Sekarang",
         onNext: () async {
           try {
-            final participants = participantList.map((p) => {
+            //* Remove 'isPemesan' participant safely without mutating original list
+            final participantFinal = widget.participants
+                .where((p) => p["isPemesan"] != true)
+                .toList();
+
+            //* Extract meeting point IDs from participants
+            final meetingPointIds = participantFinal
+                .map((p) => p["meetingPointId"])
+                .where((id) => id != null)
+                .toSet() //* remove duplicates if multiple same points
+                .toList();
+
+            //* Map participants to only include the fields API needs
+            final participantForApi = participantFinal.map((p) => {
               "name": p["name"],
               "email": p["email"],
               "phone": p["phone"],
               "gender": p["gender"],
+              "dateOfBirth": p["dateOfBirth"],
               "noKtp": p["noKtp"],
             }).toList();
 
-            final meetingPointIds = participantList
-                .map((p) => p["meetingPoint"])
-                .whereType<int>()
-                .toSet()
-                .toList();
+            //* Add Ons
+            final addOns = selectedAddOns.map((a) => {
+              "additionalId": a["id"],
+              "quantity": a["quantity"],
+            }).toList();
 
             final payload = {
               "userId": _userId,
               "tripDateId": widget.selectedDate?.id,
               "slots": widget.participants.length,
-              "isPicGoing": false,
+              "isPicGoing": widget.pemesanData?["isPicGoing"] ?? false,
               "promoId": null,
-              "sourceId": 1, //* apps
-              "participants": participants,
+              "sourceId": 1, //* 1 for apps
+              "participants": participantForApi,
               "meetingPoint": meetingPointIds,
-              "additional_order": selectedAddOns.where((a) => a["quantity"] > 0).toList(),
+              "additional_order": addOns,
               "paymentMethod": selectedPayment?["id"],
             };
 

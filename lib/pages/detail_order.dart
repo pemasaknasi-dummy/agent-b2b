@@ -494,14 +494,16 @@ class _DetailOrderState extends State<DetailOrder> {
                     }),
                   ),
 
-                  if (_showError && (participants.isEmpty))
-                    const Padding(
-                      padding: EdgeInsets.only(top: 6, left: 4),
-                      child: Text(
-                        "Data peserta tidak boleh kosong",
-                        style: TextStyle(color: Colors.red, fontSize: 13),
-                      ),
+                  if (_showError &&
+                    participants.every((p) =>
+                        p.isEmpty || (p["name"] == null || p["name"].toString().trim().isEmpty)))
+                  const Padding(
+                    padding: EdgeInsets.only(left: 4),
+                    child: Text(
+                      "Data peserta tidak boleh kosong",
+                      style: TextStyle(color: Colors.red, fontSize: 13),
                     ),
+                  ),
                 ],
               ),
             ),
@@ -520,7 +522,7 @@ class _DetailOrderState extends State<DetailOrder> {
         onNext: () {
           bool hasError = false;
 
-          if (pemesanData == null || pemesanData!.isEmpty) {
+          if (pemesanData == null || pemesanData!.isEmpty || participants.every((p) => p.isEmpty || (p["name"] == null || p["name"].toString().trim().isEmpty))) {
             setState(() => _showError = true);
             hasError = true;
           } else {

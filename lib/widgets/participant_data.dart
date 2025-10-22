@@ -12,11 +12,22 @@ class ParticipantData extends StatefulWidget {
 class _ParticipantDataState extends State<ParticipantData> {
   bool _expanded = false;
 
+  bool _isValidParticipant(Map<String, dynamic> p) {
+    //* Participant considered valid if at least one of these is filled
+    return (p["name"]?.toString().trim().isNotEmpty ?? false) ||
+           (p["phone"]?.toString().trim().isNotEmpty ?? false) ||
+           (p["email"]?.toString().trim().isNotEmpty ?? false);
+  }
+
   @override
   Widget build(BuildContext context) {
+    //* Filter valid participants
+    final validParticipants =
+        widget.participants.where((p) => _isValidParticipant(p)).toList();
+
     //* Show only 2 participants if not expanded
     final visibleParticipants =
-        _expanded ? widget.participants : widget.participants.take(2).toList();
+        _expanded ? validParticipants : validParticipants.take(2).toList();
 
     return Container(
       decoration: BoxDecoration(

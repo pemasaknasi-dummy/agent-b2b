@@ -124,7 +124,7 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
                 expand: false,
                 initialChildSize: 0.88,
                 minChildSize: 0.5,
-                maxChildSize: 0.95,
+                maxChildSize: 0.9,
                 builder: (context, scrollController) {
                   return Container(
                     padding: const EdgeInsets.all(16),

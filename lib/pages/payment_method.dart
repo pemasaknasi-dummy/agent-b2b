@@ -221,7 +221,7 @@ class _PaymentMethodState extends State<PaymentMethod> {
           children: [
             Image.asset(assetPath, height: 20),
             const SizedBox(width: 12),
-            if (label != null) Text(label),
+            Text(label),
             const Spacer(),
             Radio<String>(
               value: id,

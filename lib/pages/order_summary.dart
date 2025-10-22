@@ -410,7 +410,7 @@ class _OrderSummaryState extends State<OrderSummary> {
             final payload = {
               "userId": _userId,
               "tripDateId": widget.selectedDate?.id,
-              "slots": widget.participants.length,
+              "slots": participantFinal.length,
               "isPicGoing": widget.pemesanData?["isPicGoing"] ?? false,
               "promoId": null,
               "sourceId": 1, //* 1 for apps

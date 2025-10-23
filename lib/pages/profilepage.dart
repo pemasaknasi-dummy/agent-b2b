@@ -439,38 +439,11 @@ class _ProfilePageState extends State<ProfilePage> {
                 _buildDateField("Tanggal Lahir", _dobController, enabled: _isEditing, icon: Icons.calendar_today),
 
                 _isEditing
-                    ? DropdownButtonFormField<String>(
-                        value: _gender.isNotEmpty ? _gender : null,
-                        decoration: InputDecoration(
-                          filled: true,
-                          fillColor: Colors.grey.shade100,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8),
-                            borderSide: BorderSide.none,
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 14),
-                        ),
-                        hint: const Text("Jenis Kelamin", style: TextStyle(fontSize: 16)),
-                        items: const [
-                          DropdownMenuItem(
-                            value: "Laki - Laki",
-                            child: Text("Laki - Laki"),
-                          ),
-                          DropdownMenuItem(
-                            value: "Perempuan",
-                            child: Text("Perempuan"),
-                          ),
-                        ],
-                        onChanged: (value) {
-                          setState(() {
-                            _gender = value ?? "";
-                          });
-                        },
-                      )
+                    ? _buildDropdown("Jenis Kelamin")
                     : _buildReadOnlyField(
                         _gender.isNotEmpty ? _gender : "Jenis Kelamin",
-                        isDropdown: true),
+                        isDropdown: true
+                      ),
 
                 const SizedBox(height: 24),
 
@@ -605,10 +578,8 @@ class _ProfilePageState extends State<ProfilePage> {
         readOnly: true,
         onTap: _pickDate,
         decoration: InputDecoration(
-          hintText: "Tanggal Lahir",
-          hintStyle: TextStyle(fontSize: 15, color: Colors.grey.shade400),
+          labelText: "Tanggal Lahir",
           prefixIcon: icon != null ? Icon(icon, size: 18) : null,
-          labelText: label,
           filled: true,
           fillColor: Colors.grey.shade100,
           border: OutlineInputBorder(
@@ -617,6 +588,42 @@ class _ProfilePageState extends State<ProfilePage> {
           ),
         ),
       ),
+    );
+  }
+
+  //* Reusable dropdown field widget
+  Widget _buildDropdown(String label) {
+    return Container(
+      child: DropdownButtonFormField<String>(
+        value: _gender.isNotEmpty ? _gender : null,
+        decoration: InputDecoration(
+          labelText: label,
+          labelStyle: TextStyle(color: Colors.black),
+          filled: true,
+          fillColor: Colors.grey.shade100,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: BorderSide.none,
+          ),
+          contentPadding: const EdgeInsets.symmetric(
+              horizontal: 8, vertical: 14),
+        ),
+        items: const [
+          DropdownMenuItem(
+            value: "Laki - Laki",
+            child: Text("Laki - Laki"),
+          ),
+          DropdownMenuItem(
+            value: "Perempuan",
+            child: Text("Perempuan"),
+          ),
+        ],
+        onChanged: (value) {
+          setState(() {
+            _gender = value ?? "";
+          });
+        },
+      )
     );
   }
 

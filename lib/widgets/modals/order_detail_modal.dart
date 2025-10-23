@@ -262,7 +262,7 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
   //* Helper for TextField
   static Widget _buildTextField(
     BuildContext context,
-    String hint,
+    String label,
     TextEditingController controller,{
     String? helper,
     IconData? icon
@@ -277,8 +277,8 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
             TextField(
               controller: controller,
               decoration: InputDecoration(
-                hintText: hint,
-                hintStyle: TextStyle(fontSize: 15, color: Colors.grey.shade400),
+                labelText: label,
+                labelStyle: TextStyle(fontSize: 15, color: Colors.grey),
                 prefixIcon: icon != null ? Icon(icon, color: Colors.grey.shade300) : null,
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
@@ -307,7 +307,7 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
   //* Helper for Number Field
   static Widget _buildNumberField(
     BuildContext context,
-    String hint,
+    String label,
     TextEditingController controller, {
     String? helper,
     IconData? icon,
@@ -330,8 +330,8 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
                   ? [FilteringTextInputFormatter.digitsOnly]
                   : [],
               decoration: InputDecoration(
-                hintText: hint,
-                hintStyle: TextStyle(fontSize: 15, color: Colors.grey.shade400),
+                labelText: label,
+                labelStyle: TextStyle(fontSize: 15, color: Colors.grey),
                 prefixIcon:
                     icon != null ? Icon(icon, color: Colors.grey.shade300) : null,
                 enabledBorder: OutlineInputBorder(
@@ -367,8 +367,8 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
         readOnly: true,
         onTap: _pickDate,
         decoration: InputDecoration(
-          hintText: "Tanggal Lahir",
-          hintStyle: TextStyle(fontSize: 15, color: Colors.grey.shade400),
+          labelText: "Tanggal Lahir",
+          labelStyle: TextStyle(fontSize: 15, color: Colors.grey),
           prefixIcon: const Icon(Icons.calendar_today, color: Colors.grey),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(8),
@@ -385,7 +385,7 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
 
   //* Helper for Dropdown
   static Widget _buildDropdown(
-    String hint,
+    String label,
     List<String> options, {
     String? value,
     required ValueChanged<String?> onChanged,
@@ -396,6 +396,8 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
         value: options.contains(value) ? value : null,
         isExpanded: true,
         decoration: InputDecoration(
+          labelText: label,
+          labelStyle: TextStyle(fontSize: 15, color: Colors.grey),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(8),
             borderSide: BorderSide(color: Colors.grey.shade300),
@@ -405,8 +407,6 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
             borderSide: const BorderSide(color: Colors.black),
           ),
         ),
-        hint: Text(hint, style: TextStyle(color: Colors.grey.shade400)),
-        style: const TextStyle(fontSize: 14, color: Colors.black),
         items: options
           .map((value) => DropdownMenuItem(value: value, child: Text(value)))
           .toList(),

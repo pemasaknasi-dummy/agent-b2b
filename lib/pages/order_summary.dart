@@ -150,7 +150,7 @@ class _OrderSummaryState extends State<OrderSummary> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          "${widget.trip.title} ${widget.trip.days}D${widget.trip.days - 1}N",
+                          "${widget.trip.title} ${widget.trip.days} Hari",
                           style: TextStyle(fontSize: 12, fontWeight: FontWeight.w400),
                         ),
                         Text(

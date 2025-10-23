@@ -185,7 +185,7 @@ class _DetailTripState extends State<DetailTrip> {
                           child: Column(
                             children: [
                               Text(
-                                "${trip.title} ${trip.days}D${trip.days - 1}N",
+                                "${trip.title} ${trip.days} Hari",
                                 style: const TextStyle(fontSize: 16),
                               ),
                               const SizedBox(height: 8),

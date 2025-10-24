@@ -123,24 +123,21 @@ class _SearchResultsState extends State<SearchResults> {
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
                     borderSide: BorderSide(
-                      color:
-                          _isFocused ? Colors.blue : const Color(0xffE0E0E0),
+                      color: _isFocused ? Colors.black : const Color(0xffE0E0E0),
                       width: 1.5,
                     ),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
                     borderSide: BorderSide(
-                      color:
-                          _isFocused ? Colors.blue : const Color(0xffE0E0E0),
+                      color: _isFocused ? Colors.black : const Color(0xffE0E0E0),
                       width: 1.5,
                     ),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
                     borderSide: BorderSide(
-                      color:
-                          _isFocused ? Colors.blue : const Color(0xffE0E0E0),
+                      color: _isFocused ? Colors.black : const Color(0xffE0E0E0),
                       width: 1.5,
                     ),
                   ),
@@ -217,8 +214,7 @@ class _SearchResultsState extends State<SearchResults> {
     final promoPriceStr = trip["promoPrice"]?.toString();
     final priceStr = trip["price"]?.toString();
 
-    final int? promoPrice =
-        promoPriceStr != null ? int.tryParse(promoPriceStr) : null;
+    final int? promoPrice = promoPriceStr != null ? int.tryParse(promoPriceStr) : null;
     final int? price = priceStr != null ? int.tryParse(priceStr) : null;
 
     return GestureDetector(

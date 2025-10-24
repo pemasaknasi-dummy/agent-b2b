@@ -444,22 +444,22 @@ class _OrderSummaryState extends State<OrderSummary> {
             }
 
             //* Extract invoice_url from nested `payment` object
-            // final invoiceUrl = result["payment"]?["invoice_url"];
+            final invoiceUrl = result["payment"]?["invoice_url"];
 
-            // if (invoiceUrl != null) {
-            //   final uri = Uri.parse(invoiceUrl);
-            //   if (await canLaunchUrl(uri)) {
-            //     await launchUrl(uri, mode: LaunchMode.externalApplication);
-            //   } else {
-            //     ScaffoldMessenger.of(context).showSnackBar(
-            //       const SnackBar(content: Text("Tidak dapat membuka halaman pembayaran")),
-            //     );
-            //   }
-            // } else {
-            //   ScaffoldMessenger.of(context).showSnackBar(
-            //     const SnackBar(content: Text("Tidak ada link pembayaran")),
-            //   );
-            // }
+            if (invoiceUrl != null) {
+              final uri = Uri.parse(invoiceUrl);
+              if (await canLaunchUrl(uri)) {
+                await launchUrl(uri, mode: LaunchMode.externalApplication);
+              } else {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text("Tidak dapat membuka halaman pembayaran")),
+                );
+              }
+            } else {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text("Tidak ada link pembayaran")),
+              );
+            }
           } catch (e) {
             debugPrint("Booking error: $e");
             ScaffoldMessenger.of(context).showSnackBar(

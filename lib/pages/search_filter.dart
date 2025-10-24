@@ -17,14 +17,15 @@ class SearchFilter extends StatefulWidget {
 
 class _SearchFilterState extends State<SearchFilter> {
   String selectedFilter = "";
-
   List<dynamic> trips = [];
+  List<int> selectedDurations = [];
+  String? minPrice;
+  String? maxPrice;
   bool isLoading = false;
   bool isLoadingMore = false;
   bool hasMore = true;
   int currentPage = 1;
   final int limit = 4;
-
   final ScrollController _scrollController = ScrollController();
 
   @override
@@ -56,57 +57,56 @@ class _SearchFilterState extends State<SearchFilter> {
     });
 
     try {
-      final response = await ApiService.get(
-        "/trips?page=$currentPage&limit=$limit",
-      );
+      List<Map<String, dynamic>> allTrips = [];
 
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
+      //* If no duration selected, fetch once without days param
+      final durationsToFetch = selectedDurations.isNotEmpty ? selectedDurations : [null];
 
-        //* Parse correctly based on your backend payload
-        final List<dynamic> newTrips = data['items'] ?? [];
+      for (var days in durationsToFetch) {
+        final params = {
+          "page": "$currentPage",
+          "limit": "$limit",
+        };
 
-        List<Map<String, dynamic>> loadedTrips =
-          List<Map<String, dynamic>>.from(newTrips);
-
-        //* Apply filtering logic
-        if (selectedFilter == "Populer") {
-          loadedTrips = loadedTrips
-              .where((trip) =>
-                  (trip['sections'] as List?)?.contains('popular') ?? false)
-              .toList();
-        } else if (selectedFilter == "Rekomendasi") {
-          loadedTrips = loadedTrips
-              .where((trip) =>
-                  (trip['sections'] as List?)?.contains('recommended') ?? false)
-              .toList();
-        } else if (selectedFilter == "Semua") {
-          loadedTrips = loadedTrips
-              .where((trip) =>
-                  (trip['sections'] as List?)?.contains('popular') == true ||
-                  (trip['sections'] as List?)?.contains('recommended') == true)
-              .toList();
-        } else if (selectedFilter == "Durasi") {
-          //* Sort ascending by number of days (shortest → longest)
-          loadedTrips.sort((a, b) {
-            final aDays = int.tryParse(a['days']?.toString() ?? "0") ?? 0;
-            final bDays = int.tryParse(b['days']?.toString() ?? "0") ?? 0;
-            return aDays.compareTo(bDays);
-          });
+        if (days != null) {
+          params["days"] = days.toString();
+        }
+        if (minPrice != null && minPrice!.isNotEmpty) {
+          params["minPrice"] = minPrice!;
+        }
+        if (maxPrice != null && maxPrice!.isNotEmpty) {
+          params["maxPrice"] = maxPrice!;
         }
 
-        setState(() {
-          if (loadMore) {
-            trips.addAll(loadedTrips);
-          } else {
-            trips = loadedTrips;
-          }
-          hasMore = loadedTrips.length == limit;
-          currentPage++;
-        });
-      } else {
-        print("Fetch failed: ${response.statusCode}");
+        final queryString =
+            params.entries.map((e) => "${e.key}=${e.value}").join("&");
+
+        final response = await ApiService.get("/trips?$queryString");
+
+        if (response.statusCode == 200) {
+          final data = jsonDecode(response.body);
+          final List<dynamic> newTrips = data['items'] ?? [];
+
+          allTrips.addAll(List<Map<String, dynamic>>.from(newTrips));
+        } else {
+          print("Failed to fetch trips: ${response.statusCode}");
+        }
       }
+
+      //* Deduplicate trips by id (optional)
+      final uniqueTrips = {
+        for (var t in allTrips) t["id"]: t,
+      }.values.toList();
+
+      setState(() {
+        if (loadMore) {
+          trips.addAll(uniqueTrips);
+        } else {
+          trips = uniqueTrips;
+        }
+        hasMore = uniqueTrips.length == limit;
+        currentPage++;
+      });
     } catch (e) {
       print("Error fetching trips: $e");
     } finally {
@@ -127,9 +127,9 @@ class _SearchFilterState extends State<SearchFilter> {
   }
 
   void _openFilterModal() {
-    bool filterPopular = false;
-    bool filterRecommended = false;
-    bool filterDuration = false;
+    List<int> tempDurations = List.from(selectedDurations);
+    final minPriceController = TextEditingController(text: minPrice ?? "");
+    final maxPriceController = TextEditingController(text: maxPrice ?? "");
 
     showModalBottomSheet(
       context: context,
@@ -141,7 +141,12 @@ class _SearchFilterState extends State<SearchFilter> {
         return StatefulBuilder(
           builder: (context, setModalState) {
             return Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+              padding: EdgeInsets.only(
+                left: 16,
+                right: 16,
+                top: 16,
+                bottom: MediaQuery.of(context).viewInsets.bottom + 60,
+              ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -150,113 +155,179 @@ class _SearchFilterState extends State<SearchFilter> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        "Filter",
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                      ),
                       IconButton(
-                        icon: const Icon(Icons.close),
+                        icon: const Icon(Icons.close, size: 28),
                         onPressed: () => Navigator.pop(context),
                       ),
+                      const Text(
+                        "Filter",
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold
+                        ),
+                      ),
+                      const SizedBox(width: 48), //* Spacer to center title
                     ],
                   ),
-                  const Divider(height: 24),
+                  const SizedBox(height: 8),
 
-                  //* Durasi (radio)
-                  RadioListTile<bool>(
-                    value: true,
-                    groupValue: filterDuration,
-                    onChanged: (_) {
-                      setModalState(() {
-                        filterDuration = true;
-                        filterPopular = false;
-                        filterRecommended = false;
-                      });
-                    },
-                    title: const Text("Durasi"),
-                    activeColor: Colors.black,
-                  ),
-
-                  const Divider(height: 24),
+                  //* Berdasarkan Durasi
                   const Text(
-                    "Pilih Kategori",
+                    "Berdasarkan Durasi",
                     style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
                       color: Colors.black87,
                     ),
                   ),
                   const SizedBox(height: 8),
 
-                  //* Checkbox: Populer
-                  CheckboxListTile(
-                    value: filterPopular,
-                    onChanged: (val) {
-                      setModalState(() {
-                        filterPopular = val ?? false;
-                      });
-                    },
-                    title: const Text("Perjalanan Terpopuler"),
-                    controlAffinity: ListTileControlAffinity.leading,
-                    activeColor: Colors.blue,
-                    checkColor: Colors.white,
-                    side: const BorderSide(color: Colors.black),
+                  Column(
+                    children: List.generate(5, (index) {
+                      final day = index + 1;
+                      return CheckboxListTile(
+                        value: tempDurations.contains(day),
+                        onChanged: (checked) {
+                          setModalState(() {
+                            if (checked == true) {
+                              tempDurations.add(day);
+                            } else {
+                              tempDurations.remove(day);
+                            }
+                          });
+                        },
+                        title: Text("$day Hari"),
+                        controlAffinity: ListTileControlAffinity.leading,
+                        activeColor: Colors.blue,
+                        checkColor: Colors.white,
+                        side: const BorderSide(color: Colors.black, width: 1.5),
+                        contentPadding: EdgeInsets.zero,
+                      );
+                    }),
                   ),
 
-                  //* Checkbox: Rekomendasi
-                  CheckboxListTile(
-                    value: filterRecommended,
-                    onChanged: (val) {
-                      setModalState(() {
-                        filterRecommended = val ?? false;
-                      });
-                    },
-                    title: const Text("Trip Rekomendasi Terbaru"),
-                    controlAffinity: ListTileControlAffinity.leading,
-                    activeColor: Colors.blue,
-                    checkColor: Colors.white,
-                    side: const BorderSide(color: Colors.black),
+                  const SizedBox(height: 12),
+
+                  //* Berdasarkan Harga
+                  const Text(
+                    "Berdasarkan Harga",
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.black87,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: minPriceController,
+                          keyboardType: TextInputType.number,
+                          decoration: InputDecoration(
+                            hintText: "Harga Minimal",
+                            hintStyle: TextStyle(color: Colors.black38),
+                            filled: true,
+                            fillColor: Colors.grey.shade100,
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(8),
+                              borderSide: const BorderSide(color: Colors.black),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(8),
+                              borderSide: BorderSide(color: Colors.grey.shade400),
+                            ),
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: TextField(
+                          controller: maxPriceController,
+                          keyboardType: TextInputType.number,
+                          decoration: InputDecoration(
+                            hintText: "Harga Maksimal",
+                            hintStyle: TextStyle(color: Colors.black38),
+                            filled: true,
+                            fillColor: Colors.grey.shade100,
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(8),
+                              borderSide: const BorderSide(color: Colors.black),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(8),
+                              borderSide: BorderSide(color: Colors.grey.shade400),
+                            ),
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
 
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 20),
 
                   //* Apply Button
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: () {
-                        //* Determine which filter to apply
-                        if (filterDuration) {
-                          selectedFilter = "Durasi";
-                        } else if (filterPopular && filterRecommended) {
-                          selectedFilter = "Semua"; //* both
-                        } else if (filterPopular) {
-                          selectedFilter = "Populer";
-                        } else if (filterRecommended) {
-                          selectedFilter = "Rekomendasi";
-                        } else {
-                          selectedFilter = "";
-                        }
-
-                        Navigator.pop(context);
-                        _fetchTrips();
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF2F80ED),
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () {
+                            setModalState(() {
+                              tempDurations.clear();
+                              minPriceController.clear();
+                              maxPriceController.clear();
+                            });
+                          },
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            side: const BorderSide(color: Color(0xFF2F80ED), width: 1.5),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          child: const Text(
+                            "Reset Filter",
+                            style: TextStyle(
+                              color: Color(0xFF2F80ED),
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         ),
                       ),
-                      child: const Text(
-                        "Terapkan",
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: () {
+                            setState(() {
+                              selectedDurations = tempDurations;
+                              minPrice = minPriceController.text;
+                              maxPrice = maxPriceController.text;
+                            });
+                            Navigator.pop(context);
+                            _fetchTrips();
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF2F80ED),
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          child: const Text(
+                            "Terapkan",
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
+                    ],
                   ),
                 ],
               ),

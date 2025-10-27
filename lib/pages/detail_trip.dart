@@ -229,6 +229,7 @@ class _DetailTripState extends State<DetailTrip> {
                       ],
                     ),
                   ),
+                  
                   const SizedBox(height: 16),
 
                   //* Schedule
@@ -396,7 +397,7 @@ class _DetailTripState extends State<DetailTrip> {
                   ),
                   const SizedBox(height: 16),
 
-                  //* Facilities
+                  //* Facilities Included
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16.0),
                     child: const Text(
@@ -410,8 +411,30 @@ class _DetailTripState extends State<DetailTrip> {
                     padding: const EdgeInsets.symmetric(horizontal: 16.0),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      children: trip.facilities.map((facility) {
-                        return meetingPointItem("• ${facility}");
+                      children: trip.inclusions.map((facility) {
+                        return listItem("• ${facility}");
+                      }).toList(),
+                    ),
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  //* Facilities Excluded
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                    child: const Text(
+                      "Fasilitas yang tidak didapatkan",
+                      style: TextStyle(
+                          fontSize: 16, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: trip.exclusions.map((facility) {
+                        return listItem("• ${facility}");
                       }).toList(),
                     ),
                   ),
@@ -434,7 +457,7 @@ class _DetailTripState extends State<DetailTrip> {
                       children: trip.destinations.isNotEmpty &&
                                 trip.destinations[0].meetingPoints.isNotEmpty
                             ? trip.destinations[0].meetingPoints.map((meepo) {
-                                return meetingPointItem("• ${meepo.time} WIB - ${meepo.location}");
+                                return listItem("• ${meepo.time} WIB - ${meepo.location}");
                               }).toList()
                       : [
                           const Text(
@@ -444,9 +467,11 @@ class _DetailTripState extends State<DetailTrip> {
                         ],
                     ),
                   ),
+
                   const SizedBox(height: 16),
 
                   ItinerarySection(itineraries: trip.itineraries),
+
                   const SizedBox(height: 15),
                 ],
               ),
@@ -479,9 +504,9 @@ class _DetailTripState extends State<DetailTrip> {
 }
 
 //* Widget for Meeting Point Item
-class meetingPointItem extends StatelessWidget {
+class listItem extends StatelessWidget {
   final String text;
-  const meetingPointItem(this.text, {super.key});
+  const listItem(this.text, {super.key});
 
   @override
   Widget build(BuildContext context) {

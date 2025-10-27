@@ -35,7 +35,7 @@ class _DetailTripState extends State<DetailTrip> {
   @override
   void initState() {
     super.initState();
-    // Initialize once using the tripId
+    //* Initialize once using the tripId
     _tripFuture = fetchTrip(widget.tripId);
   }
 
@@ -229,7 +229,7 @@ class _DetailTripState extends State<DetailTrip> {
                       ],
                     ),
                   ),
-                  
+
                   const SizedBox(height: 16),
 
                   //* Schedule
@@ -485,6 +485,18 @@ class _DetailTripState extends State<DetailTrip> {
               paxText: "/Pax",
               buttonText: "Selanjutnya",
               onNext: () {
+                if (selectedDate == null) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text("Silahkan pilih tanggal terlebih dahulu"),
+                      backgroundColor: Colors.red,
+                      behavior: SnackBarBehavior.fixed,
+                      duration: Duration(seconds: 2),
+                    ),
+                  );
+                  return;
+                }
+
                 Navigator.push(
                   context,
                   MaterialPageRoute(

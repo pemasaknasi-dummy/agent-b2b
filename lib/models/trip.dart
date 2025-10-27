@@ -7,7 +7,8 @@ class Trip {
   final int price;
   final int? promoPrice;
   final int days;
-  final List<String> facilities;
+  final List<String> inclusions;
+  final List<String> exclusions;
   final List<ImageItem> images;
   final List<Destination> destinations;
   final List<Itinerary> itineraries;
@@ -22,7 +23,8 @@ class Trip {
     required this.price,
     this.promoPrice,
     required this.days,
-    required this.facilities,
+    required this.inclusions,
+    required this.exclusions,
     required this.images,
     required this.destinations,
     required this.itineraries,
@@ -45,7 +47,8 @@ class Trip {
           ? null
           : int.tryParse(json['promoPrice'].toString()),
       days: json['days'] is int ? json['days'] : int.tryParse(json['days'].toString()) ?? 0,
-      facilities: (json['inclusions'] as List?)?.map((f) => f.toString()).toList() ?? [],
+      inclusions: (json['inclusions'] as List?)?.map((f) => f.toString()).toList() ?? [],
+      exclusions: (json['exclusions'] as List?)?.map((f) => f.toString()).toList() ?? [],
       images: (json['images'] as List?)
         ?.expand((imgGroup) {
           if (imgGroup is Map) {

@@ -124,9 +124,7 @@ class _TravelCardsState extends State<TravelCards> {
                         ? (trip["categories"]?[0]?["name"] ?? "General")
                         : "General";
                     
-                    final imageUrl = trip["image"] ?? 
-                        "https://via.placeholder.com/300x200.png?text=No+Image";
-
+                    final String? imageUrl = trip["image"];
                     final title = trip["title"] ?? "Untitled Trip";
                     final rating = trip["rating"]?.toString() ?? "0";
                     final views = trip["views"]?.toString() ?? "0";
@@ -165,14 +163,54 @@ class _TravelCardsState extends State<TravelCards> {
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  ClipRRect(
-                                    borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
-                                    child: Image.network(
-                                      imageUrl,
-                                      height: 120,
-                                      width: double.infinity,
-                                      fit: BoxFit.cover,
-                                    ),
+                                  Stack(
+                                    children: [
+                                      //* Image
+                                      ClipRRect(
+                                        borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
+                                        child: imageUrl != null && imageUrl.isNotEmpty
+                                            ? Image.network(
+                                                imageUrl,
+                                                height: 120,
+                                                width: double.infinity,
+                                                fit: BoxFit.cover,
+                                                errorBuilder: (_, __, ___) => Image.asset(
+                                                  "assets/empty_image.webp",
+                                                  height: 120,
+                                                  width: double.infinity,
+                                                  fit: BoxFit.cover,
+                                                ),
+                                              )
+                                            : Image.asset(
+                                                "assets/empty_image.webp",
+                                                height: 120,
+                                                width: double.infinity,
+                                                fit: BoxFit.cover,
+                                              ),
+                                      ),
+
+                                      //* Duration yellow badge
+                                      Positioned(
+                                        bottom: 1,
+                                        right: 1,
+                                        child: Container(
+                                          padding: const EdgeInsets.all(4),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFFFEB3B),
+                                            borderRadius: BorderRadius.circular(3),
+                                            border: Border.all(color: Colors.white, width: 1),
+                                          ),
+                                          child: Text(
+                                            "${trip['days'] ?? 0} Hari",
+                                            style: const TextStyle(
+                                              color: Colors.black,
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                   const SizedBox(height: 8),
 
@@ -193,6 +231,7 @@ class _TravelCardsState extends State<TravelCards> {
                                       ),
                                     ),
                                   ),
+
                                   const SizedBox(height: 5),
 
                                   //* Title
@@ -208,6 +247,7 @@ class _TravelCardsState extends State<TravelCards> {
                                       ),
                                     ),
                                   ),
+
                                   const SizedBox(height: 5),
 
                                   //* Rating + Views
@@ -223,7 +263,7 @@ class _TravelCardsState extends State<TravelCards> {
                                         ),
                                         const SizedBox(width: 2),
                                         Text(
-                                          "• ${formatViews(views)} kali dilihat",
+                                          "•${formatViews(views)} kali dilihat",
                                           style: TextStyle(
                                             fontSize: 12,
                                           ),

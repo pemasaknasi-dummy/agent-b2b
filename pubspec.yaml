@@ -83,6 +83,7 @@ flutter:
   - assets/bri.webp
   - assets/danamon.webp
   - assets/digibank.webp
+  - assets/empty_image.webp
   - assets/gopay.webp
   - assets/home_active.webp
   - assets/home_inactive.webp

@@ -130,6 +130,38 @@ class ApiService {
     return headers;
   }
 
+  //* GET user by ID
+  static Future<Map<String, dynamic>?> getCurrentUser(int userId) async {
+    try {
+      await _ensureTokenValid(); //* make sure token is fresh
+      final token = await _getAccessToken(); //* use the correct stored key
+
+      if (token == null) {
+        print("No token found in storage.");
+        return null;
+      }
+
+      final response = await http.get(
+        Uri.parse('$baseUrl/users/$userId'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return data["data"] ?? data;
+      } else {
+        print("Failed to load user: ${response.statusCode} - ${response.body}");
+        return null;
+      }
+    } catch (e) {
+      print("Error fetching user: $e");
+      return null;
+    }
+  }
+
   //* Generic GET
   static Future<http.Response> get(String endpoint) async {
     await _ensureTokenValid();

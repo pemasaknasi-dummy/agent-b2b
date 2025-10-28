@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:travel_buddies_apps/models/trip.dart';
+import 'package:travel_buddies_apps/services/api_service.dart';
 
 class OrderDetailModal extends StatefulWidget {
   final Map<String, dynamic>? initialData;
@@ -52,11 +54,65 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
       meetingPoint = "${mp.time} WIB - ${mp.location}";
     }
 
+    _fetchUserData();
+
     nameController.addListener(_updateState);
     ktpController.addListener(_updateState);
     dobController.addListener(_updateState);
     phoneController.addListener(_updateState);
     emailController.addListener(_updateState);
+  }
+
+  Future<void> _fetchUserData() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final userId = prefs.getInt("userId");
+
+      if (userId == null) {
+        print("No userId found in Local Storage");
+        return;
+      }
+
+      final user = await ApiService.getCurrentUser(userId);
+
+      if (user != null) {
+        setState(() {
+          nameController.text = user["name"] ?? "";
+          emailController.text = user["email"] ?? "";
+          phoneController.text = user["phone"] ?? "";
+          ktpController.text = user["noKtp"] ?? "";
+          if (user["dateOfBirth"] != null && user["dateOfBirth"].toString().isNotEmpty) {
+            final rawDob = user["dateOfBirth"].toString();
+
+            //* Handle both "YYYY-MM-DD" or "DD/MM/YYYY" formats safely
+            DateTime? dob;
+            if (rawDob.contains('-')) {
+              dob = DateTime.tryParse(rawDob);
+            } else if (rawDob.contains('/')) {
+              final parts = rawDob.split('/');
+              if (parts.length == 3) {
+                final day = int.tryParse(parts[0]);
+                final month = int.tryParse(parts[1]);
+                final year = int.tryParse(parts[2]);
+                if (day != null && month != null && year != null) {
+                  dob = DateTime(year, month, day);
+                }
+              }
+            }
+
+            if (dob != null) {
+              dobController.text =
+                  "${dob.day.toString().padLeft(2, '0')}/${dob.month.toString().padLeft(2, '0')}/${dob.year}";
+            }
+          }
+          gender = user["gender"] ?? "";
+        });
+      } else {
+        print("No user data found");
+      }
+    } catch (e) {
+      print("Failed to fetch user data: $e");
+    }
   }
 
   void _updateState() {
@@ -177,21 +233,11 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
                           _buildDateField(),
                           _buildDropdown(
                             "Jenis Kelamin",
-                            ["Laki-laki", "Perempuan"],
-                            value: gender == "Male"
-                                ? "Laki-laki"
-                                : gender == "Female"
-                                    ? "Perempuan"
-                                    : null,
+                            ["Laki - Laki", "Perempuan"],
+                            value: gender,
                             onChanged: (val) {
                               setState(() {
-                                if (val == "Laki-laki") {
-                                  gender = "Male";
-                                } else if (val == "Perempuan") {
-                                  gender = "Female";
-                                } else {
-                                  gender = null;
-                                }
+                                gender = val;
                               });
                             },
                           ),

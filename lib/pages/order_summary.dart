@@ -5,13 +5,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:travel_buddies_apps/models/trip.dart';
 import 'package:travel_buddies_apps/pages/payment_method.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
+import 'package:travel_buddies_apps/src/payment_webview.dart';
 import 'package:travel_buddies_apps/widgets/add_on.dart';
 import 'package:travel_buddies_apps/widgets/nav_bar.dart';
 import 'package:travel_buddies_apps/widgets/order_summary_bottom_bar.dart';
 import 'package:travel_buddies_apps/widgets/participant_data.dart';
 import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
 import 'package:travel_buddies_apps/widgets/voucher_card.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class OrderSummary extends StatefulWidget {
   final Trip trip;
@@ -388,7 +388,6 @@ class _OrderSummaryState extends State<OrderSummary> {
             final meetingPointIds = participantFinal
                 .map((p) => p["meetingPointId"])
                 .where((id) => id != null)
-                // .toSet() //* remove duplicates if multiple same points
                 .toList();
 
             //* Map participants to only include the fields API needs
@@ -429,35 +428,34 @@ class _OrderSummaryState extends State<OrderSummary> {
 
             final result = await ApiService.createBooking(widget.trip.id, payload);
 
-            if (result == null) {
+            if (result == null || result["error"] != null) {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text("Gagal membuat booking")),
-              );
-              return;
-            }
-
-            if (result["error"] != null) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(result["error"])),
+                SnackBar(content: Text(result?["error"] ?? "Gagal membuat booking")),
               );
               return;
             }
 
             //* Extract invoice_url from nested `payment` object
             final invoiceUrl = result["payment"]?["invoice_url"];
-
-            if (invoiceUrl != null) {
-              final uri = Uri.parse(invoiceUrl);
-              if (await canLaunchUrl(uri)) {
-                await launchUrl(uri, mode: LaunchMode.externalApplication);
-              } else {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text("Tidak dapat membuka halaman pembayaran")),
-                );
-              }
-            } else {
+            if (invoiceUrl == null || invoiceUrl.isEmpty) {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(content: Text("Tidak ada link pembayaran")),
+              );
+              return;
+            }
+
+            //* Navigate to in-app WebView
+            final success = await Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => PaymentWebView(paymentUrl: invoiceUrl),
+              ),
+            );
+
+            //* Show success confirmation if payment completed
+            if (success == true && context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text("Pembayaran berhasil! Terima kasih 🙌")),
               );
             }
           } catch (e) {

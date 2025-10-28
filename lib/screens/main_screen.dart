@@ -6,14 +6,16 @@ import 'package:travel_buddies_apps/pages/trippage.dart';
 import 'package:travel_buddies_apps/widgets/home_bottom_nav_bar.dart';
 
 class MainScreen extends StatefulWidget {
-  const MainScreen({super.key});
+  final int initialIndex;
+
+  const MainScreen({super.key, this.initialIndex = 0});
 
   @override
   State<MainScreen> createState() => _MainScreenState();
 }
 
 class _MainScreenState extends State<MainScreen> {
-  int _currentIndex = 0;
+  late int _currentIndex;
 
   final List<Widget> _pages = const [
     HomePage(),
@@ -21,6 +23,12 @@ class _MainScreenState extends State<MainScreen> {
     PromoPage(),
     ProfilePage(),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _currentIndex = widget.initialIndex;
+  }
 
   void _onNavTap(int index) {
     setState(() {
@@ -37,5 +45,16 @@ class _MainScreenState extends State<MainScreen> {
         onTap: _onNavTap,
       ),
     );
+  }
+}
+
+class MainScreenWithTab extends StatelessWidget {
+  final int index;
+
+  const MainScreenWithTab({super.key, required this.index});
+
+  @override
+  Widget build(BuildContext context) {
+    return MainScreen(initialIndex: index);
   }
 }

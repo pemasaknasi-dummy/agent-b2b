@@ -18,10 +18,10 @@ class ApiService {
   }
 
   //* Get refresh token
-  static Future<String?> _getRefreshToken() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getString("refresh_token");
-  }
+  // static Future<String?> _getRefreshToken() async {
+  //   final prefs = await SharedPreferences.getInstance();
+  //   return prefs.getString("refresh_token");
+  // }
 
   //* Get expiry time
   static Future<int?> _getExpiryTime() async {

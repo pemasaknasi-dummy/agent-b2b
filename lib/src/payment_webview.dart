@@ -55,7 +55,7 @@ class _PaymentWebViewState extends State<PaymentWebView> {
       context: context,
       barrierDismissible: false,
       builder: (_) => AlertDialog(
-        title: const Text("Pembayaran Berhasil 🎉"),
+        title: const Text("Pembayaran Berhasil!"),
         content: const Text("Terima kasih! Kami akan segera memproses pesananmu."),
         actions: [
           TextButton(
@@ -85,12 +85,15 @@ class _PaymentWebViewState extends State<PaymentWebView> {
         backgroundColor: Colors.white,
         foregroundColor: Colors.black,
       ),
-      body: Stack(
-        children: [
-          WebViewWidget(controller: _controller),
-          if (isLoading)
-            const Center(child: CircularProgressIndicator()),
-        ],
+      body: Padding(
+        padding: EdgeInsets.only(bottom: 40),
+        child: Stack(
+          children: [
+            WebViewWidget(controller: _controller),
+            if (isLoading)
+              const Center(child: CircularProgressIndicator()),
+          ],
+        ),
       ),
     );
   }

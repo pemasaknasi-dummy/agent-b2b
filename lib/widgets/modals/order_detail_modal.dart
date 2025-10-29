@@ -49,9 +49,9 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
     }
 
     //* Set default meeting point kalau hanya ada 1
-    if (widget.destination.meetingPoints.length == 1) {
-      final mp = widget.destination.meetingPoints.first;
-      meetingPoint = "${mp.time} WIB - ${mp.location}";
+    if (widget.destination.destinationMeetingPoints.length == 1) {
+      final mp = widget.destination.destinationMeetingPoints.first;
+      meetingPoint = "${mp.time} WIB - ${mp.meetingPoint?.location}";
     }
 
     _fetchUserData();
@@ -245,8 +245,8 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
                           _buildTextField(context, "Alamat Email", emailController),
                           _buildDropdown(
                             "Pilih lokasi meeting point",
-                            widget.destination.meetingPoints
-                                .map((mp) => "${mp.time} WIB - ${mp.location}")
+                            widget.destination.destinationMeetingPoints
+                                .map((mp) => "${mp.time} WIB - ${mp.meetingPoint?.location}")
                                 .toList(),
                             value: meetingPoint,
                             onChanged: (val) {

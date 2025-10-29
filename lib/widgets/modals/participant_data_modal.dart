@@ -62,10 +62,10 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
     }
 
     //* Auto-select if only one meeting point exists
-    if (widget.destination.meetingPoints.length == 1) {
-      final mp = widget.destination.meetingPoints.first;
+    if (widget.destination.destinationMeetingPoints.length == 1) {
+      final mp = widget.destination.destinationMeetingPoints.first;
       meetingPointId = mp.id;
-      meetingPoint = "${mp.time} WIB - ${mp.location}";
+      meetingPoint = "${mp.time} WIB - ${mp.meetingPoint?.location}";
     }
 
     nameController.addListener(_updateState);
@@ -222,19 +222,19 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
                           _buildTextField(context, "Alamat Email", emailController),
                           _buildDropdown(
                             "Pilih lokasi meeting point",
-                            widget.destination.meetingPoints
-                                .map((mp) => "${mp.time} WIB - ${mp.location}")
+                            widget.destination.destinationMeetingPoints
+                                .map((mp) => "${mp.time} WIB - ${mp.meetingPoint?.location}")
                                 .toList(),
                             value: meetingPoint,
                             onChanged: (val) {
-                              final selected = widget.destination.meetingPoints
+                              final selected = widget.destination.destinationMeetingPoints
                                   .firstWhere((mp) =>
-                                      "${mp.time} WIB - ${mp.location}" ==
+                                      "${mp.time} WIB - ${mp.meetingPoint?.location}" ==
                                       val);
                               setState(() {
                                 meetingPointId = selected.id;
                                 meetingPoint =
-                                    "${selected.time} WIB - ${selected.location}";
+                                    "${selected.time} WIB - ${selected.meetingPoint?.location}";
                               });
                             },
                           ),

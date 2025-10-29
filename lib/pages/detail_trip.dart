@@ -455,9 +455,9 @@ class _DetailTripState extends State<DetailTrip> {
                     padding: const EdgeInsets.symmetric(horizontal: 16.0),
                     child: Column(
                       children: trip.destinations.isNotEmpty &&
-                                trip.destinations[0].meetingPoints.isNotEmpty
-                            ? trip.destinations[0].meetingPoints.map((meepo) {
-                                return listItem("• ${meepo.time} WIB - ${meepo.location}");
+                                trip.destinations[0].destinationMeetingPoints.isNotEmpty
+                            ? trip.destinations[0].destinationMeetingPoints.map((meepo) {
+                                return listItem("• ${meepo.time} WIB - ${meepo.meetingPoint?.location}");
                               }).toList()
                       : [
                           const Text(

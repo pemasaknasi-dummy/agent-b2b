@@ -96,7 +96,7 @@ class Destination {
   final String description;
   final String location;
   final List<ImageItem> images;
-  final List<MeetingPoint> meetingPoints;
+  final List<DestinationMeetingPoints> destinationMeetingPoints;
 
   Destination({
     required this.id,
@@ -105,7 +105,7 @@ class Destination {
     required this.description,
     required this.location,
     required this.images,
-    required this.meetingPoints,
+    required this.destinationMeetingPoints,
   });
 
   factory Destination.fromJson(Map<String, dynamic> json) {
@@ -139,22 +139,50 @@ class Destination {
         })
         .toList() ??
         [],
-      meetingPoints: (json['meetingPoints'] as List?)
-              ?.map((m) => MeetingPoint.fromJson(m))
+      destinationMeetingPoints: (json['destinationMeetingPoints'] as List?)
+              ?.map((m) => DestinationMeetingPoints.fromJson(m))
               .toList() ??
           [],
     );
   }
 }
 
+class DestinationMeetingPoints {
+  final int id;
+  final int? destinationId;
+  final int? meetingPointId;
+  final String time;
+  final MeetingPoint? meetingPoint;
+
+  DestinationMeetingPoints({
+    required this.id,
+    this.destinationId,
+    this.meetingPointId,
+    required this.time,
+    this.meetingPoint
+  });
+
+  factory DestinationMeetingPoints.fromJson(Map<String, dynamic> json) {
+    return DestinationMeetingPoints(
+      id: json['id'] is int
+          ? json['id']
+          : int.tryParse(json['id']?.toString() ?? "0") ?? 0,
+      destinationId: json['destinationId'],
+      meetingPointId: json['meetingPointId'],
+      time: json['time']?.toString() ?? '',
+      meetingPoint: json['meetingPoint'] != null
+          ? MeetingPoint.fromJson(json['meetingPoint'])
+          : null,
+    );
+  }
+}
+
 class MeetingPoint {
   final int id;
-  final String time;
   final String location;
 
   MeetingPoint({
     required this.id,
-    required this.time,
     required this.location
   });
 
@@ -163,7 +191,6 @@ class MeetingPoint {
       id: json['id'] is int
           ? json['id']
           : int.tryParse(json['id']?.toString() ?? "0") ?? 0,
-      time: json['time']?.toString() ?? '',
       location: json['location']?.toString() ?? '',
     );
   }

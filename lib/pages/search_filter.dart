@@ -8,8 +8,9 @@ import 'package:travel_buddies_apps/widgets/nav_bar.dart';
 class SearchFilter extends StatefulWidget {
   final String? query;
   final String? selectedSection;
+  final String? filterSection;
 
-  const SearchFilter({super.key, this.query, this.selectedSection});
+  const SearchFilter({super.key, this.query, this.selectedSection, this.filterSection});
 
   @override
   State<SearchFilter> createState() => _SearchFilterState();
@@ -31,16 +32,50 @@ class _SearchFilterState extends State<SearchFilter> {
   @override
   void initState() {
     super.initState();
-    _fetchTrips();
-
     //* Detect when user reaches bottom for infinite scroll
     _scrollController.addListener(_scrollListener);
+
+    if (widget.filterSection != null && widget.filterSection!.isNotEmpty) {
+      //* Load trips and apply filter by section
+      _fetchTripsBySection(widget.filterSection!);
+    } else {
+      _fetchTrips();
+    }
   }
 
   @override
   void dispose() {
     _scrollController.dispose();
     super.dispose();
+  }
+
+  Future<void> _fetchTripsBySection(String section) async {
+    setState(() => isLoading = true);
+
+    try {
+      final response = await ApiService.get("/trips?page=1&limit=$limit");
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final List<dynamic> allTrips = data['items'] ?? [];
+
+        //* Filter by section key inside 'sections'
+        final filtered = allTrips.where((trip) {
+          final sections = (trip["sections"] as List?)?.cast<String>() ?? [];
+          return sections.contains(section);
+        }).toList();
+
+        setState(() {
+          trips = filtered;
+          hasMore = false;
+        });
+      } else {
+        debugPrint("Failed to fetch trips: ${response.statusCode}");
+      }
+    } catch (e) {
+      debugPrint("Error fetching filtered trips: $e");
+    } finally {
+      setState(() => isLoading = false);
+    }
   }
 
   Future<void> _fetchTrips({bool loadMore = false}) async {

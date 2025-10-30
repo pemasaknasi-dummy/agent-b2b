@@ -5,19 +5,20 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
 import 'package:travel_buddies_apps/helpers/formatter.dart';
 import 'package:travel_buddies_apps/pages/detail_trip.dart';
+import 'package:travel_buddies_apps/pages/search_filter.dart';
 
 class TravelCards extends StatefulWidget {
   final String title;
+  final String? filterSection;
   final Gradient? backgroundGradient;
   final Color textColor;
-  final String? filterSection;
 
   const TravelCards({
     super.key,
     required this.title,
+    required this.filterSection,
     this.backgroundGradient,
     this.textColor = Colors.black,
-    this.filterSection,
   });
 
   @override
@@ -81,7 +82,16 @@ class _TravelCardsState extends State<TravelCards> {
                   ),
                 ),
                 IconButton(
-                  onPressed: () {},
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => SearchFilter(
+                          filterSection: widget.filterSection,
+                        ),
+                      ),
+                    );
+                  },
                   icon: const Icon(Icons.arrow_forward_ios, size: 16),
                   color: widget.textColor,
                 ),

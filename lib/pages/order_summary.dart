@@ -58,6 +58,28 @@ class _OrderSummaryState extends State<OrderSummary> {
     _loadUserId();
     _loadData(); //* simulate API or heavy data
     participantList = List<Map<String, dynamic>>.from(widget.participants);
+
+    if (widget.trip.destinations.isNotEmpty) {
+      final dest = widget.trip.destinations.first;
+      final allMeetingPoints = dest.destinationMeetingPoints;
+
+      for (var participant in participantList) {
+        final id = participant["meetingPointId"];
+        if (id != null) {
+          DestinationMeetingPoints? match;
+          try {
+            match = allMeetingPoints.firstWhere((mp) => mp.id == id);
+          } catch (e) {
+            match = null;
+          }
+
+          if (match != null) {
+            participant["meetingPoint"] =
+                "${match.time} WIB - ${match.meetingPoint?.location ?? '-'}";
+          }
+        }
+      }
+    }
   }
 
   Future<void> _loadUserId() async {

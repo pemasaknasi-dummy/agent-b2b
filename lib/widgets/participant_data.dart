@@ -78,7 +78,9 @@ class _ParticipantDataState extends State<ParticipantData> {
                               const SizedBox(width: 6),
                               Expanded(
                                 child: Text(
-                                  "${p["meetingPoint"] ?? "-"}",
+                                  (p["meetingPoint"] != null && p["meetingPoint"] != "-")
+                                      ? "${p["meetingPoint"] ?? "-"}"
+                                      : "-",
                                   style: const TextStyle(fontSize: 13),
                                 ),
                               ),

@@ -22,8 +22,10 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
   final TextEditingController phoneController = TextEditingController();
   final TextEditingController emailController = TextEditingController();
 
+  DestinationMeetingPoints? selectedMeetingPoint;
   String? gender;
   String? meetingPoint;
+  int? meetingPointId;
 
   bool get isFormValid =>
     nameController.text.isNotEmpty &&
@@ -32,7 +34,7 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
     phoneController.text.isNotEmpty &&
     emailController.text.isNotEmpty &&
     gender != null &&
-    meetingPoint != null;
+    meetingPointId != null;
 
   @override
   void initState() {
@@ -45,12 +47,14 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
       phoneController.text = widget.initialData!["phone"] ?? "";
       emailController.text = widget.initialData!["email"] ?? "";
       gender = widget.initialData!["gender"];
+      meetingPointId = widget.initialData!["meetingPointId"];
       meetingPoint = widget.initialData!["meetingPoint"];
     }
 
     //* Set default meeting point kalau hanya ada 1
     if (widget.destination.destinationMeetingPoints.length == 1) {
       final mp = widget.destination.destinationMeetingPoints.first;
+      meetingPointId = mp.id;
       meetingPoint = "${mp.time} WIB - ${mp.meetingPoint?.location}";
     }
 
@@ -250,8 +254,16 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
                                 .toList(),
                             value: meetingPoint,
                             onChanged: (val) {
-                              setState(() => meetingPoint = val);
-                            }
+                              final selected = widget.destination.destinationMeetingPoints
+                                  .firstWhere((mp) =>
+                                      "${mp.time} WIB - ${mp.meetingPoint?.location}" ==
+                                      val);
+                              setState(() {
+                                meetingPoint = val;
+                                meetingPointId = selected.id;
+                                selectedMeetingPoint = selected;
+                              });
+                            },
                           ),
                           const Text(
                             "Agar mudah, meeting point bisa disesuaikan dengan lokasi peserta yang paling dekat",
@@ -279,7 +291,9 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
                                       "phone": phoneController.text,
                                       "email": emailController.text,
                                       "gender": gender,
-                                      "meetingPoint": meetingPoint,
+                                      "meetingPoint": selectedMeetingPoint?.meetingPoint?.location,
+                                      "meetingPointTime": selectedMeetingPoint?.time,
+                                      "meetingPointId": selectedMeetingPoint?.id,
                                     };
 
                                     widget.onSave(data);

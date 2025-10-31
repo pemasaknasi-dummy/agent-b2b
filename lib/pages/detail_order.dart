@@ -55,41 +55,60 @@ class _DetailOrderState extends State<DetailOrder> {
       context: context,
       isScrollControlled: true,
       builder: (_) => ParticipantDataModal(
-        initialData: participants.length > index ? participants[index] : null,
+        initialData: index < participants.length ? participants[index] : null,
         destination: widget.trip.destinations.first,
-        onSave: (data) {
-          setState(() {
-            if (participants.length < totalOrder) {
-              participants.add(data);
-            } else {
-              participants[index] = data;
-            }
-          });
-        },
+        onSave: (_) {},
       ),
     );
 
     if (result != null && result.isNotEmpty) {
-      setState(() {
-        //* Replace meetingPoint string with numeric ID for backend payload
-        final participantData = {
-          "name": result["name"],
-          "noKtp": result["noKtp"],
-          "dateOfBirth": result["dateOfBirth"],
-          "phone": result["phone"],
-          "email": result["email"],
-          "gender": result["gender"],
-          "meetingPoint": result["meetingPoint"],
-          "meetingPointId": result["meetingPointId"],
-        };
+      //* Replace meetingPoint string with numeric ID for backend payload
+      final participantData = {
+        "name": result["name"],
+        "noKtp": result["noKtp"],
+        "dateOfBirth": result["dateOfBirth"],
+        "phone": result["phone"],
+        "email": result["email"],
+        "gender": result["gender"],
+        "meetingPoint": result["meetingPoint"],
+        "meetingPointTime": result["meetingPointTime"],
+        "meetingPointId": result["meetingPointId"],
+      };
 
-        if (participants.length < totalOrder) {
-          participants.add(participantData);
-        } else {
+      setState(() {
+        if (index < participants.length) {
           participants[index] = participantData;
+        } else {
+          participants.add(participantData);
         }
       });
     }
+  }
+
+  void _updatePemesanAsParticipant(bool isOn) {
+    setState(() {
+      pemesanData = Map<String, dynamic>.from(pemesanData ?? {});
+      pemesanData!["isParticipant"] = isOn;
+
+      if (isOn) {
+        final pemesanParticipant = {
+          ...pemesanData!,
+          "isPemesan": true,
+          "isPicGoing": true,
+        };
+
+        final existingIndex =
+            participants.indexWhere((p) => p["isPemesan"] == true);
+
+        if (existingIndex == -1) {
+          participants.insert(0, pemesanParticipant);
+        } else {
+          participants[existingIndex] = pemesanParticipant;
+        }
+      } else {
+        participants.removeWhere((p) => p["isPemesan"] == true);
+      }
+    });
   }
 
   final List<TextEditingController> pesertaControllers =
@@ -313,9 +332,14 @@ class _DetailOrderState extends State<DetailOrder> {
                         builder: (_) => OrderDetailModal(
                           initialData: pemesanData,
                           onSave: (data) {
-                            setState(() => pemesanData = Map<String, dynamic>.from(data));
+                            setState(() {
+                              pemesanData = data;
+                              if (pemesanData?["isParticipant"] == true) {
+                                _updatePemesanAsParticipant(true);
+                              }
+                            });
                           },
-                          destination: trip.destinations[0],
+                          destination: trip.destinations.first,
                         ),
                       );
                     },
@@ -376,44 +400,7 @@ class _DetailOrderState extends State<DetailOrder> {
                                 ),
                                 Switch(
                                   value: pemesanData?["isParticipant"] ?? false,
-                                  onChanged: (val) {
-                                    setState(() {
-                                      pemesanData = Map<String, dynamic>.from(pemesanData ?? {});
-                                      pemesanData!["isParticipant"] = val;
-
-                                      if (val) {
-                                        //* set status isPicGoing = true when toggled on
-                                        pemesanData!["isPicGoing"] = true;
-
-                                        //* Add pemesan as participant if not already present
-                                        final alreadyExists = participants.any((p) => p["isPemesan"] == true);
-                                        if (!alreadyExists) {
-                                          participants.insert(
-                                            0,
-                                            {
-                                              ...pemesanData!,
-                                              "isPemesan": true,
-                                              "isPicGoing": true,
-                                            },
-                                          );
-                                        } else {
-                                          //* Update existing pemesan participant
-                                          final idx = participants.indexWhere((p) => p["isPemesan"] == true);
-                                          if (idx != -1) {
-                                            participants[idx] = {
-                                              ...participants[idx],
-                                              ...pemesanData!,
-                                              "isPicGoing": true,
-                                            };
-                                          }
-                                        }
-                                      } else {
-                                        //* Remove pemesan participant if toggled off
-                                        pemesanData!.remove("isPicGoing");
-                                        participants.removeWhere((p) => p["isPemesan"] == true);
-                                      }
-                                    });
-                                  },
+                                  onChanged: _updatePemesanAsParticipant
                                 ),
                               ],
                             ),
@@ -531,13 +518,31 @@ class _DetailOrderState extends State<DetailOrder> {
           
           if (hasError) return;
 
+          //* Normalize participants data
+          final cleanedParticipants = participants
+              .where((p) =>
+                  p["name"] != null &&
+                  p["name"].toString().trim().isNotEmpty)
+              .map((p) => {
+                    "name": p["name"],
+                    "email": p["email"],
+                    "phone": p["phone"],
+                    "gender": p["gender"],
+                    "dateOfBirth": p["dateOfBirth"],
+                    "noKtp": p["noKtp"],
+                    "meetingPoint": p["meetingPoint"],
+                    "meetingPointTime": p["meetingPointTime"],
+                    "meetingPointId": p["meetingPointId"],
+                  })
+              .toList();
+
           Navigator.push(
             context,
             MaterialPageRoute(
               builder: (context) => OrderSummary(
                 trip: trip,
                 selectedDate: widget.selectedDate,
-                participants: participants,
+                participants: cleanedParticipants,
                 pemesanData: pemesanData,
                 totalOrder: totalOrder,
                 totalTripPrice: calculatedPrice,

@@ -36,6 +36,7 @@ class OrderSummary extends StatefulWidget {
 }
 
 class _OrderSummaryState extends State<OrderSummary> {
+  bool _showError = false;
   int _addOnTotal = 0;
   int _totalPrice = 0;
   int totalOrder = 4;
@@ -328,6 +329,15 @@ class _OrderSummaryState extends State<OrderSummary> {
                       ),
                     ),
                   ),
+
+                  if (_showError && (selectedPayment == null || selectedPayment!.isEmpty))
+                  const Padding(
+                    padding: EdgeInsets.only(top: 6, left: 4),
+                    child: Text(
+                      "Silahkan pilih metode pembayaran terlebih dahulu",
+                      style: TextStyle(color: Colors.red, fontSize: 13),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -400,6 +410,17 @@ class _OrderSummaryState extends State<OrderSummary> {
         paxText: "/Pax",
         buttonText: "Bayar Sekarang",
         onNext: () async {
+          bool hasError = false;
+
+          if (selectedPayment == null || selectedPayment!.isEmpty) {
+            setState(() => _showError = true);
+            hasError = true;
+          } else {
+            setState(() => _showError = false);
+          }
+          
+          if (hasError) return;
+
           try {
             //* Remove 'isPemesan' participant safely without mutating original list
             final participantFinal = widget.participants
@@ -432,7 +453,6 @@ class _OrderSummaryState extends State<OrderSummary> {
               "userId": _userId,
               "tripDateId": widget.selectedDate?.id,
               "slots": participantFinal.length,
-              "isPicGoing": widget.pemesanData?["isPicGoing"] ?? false,
               "promoId": null,
               "sourceId": 1, //* 1 for apps
               "participants": participantForApi,

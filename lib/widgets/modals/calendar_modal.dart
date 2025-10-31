@@ -2,12 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:table_calendar/table_calendar.dart';
 import 'package:travel_buddies_apps/models/trip.dart';
 
-//* A reusable Calendar Modal widget that can be shown as a bottom sheet
 class CalendarModal extends StatefulWidget {
   final List<AvailableDate> availableDates;
   final DateTime? initialSelectedDay;
 
-  const CalendarModal({super.key, required this.availableDates, this.initialSelectedDay});
+  const CalendarModal({
+    super.key,
+    required this.availableDates,
+    this.initialSelectedDay,
+  });
 
   @override
   State<CalendarModal> createState() => _CalendarModalState();
@@ -16,48 +19,14 @@ class CalendarModal extends StatefulWidget {
 class _CalendarModalState extends State<CalendarModal> {
   late DateTime _focusedDay;
   late DateTime? _selectedDay;
-
-  //* Convert available dates to a set of DateTime
-  late List<AvailableDate> displayedDates;
   late Set<DateTime> availableDateSet;
 
   @override
   void initState() {
     super.initState();
-
-    //* filter available dates only
-    final validDates = widget.availableDates.where((d) => d.remaining > 0).toList();
-
-    //* limit to 3 initially
-    displayedDates = validDates.take(3).toList();
-
-    availableDateSet = validDates.map((d) => d.date).toSet();
-
-    //* Keep previously selected day if provided
+    availableDateSet = widget.availableDates.map((d) => d.date).toSet();
     _selectedDay = widget.initialSelectedDay;
     _focusedDay = _selectedDay ?? DateTime.now();
-
-    //* If the selected date was not in the top 3, ensure it appears
-    if (_selectedDay != null &&
-        !displayedDates.any((d) =>
-            d.date.year == _selectedDay!.year &&
-            d.date.month == _selectedDay!.month &&
-            d.date.day == _selectedDay!.day)) {
-      final selectedAvailable = validDates.firstWhere(
-        (d) =>
-            d.date.year == _selectedDay!.year &&
-            d.date.month == _selectedDay!.month &&
-            d.date.day == _selectedDay!.day,
-        orElse: () => AvailableDate(id: 0, date: _selectedDay!, quota: 1, booked: 0),
-      );
-
-      displayedDates.insert(0, selectedAvailable);
-
-      //* ensure only 3 remain
-      if (displayedDates.length > 3) {
-        displayedDates = displayedDates.sublist(0, 3);
-      }
-    }
   }
 
   @override
@@ -89,7 +58,6 @@ class _CalendarModalState extends State<CalendarModal> {
               const SizedBox(width: 40),
             ],
           ),
-
           const SizedBox(height: 8),
 
           //* Calendar
@@ -99,16 +67,15 @@ class _CalendarModalState extends State<CalendarModal> {
             focusedDay: _focusedDay,
             selectedDayPredicate: (day) => isSameDay(_selectedDay, day),
 
-            //* Only enable available dates
+            //* Only allow days that exist in availableDates
             enabledDayPredicate: (day) {
               final now = DateTime.now();
-              final isPastOrToday =
-                  day.isBefore(DateTime(now.year, now.month, now.day + 1));
-              final isAvailable = availableDateSet.any((d) =>
+              final isPast = day.isBefore(DateTime(now.year, now.month, now.day));
+              final isListed = availableDateSet.any((d) =>
                   d.year == day.year &&
                   d.month == day.month &&
                   d.day == day.day);
-              return !isPastOrToday && isAvailable;
+              return !isPast && isListed; // only clickable if in availableDates
             },
 
             onDaySelected: (selectedDay, focusedDay) {
@@ -117,29 +84,16 @@ class _CalendarModalState extends State<CalendarModal> {
                     d.date.year == selectedDay.year &&
                     d.date.month == selectedDay.month &&
                     d.date.day == selectedDay.day,
-                orElse: () => AvailableDate(id: 0, date: selectedDay, quota: 1, booked: 0),
+                orElse: () =>
+                    AvailableDate(id: 0, date: selectedDay, quota: 0, booked: 0),
               );
 
               setState(() {
                 _selectedDay = selectedDay;
                 _focusedDay = focusedDay;
-
-                //* If picked date not in top 3, insert it dynamically
-                final alreadyExists = displayedDates.any((d) =>
-                    d.date.year == picked.date.year &&
-                    d.date.month == picked.date.month &&
-                    d.date.day == picked.date.day);
-
-                if (!alreadyExists) {
-                  displayedDates.insert(0, picked);
-
-                  //* ensure only 3 remain after insertion
-                  if (displayedDates.length > 3) {
-                    displayedDates.removeLast();
-                  }
-                }
               });
 
+              //* Return even if remaining == 0 (red)
               Navigator.pop(context, picked);
             },
 
@@ -155,20 +109,35 @@ class _CalendarModalState extends State<CalendarModal> {
                 shape: BoxShape.circle,
               ),
               selectedDecoration: const BoxDecoration(
-                color: Colors.blue, //* selected date background
+                color: Colors.blue,
                 shape: BoxShape.circle,
               ),
-              selectedTextStyle: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-              defaultTextStyle: const TextStyle(color: Colors.black),
+              selectedTextStyle: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
               disabledTextStyle: TextStyle(color: Colors.grey.shade400),
             ),
 
             calendarBuilders: CalendarBuilders(
               defaultBuilder: (context, day, focusedDay) {
-                final isAvailable = availableDateSet.any((d) =>
-                    d.year == day.year &&
-                    d.month == day.month &&
-                    d.day == day.day);
+                final now = DateTime.now();
+                final isPast = day.isBefore(DateTime(now.year, now.month, now.day));
+                if (isPast) return const SizedBox.shrink();
+
+                final available = widget.availableDates.firstWhere(
+                  (d) =>
+                      d.date.year == day.year &&
+                      d.date.month == day.month &&
+                      d.date.day == day.day,
+                  orElse: () =>
+                      AvailableDate(id: 0, date: day, quota: 0, booked: 0),
+                );
+
+                final isListed = availableDateSet.contains(day);
+                final remaining = available.remaining;
+                final isAvailable = remaining > 0;
+                final isFull = remaining == 0 && isListed;
 
                 if (isAvailable) {
                   return Container(
@@ -180,13 +149,54 @@ class _CalendarModalState extends State<CalendarModal> {
                     child: Center(
                       child: Text(
                         '${day.day}',
-                        style: const TextStyle(color: Colors.blue, fontWeight: FontWeight.w500),
+                        style: const TextStyle(
+                          color: Colors.blue,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   );
                 }
 
-                return null; //* use default
+                if (isFull) {
+                  return Container(
+                    margin: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: Colors.red.withOpacity(0.1),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Center(
+                      child: Text(
+                        '${day.day}',
+                        style: const TextStyle(
+                          color: Colors.red,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  );
+                }
+
+                if (!isListed) {
+                  return Container(
+                    margin: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.withOpacity(0.15),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Center(
+                      child: Text(
+                        '${day.day}',
+                        style: TextStyle(
+                          color: Colors.grey.shade500,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  );
+                }
+
+                return null;
               },
             ),
           ),
@@ -196,13 +206,13 @@ class _CalendarModalState extends State<CalendarModal> {
   }
 }
 
-//* Helper function to open modal
+//* Helper to open modal
 Future<AvailableDate?> openCalendarModal(
   BuildContext context,
   List<AvailableDate> availableDates, {
   DateTime? initialSelectedDay,
 }) async {
-  final selected = await showModalBottomSheet<AvailableDate>(
+  return await showModalBottomSheet<AvailableDate>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
@@ -211,6 +221,4 @@ Future<AvailableDate?> openCalendarModal(
       initialSelectedDay: initialSelectedDay,
     ),
   );
-
-  return selected; //* return it to the caller
 }

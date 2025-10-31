@@ -248,10 +248,17 @@ class _DetailTripState extends State<DetailTrip> {
                           spacing: 5,
                           children: [
                             ...(() {
-                              //* Take the first 3 available dates
-                              final visibleDates = trip.availableDates.take(3).toList();
+                              final now = DateTime.now();
 
-                              //* If user selected a date that's not in the first 3, show it at the top
+                              //* Filter only upcoming or today’s dates
+                              final upcomingDates = trip.availableDates
+                                  .where((d) => !d.date.isBefore(DateTime(now.year, now.month, now.day)))
+                                  .toList();
+
+                              //* Take the first 3 available dates
+                              final visibleDates = upcomingDates.take(3).toList();
+
+                              //* If user selected a date not in the first 3, show it at the top
                               if (selectedDate != null &&
                                   !visibleDates.any((d) =>
                                       d.date.year == selectedDate!.date.year &&
@@ -270,7 +277,7 @@ class _DetailTripState extends State<DetailTrip> {
                                   label: Text(
                                     formattedDate,
                                     style: TextStyle(
-                                      color: isAvailable ? Colors.black : Colors.red,
+                                      color: Colors.black,
                                       fontWeight: FontWeight.w500,
                                     ),
                                   ),
@@ -283,7 +290,8 @@ class _DetailTripState extends State<DetailTrip> {
                                       : null,
                                   backgroundColor:
                                       isAvailable ? Colors.grey.shade100 : Colors.red.shade50,
-                                  selectedColor: Colors.blue.shade50,
+                                  selectedColor: 
+                                      isAvailable ? Colors.blue.shade100 : Colors.red.shade100,
                                   disabledColor: Colors.red.shade50,
                                 );
                               }).toList();
@@ -298,10 +306,14 @@ class _DetailTripState extends State<DetailTrip> {
                                 color: Colors.black,
                               ),
                               onPressed: () async {
-                                final picked = await openCalendarModal(
-                                  context,
-                                  trip.availableDates,
-                                );
+                                final now = DateTime.now();
+
+                                //* Only pass future dates to calendar
+                                final futureDates = trip.availableDates
+                                    .where((d) => !d.date.isBefore(DateTime(now.year, now.month, now.day)))
+                                    .toList();
+
+                                final picked = await openCalendarModal(context, futureDates);
 
                                 if (picked != null) {
                                   _onDateSelected(picked); //* picked is AvailableDate
@@ -344,10 +356,11 @@ class _DetailTripState extends State<DetailTrip> {
                         Builder(
                           builder: (_) {
                             if (selectedDate == null) {
-                              return const Text(
+                              return Text(
                                 "Silahkan pilih tanggal",
                                 style: TextStyle(
                                   fontSize: 14,
+                                  backgroundColor: Colors.blue.shade100,
                                   fontWeight: FontWeight.w500,
                                   color: Colors.black,
                                 ),
@@ -359,25 +372,34 @@ class _DetailTripState extends State<DetailTrip> {
 
                             //* Condition logic
                             String statusText;
-                            Color textColor = Colors.black;
-                            Color borderColor = Colors.black;
+                            Color textColor;
+                            Color bgColor;
+                            Color borderColor;
 
                             if (remaining <= 0) {
+                              //* Red background when no quota
                               statusText = "Tidak Tersedia";
                               textColor = Colors.red;
-                              borderColor = Colors.red.shade50;
+                              bgColor = Colors.red.shade100;
+                              borderColor = Colors.red.shade100;
                             } else if (remaining <= 5) {
-                              statusText = "${remaining} Peserta";
-                              borderColor = Colors.blue.shade50;
+                              //* Light blue when low quota
+                              statusText = "$remaining Peserta Tersisa";
+                              textColor = Colors.black;
+                              bgColor = const Color(0xffE0F3FF);
+                              borderColor = Colors.blue.shade200;
                             } else {
+                              //* Blue tone when normal
                               statusText = "Tersedia";
-                              borderColor = Colors.blue.shade50;
+                              textColor = Colors.black;
+                              bgColor = const Color(0xffE0F3FF);
+                              borderColor = Colors.blue.shade100;
                             }
 
                             return Container(
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
-                                color: const Color(0xffE0F3FF),
+                                color: bgColor,
                                 border: Border.all(color: borderColor),
                                 borderRadius: BorderRadius.circular(10),
                               ),

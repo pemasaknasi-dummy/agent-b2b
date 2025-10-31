@@ -112,11 +112,9 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
     if (picked != null) {
       setState(() {
         dobController.text = "${picked.day}/${picked.month}/${picked.year}";
-        selectedDateIso = DateTime(
-          picked.year,
-          picked.month,
-          picked.day,
-        ).toUtc().toIso8601String();
+        //* Save as ISO date only (yyyy-MM-dd)
+        selectedDateIso =
+            "${picked.toIso8601String().split('T').first}";
       });
     }
   }

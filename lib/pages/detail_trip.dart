@@ -253,7 +253,8 @@ class _DetailTripState extends State<DetailTrip> {
                               //* Filter only upcoming or today’s dates
                               final upcomingDates = trip.availableDates
                                   .where((d) => !d.date.isBefore(DateTime(now.year, now.month, now.day)))
-                                  .toList();
+                                  .toList()
+                                ..sort((a, b) => a.date.compareTo(b.date));
 
                               //* Take the first 3 available dates
                               final visibleDates = upcomingDates.take(3).toList();
@@ -264,7 +265,7 @@ class _DetailTripState extends State<DetailTrip> {
                                       d.date.year == selectedDate!.date.year &&
                                       d.date.month == selectedDate!.date.month &&
                                       d.date.day == selectedDate!.date.day)) {
-                                visibleDates.insert(0, selectedDate!); //* put selected date first
+                                visibleDates.add(selectedDate!); //* put selected date first
                               }
 
                               return visibleDates.map((date) {
@@ -291,7 +292,7 @@ class _DetailTripState extends State<DetailTrip> {
                                   backgroundColor:
                                       isAvailable ? Colors.grey.shade100 : Colors.red.shade50,
                                   selectedColor: 
-                                      isAvailable ? Colors.blue.shade100 : Colors.red.shade100,
+                                      isAvailable ? Colors.blue.shade50 : Colors.red.shade100,
                                   disabledColor: Colors.red.shade50,
                                 );
                               }).toList();
@@ -311,7 +312,8 @@ class _DetailTripState extends State<DetailTrip> {
                                 //* Only pass future dates to calendar
                                 final futureDates = trip.availableDates
                                     .where((d) => !d.date.isBefore(DateTime(now.year, now.month, now.day)))
-                                    .toList();
+                                    .toList()
+                                  ..sort((a, b) => a.date.compareTo(b.date));
 
                                 final picked = await openCalendarModal(context, futureDates);
 
@@ -356,13 +358,20 @@ class _DetailTripState extends State<DetailTrip> {
                         Builder(
                           builder: (_) {
                             if (selectedDate == null) {
-                              return Text(
-                                "Silahkan pilih tanggal",
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  backgroundColor: Colors.blue.shade100,
-                                  fontWeight: FontWeight.w500,
-                                  color: Colors.black,
+                              return Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: Colors.blue.shade50,
+                                  border: Border.all(color: Colors.blue.shade50),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Text(
+                                  "Silahkan pilih tanggal",
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w500,
+                                    color: Colors.black,
+                                  ),
                                 ),
                               );
                             }
@@ -506,29 +515,30 @@ class _DetailTripState extends State<DetailTrip> {
                       : null,
               paxText: "/Pax",
               buttonText: "Selanjutnya",
-              onNext: () {
-                if (selectedDate == null) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text("Silahkan pilih tanggal terlebih dahulu"),
-                      backgroundColor: Colors.red,
-                      behavior: SnackBarBehavior.fixed,
-                      duration: Duration(seconds: 2),
-                    ),
-                  );
-                  return;
-                }
-
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => DetailOrder(
-                      trip: trip,
-                      selectedDate: selectedDate,
-                    ),
-                  ),
-                );
-              }
+              onNext: (selectedDate != null && selectedDate!.remaining > 0)
+                  ? () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => DetailOrder(
+                            trip: trip,
+                            selectedDate: selectedDate,
+                          ),
+                        ),
+                      );
+                    }
+                  : () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(selectedDate == null
+                              ? "Silahkan pilih tanggal terlebih dahulu"
+                              : "Kuota habis untuk tanggal ini"),
+                          backgroundColor: Colors.red,
+                          behavior: SnackBarBehavior.fixed,
+                          duration: Duration(seconds: 2),
+                        ),
+                      );
+                    },
             ),
           );
         },

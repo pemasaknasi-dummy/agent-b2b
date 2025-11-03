@@ -63,7 +63,7 @@ class _SearchFilterState extends State<SearchFilter> {
     final threshold = 200.0;
     if (_scrollController.position.pixels >=
         _scrollController.position.maxScrollExtent - threshold) {
-      // call the correct fetch with loadMore:true
+      //* call the correct fetch with loadMore:true
       if (widget.categoryName != null && widget.categoryName!.isNotEmpty) {
         _fetchTripsByCategory(widget.categoryName!, loadMore: true);
       } else if (widget.filterSection != null && widget.filterSection!.isNotEmpty) {
@@ -615,19 +615,52 @@ class _SearchFilterState extends State<SearchFilter> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ClipRRect(
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
-              child: Image.network(
-                imageUrl,
-                height: 120,
-                width: double.infinity,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => Container(
-                  height: 120,
-                  color: Colors.grey.shade300,
-                  child: const Icon(Icons.image_not_supported),
+            Stack(
+              children: [
+                ClipRRect(
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                  child: imageUrl != null && imageUrl.isNotEmpty
+                      ? Image.network(
+                          imageUrl,
+                          height: 120,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => Image.asset(
+                            "assets/empty_image.webp",
+                            height: 120,
+                            width: double.infinity,
+                            fit: BoxFit.cover,
+                          ),
+                        )
+                      : Image.asset(
+                          "assets/empty_image.webp",
+                          height: 120,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                        ),
                 ),
-              ),
+
+                //* Duration yellow badge
+                Positioned(
+                  bottom: 1,
+                  right: 1,
+                  child: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFEB3B),
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                    child: Text(
+                      "${trip['days'] ?? 0} Hari",
+                      style: const TextStyle(
+                        color: Colors.black,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
             Expanded(
               child: Padding(

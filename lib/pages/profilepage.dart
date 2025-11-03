@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/services/auth_service.dart';
 import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -24,6 +25,8 @@ class _ProfilePageState extends State<ProfilePage> {
   bool _isLoading = true;
 
   final TextEditingController _nameController =
+      TextEditingController();
+  final TextEditingController _noKtpController =
       TextEditingController();
   final TextEditingController _phoneController =
       TextEditingController();
@@ -59,6 +62,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
         setState(() {
           _nameController.text = data["name"] ?? "";
+          _noKtpController.text = data["noKtp"] ?? "";
           _emailController.text = data["email"] ?? "";
           _phoneController.text = data["phone"] ?? "";
           if (data["dateOfBirth"] != null && data["dateOfBirth"].toString().isNotEmpty) {
@@ -149,6 +153,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
       final body = {
         "name": _nameController.text.trim(),
+        "noKtp": _noKtpController.text.trim(),
         "email": _emailController.text.trim(),
         "phone": _phoneController.text.trim(),
         "gender": _gender,
@@ -422,21 +427,22 @@ class _ProfilePageState extends State<ProfilePage> {
                 const SizedBox(height: 16),
 
                 //* Fields
-                _buildTextField("Nama Lengkap", _nameController,
+                _buildTextField("Nama Lengkap", _nameController, helper: "Pastikan sesuai dengan KTP",
                     enabled: _isEditing),
-                _buildNumberField("Nomor Telepon", _phoneController,
+                _buildNumberField("Nomor KTP", _noKtpController, helper: "Diperuntukkan bagi keperluan pihak asuransi perjalanan",
                     enabled: _isEditing, keyboardType: TextInputType.phone),
-                _buildTextField("Alamat Email", _emailController,
-                    enabled: _isEditing,
-                    keyboardType: TextInputType.emailAddress),
                 _buildDateField("Tanggal Lahir", _dobController, enabled: _isEditing, icon: Icons.calendar_today),
-
                 _isEditing
                     ? _buildDropdown("Jenis Kelamin")
                     : _buildReadOnlyField(
                         _gender.isNotEmpty ? _gender : "Jenis Kelamin",
                         isDropdown: true
                       ),
+                _buildNumberField("Nomor Telepon", _phoneController,
+                    enabled: _isEditing, keyboardType: TextInputType.phone),
+                _buildTextField("Alamat Email", _emailController,
+                    enabled: _isEditing,
+                    keyboardType: TextInputType.emailAddress),
 
                 const SizedBox(height: 24),
 
@@ -485,15 +491,81 @@ class _ProfilePageState extends State<ProfilePage> {
 
                 const SizedBox(height: 22),
                 
-                //* Logout Button
-                GestureDetector(
-                  onTap: () => AuthService.logout(context),
-                  child: const Text(
-                    "Keluar Akun",
+                //* Links & Logout Section
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      GestureDetector(
+                        onTap: () async {
+                          final Uri termsUrl = Uri.parse("https://travelbuddies.co.id/syarat-ketentuan");
+                          if (await canLaunchUrl(termsUrl)) {
+                            await launchUrl(termsUrl, mode: LaunchMode.externalApplication);
+                          }
+                        },
+                        child: const Text(
+                          "Syarat & Ketentuan",
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w400,
+                            color: Colors.blue,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      GestureDetector(
+                        onTap: () async {
+                          final Uri privacyUrl = Uri.parse("https://travelbuddies.co.id/kebijakan-privasi");
+                          if (await canLaunchUrl(privacyUrl)) {
+                            await launchUrl(privacyUrl, mode: LaunchMode.externalApplication);
+                          }
+                        },
+                        child: const Text(
+                          "Kebijakan Privasi",
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w400,
+                            color: Colors.blue,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      GestureDetector(
+                        onTap: () async {
+                          if (_userId == null) {
+                            //* Navigate to login page
+                            Navigator.pushNamed(context, "login");
+                          } else {
+                            //* Logout and go to homepage
+                            await AuthService.logout(context);
+                          }
+                        },
+                        child: Text(
+                          (_userId == null) ? "Masuk Akun" : "Keluar Akun",
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w400,
+                            color: (_userId == null)
+                                ? Colors.blue
+                                : Colors.red,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 40),
+
+                //* Version Number
+                Center(
+                  child: Text(
+                    "V1.0.0",
                     style: TextStyle(
                       fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.red,
+                      fontWeight: FontWeight.w400,
+                      color: Colors.grey.shade600,
                     ),
                   ),
                 ),
@@ -509,26 +581,40 @@ class _ProfilePageState extends State<ProfilePage> {
   Widget _buildTextField(
     String label,
     TextEditingController controller, {
+      String? helper,
       bool enabled = false,
       IconData? icon,
       TextInputType keyboardType = TextInputType.text,
     }) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: TextField(
-        controller: controller,
-        enabled: enabled,
-        keyboardType: keyboardType,
-        decoration: InputDecoration(
-          prefixIcon: icon != null ? Icon(icon, size: 18) : null,
-          labelText: label,
-          filled: true,
-          fillColor: Colors.grey.shade100,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
-            borderSide: BorderSide.none,
+      margin: const EdgeInsets.only(bottom: 15),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextField(
+            controller: controller,
+            enabled: enabled,
+            keyboardType: keyboardType,
+            decoration: InputDecoration(
+              prefixIcon: icon != null ? Icon(icon, size: 18) : null,
+              labelText: label,
+              filled: true,
+              fillColor: Colors.grey.shade100,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: BorderSide.none,
+              ),
+            ),
           ),
-        ),
+          if (helper != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4, left: 4),
+              child: Text(
+                helper,
+                style: const TextStyle(fontSize: 12, color: Colors.black54),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -537,24 +623,38 @@ class _ProfilePageState extends State<ProfilePage> {
   Widget _buildNumberField(
     String label,
     TextEditingController controller, {
+      String? helper,
       bool enabled = false,
       TextInputType keyboardType = TextInputType.number,
     }) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: TextField(
-        controller: controller,
-        enabled: enabled,
-        keyboardType: keyboardType,
-        decoration: InputDecoration(
-          labelText: label,
-          filled: true,
-          fillColor: Colors.grey.shade100,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(8),
-            borderSide: BorderSide.none,
+      margin: const EdgeInsets.only(bottom: 15),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextField(
+            controller: controller,
+            enabled: enabled,
+            keyboardType: keyboardType,
+            decoration: InputDecoration(
+              labelText: label,
+              filled: true,
+              fillColor: Colors.grey.shade100,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: BorderSide.none,
+              ),
+            ),
           ),
-        ),
+          if (helper != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4, left: 4),
+              child: Text(
+                helper,
+                style: const TextStyle(fontSize: 12, color: Colors.black54),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -564,7 +664,7 @@ class _ProfilePageState extends State<ProfilePage> {
     String label,
     TextEditingController controller, {IconData? icon, bool enabled = false}) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: 15),
       child: TextField(
         controller: controller,
         enabled: enabled,
@@ -581,12 +681,14 @@ class _ProfilePageState extends State<ProfilePage> {
           ),
         ),
       ),
+      
     );
   }
 
   //* Reusable dropdown field widget
   Widget _buildDropdown(String label) {
-    return Container(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 15),
       child: DropdownButtonFormField<String>(
         value: _gender.isNotEmpty ? _gender : null,
         decoration: InputDecoration(
@@ -623,7 +725,7 @@ class _ProfilePageState extends State<ProfilePage> {
   //* Reusable field widget
   static Widget _buildReadOnlyField(String text, {IconData? icon, bool isDropdown = false}) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: 15),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
       decoration: BoxDecoration(
         color: Colors.grey.shade100,

@@ -208,7 +208,6 @@ class _TravelCardsState extends State<TravelCards> {
                                           decoration: BoxDecoration(
                                             color: const Color(0xFFFFEB3B),
                                             borderRadius: BorderRadius.circular(3),
-                                            border: Border.all(color: Colors.white, width: 1),
                                           ),
                                           child: Text(
                                             "${trip['days'] ?? 0} Hari",

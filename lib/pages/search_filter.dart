@@ -9,8 +9,15 @@ class SearchFilter extends StatefulWidget {
   final String? query;
   final String? selectedSection;
   final String? filterSection;
+  final String? categoryName;
 
-  const SearchFilter({super.key, this.query, this.selectedSection, this.filterSection});
+  const SearchFilter({
+    super.key,
+    this.query,
+    this.selectedSection,
+    this.filterSection,
+    this.categoryName,
+  });
 
   @override
   State<SearchFilter> createState() => _SearchFilterState();
@@ -36,8 +43,9 @@ class _SearchFilterState extends State<SearchFilter> {
     _scrollController.addListener(_scrollListener);
 
     if (widget.filterSection != null && widget.filterSection!.isNotEmpty) {
-      //* Load trips and apply filter by section
       _fetchTripsBySection(widget.filterSection!);
+    } else if (widget.categoryName != null && widget.categoryName!.isNotEmpty) {
+      _fetchTripsByCategory(widget.categoryName!);
     } else {
       _fetchTrips();
     }
@@ -73,6 +81,36 @@ class _SearchFilterState extends State<SearchFilter> {
       }
     } catch (e) {
       debugPrint("Error fetching filtered trips: $e");
+    } finally {
+      setState(() => isLoading = false);
+    }
+  }
+
+  Future<void> _fetchTripsByCategory(String categoryName) async {
+    setState(() => isLoading = true);
+    try {
+      final response = await ApiService.get("/trips?page=1&limit=$limit");
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final List<dynamic> allTrips = data['items'] ?? [];
+
+        //* Filter by category name (case-insensitive)
+        final filtered = allTrips.where((trip) {
+          final categories = (trip["categories"] as List?) ?? [];
+          return categories.any((cat) =>
+              (cat["name"]?.toString().toLowerCase() ?? "") ==
+              categoryName.toLowerCase());
+        }).toList();
+
+        setState(() {
+          trips = filtered;
+          hasMore = false;
+        });
+      } else {
+        debugPrint("Failed to fetch trips: ${response.statusCode}");
+      }
+    } catch (e) {
+      debugPrint("Error fetching category trips: $e");
     } finally {
       setState(() => isLoading = false);
     }

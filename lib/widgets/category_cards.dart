@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
+import 'package:travel_buddies_apps/pages/search_filter.dart';
 
 class CategoryCards extends StatefulWidget {
   const CategoryCards({super.key});
@@ -113,7 +114,17 @@ class _CategoryCardsState extends State<CategoryCards> {
 
                   return Padding(
                     padding: const EdgeInsets.only(left: 16, right: 8),
-                    child: _buildCategory(image, label),
+                    child: GestureDetector(
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => SearchFilter(categoryName: label),
+                          ),
+                        );
+                      },
+                      child: _buildCategory(image, label),
+                    ),
                   );
                 }).toList(),
               ),

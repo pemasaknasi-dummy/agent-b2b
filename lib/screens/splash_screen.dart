@@ -23,7 +23,7 @@ class _SplashScreenState extends State<SplashScreen> {
 
     if (!mounted) return;
 
-    Navigator.pushReplacementNamed(context, token != null ? "/" : "login");
+    Navigator.pushReplacementNamed(context, token != null ? "login" : "/");
   }
 
   @override

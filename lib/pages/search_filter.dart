@@ -24,17 +24,17 @@ class SearchFilter extends StatefulWidget {
 }
 
 class _SearchFilterState extends State<SearchFilter> {
+  List<Map<String, dynamic>> trips = [];
+  final ScrollController _scrollController = ScrollController();
+  int currentPage = 1;
+  final int pageSize = 10;
   String selectedFilter = "";
-  List<dynamic> trips = [];
   List<int> selectedDurations = [];
   String? minPrice;
   String? maxPrice;
   bool isLoading = false;
   bool isLoadingMore = false;
   bool hasMore = true;
-  int currentPage = 1;
-  final int limit = 4;
-  final ScrollController _scrollController = ScrollController();
 
   @override
   void initState() {
@@ -43,11 +43,11 @@ class _SearchFilterState extends State<SearchFilter> {
     _scrollController.addListener(_scrollListener);
 
     if (widget.filterSection != null && widget.filterSection!.isNotEmpty) {
-      _fetchTripsBySection(widget.filterSection!);
+      _fetchTripsBySection(widget.filterSection!, loadMore: false);
     } else if (widget.categoryName != null && widget.categoryName!.isNotEmpty) {
-      _fetchTripsByCategory(widget.categoryName!);
+      _fetchTripsByCategory(widget.categoryName!, loadMore: false);
     } else {
-      _fetchTrips();
+      _fetchTrips(loadMore: false);
     }
   }
 
@@ -57,67 +57,25 @@ class _SearchFilterState extends State<SearchFilter> {
     super.dispose();
   }
 
-  Future<void> _fetchTripsBySection(String section) async {
-    setState(() => isLoading = true);
+  void _scrollListener() {
+    if (!hasMore || isLoadingMore || isLoading) return;
 
-    try {
-      final response = await ApiService.get("/trips?page=1&limit=$limit");
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        final List<dynamic> allTrips = data['items'] ?? [];
-
-        //* Filter by section key inside 'sections'
-        final filtered = allTrips.where((trip) {
-          final sections = (trip["sections"] as List?)?.cast<String>() ?? [];
-          return sections.contains(section);
-        }).toList();
-
-        setState(() {
-          trips = filtered;
-          hasMore = false;
-        });
+    final threshold = 200.0;
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - threshold) {
+      // call the correct fetch with loadMore:true
+      if (widget.categoryName != null && widget.categoryName!.isNotEmpty) {
+        _fetchTripsByCategory(widget.categoryName!, loadMore: true);
+      } else if (widget.filterSection != null && widget.filterSection!.isNotEmpty) {
+        _fetchTripsBySection(widget.filterSection!, loadMore: true);
       } else {
-        debugPrint("Failed to fetch trips: ${response.statusCode}");
+        _fetchTrips(loadMore: true);
       }
-    } catch (e) {
-      debugPrint("Error fetching filtered trips: $e");
-    } finally {
-      setState(() => isLoading = false);
     }
   }
 
-  Future<void> _fetchTripsByCategory(String categoryName) async {
-    setState(() => isLoading = true);
-    try {
-      final response = await ApiService.get("/trips?page=1&limit=$limit");
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        final List<dynamic> allTrips = data['items'] ?? [];
-
-        //* Filter by category name (case-insensitive)
-        final filtered = allTrips.where((trip) {
-          final categories = (trip["categories"] as List?) ?? [];
-          return categories.any((cat) =>
-              (cat["name"]?.toString().toLowerCase() ?? "") ==
-              categoryName.toLowerCase());
-        }).toList();
-
-        setState(() {
-          trips = filtered;
-          hasMore = false;
-        });
-      } else {
-        debugPrint("Failed to fetch trips: ${response.statusCode}");
-      }
-    } catch (e) {
-      debugPrint("Error fetching category trips: $e");
-    } finally {
-      setState(() => isLoading = false);
-    }
-  }
-
-  Future<void> _fetchTrips({bool loadMore = false}) async {
-    if (isLoading || (loadMore && isLoadingMore)) return;
+  Future<void> _fetchTripsBySection(String section, {bool loadMore = false}) async {
+    if ((loadMore && isLoadingMore) || (!loadMore && isLoading) || !hasMore) return;
 
     setState(() {
       if (loadMore) {
@@ -126,62 +84,37 @@ class _SearchFilterState extends State<SearchFilter> {
         isLoading = true;
         currentPage = 1;
         hasMore = true;
+        trips.clear();
       }
     });
 
     try {
-      List<Map<String, dynamic>> allTrips = [];
+      final response = await ApiService.get("/trips?page=$currentPage&pageSize=$pageSize");
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final List<Map<String, dynamic>> pageTrips =
+            List<Map<String, dynamic>>.from(data['items'] ?? []);
 
-      //* If no duration selected, fetch once without days param
-      final durationsToFetch = selectedDurations.isNotEmpty ? selectedDurations : [null];
+        final filteredPage = pageTrips.where((trip) {
+          final sections = (trip["sections"] as List?)?.cast<String>() ?? [];
+          return sections.contains(section);
+        }).toList();
 
-      for (var days in durationsToFetch) {
-        final params = {
-          "page": "$currentPage",
-          "limit": "$limit",
-        };
+        setState(() {
+          if (loadMore) {
+            trips.addAll(filteredPage);
+          } else {
+            trips = filteredPage;
+          }
 
-        if (days != null) {
-          params["days"] = days.toString();
-        }
-        if (minPrice != null && minPrice!.isNotEmpty) {
-          params["minPrice"] = minPrice!;
-        }
-        if (maxPrice != null && maxPrice!.isNotEmpty) {
-          params["maxPrice"] = maxPrice!;
-        }
-
-        final queryString =
-            params.entries.map((e) => "${e.key}=${e.value}").join("&");
-
-        final response = await ApiService.get("/trips?$queryString");
-
-        if (response.statusCode == 200) {
-          final data = jsonDecode(response.body);
-          final List<dynamic> newTrips = data['items'] ?? [];
-
-          allTrips.addAll(List<Map<String, dynamic>>.from(newTrips));
-        } else {
-          print("Failed to fetch trips: ${response.statusCode}");
-        }
+          hasMore = filteredPage.length == pageSize;
+          if (hasMore) currentPage++;
+        });
+      } else {
+        debugPrint("Failed to fetch trips by section: ${response.statusCode}");
       }
-
-      //* Deduplicate trips by id (optional)
-      final uniqueTrips = {
-        for (var t in allTrips) t["id"]: t,
-      }.values.toList();
-
-      setState(() {
-        if (loadMore) {
-          trips.addAll(uniqueTrips);
-        } else {
-          trips = uniqueTrips;
-        }
-        hasMore = uniqueTrips.length == limit;
-        currentPage++;
-      });
     } catch (e) {
-      print("Error fetching trips: $e");
+      debugPrint("Error fetching filtered trips: $e");
     } finally {
       setState(() {
         isLoading = false;
@@ -190,12 +123,112 @@ class _SearchFilterState extends State<SearchFilter> {
     }
   }
 
-  void _scrollListener() {
-    if (_scrollController.position.pixels >=
-        _scrollController.position.maxScrollExtent - 200) {
-      if (hasMore && !isLoadingMore) {
-        _fetchTrips(loadMore: true);
+  Future<void> _fetchTripsByCategory(String categoryName, {bool loadMore = false}) async {
+    if ((loadMore && isLoadingMore) || (!loadMore && isLoading)) return;
+
+    setState(() {
+      if (loadMore) {
+        isLoadingMore = true;
+      } else {
+        isLoading = true;
+        currentPage = 1;
+        hasMore = true;
+        trips.clear();
       }
+    });
+
+    try {
+      final response = await ApiService.get("/trips?page=$currentPage&pageSize=$pageSize");
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final List<Map<String, dynamic>> pageTrips =
+            List<Map<String, dynamic>>.from(data['items'] ?? []);
+
+        final filteredPage = pageTrips.where((trip) {
+          final categories = (trip["categories"] as List?) ?? [];
+          return categories.any((cat) =>
+              (cat?["name"]?.toString().toLowerCase() ?? "") ==
+              categoryName.toLowerCase());
+        }).toList();
+
+        setState(() {
+          if (loadMore) {
+            trips.addAll(filteredPage);
+          } else {
+            trips = filteredPage;
+          }
+
+          hasMore = filteredPage.length == pageSize;
+          if (hasMore) currentPage++;
+        });
+      } else {
+        debugPrint("Failed to fetch category trips: ${response.statusCode}");
+      }
+    } catch (e) {
+      debugPrint("Error fetching category trips: $e");
+    } finally {
+      setState(() {
+        isLoading = false;
+        isLoadingMore = false;
+      });
+    }
+  }
+
+  Future<void> _fetchTrips({bool loadMore = false}) async {
+    if ((loadMore && isLoadingMore) || (!loadMore && isLoading)) return;
+
+    setState(() {
+      if (loadMore) {
+        isLoadingMore = true;
+      } else {
+        isLoading = true;
+        currentPage = 1;
+        hasMore = true;
+        trips.clear();
+      }
+    });
+
+    try {
+      final params = {
+        "page": "$currentPage",
+        "pageSize": "$pageSize",
+      };
+
+      //* Optional filters
+      if (minPrice?.isNotEmpty == true) params["minPrice"] = minPrice!;
+      if (maxPrice?.isNotEmpty == true) params["maxPrice"] = maxPrice!;
+      if (selectedDurations.isNotEmpty) {
+        params["days"] = selectedDurations.first.toString();
+      }
+
+      final queryString = params.entries.map((e) => "${e.key}=${e.value}").join("&");
+      final response = await ApiService.get("/trips?$queryString");
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final List<Map<String, dynamic>> newTrips = 
+            List<Map<String, dynamic>>.from(data['items'] ?? []);
+
+        setState(() {
+          if (loadMore) {
+            trips.addAll(newTrips);
+          } else {
+            trips = newTrips;
+          }
+
+          hasMore = newTrips.length == pageSize;
+          if (hasMore) currentPage++;
+        });
+      } else {
+        debugPrint("Failed to fetch trips: ${response.statusCode}");
+      }
+    } catch (e) {
+      debugPrint("Error fetching trips: $e");
+    } finally {
+      setState(() {
+        isLoading = false;
+        isLoadingMore = false;
+      });
     }
   }
 
@@ -490,10 +523,18 @@ class _SearchFilterState extends State<SearchFilter> {
                   : trips.isEmpty
                       ? const Center(child: Text("Tidak ada paket wisata ditemukan."))
                       : RefreshIndicator(
-                          onRefresh: () => _fetchTrips(),
+                          onRefresh: () async {
+                            if (widget.categoryName != null && widget.categoryName!.isNotEmpty) {
+                              await _fetchTripsByCategory(widget.categoryName!, loadMore: false);
+                            } else if (widget.filterSection != null && widget.filterSection!.isNotEmpty) {
+                              await _fetchTripsBySection(widget.filterSection!, loadMore: false);
+                            } else {
+                              await _fetchTrips(loadMore: false);
+                            }
+                          },
                           child: GridView.builder(
                             controller: _scrollController,
-                            itemCount: filteredTrips.length + (isLoadingMore ? 1 : 0),
+                            itemCount: trips.length + (isLoadingMore ? 1 : 0),
                             padding: EdgeInsets.symmetric(horizontal: 16),
                             gridDelegate:
                                 const SliverGridDelegateWithFixedCrossAxisCount(
@@ -502,16 +543,14 @@ class _SearchFilterState extends State<SearchFilter> {
                               mainAxisSpacing: 20,
                               childAspectRatio: 0.67,
                             ),
-                            itemBuilder: (_, index) {
-                              if (index == filteredTrips.length) {
+                            itemBuilder: (context, index) {
+                              if (index == trips.length) {
                                 return const Padding(
                                   padding: EdgeInsets.all(16.0),
-                                  child: Center(
-                                    child: CircularProgressIndicator(strokeWidth: 2),
-                                  ),
+                                  child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
                                 );
                               }
-                              final trip = filteredTrips[index];
+                              final trip = trips[index];
                               return _buildTripCard(trip);
                             },
                           ),

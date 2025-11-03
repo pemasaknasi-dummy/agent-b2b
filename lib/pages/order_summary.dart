@@ -510,6 +510,7 @@ class _OrderSummaryState extends State<OrderSummary> {
         trip: widget.trip,
         totalPrice: totalPrice,
         selectedAddOns: selectedAddOns,
+        totalOrder: widget.totalOrder
       ),
     );
   }

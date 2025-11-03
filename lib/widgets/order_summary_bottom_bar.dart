@@ -11,6 +11,7 @@ class OrderSummaryBottomBar extends StatelessWidget {
   final VoidCallback onNext;
   final Trip trip;
   final int totalPrice;
+  final int totalOrder;
   final List<Map<String, dynamic>> selectedAddOns;
 
   const OrderSummaryBottomBar({
@@ -23,6 +24,7 @@ class OrderSummaryBottomBar extends StatelessWidget {
     required this.onNext,
     required this.trip,
     required this.totalPrice,
+    required this.totalOrder,
     required this.selectedAddOns,
   });
 
@@ -79,6 +81,7 @@ class OrderSummaryBottomBar extends StatelessWidget {
                               trip: trip,
                               totalPrice: totalPrice,
                               selectedAddOns: selectedAddOns,
+                              totalOrder: totalOrder,
                             ),
                           );
                         },

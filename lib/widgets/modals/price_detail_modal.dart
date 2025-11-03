@@ -5,6 +5,7 @@ import 'package:travel_buddies_apps/models/trip.dart';
 class PriceDetailModal extends StatelessWidget {
   final Trip trip;
   final int totalPrice;
+  final int totalOrder;
   final List<Map<String, dynamic>> selectedAddOns;
 
   const PriceDetailModal({
@@ -12,6 +13,7 @@ class PriceDetailModal extends StatelessWidget {
     required this.trip,
     required this.totalPrice,
     required this.selectedAddOns,
+    required this.totalOrder,
   });
 
   @override
@@ -22,10 +24,12 @@ class PriceDetailModal extends StatelessWidget {
       decimalDigits: 0,
     );
 
+    //* Determine base price (promo or normal)
     final basePrice = (trip.promoPrice != null && trip.promoPrice! < trip.price)
-        ? trip.promoPrice!
-        : trip.price;
+        ? trip.promoPrice! * totalOrder
+        : trip.price * totalOrder;
 
+    //* Calculate add-on prices
     final totalAddOnPrice = selectedAddOns.fold<int>(
       0,
       (sum, addOn) {
@@ -39,6 +43,7 @@ class PriceDetailModal extends StatelessWidget {
       },
     );
 
+    //* Calculate total
     final finalPrice = basePrice + totalAddOnPrice;
 
     return DraggableScrollableSheet(

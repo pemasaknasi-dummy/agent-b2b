@@ -205,6 +205,41 @@ class ApiService {
     }
   }
 
+  //* GET booking history
+  static Future<List<dynamic>> getBookingHistory(int userId) async {
+    try {
+      await _ensureTokenValid();
+      final token = await _getAccessToken();
+      final url = Uri.parse("$baseUrl/users/$userId/booking-history");
+
+      final response = await http.get(url, headers: _headers(token));
+
+      if (response.statusCode == 200) {
+        final decoded = jsonDecode(response.body);
+
+        //* handle multiple response formats
+        if (decoded is List) {
+          return decoded;
+        } else if (decoded is Map) {
+          if (decoded['data'] is List) {
+            return decoded['data'];
+          } else if (decoded['items'] is List) {
+            return decoded['items']; //* your current backend structure
+          }
+        }
+
+        print("Unexpected format: $decoded");
+        return [];
+      } else {
+        print("Failed to load booking history: ${response.statusCode}");
+        return [];
+      }
+    } catch (e) {
+      print("Error fetching booking history: $e");
+      return [];
+    }
+  }
+
   //* Generic GET
   static Future<http.Response> get(String endpoint) async {
     await _ensureTokenValid();

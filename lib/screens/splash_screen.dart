@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:travel_buddies_apps/services/api_service.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -13,19 +13,16 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    _checkAuth();
+    _initApp();
   }
 
-  Future<void> _checkAuth() async {
+  Future<void> _initApp() async {
+    await ApiService.initializeAuth();
     await Future.delayed(const Duration(seconds: 2)); //* splash delay
-    final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString("auth_token");
 
     if (!mounted) return;
 
-    if (token != null && token.isNotEmpty) {
-      Navigator.pushReplacementNamed(context, "/");
-    }
+    Navigator.pushReplacementNamed(context, "/");
   }
 
   @override

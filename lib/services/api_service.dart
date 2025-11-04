@@ -17,17 +17,11 @@ class ApiService {
     return prefs.getString("auth_token");
   }
 
-  //* Get refresh token
-  // static Future<String?> _getRefreshToken() async {
-  //   final prefs = await SharedPreferences.getInstance();
-  //   return prefs.getString("refresh_token");
-  // }
-
   //* Get expiry time
-  static Future<int?> _getExpiryTime() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getInt("token_expiry");
-  }
+  // static Future<int?> _getExpiryTime() async {
+  //   final prefs = await SharedPreferences.getInstance();
+  //   return prefs.getInt("token_expiry");
+  // }
 
   //* Save new tokens
   static Future<void> _saveTokens({
@@ -54,7 +48,7 @@ class ApiService {
 
   // Todo: REFRESH TOKEN FLOW
 
-  static Future<bool> refreshToken({BuildContext? context}) async {
+  static Future<bool> refreshTokenFlow({BuildContext? context}) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final refreshToken = prefs.getString("refresh_token");
@@ -78,6 +72,7 @@ class ApiService {
           refreshToken: newRefreshToken,
           expiresInMinutes: 15,
         );
+        print("Token successfully refreshed");
         return true;
       } else {
         print("Failed to refresh token: ${response.statusCode}");
@@ -105,17 +100,65 @@ class ApiService {
   }
 
   //* Check token validity before every request
-  static Future<void> _ensureTokenValid() async {
-    final expiry = await _getExpiryTime();
-    if (expiry == null) return;
-    final now = DateTime.now().millisecondsSinceEpoch;
+  static Future<void> _ensureTokenValid({BuildContext? context}) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString("auth_token");
+      final refreshToken = prefs.getString("refresh_token");
+      final expiry = prefs.getInt("token_expiry");
 
-    //* Refresh if expired or within 1 minute of expiry
-    if (now >= expiry - 60000) {
-      final refreshed = await refreshToken();
-      if (!refreshed) {
-        print("Token refresh expired");
+      //*No tokens saved → skip
+      if (token == null || refreshToken == null || expiry == null) {
+        print("No token or refreshToken found in storage.");
+        return;
       }
+
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final timeLeft = expiry - now;
+
+      //* If token is expired or expiring in <= 60 seconds, refresh it
+      if (timeLeft <= 60000) {
+
+        // TODO: Debug Token near expiry
+        // print("Token near expiry (${timeLeft ~/ 1000}s left). Refreshing...");
+
+        final refreshed = await refreshTokenFlow(context: context);
+        if (!refreshed) {
+          print("Token refresh failed or expired.");
+          await clearTokens();
+
+          //* optional auto redirect if in UI context
+          if (context != null) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              Navigator.of(context)
+                  .pushNamedAndRemoveUntil("login", (r) => false);
+            });
+          }
+        } else {
+          print("Token refreshed successfully.");
+        }
+
+        // TODO: Debug Token still valid
+      // } else {
+      //   print("Token still valid (${timeLeft ~/ 1000}s remaining).");
+
+      }
+    } catch (e) {
+      print("Error while ensuring token validity: $e");
+    }
+  }
+
+  //* Save Token to local storage
+  static Future<void> initializeAuth() async {
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString("auth_token");
+    final userId = prefs.getInt("userId");
+
+    // TODO: Debug Token and UserId loaded
+    if (token != null && userId != null) {
+      print("Token and userId loaded successfully");
+    } else {
+      print("No saved token or userId found");
     }
   }
 
@@ -170,7 +213,7 @@ class ApiService {
     var response = await http.get(url, headers: _headers(token));
 
     if (response.statusCode == 401 || response.statusCode == 403) {
-      final refreshed = await refreshToken();
+      final refreshed = await refreshTokenFlow();
       if (refreshed) {
         final newToken = await _getAccessToken();
         response = await http.get(url, headers: _headers(newToken));
@@ -193,7 +236,7 @@ class ApiService {
     );
 
     if (response.statusCode == 401 || response.statusCode == 403) {
-      final refreshed = await refreshToken();
+      final refreshed = await refreshTokenFlow();
       if (refreshed) {
         final newToken = await _getAccessToken();
         response = await http.post(
@@ -220,7 +263,7 @@ class ApiService {
     );
 
     if (response.statusCode == 401 || response.statusCode == 403) {
-      final refreshed = await refreshToken();
+      final refreshed = await refreshTokenFlow();
       if (refreshed) {
         final newToken = await _getAccessToken();
         response = await http.put(
@@ -243,7 +286,7 @@ class ApiService {
     var response = await http.delete(url, headers: _headers(token));
 
     if (response.statusCode == 401 || response.statusCode == 403) {
-      final refreshed = await refreshToken();
+      final refreshed = await refreshTokenFlow();
       if (refreshed) {
         final newToken = await _getAccessToken();
         response = await http.delete(url, headers: _headers(newToken));
@@ -274,7 +317,7 @@ class ApiService {
       final data = json.decode(responseBody);
       return data['photo'] ?? data['photoUrl'] ?? data['url'];
     } else if (response.statusCode == 401) {
-      final refreshed = await refreshToken();
+      final refreshed = await refreshTokenFlow();
       if (refreshed) {
         final newToken = await _getAccessToken();
         request.headers['Authorization'] = 'Bearer $newToken';
@@ -305,7 +348,7 @@ class ApiService {
       );
 
       if (response.statusCode == 401 || response.statusCode == 403) {
-        final refreshed = await refreshToken();
+        final refreshed = await refreshTokenFlow();
         if (refreshed) {
           final newToken = await _getAccessToken();
           final retryResponse = await http.post(

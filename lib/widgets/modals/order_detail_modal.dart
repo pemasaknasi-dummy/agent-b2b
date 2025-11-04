@@ -71,9 +71,10 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
     try {
       final prefs = await SharedPreferences.getInstance();
       final userId = prefs.getInt("userId");
+      final token = prefs.getString("auth_token");
 
-      if (userId == null) {
-        print("No userId found in Local Storage");
+      if (userId == null || token == null || token.isEmpty) {
+        print("No valid userId or token found");
         return;
       }
 
@@ -85,10 +86,10 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
           emailController.text = user["email"] ?? "";
           phoneController.text = user["phone"] ?? "";
           ktpController.text = user["noKtp"] ?? "";
-          if (user["dateOfBirth"] != null && user["dateOfBirth"].toString().isNotEmpty) {
-            final rawDob = user["dateOfBirth"].toString();
 
-            //* Handle both "YYYY-MM-DD" or "DD/MM/YYYY" formats safely
+          //* Handle both "YYYY-MM-DD" or "DD/MM/YYYY" formats safely
+          final rawDob = user["dateOfBirth"].toString();
+          if (user["dateOfBirth"] != null && user["dateOfBirth"].toString().isNotEmpty) {
             DateTime? dob;
             if (rawDob.contains('-')) {
               dob = DateTime.tryParse(rawDob);

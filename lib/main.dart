@@ -14,11 +14,13 @@ import 'package:travel_buddies_apps/pages/search_filter.dart';
 import 'package:travel_buddies_apps/pages/trippage.dart';
 import 'package:travel_buddies_apps/screens/main_screen.dart';
 import 'package:travel_buddies_apps/screens/splash_screen.dart';
+import 'package:travel_buddies_apps/services/api_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await initializeDateFormatting('id_ID', null);
   await dotenv.load(fileName: ".env");
+  await ApiService.initializeAuth();
+  await initializeDateFormatting('id_ID', null);
 
   runApp(const TravelBuddiesApp());
 }

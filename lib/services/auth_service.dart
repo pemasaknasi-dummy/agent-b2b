@@ -54,7 +54,7 @@ class AuthService {
     if (durationUntilRefresh.isNegative) return;
 
     _refreshTimer = Timer(durationUntilRefresh, () async {
-      final success = await ApiService.refreshToken();
+      final success = await ApiService.refreshTokenFlow();
       if (success) {
         final prefs = await SharedPreferences.getInstance();
         final newToken = prefs.getString("auth_token");

@@ -410,6 +410,18 @@ class _OrderSummaryState extends State<OrderSummary> {
         paxText: "/Pax",
         buttonText: "Bayar Sekarang",
         onNext: () async {
+          //* Check if user is not logged in
+          if (_userId == null) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text("Silakan masuk terlebih dahulu untuk memesan")),
+            );
+
+            //* Navigate to login page
+            Navigator.pushNamed(context, "login");
+            return;
+          }
+
+          //* Continue validation for payment
           bool hasError = false;
 
           if (selectedPayment == null || selectedPayment!.isEmpty) {

@@ -7,7 +7,7 @@ class Formatter {
     if (number is int) {
       value = number;
     } else if (number is String) {
-      value = int.tryParse(number) ?? 0;
+      value = int.tryParse(number.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
     }
 
     final formatter = NumberFormat.currency(

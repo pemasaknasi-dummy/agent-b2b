@@ -48,6 +48,8 @@ class _ProfilePageState extends State<ProfilePage> {
   Future<void> _fetchProfile() async {
     final prefs = await SharedPreferences.getInstance();
     _userId = prefs.getInt("userId");
+
+    // TODO: for debugging get Token
     // token = prefs.getString("auth_token");
     // debugPrint(token);
 
@@ -326,6 +328,115 @@ class _ProfilePageState extends State<ProfilePage> {
       );
     }
 
+    //* if not logged in
+    if (_userId == null) {
+      return Scaffold(
+        backgroundColor: Colors.white,
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(24.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 16),
+                const Text(
+                  "Profil",
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  "Jelajahi pengalaman baru, mulai dengan masuk "
+                  "atau daftar di Travel Buddies.",
+                  style: TextStyle(fontSize: 15, height: 1.5),
+                ),
+                const SizedBox(height: 24),
+
+                //* Login Button
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.black,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    onPressed: () {
+                      Navigator.pushNamed(context, "login");
+                    },
+                    child: const Text(
+                      "Masuk Akun atau Daftar",
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 32),
+
+                //* Links
+                GestureDetector(
+                  onTap: () async {
+                    final Uri termsUrl = Uri.parse("https://travelbuddies.co.id/syarat-ketentuan");
+                    if (await canLaunchUrl(termsUrl)) {
+                      await launchUrl(termsUrl, mode: LaunchMode.externalApplication);
+                    }
+                  },
+                  child: const Text(
+                    "Syarat & Ketentuan",
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: Colors.blue,
+                      decoration: TextDecoration.underline,
+                      decorationColor: Colors.blue,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                GestureDetector(
+                  onTap: () async {
+                    final Uri privacyUrl = Uri.parse("https://travelbuddies.co.id/kebijakan-privasi");
+                    if (await canLaunchUrl(privacyUrl)) {
+                      await launchUrl(privacyUrl, mode: LaunchMode.externalApplication);
+                    }
+                  },
+                  child: const Text(
+                    "Kebijakan Privasi",
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: Colors.blue,
+                      decoration: TextDecoration.underline,
+                      decorationColor: Colors.blue,
+                    ),
+                  ),
+                ),
+
+                const Spacer(),
+
+                //* Version text centered at bottom
+                Center(
+                  child: Text(
+                    "V1.0.0",
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: Colors.grey.shade600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
@@ -513,6 +624,8 @@ class _ProfilePageState extends State<ProfilePage> {
                             fontSize: 16,
                             fontWeight: FontWeight.w400,
                             color: Colors.blue,
+                            decoration: TextDecoration.underline,
+                            decorationColor: Colors.blue,
                           ),
                         ),
                       ),
@@ -530,28 +643,24 @@ class _ProfilePageState extends State<ProfilePage> {
                             fontSize: 16,
                             fontWeight: FontWeight.w400,
                             color: Colors.blue,
+                            decoration: TextDecoration.underline,
+                            decorationColor: Colors.blue,
                           ),
                         ),
                       ),
                       const SizedBox(height: 16),
                       GestureDetector(
-                        onTap: () async {
-                          if (_userId == null) {
-                            //* Navigate to login page
-                            Navigator.pushNamed(context, "login");
-                          } else {
-                            //* Logout and go to homepage
-                            await AuthService.logout(context);
-                          }
+                        onTap: () => {
+                          AuthService.logout(context)
                         },
                         child: Text(
-                          (_userId == null) ? "Masuk Akun" : "Keluar Akun",
+                          "Keluar Akun",
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w400,
-                            color: (_userId == null)
-                                ? Colors.blue
-                                : Colors.red,
+                            color: Colors.red,
+                            decoration: TextDecoration.underline,
+                            decorationColor: Colors.red,
                           ),
                         ),
                       ),
@@ -567,7 +676,6 @@ class _ProfilePageState extends State<ProfilePage> {
                     "V1.0.0",
                     style: TextStyle(
                       fontSize: 16,
-                      fontWeight: FontWeight.w400,
                       color: Colors.grey.shade600,
                     ),
                   ),

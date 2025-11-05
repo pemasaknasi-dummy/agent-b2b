@@ -88,11 +88,11 @@ class _DetailTripPageState extends State<DetailTripPage> {
     //* total for main trip (price * slots)
     final int totalTripPrice = tripUnitPrice * slots;
 
-    // calculate total add-ons price
+    //* calculate total add-ons price
     final additionalOrder = booking["additionalOrder"] as List<dynamic>? ?? [];
     int totalAddOnsPrice = 0;
 
-    // additional prices list (safely fetch)
+    //* additional prices list (safely fetch)
     final additionalPrices = (trip["destinations"] != null &&
             (trip["destinations"] as List).isNotEmpty)
         ? (trip["destinations"][0]["additional_prices"] as List<dynamic>? ?? [])
@@ -104,7 +104,7 @@ class _DetailTripPageState extends State<DetailTripPage> {
           ? item["quantity"] as int
           : int.tryParse(item["quantity"]?.toString() ?? "1") ?? 1;
 
-      // find matching additional price
+      //* find matching additional price
       final matching = additionalPrices.firstWhere(
         (p) => p["additionalId"] == additionalId,
         orElse: () => null,
@@ -120,6 +120,10 @@ class _DetailTripPageState extends State<DetailTripPage> {
 
     //* final total (int)
     final int finalPrice = totalTripPrice + totalAddOnsPrice;
+
+    final createdAt = DateTime.tryParse(booking["createdAt"] ?? "") ?? DateTime.now();
+    final now = DateTime.now();
+    final differenceInHours = now.difference(createdAt).inHours;
 
     Color statusColor;
     switch (status.toLowerCase()) {
@@ -467,8 +471,8 @@ class _DetailTripPageState extends State<DetailTripPage> {
 
                     const SizedBox(height: 20),
 
-                    //* Feedback
-                    if (status.toLowerCase() == "success")
+                    //* Feedback (only show after 48 hours of payment)
+                    if (status.toLowerCase() == "paid" && differenceInHours >= 48)
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
@@ -519,8 +523,8 @@ class _DetailTripPageState extends State<DetailTripPage> {
                         ),
                       ),
 
-                    //* Payment Button
-                    if (status.toLowerCase() == "failed" || status.toLowerCase() == "pending")
+                    //* Complete Payment Button
+                    if (status.toLowerCase() != "paid" && status.toLowerCase() != "pending" && status.toLowerCase() != "expired" && status.toLowerCase() != "settled")
                       Column(
                         children: [
                           ElevatedButton(
@@ -538,7 +542,43 @@ class _DetailTripPageState extends State<DetailTripPage> {
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: const [
                                 Text(
-                                  "Selesaikan Pembayaran Disini",
+                                  "Selesaikan Pembayaran",
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                Icon(
+                                  CupertinoIcons.arrow_right_circle,
+                                  color: Colors.white,
+                                  size: 25,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+
+                    //* Continue Payment Button
+                    if (status.toLowerCase() == "pending")
+                      Column(
+                        children: [
+                          ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.blue,
+                              minimumSize: const Size(double.infinity, 48),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                            ),
+                            onPressed: () {
+                              // TODO: implement pembayaran
+                            },
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: const [
+                                Text(
+                                  "Lanjutkan Pembayaran",
                                   style: TextStyle(
                                     color: Colors.white,
                                     fontWeight: FontWeight.bold,

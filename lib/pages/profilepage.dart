@@ -7,7 +7,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/services/auth_service.dart';
 import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 class ProfilePage extends StatefulWidget {
@@ -384,11 +383,16 @@ class _ProfilePageState extends State<ProfilePage> {
 
                 //* Links
                 GestureDetector(
-                  onTap: () async {
-                    final Uri termsUrl = Uri.parse("https://travelbuddies.co.id/syarat-ketentuan");
-                    if (await canLaunchUrl(termsUrl)) {
-                      await launchUrl(termsUrl, mode: LaunchMode.externalApplication);
-                    }
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const _InAppWebViewPage(
+                          title: "Syarat & Ketentuan",
+                          url: "https://travelbuddies.co.id/syarat-ketentuan",
+                        ),
+                      ),
+                    );
                   },
                   child: const Text(
                     "Syarat & Ketentuan",
@@ -402,11 +406,16 @@ class _ProfilePageState extends State<ProfilePage> {
                 ),
                 const SizedBox(height: 16),
                 GestureDetector(
-                  onTap: () async {
-                    final Uri privacyUrl = Uri.parse("https://travelbuddies.co.id/kebijakan-privasi");
-                    if (await canLaunchUrl(privacyUrl)) {
-                      await launchUrl(privacyUrl, mode: LaunchMode.externalApplication);
-                    }
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const _InAppWebViewPage(
+                          title: "Kebijakan Privasi",
+                          url: "https://travelbuddies.co.id/kebijakan-privasi",
+                        ),
+                      ),
+                    );
                   },
                   child: const Text(
                     "Kebijakan Privasi",

@@ -8,6 +8,7 @@ import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/services/auth_service.dart';
 import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -612,17 +613,21 @@ class _ProfilePageState extends State<ProfilePage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       GestureDetector(
-                        onTap: () async {
-                          final Uri termsUrl = Uri.parse("https://travelbuddies.co.id/syarat-ketentuan");
-                          if (await canLaunchUrl(termsUrl)) {
-                            await launchUrl(termsUrl, mode: LaunchMode.externalApplication);
-                          }
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const _InAppWebViewPage(
+                                title: "Syarat & Ketentuan",
+                                url: "https://travelbuddies.co.id/syarat-ketentuan",
+                              ),
+                            ),
+                          );
                         },
                         child: const Text(
                           "Syarat & Ketentuan",
                           style: TextStyle(
                             fontSize: 16,
-                            fontWeight: FontWeight.w400,
                             color: Colors.blue,
                             decoration: TextDecoration.underline,
                             decorationColor: Colors.blue,
@@ -631,17 +636,21 @@ class _ProfilePageState extends State<ProfilePage> {
                       ),
                       const SizedBox(height: 16),
                       GestureDetector(
-                        onTap: () async {
-                          final Uri privacyUrl = Uri.parse("https://travelbuddies.co.id/kebijakan-privasi");
-                          if (await canLaunchUrl(privacyUrl)) {
-                            await launchUrl(privacyUrl, mode: LaunchMode.externalApplication);
-                          }
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const _InAppWebViewPage(
+                                title: "Kebijakan Privasi",
+                                url: "https://travelbuddies.co.id/kebijakan-privasi",
+                              ),
+                            ),
+                          );
                         },
                         child: const Text(
                           "Kebijakan Privasi",
                           style: TextStyle(
                             fontSize: 16,
-                            fontWeight: FontWeight.w400,
                             color: Colors.blue,
                             decoration: TextDecoration.underline,
                             decorationColor: Colors.blue,
@@ -855,6 +864,56 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
           ),
           if (isDropdown) const Icon(Icons.keyboard_arrow_down, color: Colors.grey),
+        ],
+      ),
+    );
+  }
+}
+
+class _InAppWebViewPage extends StatefulWidget {
+  final String title;
+  final String url;
+
+  const _InAppWebViewPage({
+    required this.title,
+    required this.url,
+  });
+
+  @override
+  State<_InAppWebViewPage> createState() => _InAppWebViewPageState();
+}
+
+class _InAppWebViewPageState extends State<_InAppWebViewPage> {
+  bool _isLoading = true;
+  late final WebViewController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setNavigationDelegate(
+        NavigationDelegate(
+          onPageStarted: (_) => setState(() => _isLoading = true),
+          onPageFinished: (_) => setState(() => _isLoading = false),
+        ),
+      )
+      ..loadRequest(Uri.parse(widget.url));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.title),
+        backgroundColor: Colors.white,
+        foregroundColor: Colors.black,
+      ),
+      body: Stack(
+        children: [
+          WebViewWidget(controller: _controller),
+          if (_isLoading)
+            const Center(child: CircularProgressIndicator()),
         ],
       ),
     );

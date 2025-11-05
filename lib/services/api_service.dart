@@ -240,6 +240,28 @@ class ApiService {
     }
   }
 
+  //* GET booking by ID
+  static Future<Map<String, dynamic>?> getBookingById(int bookingId) async {
+    try {
+      await _ensureTokenValid();
+      final token = await _getAccessToken();
+      final url = Uri.parse("$baseUrl/users/bookings/$bookingId");
+
+      final response = await http.get(url, headers: _headers(token));
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return data;
+      } else {
+        debugPrint("Error fetching booking detail: ${response.statusCode}");
+        return null;
+      }
+    } catch (e) {
+      debugPrint("Exception in getBookingById: $e");
+      return null;
+    }
+  }
+
   //* Generic GET
   static Future<http.Response> get(String endpoint) async {
     await _ensureTokenValid();

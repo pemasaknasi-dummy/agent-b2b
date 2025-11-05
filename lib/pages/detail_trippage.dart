@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:intl/intl.dart';
+import 'package:travel_buddies_apps/helpers/formatter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class DetailTripPage extends StatefulWidget implements PreferredSizeWidget {
@@ -62,26 +64,79 @@ class _DetailTripPageState extends State<DetailTripPage> {
 
   @override
   Widget build(BuildContext context) {
-    final trip = widget.trip;
-    final String status = trip["status"] ?? "";
+    final booking = widget.trip;
+    final trip = booking["trip"];
+    final slots = (booking["slots"] ?? 1) is int
+        ? booking["slots"] as int
+        : int.tryParse((booking["slots"] ?? "1").toString()) ?? 1;
+
+    final String status = booking["status"] ?? "";
     final String statusText = _getStatusText(status);
+
+    //* get trip price: prefer promoPrice if available and > 0, else price
+    int parseIntSafe(dynamic v) {
+      if (v == null) return 0;
+      if (v is int) return v;
+      if (v is double) return v.toInt();
+      return int.tryParse(v.toString()) ?? 0;
+    }
+
+    final tripPromo = parseIntSafe(trip["promoPrice"]);
+    final tripBase = parseIntSafe(trip["price"]);
+    final int tripUnitPrice = (tripPromo > 0) ? tripPromo : tripBase;
+
+    //* total for main trip (price * slots)
+    final int totalTripPrice = tripUnitPrice * slots;
+
+    // calculate total add-ons price
+    final additionalOrder = booking["additionalOrder"] as List<dynamic>? ?? [];
+    int totalAddOnsPrice = 0;
+
+    // additional prices list (safely fetch)
+    final additionalPrices = (trip["destinations"] != null &&
+            (trip["destinations"] as List).isNotEmpty)
+        ? (trip["destinations"][0]["additional_prices"] as List<dynamic>? ?? [])
+        : <dynamic>[];
+
+    for (final item in additionalOrder) {
+      final additionalId = item["additionalId"];
+      final quantity = (item["quantity"] is int)
+          ? item["quantity"] as int
+          : int.tryParse(item["quantity"]?.toString() ?? "1") ?? 1;
+
+      // find matching additional price
+      final matching = additionalPrices.firstWhere(
+        (p) => p["additionalId"] == additionalId,
+        orElse: () => null,
+      );
+
+      if (matching != null) {
+        final pPromo = parseIntSafe(matching["promoPrice"]);
+        final pBase = parseIntSafe(matching["price"]);
+        final unitPrice = (pPromo > 0) ? pPromo : pBase;
+        totalAddOnsPrice += unitPrice * quantity;
+      }
+    }
+
+    //* final total (int)
+    final int finalPrice = totalTripPrice + totalAddOnsPrice;
 
     Color statusColor;
     switch (status.toLowerCase()) {
-      case "success":
+      case "paid":
         statusColor = Colors.green;
-        break;
-      case "failed":
-        statusColor = Colors.red;
-        break;
-      case "expired":
-        statusColor = Colors.grey;
         break;
       case "pending":
         statusColor = Colors.blue;
         break;
-      default:
+      case "expired":
+        statusColor = Colors.grey;
+        break;
+      case "settled":
         statusColor = Colors.black;
+        break;
+      default:
+        statusColor = Colors.red;
     }
 
     //* format waktu mm:ss
@@ -95,7 +150,7 @@ class _DetailTripPageState extends State<DetailTripPage> {
         backgroundColor: Colors.white,
         centerTitle: true,
         title: Text(
-          trip["title"] ?? "",
+          trip["title"] ?? "-",
           style: const TextStyle(
               color: Colors.black, fontWeight: FontWeight.bold, fontSize: 16),
         ),
@@ -169,7 +224,7 @@ class _DetailTripPageState extends State<DetailTripPage> {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
-                                "${trip["id"] ?? 0}",
+                                "${booking["orderId"] ?? 0}",
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -193,7 +248,6 @@ class _DetailTripPageState extends State<DetailTripPage> {
                             ],
                           ),
                           
-                          
                           const Divider(height: 32),
 
                           const Text(
@@ -207,12 +261,27 @@ class _DetailTripPageState extends State<DetailTripPage> {
                             children: [
                               ClipRRect(
                                 borderRadius: BorderRadius.circular(8),
-                                child: Image.network(
-                                  trip["image"] ?? "https://picsum.photos/300",
-                                  width: 80,
-                                  height: 80,
-                                  fit: BoxFit.cover,
-                                ),
+                                child: (trip["image"] != null && trip["image"].toString().isNotEmpty)
+                                    ? Image.network(
+                                        trip["image"],
+                                        width: 80,
+                                        height: 90,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (context, error, stackTrace) {
+                                          return Image.asset(
+                                            "assets/empty_image.webp",
+                                            width: 80,
+                                            height: 90,
+                                            fit: BoxFit.cover,
+                                          );
+                                        },
+                                      )
+                                    : Image.asset(
+                                        "assets/empty_image.webp",
+                                        width: 80,
+                                        height: 90,
+                                        fit: BoxFit.cover,
+                                      ),
                               ),
                               const SizedBox(width: 12),
                               Expanded(
@@ -232,7 +301,7 @@ class _DetailTripPageState extends State<DetailTripPage> {
                                           const Icon(Icons.calendar_today,
                                               size: 14, color: Colors.black54),
                                           const SizedBox(width: 4),
-                                          Text(trip["date"] ?? "27/08/2025"),
+                                          Text(_formatDate(trip["date"])),
                                         ],
                                       ),
                                     ),
@@ -240,14 +309,14 @@ class _DetailTripPageState extends State<DetailTripPage> {
                                     Text(
                                       trip["title"] ?? "",
                                       style: const TextStyle(
-                                          fontSize: 12, fontWeight: FontWeight.w400),
+                                          fontSize: 13, fontWeight: FontWeight.w400),
                                     ),
                                     Text(
-                                      trip["desc"] ?? "",
+                                      trip["subtitle"] ?? "",
                                       style: const TextStyle(
-                                          fontSize: 12,
+                                          fontSize: 13,
                                           fontWeight: FontWeight.w600,
-                                          color: Colors.black54),
+                                          color: Colors.black),
                                     ),
                                   ],
                                 ),
@@ -256,46 +325,117 @@ class _DetailTripPageState extends State<DetailTripPage> {
                           ),
 
                           const SizedBox(height: 16),
-                          const Text(
-                            "Harga Paket Utama",
-                            style: TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                          const SizedBox(height: 4),
+
                           Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Flexible(
-                                child: Text(
-                                  trip["desc"] ?? "",
-                                  softWrap: true,
-                                  style: const TextStyle(
-                                      fontSize: 13, color: Colors.black54),
-                                ),
-                              ),
+                              Text("Metode Pembayaran"),
                               SizedBox(width: 5),
-                              Text("${trip["price"] ?? 0}",
-                                  style:
-                                      const TextStyle(fontWeight: FontWeight.bold)),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Text(
+                                    "Bank ${booking["payment"]["method"]}",
+                                    style: const TextStyle(fontWeight: FontWeight.bold)
+                                  ),
+                                  Text(
+                                    "Virtual Account"
+                                  ),
+                                ],
+                              ),
                             ],
                           ),
 
                           const SizedBox(height: 16),
+
+                          //* Harga Paket Utama
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text(
+                                      "Harga Paket Utama",
+                                      style: TextStyle(fontWeight: FontWeight.bold),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    RichText(
+                                      text: TextSpan(
+                                        style: const TextStyle(
+                                          color: Colors.black,
+                                          fontSize: 14,
+                                        ),
+                                        children: [
+                                          TextSpan(text: trip["title"] ?? "-"),
+                                          if (slots > 1) ...[
+                                            const TextSpan(text: " "),
+                                            TextSpan(
+                                              text: "(x$slots)",
+                                              style: const TextStyle(fontWeight: FontWeight.bold),
+                                            ),
+                                          ],
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Text(
+                                Formatter.formatPrice(totalTripPrice),
+                                style: const TextStyle(fontWeight: FontWeight.bold),
+                              ),
+                            ],
+                          ),
+
+                          const SizedBox(height: 16),
+
                           const Text(
                             "Harga Upgrade Item",
                             style: TextStyle(fontWeight: FontWeight.bold),
                           ),
                           const SizedBox(height: 4),
+                          //* FIXED List.generate with spread operator
+                          ...List.generate(additionalOrder.length, (index) {
+                            final item = additionalOrder[index];
+                            final quantity = (item["quantity"] is int)
+                                ? item["quantity"] as int
+                                : int.tryParse(item["quantity"]?.toString() ?? "1") ?? 1;
+                            final additionalId = item["additionalId"];
+                            final matching = additionalPrices.firstWhere(
+                              (p) => p["additionalId"] == additionalId,
+                              orElse: () => null,
+                            );
 
-                          // ✅ FIXED List.generate with spread operator
-                          ...List.generate((trip["upgrades"] ?? []).length, (index) {
-                            final item = trip["upgrades"][index];
+                            final pPromo = parseIntSafe(matching?["promoPrice"]);
+                            final pBase = parseIntSafe(matching?["price"]);
+                            final unitPrice = (pPromo > 0) ? pPromo : pBase;
+                            final totalAddOnsPrice = unitPrice * quantity;
+
                             return Padding(
                               padding: const EdgeInsets.symmetric(vertical: 2),
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Text("• ${item['name']} (x${item['qty']})"),
-                                  Text("${item['price']}"),
+                                  Padding(
+                                    padding: EdgeInsets.only(left: 8),
+                                    child: Row(
+                                      children: [
+                                        Text("• ${item['name']} "),
+                                        Text(
+                                          "(x${item['quantity']})",
+                                          style: TextStyle(fontWeight: FontWeight.bold),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Text(
+                                    Formatter.formatPrice(totalAddOnsPrice),
+                                    style: TextStyle(fontWeight: FontWeight.bold),
+                                  ),
                                 ],
                               ),
                             );
@@ -313,7 +453,7 @@ class _DetailTripPageState extends State<DetailTripPage> {
                                 ),
                               ),
                               Text(
-                                "${trip["price"] ?? 0}",
+                                Formatter.formatPrice(finalPrice),
                                 style: const TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 16,
@@ -451,17 +591,27 @@ class _DetailTripPageState extends State<DetailTripPage> {
 
   String _getStatusText(String status) {
     switch (status.toLowerCase()) {
-      case "success":
+      case "paid":
         return "Berhasil";
-      case "failed":
-        return "Gagal";
-      case "expired":
-        return "Kadaluarsa";
-      case "menunggu":
       case "pending":
         return "Menunggu";
+      case "expired":
+        return "Expired";
+      case "settled":
+        return "Selesai";
       default:
-        return "Tidak Diketahui";
+        return "Gagal";
+    }
+  }
+
+  String _formatDate(String? isoDate) {
+    if (isoDate == null || isoDate.isEmpty) return "-";
+    try {
+      final date = DateTime.parse(isoDate).toLocal();
+      final formatter = DateFormat("d/MM/yyyy", "id_ID");
+      return formatter.format(date);
+    } catch (e) {
+      return "-";
     }
   }
 }

@@ -37,6 +37,7 @@ class _ProfilePageState extends State<ProfilePage> {
   String _gender = "";
   
   int? _userId;
+  // String? token;
 
   @override
   void initState() {
@@ -47,6 +48,8 @@ class _ProfilePageState extends State<ProfilePage> {
   Future<void> _fetchProfile() async {
     final prefs = await SharedPreferences.getInstance();
     _userId = prefs.getInt("userId");
+    // token = prefs.getString("auth_token");
+    // debugPrint(token);
 
     if (_userId == null) {
       setState(() {

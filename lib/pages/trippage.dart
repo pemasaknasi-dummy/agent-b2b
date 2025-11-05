@@ -46,7 +46,9 @@ class _TripPageState extends State<TripPage> {
           final trip = b["trip"] ?? {};
           final payment = b["payment"] ?? {};
           return {
+            "bookingId": b["bookingId"],
             "id": b["orderId"].toString(),
+            "date": trip["date"],
             "title": trip["title"] ?? "Tanpa Judul",
             "desc": trip["subtitle"] ?? "",
             "price": payment["amount"],
@@ -89,13 +91,29 @@ class _TripPageState extends State<TripPage> {
                     itemBuilder: (context, index) {
                       final trip = trips[index];
                       return GestureDetector(
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => DetailTripPage(trip: trip),
-                            ),
-                          );
+                        onTap: () async {
+                          final bookingId = trip["bookingId"];
+                          if (bookingId == null) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text("Booking ID tidak ditemukan")),
+                            );
+                            return;
+                          }
+
+                          final bookingDetail = await ApiService.getBookingById(bookingId);
+
+                          if (bookingDetail != null && context.mounted) {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => DetailTripPage(trip: bookingDetail),
+                              ),
+                            );
+                          } else {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text("Gagal memuat detail booking.")),
+                            );
+                          }
                         },
                         child: _buildTripCard(
                           context: context,
@@ -146,15 +164,15 @@ class _TripPageState extends State<TripPage> {
     Color statusColor;
     switch (status) {
       case "paid":
-        statusText = "Pembayaran Berhasil";
+        statusText = "Berhasil";
         statusColor = Colors.green;
         break;
       case "pending":
-        statusText = "Menunggu Pembayaran";
+        statusText = "Menunggu";
         statusColor = Colors.blue;
         break;
       case "expired":
-        statusText = "Pembayaran Expired";
+        statusText = "Expired";
         statusColor = Colors.grey;
         break;
       case "settled":
@@ -162,7 +180,7 @@ class _TripPageState extends State<TripPage> {
         statusColor = Colors.black;
         break;
       default:
-        statusText = "Pembayaran Gagal";
+        statusText = "Gagal";
         statusColor = Colors.red;
     }
 
@@ -186,7 +204,7 @@ class _TripPageState extends State<TripPage> {
           Row(
             children: [
               Text(
-                "Order ID : ",
+                "ID Transaksi : ",
                 style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13),
               ),
               Text(
@@ -200,7 +218,7 @@ class _TripPageState extends State<TripPage> {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
                       content: Text(
-                        "Order ID disalin",
+                        "ID Transaksi disalin",
                         style: TextStyle(fontWeight: FontWeight.bold),
                       ),
                       backgroundColor: Colors.grey,

@@ -185,6 +185,7 @@ class _DetailTripState extends State<DetailTrip> {
                           child: Column(
                             children: [
                               Text(
+                                textAlign: TextAlign.center,
                                 "${trip.title} ${trip.days} Hari",
                                 style: const TextStyle(fontSize: 16),
                               ),
@@ -284,16 +285,13 @@ class _DetailTripState extends State<DetailTrip> {
                                   ),
                                   padding: const EdgeInsets.symmetric(horizontal: 2),
                                   selected: selectedDate?.date == date.date,
-                                  onSelected: isAvailable
-                                      ? (_) {
-                                          _onDateSelected(date);
-                                        }
-                                      : null,
+                                  onSelected: (_) {
+                                    _onDateSelected(date);
+                                  },
                                   backgroundColor:
                                       isAvailable ? Colors.grey.shade100 : Colors.red.shade50,
                                   selectedColor: 
                                       isAvailable ? Colors.blue.shade50 : Colors.red.shade100,
-                                  disabledColor: Colors.red.shade50,
                                 );
                               }).toList();
                             })(),

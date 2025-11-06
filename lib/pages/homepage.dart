@@ -105,58 +105,58 @@ class _HomePageState extends State<HomePage> {
           ),
 
           //* Feedback
-          SliverToBoxAdapter(
-            child: isLoading ? const SkeletonBox(width: 100, height: 50) : Container(
-              margin: const EdgeInsets.all(16),
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(8),
-                image: const DecorationImage(
-                  image: AssetImage("assets/bg_feedback.webp"),
-                  fit: BoxFit.cover,
-                ),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  SizedBox(
-                    width: 230,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          "Ceritakan Pengalamanmu",
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                        ),
-                        const Text(
-                          "Bagikan feedback perjalananmu dan dapatkan dokumentasi foto liburan spesial dari Travelbuddies.",
-                          style: TextStyle(fontSize: 10),
-                        ),
-                        const SizedBox(height: 8),
-                        ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.blue,
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 24),
-                          ),
-                          onPressed: () => Navigator.pushNamed(context, "feedback"),
-                          child: const Text(
-                            "Isi Feedback",
-                            style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
-                          ),
-                        )
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 5),
-                  Image.asset("assets/camera.webp"),
-                ],
-              ),
-            ),
-          ),
+          // SliverToBoxAdapter(
+          //   child: isLoading ? const SkeletonBox(width: 100, height: 50) : Container(
+          //     margin: const EdgeInsets.all(16),
+          //     padding: const EdgeInsets.all(10),
+          //     decoration: BoxDecoration(
+          //       borderRadius: BorderRadius.circular(8),
+          //       image: const DecorationImage(
+          //         image: AssetImage("assets/bg_feedback.webp"),
+          //         fit: BoxFit.cover,
+          //       ),
+          //     ),
+          //     child: Row(
+          //       crossAxisAlignment: CrossAxisAlignment.center,
+          //       children: [
+          //         SizedBox(
+          //           width: 230,
+          //           child: Column(
+          //             crossAxisAlignment: CrossAxisAlignment.start,
+          //             children: [
+          //               const Text(
+          //                 "Ceritakan Pengalamanmu",
+          //                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          //               ),
+          //               const Text(
+          //                 "Bagikan feedback perjalananmu dan dapatkan dokumentasi foto liburan spesial dari Travelbuddies.",
+          //                 style: TextStyle(fontSize: 10),
+          //               ),
+          //               const SizedBox(height: 8),
+          //               ElevatedButton(
+          //                 style: ElevatedButton.styleFrom(
+          //                   backgroundColor: Colors.blue,
+          //                   foregroundColor: Colors.white,
+          //                   shape: RoundedRectangleBorder(
+          //                     borderRadius: BorderRadius.circular(8),
+          //                   ),
+          //                   padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 24),
+          //                 ),
+          //                 onPressed: () => Navigator.pushNamed(context, "feedback"),
+          //                 child: const Text(
+          //                   "Isi Feedback",
+          //                   style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
+          //                 ),
+          //               )
+          //             ],
+          //           ),
+          //         ),
+          //         const SizedBox(width: 5),
+          //         Image.asset("assets/camera.webp"),
+          //       ],
+          //     ),
+          //   ),
+          // ),
 
           //* Categories
           SliverToBoxAdapter(child: isLoading ? const CategoryCardsSkeleton() : CategoryCards()),

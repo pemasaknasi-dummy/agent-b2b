@@ -55,7 +55,7 @@ class _HomePageState extends State<HomePage> {
             title: Padding(
               padding: const EdgeInsets.all(5),
               child: GestureDetector(
-                onTap: () => Navigator.pushNamed(context, "searchFilter"),
+                onTap: () => Navigator.pushNamed(context, "searchResults"),
                 child: Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
@@ -80,7 +80,7 @@ class _HomePageState extends State<HomePage> {
           //* Banner
           SliverToBoxAdapter(
             child: FutureBuilder(
-              future: ApiService.get("/banners"), // example
+              future: ApiService.get("/banners"),
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return const HeaderSliderSkeleton();

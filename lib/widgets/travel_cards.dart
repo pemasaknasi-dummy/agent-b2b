@@ -5,7 +5,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
 import 'package:travel_buddies_apps/helpers/formatter.dart';
 import 'package:travel_buddies_apps/pages/detail_trip.dart';
-import 'package:travel_buddies_apps/pages/search_filter.dart';
+import 'package:travel_buddies_apps/pages/search_results.dart';
 
 class TravelCards extends StatefulWidget {
   final String title;
@@ -86,7 +86,7 @@ class _TravelCardsState extends State<TravelCards> {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (context) => SearchFilter(
+                        builder: (context) => SearchResults(
                           filterSection: widget.filterSection,
                         ),
                       ),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:intl/intl.dart';
 import 'package:travel_buddies_apps/helpers/formatter.dart';
+import 'package:travel_buddies_apps/pages/feedback.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class DetailTripPage extends StatefulWidget implements PreferredSizeWidget {
@@ -471,8 +472,8 @@ class _DetailTripPageState extends State<DetailTripPage> {
 
                     const SizedBox(height: 20),
 
-                    //* Feedback (only show after 48 hours of payment)
-                    if (status.toLowerCase() == "paid" && differenceInHours >= 48)
+                    // TODO: Feedback (only show after 48 hours of payment)
+                    if (status.toLowerCase() == "paid" && differenceInHours >= 27)
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
@@ -508,7 +509,27 @@ class _DetailTripPageState extends State<DetailTripPage> {
                                       ),
                                       padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 24),
                                     ),
-                                    onPressed: () => Navigator.pushNamed(context, "feedback"),
+                                    onPressed: () {
+                                      final bookingId = booking["bookingId"] ?? 0;
+                                      final trip = booking["trip"] ?? {};
+                                      final tripDate = booking["tripDate"] ?? {};
+                                      final user = booking["user"] ?? {};
+
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) => FeedBack(
+                                            bookingId: bookingId,
+                                            tripTitle: trip["title"] ?? "",
+                                            tripType: trip["type"] ?? "",
+                                            date: DateTime.tryParse(tripDate["date"] ?? "") ?? DateTime.now(),
+                                            crews: tripDate["crews"] ?? [],
+                                            userName: trip["name"] ?? "",
+                                            userPhone: user["phone"] ?? "",
+                                          ),
+                                        ),
+                                      );
+                                    },
                                     child: const Text(
                                       "Isi Feedback",
                                       style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
@@ -523,7 +544,7 @@ class _DetailTripPageState extends State<DetailTripPage> {
                         ),
                       ),
 
-                    //* Complete Payment Button
+                    // TODO: Complete Payment Button
                     if (status.toLowerCase() != "paid" && status.toLowerCase() != "pending" && status.toLowerCase() != "expired" && status.toLowerCase() != "settled")
                       Column(
                         children: [
@@ -559,7 +580,7 @@ class _DetailTripPageState extends State<DetailTripPage> {
                         ],
                       ),
 
-                    //* Continue Payment Button
+                    // TODO: Continue Payment Button
                     if (status.toLowerCase() == "pending")
                       Column(
                         children: [
@@ -599,7 +620,7 @@ class _DetailTripPageState extends State<DetailTripPage> {
               ),
             ),
 
-            //* WhatsApp Button
+            // TODO: WhatsApp Button
             GestureDetector(
               onTap: _openWhatsApp,
               child: Container(

@@ -262,6 +262,33 @@ class ApiService {
     }
   }
 
+  //* GET Feedback by bookingId
+  static Future<Map<String, dynamic>?> fetchFeedback(int bookingId) async {
+    try {
+      await _ensureTokenValid();
+      final token = await _getAccessToken();
+
+      final url = Uri.parse("$baseUrl/feedbacks/booking/$bookingId");
+      final response = await http.get(url, headers: _headers(token));
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return data["data"] ?? data;
+      }
+
+      if (response.statusCode == 404) {
+        // No feedback yet — valid case
+        return null;
+      }
+
+      debugPrint("Failed to fetch feedback: ${response.statusCode} → ${response.body}");
+      return null;
+    } catch (e) {
+      debugPrint("Error fetching feedback: $e");
+      return null;
+    }
+  }
+
   //* Generic GET
   static Future<http.Response> get(String endpoint) async {
     await _ensureTokenValid();

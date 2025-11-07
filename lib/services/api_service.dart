@@ -277,7 +277,7 @@ class ApiService {
       }
 
       if (response.statusCode == 404) {
-        // No feedback yet — valid case
+        //* No feedback yet — valid case
         return null;
       }
 
@@ -448,6 +448,32 @@ class ApiService {
     } catch (e) {
       debugPrint("Booking error: $e");
       return {"error": "Terjadi kesalahan jaringan"};
+    }
+  }
+
+  //* Create Feedback
+  static Future<Map<String, dynamic>?> createFeedback(Map<String, dynamic> payload) async {
+    try {
+      await _ensureTokenValid();
+      final token = await _getAccessToken();
+
+      final url = Uri.parse("$baseUrl/feedbacks");
+
+      final response = await http.post(
+        url,
+        headers: _headers(token),
+        body: jsonEncode(payload),
+      );
+
+      if (response.statusCode == 201 || response.statusCode == 200) {
+        return jsonDecode(response.body);
+      }
+
+      debugPrint("Failed to create feedback: ${response.statusCode} → ${response.body}");
+      return null;
+    } catch (e) {
+      debugPrint("Error creating feedback: $e");
+      return null;
     }
   }
 

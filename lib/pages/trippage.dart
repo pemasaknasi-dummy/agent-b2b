@@ -36,11 +36,9 @@ class _TripPageState extends State<TripPage> {
         });
         return;
       }
-
       print("Fetching booking history for userId: $userId");
 
       final bookings = await ApiService.getBookingHistory(userId);
-
       setState(() {
         trips = bookings.map<Map<String, dynamic>>((b) {
           final trip = b["trip"] ?? {};
@@ -101,7 +99,6 @@ class _TripPageState extends State<TripPage> {
                           }
 
                           final bookingDetail = await ApiService.getBookingById(bookingId);
-
                           if (bookingDetail != null && context.mounted) {
                             Navigator.push(
                               context,

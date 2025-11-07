@@ -26,7 +26,7 @@ class DetailTripPage extends StatefulWidget implements PreferredSizeWidget {
 
 class _DetailTripPageState extends State<DetailTripPage> {
   Timer? _timer;
-  Duration _remaining = const Duration(minutes: 52, seconds: 45); //* default
+  Duration _remaining = const Duration(minutes: 2, seconds: 5); //* default
 
   @override
   void initState() {
@@ -65,22 +65,21 @@ class _DetailTripPageState extends State<DetailTripPage> {
 
   @override
   Widget build(BuildContext context) {
-    final booking = widget.trip;
-    final trip = booking["trip"];
-    final slots = (booking["slots"] ?? 1) is int
-        ? booking["slots"] as int
-        : int.tryParse((booking["slots"] ?? "1").toString()) ?? 1;
-
-    final String status = booking["status"] ?? "";
-    final String statusText = _getStatusText(status);
-
-    //* get trip price: prefer promoPrice if available and > 0, else price
     int parseIntSafe(dynamic v) {
       if (v == null) return 0;
       if (v is int) return v;
       if (v is double) return v.toInt();
       return int.tryParse(v.toString()) ?? 0;
     }
+
+    final booking = widget.trip;
+    final bool hasFeedback = booking["hasFeedback"] == true;
+    final averageRating = parseIntSafe(booking["averageRating"] ?? 0);
+    final Map<String, dynamic> trip =
+    (booking["trip"] is Map<String, dynamic>) ? booking["trip"] : {};
+    final int slots = int.tryParse(booking["slots"].toString()) ?? 1;
+    final String status = booking["status"] ?? "";
+    final String statusText = _getStatusText(status);
 
     final tripPromo = parseIntSafe(trip["promoPrice"]);
     final tripBase = parseIntSafe(trip["price"]);
@@ -124,7 +123,7 @@ class _DetailTripPageState extends State<DetailTripPage> {
 
     final createdAt = DateTime.tryParse(booking["createdAt"] ?? "") ?? DateTime.now();
     final now = DateTime.now();
-    final differenceInHours = now.difference(createdAt).inHours;
+    final differenceInHours = now.difference(createdAt).inMinutes;
 
     Color statusColor;
     switch (status.toLowerCase()) {
@@ -473,76 +472,161 @@ class _DetailTripPageState extends State<DetailTripPage> {
                     const SizedBox(height: 20),
 
                     // TODO: Feedback (only show after 48 hours of payment)
-                    if (status.toLowerCase() == "paid" && differenceInHours >= 27)
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(8),
-                          image: const DecorationImage(
-                            image: AssetImage("assets/bg_feedback.webp"),
-                            fit: BoxFit.cover,
-                          ),
-                        ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            SizedBox(
-                              width: 270,
+                    if (status.toLowerCase() == "paid" && differenceInHours >= 1)
+                      hasFeedback
+                          ? Container(
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(12),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black12,
+                                    blurRadius: 4,
+                                    offset: Offset(0, 2),
+                                  )
+                                ],
+                              ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   const Text(
-                                    "Ceritakan Pengalamanmu",
-                                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                                  ),
-                                  const Text(
-                                    "Bagikan feedback perjalananmu dan dapatkan dokumentasi foto liburan spesial dari Travelbuddies.",
-                                    style: TextStyle(fontSize: 10),
+                                    "Rating Trip",
+                                    style: TextStyle(
+                                        fontSize: 16, fontWeight: FontWeight.bold),
                                   ),
                                   const SizedBox(height: 8),
-                                  ElevatedButton(
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: Colors.blue,
-                                      foregroundColor: Colors.white,
-                                      shape: RoundedRectangleBorder(
+
+                                  //* Show Stars for averageRating
+                                  Row(
+                                    children: List.generate(5, (i) {
+                                      return Icon(
+                                        i < averageRating
+                                            ? Icons.star
+                                            : Icons.star_border,
+                                        color: Colors.orange,
+                                        size: 32,
+                                      );
+                                    }),
+                                  ),
+
+                                  const SizedBox(height: 12),
+
+                                  //* Button Lihat Detail
+                                  GestureDetector(
+                                    onTap: () {
+                                      // Navigator.push(
+                                      //   context,
+                                      //   MaterialPageRoute(
+                                      //     builder: (_) => FeedBack(
+                                      //       bookingId: booking["bookingId"],
+                                      //       tripTitle: booking["trip"]["title"] ?? "",
+                                      //       tripType: booking["trip"]["type"] ?? "",
+                                      //       date: DateTime.tryParse(
+                                      //               booking["tripDate"]?["date"] ?? "") ??
+                                      //           DateTime.now(),
+                                      //       crews: booking["tripDate"]?["crews"] ?? [],
+                                      //       userName: booking["user"]?["name"] ?? "",
+                                      //       userPhone: booking["user"]?["phone"] ?? "",
+                                      //       readOnly: true,
+                                      //     ),
+                                      //   ),
+                                      // );
+                                    },
+                                    child: Container(
+                                      width: double.infinity,
+                                      padding: EdgeInsets.symmetric(vertical: 12),
+                                      decoration: BoxDecoration(
+                                        color: Colors.blue.shade50,
                                         borderRadius: BorderRadius.circular(8),
                                       ),
-                                      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 24),
-                                    ),
-                                    onPressed: () {
-                                      final bookingId = booking["bookingId"] ?? 0;
-                                      final trip = booking["trip"] ?? {};
-                                      final tripDate = booking["tripDate"] ?? {};
-                                      final user = booking["user"] ?? {};
-
-                                      Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (_) => FeedBack(
-                                            bookingId: bookingId,
-                                            tripTitle: trip["title"] ?? "",
-                                            tripType: trip["type"] ?? "",
-                                            date: DateTime.tryParse(tripDate["date"] ?? "") ?? DateTime.now(),
-                                            crews: tripDate["crews"] ?? [],
-                                            userName: trip["name"] ?? "",
-                                            userPhone: user["phone"] ?? "",
-                                          ),
-                                        ),
-                                      );
-                                    },
-                                    child: const Text(
-                                      "Isi Feedback",
-                                      style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
+                                      alignment: Alignment.center,
+                                      child: Text(
+                                        "Lihat Detail",
+                                        style: TextStyle(
+                                            color: Colors.blue,
+                                            fontWeight: FontWeight.w500),
+                                      ),
                                     ),
                                   )
                                 ],
                               ),
+                            )
+                          : Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(8),
+                                image: const DecorationImage(
+                                  image: AssetImage("assets/bg_feedback.webp"),
+                                  fit: BoxFit.cover,
+                                ),
+                              ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
+                                  SizedBox(
+                                    width: 270,
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        const Text(
+                                          "Ceritakan Pengalamanmu",
+                                          style: TextStyle(
+                                              fontSize: 16, fontWeight: FontWeight.bold),
+                                        ),
+                                        const Text(
+                                          "Bagikan feedback perjalananmu dan dapatkan dokumentasi foto liburan spesial dari Travelbuddies.",
+                                          style: TextStyle(fontSize: 10),
+                                        ),
+                                        const SizedBox(height: 8),
+                                        ElevatedButton(
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: Colors.blue,
+                                            foregroundColor: Colors.white,
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius: BorderRadius.circular(8),
+                                            ),
+                                            padding: const EdgeInsets.symmetric(
+                                                vertical: 8, horizontal: 24),
+                                          ),
+                                          onPressed: () {
+                                            final bookingId = booking["bookingId"] ?? 0;
+                                            final trip = booking["trip"] ?? {};
+                                            final tripDate = booking["tripDate"] ?? {};
+                                            final user = booking["user"] ?? {};
+
+                                            Navigator.push(
+                                              context,
+                                              MaterialPageRoute(
+                                                builder: (_) => FeedBack(
+                                                  bookingId: bookingId,
+                                                  tripTitle: trip["title"] ?? "",
+                                                  tripType: trip["type"] ?? "",
+                                                  date: DateTime.tryParse(
+                                                          tripDate["date"] ?? "") ??
+                                                      DateTime.now(),
+                                                  crews: tripDate["crews"] ?? [],
+                                                  userName: trip["name"] ?? "",
+                                                  userPhone: user["phone"] ?? "",
+                                                ),
+                                              ),
+                                            );
+                                          },
+                                          child: const Text(
+                                            "Isi Feedback",
+                                            style: TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                color: Colors.white),
+                                          ),
+                                        )
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Image.asset("assets/camera.webp"),
+                                ],
+                              ),
                             ),
-                            const SizedBox(width: 5),
-                            Image.asset("assets/camera.webp"),
-                          ],
-                        ),
-                      ),
 
                     // TODO: Complete Payment Button
                     if (status.toLowerCase() != "paid" && status.toLowerCase() != "pending" && status.toLowerCase() != "expired" && status.toLowerCase() != "settled")

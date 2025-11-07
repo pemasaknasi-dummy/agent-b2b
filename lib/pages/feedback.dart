@@ -12,6 +12,7 @@ class FeedBack extends StatefulWidget {
   final List<dynamic> crews;
   final String userName;
   final String userPhone;
+  final bool readOnly;
 
   const FeedBack({
     super.key,
@@ -22,6 +23,7 @@ class FeedBack extends StatefulWidget {
     required this.crews,
     required this.userName,
     required this.userPhone,
+    this.readOnly = false,
   });
 
   @override

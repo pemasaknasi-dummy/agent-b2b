@@ -30,7 +30,6 @@ class FeedBack extends StatefulWidget {
 
 class _FeedBackState extends State<FeedBack> {
   bool _isLoading = true;
-  bool _loadingFeedback = false;
   Map<String, dynamic>? _feedback;
   List<TextEditingController> tourLeaderController = [];
 
@@ -84,7 +83,6 @@ class _FeedBackState extends State<FeedBack> {
   }
 
   Future<void> _fetchFeedback() async {
-    setState(() => _loadingFeedback = true);
 
     final data = await ApiService.fetchFeedback(widget.bookingId);
 
@@ -117,7 +115,6 @@ class _FeedBackState extends State<FeedBack> {
 
     setState(() {
       _feedback = data;
-      _loadingFeedback = false;
     });
   }
 
@@ -125,21 +122,6 @@ class _FeedBackState extends State<FeedBack> {
     setState(() {
       ratings[key] = stars;
     });
-  }
-
-  Future<void> _pickDate() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: DateTime.now(),
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2100),
-    );
-
-    if (picked != null) {
-      dateController.text =
-          "${picked.day}/${picked.month}/${picked.year}";
-      setState(() {});
-    }
   }
 
   @override

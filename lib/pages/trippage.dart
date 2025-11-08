@@ -39,8 +39,9 @@ class _TripPageState extends State<TripPage> {
       print("Fetching booking history for userId: $userId");
 
       final bookings = await ApiService.getBookingHistory(userId);
+      final filtered = bookings.where((b) => b["orderId"] != null).toList();
       setState(() {
-        trips = bookings.map<Map<String, dynamic>>((b) {
+        trips = filtered.map<Map<String, dynamic>>((b) {
           final trip = b["trip"] ?? {};
           final payment = b["payment"] ?? {};
           return {

@@ -52,11 +52,11 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
     }
 
     //* Set default meeting point kalau hanya ada 1
-    if (widget.destination.destinationMeetingPoints.length == 1) {
-      final mp = widget.destination.destinationMeetingPoints.first;
-      meetingPointId = mp.id;
-      meetingPoint = "${mp.time} WIB - ${mp.meetingPoint?.location}";
-    }
+    // if (widget.destination.destinationMeetingPoints.length == 1) {
+    //   final mp = widget.destination.destinationMeetingPoints.first;
+    //   meetingPointId = mp.id;
+    //   meetingPoint = "${mp.time} WIB - ${mp.meetingPoint?.location}";
+    // }
 
     _fetchUserData();
 

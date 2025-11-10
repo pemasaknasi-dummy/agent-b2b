@@ -78,18 +78,21 @@ class _AddOnState extends State<AddOn> {
 
     for (var addOn in _addOns) {
       final int qty = _quantities[addOn['id']] ?? 0;
-      final int price = ((addOn['promoPrice'] != null && addOn['promoPrice']! > 0
-              ? addOn['promoPrice']
-              : addOn['price']) as num)
-          .toInt();
-      total += qty * price;
+      if (qty > 0) {
+        final int price = ((addOn['promoPrice'] != null && addOn['promoPrice']! > 0
+                ? addOn['promoPrice']
+                : addOn['price']) as num)
+            .toInt();
 
-      updatedSelectedAddOns.add({
-        "id": addOn["id"],
-        "name": addOn["name"],
-        "price": price,
-        "quantity": qty,
-      });
+        total += qty * price;
+
+        updatedSelectedAddOns.add({
+          "id": addOn["id"],
+          "name": addOn["name"],
+          "price": price,
+          "quantity": qty,
+        });
+      }
     }
     setState(() {
     _selectedAddOns = updatedSelectedAddOns;

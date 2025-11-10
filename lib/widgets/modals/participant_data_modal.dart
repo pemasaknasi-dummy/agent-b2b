@@ -61,13 +61,6 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
       }
     }
 
-    //* Auto-select if only one meeting point exists
-    if (widget.destination.destinationMeetingPoints.length == 1) {
-      final mp = widget.destination.destinationMeetingPoints.first;
-      meetingPointId = mp.id;
-      meetingPoint = "${mp.time} WIB - ${mp.meetingPoint?.location}";
-    }
-
     nameController.addListener(_updateState);
     ktpController.addListener(_updateState);
     dobController.addListener(_updateState);

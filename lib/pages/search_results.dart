@@ -24,6 +24,24 @@ class SearchResults extends StatefulWidget {
 }
 
 class _SearchResultsState extends State<SearchResults> {
+  final List<Map<String, dynamic>> priceOptions = [
+    {
+      "label": "Rp 100.000 - Rp 500.000",
+      "min": 100000,
+      "max": 500000,
+    },
+    {
+      "label": "Rp 500.000 - Rp 1.000.000",
+      "min": 500000,
+      "max": 1000000,
+    },
+    {
+      "label": "Above Rp 1.000.000",
+      "min": 1000000,
+      "max": null,
+    },
+  ];
+
   final ScrollController _scrollController = ScrollController();
   final TextEditingController _textEditingController = TextEditingController();
   final FocusNode _focusNode = FocusNode();
@@ -32,21 +50,15 @@ class _SearchResultsState extends State<SearchResults> {
   List<int> selectedDurations = [];
   List<dynamic> searchResults = [];
   int currentPage = 1;
+  int? selectedPriceRanges;
   String selectedFilter = "";
-  String? minPrice;
-  String? maxPrice;
   String? error;
   bool isFocused = false;
   bool isSearching = false;
   bool isLoading = false;
   bool isLoadingMore = false;
   bool hasMore = true;
-  bool get isFilterActive {
-    final hasDuration = selectedDurations.isNotEmpty;
-    final hasMin = (minPrice != null && minPrice!.trim().isNotEmpty);
-    final hasMax = (maxPrice != null && maxPrice!.trim().isNotEmpty);
-    return hasDuration || hasMin || hasMax;
-  }
+  bool get isFilterActive => selectedDurations.isNotEmpty || selectedPriceRanges != null;
 
   @override
   void initState() {
@@ -247,17 +259,24 @@ class _SearchResultsState extends State<SearchResults> {
     });
 
     try {
+      //* Convert durations to comma string, example: "1,3,5"
+      String? daysParam = selectedDurations.isNotEmpty ? selectedDurations.join(",") : null;
+      int? minPrice;
+      int? maxPrice;
+
+      if (selectedPriceRanges != null) {
+        final selected = priceOptions[selectedPriceRanges!];
+        minPrice = selected["min"];
+        maxPrice = selected["max"];
+      }
+
       final params = {
         "page": "$currentPage",
         "pageSize": "$pageSize",
+        if (minPrice != null) "minPrice": "$minPrice",
+        if (maxPrice != null) "maxPrice": "$maxPrice",
+        if (daysParam != null) "days": daysParam,
       };
-
-      //* Optional filters
-      if (minPrice?.isNotEmpty == true) params["minPrice"] = minPrice!;
-      if (maxPrice?.isNotEmpty == true) params["maxPrice"] = maxPrice!;
-      if (selectedDurations.isNotEmpty) {
-        params["days"] = selectedDurations.first.toString();
-      }
 
       final queryString = params.entries.map((e) => "${e.key}=${e.value}").join("&");
       final response = await ApiService.get("/trips?$queryString");
@@ -266,6 +285,13 @@ class _SearchResultsState extends State<SearchResults> {
         final data = jsonDecode(response.body);
         final List<Map<String, dynamic>> newTrips = 
             List<Map<String, dynamic>>.from(data['items'] ?? []);
+        
+        //* Sort by days ascending
+        newTrips.sort((a, b) {
+          final da = (a["days"] ?? 0) as int;
+          final db = (b["days"] ?? 0) as int;
+          return da.compareTo(db);
+        });
 
         setState(() {
           if (loadMore) {
@@ -292,8 +318,7 @@ class _SearchResultsState extends State<SearchResults> {
 
   void _openFilterModal() {
     List<int> tempDurations = List.from(selectedDurations);
-    final minPriceController = TextEditingController(text: minPrice ?? "");
-    final maxPriceController = TextEditingController(text: maxPrice ?? "");
+    int? tempPriceRanges = selectedPriceRanges;
 
     showModalBottomSheet(
       context: context,
@@ -383,53 +408,24 @@ class _SearchResultsState extends State<SearchResults> {
                   ),
                   const SizedBox(height: 8),
 
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: minPriceController,
-                          keyboardType: TextInputType.number,
-                          decoration: InputDecoration(
-                            hintText: "Harga Minimal",
-                            hintStyle: TextStyle(color: Colors.black38),
-                            filled: true,
-                            fillColor: Colors.grey.shade100,
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              borderSide: const BorderSide(color: Colors.black),
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              borderSide: BorderSide(color: Colors.grey.shade400),
-                            ),
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: TextField(
-                          controller: maxPriceController,
-                          keyboardType: TextInputType.number,
-                          decoration: InputDecoration(
-                            hintText: "Harga Maksimal",
-                            hintStyle: TextStyle(color: Colors.black38),
-                            filled: true,
-                            fillColor: Colors.grey.shade100,
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              borderSide: const BorderSide(color: Colors.black),
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8),
-                              borderSide: BorderSide(color: Colors.grey.shade400),
-                            ),
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-                          ),
-                        ),
-                      ),
-                    ],
+                  Column(
+                    children: List.generate(priceOptions.length, (index) {
+                      final option = priceOptions[index];
+                      return RadioListTile<int>(
+                        value: index,
+                        groupValue: tempPriceRanges,
+                        onChanged: (value) {
+                          setModalState(() {
+                            tempPriceRanges = value;
+                          });
+                        },
+                        title: Text(option["label"]),
+                        activeColor: Colors.blue,
+                        contentPadding: EdgeInsets.zero,
+                      );
+                    }),
                   ),
+
 
                   const SizedBox(height: 20),
 
@@ -441,8 +437,7 @@ class _SearchResultsState extends State<SearchResults> {
                           onPressed: () {
                             setModalState(() {
                               tempDurations.clear();
-                              minPriceController.clear();
-                              maxPriceController.clear();
+                              tempPriceRanges = null;
                             });
                           },
                           style: OutlinedButton.styleFrom(
@@ -468,8 +463,7 @@ class _SearchResultsState extends State<SearchResults> {
                           onPressed: () {
                             setState(() {
                               selectedDurations = tempDurations;
-                              minPrice = minPriceController.text;
-                              maxPrice = maxPriceController.text;
+                              selectedPriceRanges = tempPriceRanges;
                             });
                             Navigator.pop(context);
                             _fetchTrips();

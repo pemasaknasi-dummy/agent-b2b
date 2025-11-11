@@ -34,10 +34,10 @@ class _ProfilePageState extends State<ProfilePage> {
       TextEditingController();
   final TextEditingController _dobController =
       TextEditingController();
-  String _gender = "";
+  String? _gender;
   
   int? _userId;
-  // String? token;
+  String? token;
 
   @override
   void initState() {
@@ -50,7 +50,7 @@ class _ProfilePageState extends State<ProfilePage> {
     _userId = prefs.getInt("userId");
 
     // TODO: for debugging get Token
-    // token = prefs.getString("auth_token");
+    token = prefs.getString("auth_token");
     // debugPrint(token);
 
     if (_userId == null) {
@@ -60,11 +60,16 @@ class _ProfilePageState extends State<ProfilePage> {
       return;
     }
 
+    String mapGenderFromBackend(String g) {
+      if (g == "Laki - Laki") return "Male";
+      if (g == "Perempuan") return "Female";
+      return g;
+    }
+
     try {
       final response = await ApiService.get("/users/$_userId");
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
-
         setState(() {
           _nameController.text = data["name"] ?? "";
           _noKtpController.text = data["noKtp"] ?? "";
@@ -95,7 +100,7 @@ class _ProfilePageState extends State<ProfilePage> {
             }
           }
 
-          _gender = data["gender"] ?? "";
+          _gender = mapGenderFromBackend(data["gender"] ?? "");
           _photoUrl = data["photo"];
         });
       }
@@ -329,7 +334,7 @@ class _ProfilePageState extends State<ProfilePage> {
     }
 
     //* if not logged in
-    if (_userId == null) {
+    if (_userId == null || (token?.isEmpty ?? true)) {
       return Scaffold(
         backgroundColor: Colors.white,
         body: SafeArea(
@@ -557,10 +562,33 @@ class _ProfilePageState extends State<ProfilePage> {
                     enabled: _isEditing, keyboardType: TextInputType.phone),
                 _buildDateField("Tanggal Lahir", _dobController, enabled: _isEditing, icon: Icons.calendar_today),
                 _isEditing
-                    ? _buildDropdown("Jenis Kelamin")
+                    ? _buildDropdown(
+                        "Jenis Kelamin",
+                        ["Laki-laki", "Perempuan"],
+                        value: _gender == "Male"
+                            ? "Laki-laki"
+                            : _gender == "Female"
+                                ? "Perempuan"
+                                : null,
+                        onChanged: (val) {
+                          setState(() {
+                            if (val == "Laki-laki") {
+                              _gender = "Male";
+                            } else if (val == "Perempuan") {
+                              _gender = "Female";
+                            } else {
+                              _gender = ""; // ✅ instead of null
+                            }
+                          });
+                        },
+                      )
                     : _buildReadOnlyField(
-                        _gender.isNotEmpty ? _gender : "Jenis Kelamin",
-                        isDropdown: true
+                        _gender == "Male"
+                            ? "Laki-laki"
+                            : _gender == "Female"
+                                ? "Perempuan"
+                                : "Jenis Kelamin",
+                        isDropdown: true,
                       ),
                 _buildNumberField("Nomor Telepon", _phoneController,
                     enabled: _isEditing, keyboardType: TextInputType.phone),
@@ -815,39 +843,37 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   //* Reusable dropdown field widget
-  Widget _buildDropdown(String label) {
+  Widget _buildDropdown(
+    String label,
+    List<String> options, {
+    String? value,
+    required ValueChanged<String?> onChanged,
+  }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 15),
       child: DropdownButtonFormField<String>(
-        value: _gender.isNotEmpty ? _gender : null,
+        value: options.contains(value) ? value : null,
+        isExpanded: true,
         decoration: InputDecoration(
           labelText: label,
-          labelStyle: TextStyle(color: Colors.black),
+          labelStyle: const TextStyle(color: Colors.black),
           filled: true,
           fillColor: Colors.grey.shade100,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(8),
             borderSide: BorderSide.none,
           ),
-          contentPadding: const EdgeInsets.symmetric(
-              horizontal: 8, vertical: 14),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
         ),
-        items: const [
-          DropdownMenuItem(
-            value: "Laki - Laki",
-            child: Text("Laki - Laki"),
-          ),
-          DropdownMenuItem(
-            value: "Perempuan",
-            child: Text("Perempuan"),
-          ),
-        ],
-        onChanged: (value) {
-          setState(() {
-            _gender = value ?? "";
-          });
-        },
-      )
+        items: options
+            .map((item) => DropdownMenuItem(
+                  value: item,
+                  child: Text(item),
+                ))
+            .toList(),
+        onChanged: onChanged,
+      ),
     );
   }
 

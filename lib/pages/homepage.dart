@@ -6,6 +6,7 @@ import 'package:travel_buddies_apps/widgets/category_cards.dart';
 import 'package:travel_buddies_apps/widgets/header.dart';
 import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
 import 'package:travel_buddies_apps/widgets/travel_cards.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -194,6 +195,29 @@ class _HomePageState extends State<HomePage> {
     return Scaffold(
       backgroundColor: Colors.white,
       body: pages[_selectedIndex],
+
+      floatingActionButton: GestureDetector(
+        onTap: () async {
+          const whatsappUrl = "https://wa.me/6282258401785";
+
+          if (await canLaunchUrl(Uri.parse(whatsappUrl))) {
+            await launchUrl(Uri.parse(whatsappUrl), mode: LaunchMode.externalApplication);
+          }
+        },
+        child: Container(
+          width: 130,
+          height: 60,
+          decoration: BoxDecoration(
+            shape: BoxShape.rectangle,
+            image: DecorationImage(
+              image: AssetImage("assets/admin_chat.webp"),
+              fit: BoxFit.cover,
+            ),
+          ),
+        ),
+      ),
+
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
     );
   }
 }

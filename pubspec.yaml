@@ -75,6 +75,7 @@ flutter:
   assets:
   - .env
   - assets/logo.webp
+  - assets/admin_chat.webp
   - assets/bg_auth.webp
   - assets/bg_feedback.webp
   - assets/camera.webp

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:readmore/readmore.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/models/trip.dart';
 import 'package:travel_buddies_apps/pages/detail_order.dart';
@@ -223,10 +224,34 @@ class _DetailTripState extends State<DetailTrip> {
                         const Text(
                           "Deskripsi",
                           style: TextStyle(
-                              fontSize: 16, fontWeight: FontWeight.bold),
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                         const SizedBox(height: 8),
-                        Text(trip.description),
+
+                        ReadMoreText(
+                          trip.description,
+                          trimLines: 5,
+                          trimMode: TrimMode.Line,
+                          trimCollapsedText: "See More",
+                          trimExpandedText: "Close",
+                          style: const TextStyle(
+                            fontSize: 15,
+                            height: 1.45,
+                            color: Color(0xff4F4F4F),
+                          ),
+                          moreStyle: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.blue,
+                          ),
+                          lessStyle: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.blue,
+                          ),
+                        ),
                       ],
                     ),
                   ),

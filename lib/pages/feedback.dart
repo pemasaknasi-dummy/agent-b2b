@@ -33,7 +33,6 @@ class FeedBack extends StatefulWidget {
 class _FeedBackState extends State<FeedBack> {
   bool _isLoading = true;
   Map<String, dynamic>? _feedback;
-  List<TextEditingController> tourLeaderController = [];
 
   //* Controllers
   final nameController = TextEditingController();
@@ -73,11 +72,6 @@ class _FeedBackState extends State<FeedBack> {
     destinationController.text = widget.tripTitle;
     dateController.text = "${widget.date.day}/${widget.date.month}/${widget.date.year}";
 
-    //* If there is at least 1 crew → set first one as tour leader
-    for (var crew in widget.crews) {
-      tourLeaderController.add(TextEditingController(text: crew["name"]));
-    }
-
     _loadData();
   }
 
@@ -98,12 +92,6 @@ class _FeedBackState extends State<FeedBack> {
       if (data["tripDate"]?["date"] != null) {
         final date = DateTime.parse(data["tripDate"]["date"]);
         dateController.text = "${date.day}/${date.month}/${date.year}";
-      }
-      if (data["tripDate"]?["crews"] != null) {
-        tourLeaderController.clear();
-        for (var crew in data["tripDate"]["crews"]) {
-          tourLeaderController.add(TextEditingController(text: crew["name"]));
-        }
       }
 
       //* Ratings
@@ -162,50 +150,6 @@ class _FeedBackState extends State<FeedBack> {
             ),
 
             SizedBox(height: 12),
-
-            //* Tour Leader fields
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (int i = 0; i < tourLeaderController.length; i++) ...[
-                  Text(
-                    "Nama tour leader ${i + 1}",
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: tourLeaderController[i],
-                    readOnly: true,
-                    decoration: InputDecoration(
-                      filled: true,
-                      fillColor: Colors.grey.shade100,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: BorderSide.none,
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: BorderSide.none,
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: BorderSide.none,
-                      ),
-                      disabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        borderSide: BorderSide.none,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                ],
-              ],
-            ),
-
-            const SizedBox(height: 16),
 
             //* Jenis Trip
             _buildTripType(readOnly),

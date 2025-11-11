@@ -41,6 +41,12 @@ class _SearchResultsState extends State<SearchResults> {
   bool isLoading = false;
   bool isLoadingMore = false;
   bool hasMore = true;
+  bool get isFilterActive {
+    final hasDuration = selectedDurations.isNotEmpty;
+    final hasMin = (minPrice != null && minPrice!.trim().isNotEmpty);
+    final hasMax = (maxPrice != null && maxPrice!.trim().isNotEmpty);
+    return hasDuration || hasMin || hasMax;
+  }
 
   @override
   void initState() {
@@ -564,22 +570,10 @@ class _SearchResultsState extends State<SearchResults> {
                         ),
                       ),
                     ),
+
                     const SizedBox(width: 8),
-                    OutlinedButton.icon(
-                      onPressed: _openFilterModal,
-                      icon: const Icon(Icons.filter_list, color: Colors.black),
-                      label: const Text(
-                        "Filter",
-                        style: TextStyle(color: Colors.black),
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        side: BorderSide(color: Colors.white),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                      ),
-                    ),
+
+                    _buildFilterButton(),
                   ],
                 ),
               ),
@@ -667,6 +661,36 @@ class _SearchResultsState extends State<SearchResults> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFilterButton() {
+    final active = isFilterActive;
+
+    return OutlinedButton.icon(
+      onPressed: _openFilterModal,
+      icon: Icon(
+        Icons.filter_list,
+        color: active ? Colors.blue : Colors.black,
+      ),
+      label: Text(
+        "Filter",
+        style: TextStyle(
+          color: active ? Colors.blue : Colors.black,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      style: OutlinedButton.styleFrom(
+        backgroundColor: active ? Colors.blue.shade50 : Colors.white,
+        side: BorderSide(
+          color: active ? Colors.blue.shade300 : Colors.black87,
+          width: active ? 1 : 1,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
         ),
       ),
     );

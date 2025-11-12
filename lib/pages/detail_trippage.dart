@@ -5,6 +5,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:intl/intl.dart';
 import 'package:travel_buddies_apps/helpers/formatter.dart';
 import 'package:travel_buddies_apps/pages/feedback.dart';
+import 'package:travel_buddies_apps/widgets/participant_data.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class DetailTripPage extends StatefulWidget implements PreferredSizeWidget {
@@ -73,14 +74,28 @@ class _DetailTripPageState extends State<DetailTripPage> {
     }
 
     final booking = widget.trip;
+    final participants = (booking["bookingParticipants"] as List?)
+          ?.map<Map<String, dynamic>>((bp) {
+        final participant = bp["participant"] ?? {};
+        final meeting = bp["meetingPoints"] ?? {};
+
+        return {
+          "name": participant["name"],
+          "email": participant["email"],
+          "phone": participant["phone"],
+          "meetingPoint": meeting["location"],
+          "meetingTime": meeting["time"],
+        };
+      }).toList() ??
+      [];
     final bool hasFeedback = booking["hasFeedback"] == true;
     final averageRating = parseIntSafe(booking["averageRating"] ?? 0);
     final Map<String, dynamic> trip =
-    (booking["trip"] is Map<String, dynamic>) ? booking["trip"] : {};
+        (booking["trip"] is Map<String, dynamic>) ? booking["trip"] : {};
     final int slots = int.tryParse(booking["slots"].toString()) ?? 1;
     final String status = booking["status"] ?? "";
     final String statusText = _getStatusText(status);
-
+    debugPrint("Debug: ${booking}");
     final tripPromo = parseIntSafe(trip["promoPrice"]);
     final tripBase = parseIntSafe(trip["price"]);
     final int tripUnitPrice = (tripPromo > 0) ? tripPromo : tripBase;
@@ -327,6 +342,12 @@ class _DetailTripPageState extends State<DetailTripPage> {
                               ),
                             ],
                           ),
+
+                          const SizedBox(height: 16),
+
+                          //* Daftar Peserta
+                          if (participants.isNotEmpty)
+                            ParticipantData(participants: participants),
 
                           const SizedBox(height: 16),
 

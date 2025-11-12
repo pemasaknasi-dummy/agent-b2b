@@ -71,43 +71,12 @@ class _ParticipantDataState extends State<ParticipantData> {
                                 fontSize: 15, fontWeight: FontWeight.bold),
                           ),
                           const SizedBox(height: 8),
-                          Row(
-                            children: [
-                              const Icon(Icons.location_on_outlined,
-                                  size: 16),
-                              const SizedBox(width: 6),
-                              Expanded(
-                                child: Text(
-                                  (p["meetingPoint"] != null && p["meetingPoint"] != "-")
-                                      ? "${p["meetingPoint"] ?? "-"}"
-                                      : "-",
-                                  style: const TextStyle(fontSize: 13),
-                                ),
-                              ),
-                            ],
+                          _buildInfoRow(
+                            Icons.location_on_outlined,
+                            "${p["meetingTime"] ?? "-"} WIB | ${p["meetingPoint"] ?? "-"}",
                           ),
-                          Row(
-                            children: [
-                              const Icon(Icons.phone_outlined,
-                                  size: 16),
-                              const SizedBox(width: 6),
-                              Text(
-                                p["phone"] ?? "-",
-                                style: const TextStyle(fontSize: 13),
-                              ),
-                            ],
-                          ),
-                          Row(
-                            children: [
-                              const Icon(Icons.email_outlined,
-                                  size: 16),
-                              const SizedBox(width: 6),
-                              Text(
-                                p["email"] ?? "-",
-                                style: const TextStyle(fontSize: 13),
-                              ),
-                            ],
-                          ),
+                          _buildInfoRow(Icons.phone_outlined, p["phone"] ?? "-"),
+                          _buildInfoRow(Icons.email_outlined, p["email"] ?? "-"),
                         ],
                       ),
                     ),
@@ -142,6 +111,24 @@ class _ParticipantDataState extends State<ParticipantData> {
                 ),
               ),
             ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInfoRow(IconData icon, String value) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Row(
+        children: [
+          Icon(icon, size: 16, color: Colors.black54),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              value,
+              style: const TextStyle(fontSize: 13),
+            ),
+          ),
         ],
       ),
     );

@@ -3,6 +3,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:readmore/readmore.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/models/trip.dart';
 import 'package:travel_buddies_apps/pages/detail_order.dart';
@@ -72,6 +73,30 @@ class _DetailTripState extends State<DetailTrip> {
     }
   }
 
+  Future<void> _incrementShareCount(int id) async {
+    try {
+      final response = await ApiService.post("/trips/$id/share");
+      if (response.statusCode == 200) {
+        setState(() {
+          _tripFuture = fetchTrip(id);
+        });
+      }
+    } catch (e) {
+      debugPrint("Failed to increment share count: $e");
+    }
+  }
+
+  Future<void> _shareTrip(Trip trip) async {
+    final box = context.findRenderObject();
+
+    await Share.share(
+      "Yuk cek trip ini dari Travel Buddies!\n${trip.title}\n${trip.subtitle}\n\nhttps://travelbuddies.co.id/trip/${trip.id}",
+      sharePositionOrigin: (box as RenderBox).localToGlobal(Offset.zero) & box.size,
+    );
+
+    await _incrementShareCount(trip.id);
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -108,16 +133,29 @@ class _DetailTripState extends State<DetailTrip> {
                         ),
                       ),
 
-                      //* Back Button
+                      //* Back & Share Button
                       Positioned(
                         top: 70,
                         left: 16,
-                        child: CircleAvatar(
-                          backgroundColor: Colors.white,
-                          child: IconButton(
-                            icon: const Icon(Icons.arrow_back),
-                            onPressed: () => Navigator.pop(context),
-                          ),
+                        right: 16,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            CircleAvatar(
+                              backgroundColor: Colors.white,
+                              child: IconButton(
+                                icon: const Icon(Icons.arrow_back),
+                                onPressed: () => Navigator.pop(context),
+                              ),
+                            ),
+                            CircleAvatar(
+                              backgroundColor: Colors.white,
+                              child: IconButton(
+                                icon: const Icon(Icons.share_outlined),
+                                onPressed: () => _shareTrip(trip),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
 

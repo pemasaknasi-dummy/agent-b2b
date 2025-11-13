@@ -119,136 +119,143 @@ class _DetailTripState extends State<DetailTrip> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   //* Top Image Banner
-                  Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      ClipRRect(
-                        child: Image.network(
-                          trip.images.isNotEmpty
-                              ? trip.images.first.url
-                              : "https://picsum.photos/600/300",
-                          width: double.infinity,
-                          height: 400,
-                          fit: BoxFit.cover,
-                        ),
-                      ),
-
-                      //* Back & Share Button
-                      Positioned(
-                        top: 70,
-                        left: 16,
-                        right: 16,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            CircleAvatar(
-                              backgroundColor: Colors.white,
-                              child: IconButton(
-                                icon: const Icon(Icons.arrow_back),
-                                onPressed: () => Navigator.pop(context),
-                              ),
+                  SizedBox(
+                    height: 410,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        //* Banner Image
+                        Positioned.fill(
+                          child: ClipRRect(
+                            borderRadius: const BorderRadius.only(
+                              bottomLeft: Radius.circular(0),
+                              bottomRight: Radius.circular(0),
                             ),
-                            CircleAvatar(
-                              backgroundColor: Colors.white,
-                              child: IconButton(
-                                icon: const Icon(Icons.share_outlined),
-                                onPressed: () => _shareTrip(trip),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      //* Gallery Button
-                      Positioned(
-                        top: 180,
-                        right: 16,
-                        child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.orange,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-                          onPressed: () {
-                            final List<ImageItem> imageList = trip.images;
-
-                            if (imageList.isEmpty) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text("Tidak ada foto tersedia.")),
-                              );
-                              return;
-                            }
-
-                            final List<String> allImages = imageList.map((img) => img.url).toList();
-
-                            if (allImages.isEmpty) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text("Tidak ada foto ditemukan.")),
-                              );
-                              return;
-                            }
-
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => Gallery(images: allImages),
-                              ),
-                            );
-                          },
-                          child: const Text(
-                            "Galeri",
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
+                            child: Image.network(
+                              trip.images.isNotEmpty
+                                  ? trip.images.first.url
+                                  : "https://picsum.photos/600/300",
+                              fit: BoxFit.cover,
                             ),
                           ),
                         ),
-                      ),
 
-                      //* Title & Subtitle
-                      Positioned(
-                        bottom: -20,
-                        left: 0,
-                        right: 0,
-                        child: Container(
-                          width: double.infinity,
-                          decoration: const BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.only(
-                              topLeft: Radius.circular(30),
-                              topRight: Radius.circular(30),
-                            ),
-                          ),
-                          padding: const EdgeInsets.all(16.0),
-                          child: Column(
+                        //* Back & Share Buttons
+                        Positioned(
+                          top: 60,
+                          left: 16,
+                          right: 16,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(
-                                textAlign: TextAlign.center,
-                                "${trip.title} ${trip.days} Hari",
-                                style: const TextStyle(fontSize: 16),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                trip.subtitle,
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  fontSize: 23,
-                                  fontWeight: FontWeight.bold,
+                              CircleAvatar(
+                                backgroundColor: Colors.white,
+                                child: IconButton(
+                                  icon: const Icon(Icons.arrow_back),
+                                  onPressed: () => Navigator.pop(context),
                                 ),
                               ),
-                              const SizedBox(height: 4),
-                              Text(
-                                trip.location,
-                                style: const TextStyle(color: Colors.grey),
+                              CircleAvatar(
+                                backgroundColor: Colors.white,
+                                child: IconButton(
+                                  icon: const Icon(Icons.share_outlined),
+                                  onPressed: () => _shareTrip(trip),
+                                ),
                               ),
                             ],
                           ),
                         ),
-                      ),
-                    ],
+
+                        //* Gallery Button
+                        Positioned(
+                          bottom: 150,
+                          right: 16,
+                          child: ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.orange,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                            onPressed: () {
+                              final imageList = trip.images;
+                              if (imageList.isEmpty) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(content: Text("Tidak ada foto tersedia.")),
+                                );
+                                return;
+                              }
+
+                              final allImages = imageList.map((img) => img.url).toList();
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => Gallery(images: allImages),
+                                ),
+                              );
+                            },
+                            child: const Text(
+                              "Galeri",
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ),
+
+                        //* Title & Subtitle (overlapping white container)
+                        Positioned(
+                          bottom: -30,
+                          left: 0,
+                          right: 0,
+                          child: Container(
+                            width: double.infinity,
+                            decoration: const BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.only(
+                                topLeft: Radius.circular(30),
+                                topRight: Radius.circular(30),
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black12,
+                                  blurRadius: 6,
+                                  offset: Offset(0, -2),
+                                ),
+                              ],
+                            ),
+                            padding: const EdgeInsets.all(16.0),
+                            child: Column(
+                              children: [
+                                Text(
+                                  "${trip.title} ${trip.days} Hari",
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(fontSize: 16),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  trip.subtitle,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  trip.location,
+                                  style: const TextStyle(color: Colors.grey),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: 16),
+
+                  const SizedBox(height: 35),
 
                   const Divider(height: 30),
 
@@ -267,7 +274,6 @@ class _DetailTripState extends State<DetailTrip> {
                           ),
                         ),
                         const SizedBox(height: 8),
-
                         ReadMoreText(
                           trip.description,
                           trimLines: 5,
@@ -304,8 +310,7 @@ class _DetailTripState extends State<DetailTrip> {
                       children: [
                         const Text(
                           "Ketersediaan Jadwal",
-                          style: TextStyle(
-                              fontSize: 16, fontWeight: FontWeight.bold),
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                         ),
                         const SizedBox(height: 8),
                         Wrap(
@@ -313,23 +318,19 @@ class _DetailTripState extends State<DetailTrip> {
                           children: [
                             ...(() {
                               final now = DateTime.now();
-
-                              //* Filter only upcoming or today’s dates
                               final upcomingDates = trip.availableDates
                                   .where((d) => !d.date.isBefore(DateTime(now.year, now.month, now.day)))
                                   .toList()
                                 ..sort((a, b) => a.date.compareTo(b.date));
 
-                              //* Take the first 3 available dates
                               final visibleDates = upcomingDates.take(3).toList();
 
-                              //* If user selected a date not in the first 3, show it at the top
                               if (selectedDate != null &&
                                   !visibleDates.any((d) =>
                                       d.date.year == selectedDate!.date.year &&
                                       d.date.month == selectedDate!.date.month &&
                                       d.date.day == selectedDate!.date.day)) {
-                                visibleDates.add(selectedDate!); //* put selected date first
+                                visibleDates.add(selectedDate!);
                               }
 
                               return visibleDates.map((date) {
@@ -341,25 +342,24 @@ class _DetailTripState extends State<DetailTrip> {
                                 return ChoiceChip(
                                   label: Text(
                                     formattedDate,
-                                    style: TextStyle(
+                                    style: const TextStyle(
                                       color: Colors.black,
                                       fontWeight: FontWeight.w500,
                                     ),
                                   ),
                                   padding: const EdgeInsets.symmetric(horizontal: 2),
                                   selected: selectedDate?.date == date.date,
-                                  onSelected: (_) {
-                                    _onDateSelected(date);
-                                  },
-                                  backgroundColor:
-                                      isAvailable ? Colors.grey.shade100 : Colors.red.shade50,
-                                  selectedColor: 
-                                      isAvailable ? Colors.blue.shade50 : Colors.red.shade100,
+                                  onSelected: (_) => _onDateSelected(date),
+                                  backgroundColor: isAvailable
+                                      ? Colors.grey.shade100
+                                      : Colors.red.shade50,
+                                  selectedColor: isAvailable
+                                      ? Colors.blue.shade50
+                                      : Colors.red.shade100,
                                 );
                               }).toList();
                             })(),
 
-                            //* "Tanggal Lainnya" chip
                             ActionChip(
                               padding: const EdgeInsets.symmetric(horizontal: 2),
                               avatar: const Icon(
@@ -369,8 +369,6 @@ class _DetailTripState extends State<DetailTrip> {
                               ),
                               onPressed: () async {
                                 final now = DateTime.now();
-
-                                //* Only pass future dates to calendar
                                 final futureDates = trip.availableDates
                                     .where((d) => !d.date.isBefore(DateTime(now.year, now.month, now.day)))
                                     .toList()
@@ -379,13 +377,12 @@ class _DetailTripState extends State<DetailTrip> {
                                 final picked = await openCalendarModal(context, futureDates);
 
                                 if (picked != null) {
-                                  _onDateSelected(picked); //* picked is AvailableDate
+                                  _onDateSelected(picked);
                                 }
                               },
-                              label: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
+                              label: const Row(
                                 mainAxisSize: MainAxisSize.min,
-                                children: const [
+                                children: [
                                   Text("Tanggal Lainnya"),
                                   SizedBox(width: 2),
                                   Icon(
@@ -568,12 +565,13 @@ class _DetailTripState extends State<DetailTrip> {
                 ],
               ),
             ),
+
             bottomNavigationBar: DetailBottomBar(
               title: "Harga",
               price: _currencyFormatter.format(trip.price),
               promoPrice: trip.promoPrice != null && trip.promoPrice! < trip.price
-                      ? _currencyFormatter.format(trip.promoPrice)
-                      : null,
+                  ? _currencyFormatter.format(trip.promoPrice)
+                  : null,
               paxText: "/Pax",
               buttonText: "Selanjutnya",
               onNext: (selectedDate != null && selectedDate!.remaining > 0)
@@ -596,7 +594,7 @@ class _DetailTripState extends State<DetailTrip> {
                               : "Kuota habis untuk tanggal ini"),
                           backgroundColor: Colors.red,
                           behavior: SnackBarBehavior.fixed,
-                          duration: Duration(seconds: 2),
+                          duration: const Duration(seconds: 2),
                         ),
                       );
                     },

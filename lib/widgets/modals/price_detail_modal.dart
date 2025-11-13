@@ -7,6 +7,7 @@ class PriceDetailModal extends StatelessWidget {
   final int totalPrice;
   final int totalOrder;
   final List<Map<String, dynamic>> selectedAddOns;
+  final int voucherDiscount;
 
   const PriceDetailModal({
     super.key,
@@ -14,6 +15,7 @@ class PriceDetailModal extends StatelessWidget {
     required this.totalPrice,
     required this.selectedAddOns,
     required this.totalOrder,
+    this.voucherDiscount = 0,
   });
 
   @override
@@ -43,8 +45,16 @@ class PriceDetailModal extends StatelessWidget {
       },
     );
 
-    //* Calculate total
-    final finalPrice = basePrice + totalAddOnPrice;
+    //* Subtotal before discount
+    final subtotal = basePrice + totalAddOnPrice;
+
+    //* Voucher discount (percentage)
+    final double discountAmount = (voucherDiscount > 0)
+        ? subtotal * (voucherDiscount / 100)
+        : 0;
+
+    //* Final price
+    final double finalPrice = subtotal - discountAmount;
 
     return DraggableScrollableSheet(
       expand: false,
@@ -104,9 +114,7 @@ class PriceDetailModal extends StatelessWidget {
                           fontSize: 15,
                         ),
                       ),
-
                       const SizedBox(height: 4),
-
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
@@ -156,19 +164,47 @@ class PriceDetailModal extends StatelessWidget {
                             return Padding(
                               padding: const EdgeInsets.symmetric(vertical: 2),
                               child: Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
                                 children: [
                                   Text("• ${item['name']} (x$qty)",
                                       style: const TextStyle(fontSize: 14)),
                                   Text(
                                     currencyFormatter.format(price * qty),
                                     style: const TextStyle(
-                                        fontSize: 14, fontWeight: FontWeight.bold),
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.bold),
                                   ),
                                 ],
                               ),
                             );
                           }).toList(),
+                        ),
+
+                      if (voucherDiscount > 0)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                "Diskon Voucher ($voucherDiscount%)",
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  color: Colors.green,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              Text(
+                                "- ${currencyFormatter.format(discountAmount)}",
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  color: Colors.green,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
 
                       const Divider(height: 24, thickness: 1),

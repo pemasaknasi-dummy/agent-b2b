@@ -42,6 +42,9 @@ class _OrderSummaryState extends State<OrderSummary> {
   int totalOrder = 4;
   int? _userId;
   bool _isLoading = true;
+  double _voucherDiscount = 0.0;
+  bool _voucherClaimed = false;
+
 
   Map<String, String>? selectedPayment;
   List<Map<String, dynamic>> selectedAddOns = [];
@@ -112,8 +115,12 @@ class _OrderSummaryState extends State<OrderSummary> {
 
     final pemesan = widget.pemesanData;
 
-    //* Use total price passed from DetailOrder + add-ons
-    final int totalPrice = widget.totalTripPrice + _addOnTotal;
+    //* Total after discount
+    final double discountAmount =
+        (widget.totalTripPrice + _addOnTotal) * _voucherDiscount;
+    final double discountedTotal =
+        (widget.totalTripPrice + _addOnTotal) - discountAmount;
+
 
     final String formattedDate = widget.selectedDate != null
         ? DateFormat('dd/MM/yyyy', 'id_ID').format(widget.selectedDate!.date)
@@ -395,7 +402,14 @@ class _OrderSummaryState extends State<OrderSummary> {
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 16),
-                  VoucherCard(title: "Diskon Rp 20 Ribu", subtitle: "Berlaku untuk pengguna baru"),
+                  VoucherCard(
+                    onClaimSuccess: (voucher) {
+                      setState(() {
+                        _voucherDiscount = (voucher["discount"] ?? 0) / 100.0;
+                        _voucherClaimed = true;
+                      });
+                    },
+                  ),
                 ],
               ),
             ),
@@ -406,7 +420,7 @@ class _OrderSummaryState extends State<OrderSummary> {
       bottomNavigationBar: OrderSummaryBottomBar(
         title: "Total Harga",
         buttonPriceDetail: "Detail Harga",
-        promoPrice: _currencyFormatter.format(totalPrice + _totalPrice),
+        promoPrice: _currencyFormatter.format(discountedTotal + _totalPrice),
         paxText: "/Pax",
         buttonText: "Bayar Sekarang",
         onNext: () async {
@@ -435,9 +449,17 @@ class _OrderSummaryState extends State<OrderSummary> {
 
           try {
             //* Remove 'isPemesan' participant safely without mutating original list
-            final participantFinal = widget.participants
-                .where((p) => p["isPemesan"] != true)
-                .toList();
+            List<Map<String, dynamic>> participantFinal = [];
+
+            for (var p in widget.participants) {
+              if (p["isPemesan"] == true) {
+                if (widget.pemesanData?["isParticipant"] == true) {
+                  participantFinal.add(p); // pemesan ikut
+                }
+              } else {
+                participantFinal.add(p);   // peserta lain masuk
+              }
+            }
 
             //* Extract meeting point IDs from participants
             final meetingPointIds = participantFinal
@@ -453,6 +475,7 @@ class _OrderSummaryState extends State<OrderSummary> {
               "gender": p["gender"],
               "dateOfBirth": p["dateOfBirth"],
               "noKtp": p["noKtp"],
+              "label": p["isPemesan"] == true ? "pic" : "participant",
             }).toList();
 
             //* Add Ons
@@ -480,38 +503,38 @@ class _OrderSummaryState extends State<OrderSummary> {
               const SnackBar(content: Text("Membuat booking...")),
             );
 
-            final result = await ApiService.createBooking(widget.trip.id, payload);
+            // final result = await ApiService.createBooking(widget.trip.id, payload);
 
-            if (result == null || result["error"] != null) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(result?["error"] ?? "Gagal membuat booking")),
-              );
-              return;
-            }
+            // if (result == null || result["error"] != null) {
+            //   ScaffoldMessenger.of(context).showSnackBar(
+            //     SnackBar(content: Text(result?["error"] ?? "Gagal membuat booking")),
+            //   );
+            //   return;
+            // }
 
-            //* Extract invoice_url from nested `payment` object
-            final invoiceUrl = result["payment"]?["invoice_url"];
-            if (invoiceUrl == null || invoiceUrl.isEmpty) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text("Tidak ada link pembayaran")),
-              );
-              return;
-            }
+            // //* Extract invoice_url from nested `payment` object
+            // final invoiceUrl = result["payment"]?["invoice_url"];
+            // if (invoiceUrl == null || invoiceUrl.isEmpty) {
+            //   ScaffoldMessenger.of(context).showSnackBar(
+            //     const SnackBar(content: Text("Tidak ada link pembayaran")),
+            //   );
+            //   return;
+            // }
 
-            //* Navigate to in-app WebView
-            final success = await Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => PaymentWebView(paymentUrl: invoiceUrl),
-              ),
-            );
+            // //* Navigate to in-app WebView
+            // final success = await Navigator.push(
+            //   context,
+            //   MaterialPageRoute(
+            //     builder: (context) => PaymentWebView(paymentUrl: invoiceUrl),
+            //   ),
+            // );
 
-            //* Show success confirmation if payment completed
-            if (success == true && context.mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text("Pembayaran berhasil! Terima kasih 🙌")),
-              );
-            }
+            // //* Show success confirmation if payment completed
+            // if (success == true && context.mounted) {
+            //   ScaffoldMessenger.of(context).showSnackBar(
+            //     const SnackBar(content: Text("Pembayaran berhasil! Terima kasih 🙌")),
+            //   );
+            // }
           } catch (e) {
             debugPrint("Booking error: $e");
             ScaffoldMessenger.of(context).showSnackBar(
@@ -520,7 +543,7 @@ class _OrderSummaryState extends State<OrderSummary> {
           }
         },
         trip: widget.trip,
-        totalPrice: totalPrice,
+        totalPrice: discountedTotal.toInt(),
         selectedAddOns: selectedAddOns,
         totalOrder: widget.totalOrder
       ),

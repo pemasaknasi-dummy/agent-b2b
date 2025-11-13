@@ -51,13 +51,6 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
       meetingPoint = widget.initialData!["meetingPoint"];
     }
 
-    //* Set default meeting point kalau hanya ada 1
-    // if (widget.destination.destinationMeetingPoints.length == 1) {
-    //   final mp = widget.destination.destinationMeetingPoints.first;
-    //   meetingPointId = mp.id;
-    //   meetingPoint = "${mp.time} WIB - ${mp.meetingPoint?.location}";
-    // }
-
     _fetchUserData();
 
     nameController.addListener(_updateState);
@@ -238,11 +231,21 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
                           _buildDateField(),
                           _buildDropdown(
                             "Jenis Kelamin",
-                            ["Laki - Laki", "Perempuan"],
-                            value: gender,
+                            ["Laki-laki", "Perempuan"],
+                            value: gender == "Male"
+                                ? "Laki-laki"
+                                : gender == "Female"
+                                    ? "Perempuan"
+                                    : null,
                             onChanged: (val) {
                               setState(() {
-                                gender = val;
+                                if (val == "Laki-laki") {
+                                  gender = "Male";
+                                } else if (val == "Perempuan") {
+                                  gender = "Female";
+                                } else {
+                                  gender = null;
+                                }
                               });
                             },
                           ),
@@ -328,39 +331,36 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
     String? helper,
     IconData? icon
   }) {
-    return GestureDetector(
-      onTap: () => FocusScope.of(context).unfocus(),
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            TextField(
-              controller: controller,
-              decoration: InputDecoration(
-                labelText: label,
-                labelStyle: TextStyle(fontSize: 15, color: Colors.grey),
-                prefixIcon: icon != null ? Icon(icon, color: Colors.grey.shade300) : null,
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: BorderSide(color: Colors.grey.shade300),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: const BorderSide(color: Colors.black),
-                ),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextField(
+            controller: controller,
+            decoration: InputDecoration(
+              labelText: label,
+              labelStyle: TextStyle(fontSize: 15, color: Colors.grey),
+              prefixIcon: icon != null ? Icon(icon, color: Colors.grey.shade300) : null,
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: BorderSide(color: Colors.grey.shade300),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: const BorderSide(color: Colors.black),
               ),
             ),
-            if (helper != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 4, left: 4),
-                child: Text(
-                  helper,
-                  style: const TextStyle(fontSize: 12, color: Colors.black54),
-                ),
+          ),
+          if (helper != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4, left: 4),
+              child: Text(
+                helper,
+                style: const TextStyle(fontSize: 12, color: Colors.black54),
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }
@@ -374,47 +374,44 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
     IconData? icon,
     bool isNumber = true,
   }) {
-    return GestureDetector(
-      onTap: () => FocusScope.of(context).unfocus(),
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            TextField(
-              controller: controller,
-              keyboardType: isNumber
-                  ? TextInputType.number
-                  : TextInputType.text,
-              textInputAction: TextInputAction.done,
-              inputFormatters: isNumber
-                  ? [FilteringTextInputFormatter.digitsOnly]
-                  : [],
-              decoration: InputDecoration(
-                labelText: label,
-                labelStyle: TextStyle(fontSize: 15, color: Colors.grey),
-                prefixIcon:
-                    icon != null ? Icon(icon, color: Colors.grey.shade300) : null,
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: BorderSide(color: Colors.grey.shade300),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: const BorderSide(color: Colors.black),
-                ),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextField(
+            controller: controller,
+            keyboardType: isNumber
+                ? TextInputType.number
+                : TextInputType.text,
+            textInputAction: TextInputAction.done,
+            inputFormatters: isNumber
+                ? [FilteringTextInputFormatter.digitsOnly]
+                : [],
+            decoration: InputDecoration(
+              labelText: label,
+              labelStyle: TextStyle(fontSize: 15, color: Colors.grey),
+              prefixIcon:
+                  icon != null ? Icon(icon, color: Colors.grey.shade300) : null,
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: BorderSide(color: Colors.grey.shade300),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: const BorderSide(color: Colors.black),
               ),
             ),
-            if (helper != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 4, left: 4),
-                child: Text(
-                  helper,
-                  style: const TextStyle(fontSize: 12, color: Colors.black54),
-                ),
+          ),
+          if (helper != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4, left: 4),
+              child: Text(
+                helper,
+                style: const TextStyle(fontSize: 12, color: Colors.black54),
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }

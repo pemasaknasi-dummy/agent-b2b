@@ -13,6 +13,7 @@ class OrderSummaryBottomBar extends StatelessWidget {
   final int totalPrice;
   final int totalOrder;
   final List<Map<String, dynamic>> selectedAddOns;
+  final int voucherDiscount;
 
   const OrderSummaryBottomBar({
     super.key,
@@ -26,6 +27,7 @@ class OrderSummaryBottomBar extends StatelessWidget {
     required this.totalPrice,
     required this.totalOrder,
     required this.selectedAddOns,
+    this.voucherDiscount = 0,
   });
 
   @override
@@ -82,6 +84,7 @@ class OrderSummaryBottomBar extends StatelessWidget {
                               totalPrice: totalPrice,
                               selectedAddOns: selectedAddOns,
                               totalOrder: totalOrder,
+                              voucherDiscount: voucherDiscount,
                             ),
                           );
                         },

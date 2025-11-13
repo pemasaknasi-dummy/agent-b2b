@@ -20,6 +20,12 @@
             "request": "launch",
             "type": "dart",
             "flutterMode": "release"
+        },
+        {
+            "name": "Flutter (lib/widgets/modals/order_detail_modal.dart)",
+            "type": "dart",
+            "request": "launch",
+            "program": "lib/widgets/modals/order_detail_modal.dart"
         }
     ]
 }

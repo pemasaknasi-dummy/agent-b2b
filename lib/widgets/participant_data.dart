@@ -73,7 +73,9 @@ class _ParticipantDataState extends State<ParticipantData> {
                           const SizedBox(height: 8),
                           _buildInfoRow(
                             Icons.location_on_outlined,
-                            "${p["meetingTime"] ?? "-"} WIB | ${p["meetingPoint"] ?? "-"}",
+                            (p["meetingPoint"] != null && p["meetingPoint"] != "-")
+                                  ? "${p["meetingPoint"]} ${p["meetingTime"] ?? ""}"
+                                  : "-",
                           ),
                           _buildInfoRow(Icons.phone_outlined, p["phone"] ?? "-"),
                           _buildInfoRow(Icons.email_outlined, p["email"] ?? "-"),

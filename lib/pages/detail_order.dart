@@ -533,6 +533,7 @@ class _DetailOrderState extends State<DetailOrder> {
                     "meetingPoint": p["meetingPoint"],
                     "meetingPointTime": p["meetingPointTime"],
                     "meetingPointId": p["meetingPointId"],
+                    "isPemesan": p["isPemesan"] ?? false,
                   })
               .toList();
 

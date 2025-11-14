@@ -95,7 +95,6 @@ class _DetailTripPageState extends State<DetailTripPage> {
     final int slots = int.tryParse(booking["slots"].toString()) ?? 1;
     final String status = booking["status"] ?? "";
     final String statusText = _getStatusText(status);
-    debugPrint("Debug: ${booking}");
     final tripPromo = parseIntSafe(trip["promoPrice"]);
     final tripBase = parseIntSafe(trip["price"]);
     final int tripUnitPrice = (tripPromo > 0) ? tripPromo : tripBase;

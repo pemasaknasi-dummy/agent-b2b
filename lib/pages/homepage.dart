@@ -205,8 +205,8 @@ class _HomePageState extends State<HomePage> {
           }
         },
         child: Container(
-          width: 130,
-          height: 60,
+          width: 155,
+          height: 110,
           decoration: BoxDecoration(
             shape: BoxShape.rectangle,
             image: DecorationImage(

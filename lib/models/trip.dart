@@ -13,6 +13,8 @@ class Trip {
   final List<Destination> destinations;
   final List<Itinerary> itineraries;
   final List<AvailableDate> availableDates;
+  final int remainingQuota;
+
 
   Trip({
     required this.id,
@@ -29,9 +31,15 @@ class Trip {
     required this.destinations,
     required this.itineraries,
     required this.availableDates,
+    required this.remainingQuota,
   });
 
   factory Trip.fromJson(Map<String, dynamic> json) {
+    final dates = (json['availableDates'] as List?)?.map((d) => AvailableDate.fromJson(d)).toList() ?? [];
+    final int remaining = json['remaining'] is int
+        ? json['remaining']
+        : (dates.isNotEmpty ? dates.first.remaining : 0);
+
     return Trip(
       id: json['id'] is int ? json['id'] : int.tryParse(json['id']?.toString() ?? "0") ?? 0,
       title: json['title']?.toString() ?? "",
@@ -81,10 +89,8 @@ class Trip {
               ?.map((d) => Destination.fromJson(d))
               .toList() ??
           [],
-      availableDates: (json['availableDates'] as List<dynamic>?)
-              ?.map((d) => AvailableDate.fromJson(d))
-              .toList() ??
-          [],
+      availableDates: dates,
+      remainingQuota: remaining,
     );
   }
 }

@@ -111,6 +111,13 @@ class _DetailOrderState extends State<DetailOrder> {
     });
   }
 
+  void _recalculatePrice() {
+    calculatedPrice = (widget.trip.promoPrice != null &&
+            widget.trip.promoPrice! < widget.trip.price)
+        ? widget.trip.promoPrice! * totalOrder
+        : widget.trip.price * totalOrder;
+  }
+
   final List<TextEditingController> pesertaControllers =
       List.generate(8, (_) => TextEditingController());
 
@@ -211,101 +218,8 @@ class _DetailOrderState extends State<DetailOrder> {
             const SizedBox(height: 16),
 
             //* Jumlah Pesanan
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Row(
-                  //   mainAxisAlignment: MainAxisAlignment.end,
-                  //   children: [
-                  //     Container(
-                  //       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  //       decoration: BoxDecoration(
-                  //         borderRadius: BorderRadius.circular(6),
-                  //       ),
-                  //       child: Text(
-                  //         widget.selectedDate != null
-                  //             ? "Sisa ${widget.selectedDate!.remaining} Kuota"
-                  //             : "Pilih jadwal terlebih dahulu",
-                  //         style: TextStyle(fontWeight: FontWeight.bold),
-                  //       ),
-                  //     ),
-                  //   ],
-                  // ),
-                  // const SizedBox(height: 8),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        "Jumlah Pesanan",
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                      ),
-                      Row(
-                        children: [
-                          Container(
-                            decoration: BoxDecoration(
-                              color: Colors.blue.shade50,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: IconButton(
-                              iconSize: 20,
-                              onPressed: () {
-                                if (totalOrder > 1) {
-                                  setState(() {
-                                    totalOrder--;
-                                    calculatedPrice = (widget.trip.promoPrice != null && widget.trip.promoPrice! < widget.trip.price)
-                                        ? widget.trip.promoPrice! * totalOrder
-                                        : widget.trip.price * totalOrder;
-                                  });
-                                }
-                              },
-                              icon: const Icon(Icons.remove),
-                            ),
-                          ),
-                          Container(
-                            margin: EdgeInsets.symmetric(horizontal: 5),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 20, vertical: 13
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.grey.shade100,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              totalOrder.toString(),
-                              style: const TextStyle(fontSize: 16),
-                            ),
-                          ),
-                          Container(
-                            decoration: BoxDecoration(
-                              color: Colors.blue.shade50,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: IconButton(
-                              iconSize: 20,
-                              onPressed: () {
-                                setState(() {
-                                  totalOrder++;
-                                  calculatedPrice = (widget.trip.promoPrice != null && widget.trip.promoPrice! < widget.trip.price)
-                                      ? widget.trip.promoPrice! * totalOrder
-                                      : widget.trip.price * totalOrder;
-                                });
-                              },
-                              icon: const Icon(Icons.add),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
+            _buildNumberOfOrders(),
+
             const SizedBox(height: 16),
 
             //* Detail Pemesan
@@ -551,6 +465,108 @@ class _DetailOrderState extends State<DetailOrder> {
             )
           );
         },
+      ),
+    );
+  }
+
+  Widget _buildNumberOfOrders() {
+    final int remaining = widget.selectedDate?.remaining ?? 0;
+    final bool canAdd = totalOrder < remaining;
+    final bool canRemove = totalOrder > 1;
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                "Jumlah Pesanan",
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              ),
+
+              //* Counter UI
+              Row(
+                children: [
+                  //* Remove Button
+                  Container(
+                    decoration: BoxDecoration(
+                      color: canRemove ? Colors.blue.shade50 : Colors.grey.shade300,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: IconButton(
+                      iconSize: 20,
+                      onPressed: canRemove
+                          ? () {
+                              setState(() {
+                                totalOrder--;
+                                _recalculatePrice();
+                              });
+                            }
+                          : null,
+                      icon: const Icon(Icons.remove),
+                    ),
+                  ),
+
+                  //* Count Display
+                  Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 5),
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade100,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      totalOrder.toString(),
+                      style: const TextStyle(fontSize: 16),
+                    ),
+                  ),
+
+                  //* Add Button
+                  Container(
+                    decoration: BoxDecoration(
+                      color: canAdd ? Colors.blue.shade50 : Colors.grey.shade300,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: IconButton(
+                      iconSize: 20,
+                      onPressed: canAdd
+                          ? () {
+                              setState(() {
+                                totalOrder++;
+                                _recalculatePrice();
+                              });
+                            }
+                          : null,
+                      icon: const Icon(Icons.add),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 6),
+
+          //* Quota Warning
+          if (!canAdd && remaining > 0)
+            Text(
+              "Kuota tersisa hanya untuk $remaining peserta",
+              style: const TextStyle(color: Colors.red, fontSize: 13),
+            ),
+
+          if (remaining == 0)
+            const Text(
+              "Kuota sudah habis untuk tanggal ini",
+              style: TextStyle(color: Colors.red, fontSize: 13),
+            ),
+        ],
       ),
     );
   }

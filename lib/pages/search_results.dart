@@ -26,8 +26,8 @@ class SearchResults extends StatefulWidget {
 class _SearchResultsState extends State<SearchResults> {
   final List<Map<String, dynamic>> priceOptions = [
     {
-      "label": "Rp 100.000 - Rp 500.000",
-      "min": 100000,
+      "label": "Rp 0 - Rp 500.000",
+      "min": 0,
       "max": 500000,
     },
     {
@@ -36,7 +36,7 @@ class _SearchResultsState extends State<SearchResults> {
       "max": 1000000,
     },
     {
-      "label": "Above Rp 1.000.000",
+      "label": "> Rp 1.000.000",
       "min": 1000000,
       "max": null,
     },

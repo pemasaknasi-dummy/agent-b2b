@@ -38,12 +38,11 @@ class OrderSummary extends StatefulWidget {
 class _OrderSummaryState extends State<OrderSummary> {
   bool _showError = false;
   int _addOnTotal = 0;
-  int _totalPrice = 0;
   int totalOrder = 4;
   int? _userId;
   bool _isLoading = true;
   double _voucherDiscount = 0.0;
-  bool _voucherClaimed = false;
+  int? _selectedVoucherId;
 
 
   Map<String, String>? selectedPayment;
@@ -53,9 +52,6 @@ class _OrderSummaryState extends State<OrderSummary> {
   final List<TextEditingController> pesertaControllers =
     List.generate(4, (_) => TextEditingController());
 
-  final NumberFormat _currencyFormatter =
-    NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
-  
   @override
   void initState() {
     super.initState();
@@ -270,7 +266,7 @@ class _OrderSummaryState extends State<OrderSummary> {
               destinationId: destinationId,
               onTotalChanged: (int total) {
                 setState(() {
-                  _totalPrice = total;
+                  _addOnTotal = total;
                 });
               },
               onSelectedAddOnsChanged: (List<Map<String, dynamic>> selected) {
@@ -406,7 +402,7 @@ class _OrderSummaryState extends State<OrderSummary> {
                     onClaimSuccess: (voucher) {
                       setState(() {
                         _voucherDiscount = (voucher["discount"] ?? 0) / 100.0;
-                        _voucherClaimed = true;
+                        _selectedVoucherId = voucher["id"];
                       });
                     },
                   ),
@@ -420,7 +416,7 @@ class _OrderSummaryState extends State<OrderSummary> {
       bottomNavigationBar: OrderSummaryBottomBar(
         title: "Total Harga",
         buttonPriceDetail: "Detail Harga",
-        promoPrice: _currencyFormatter.format(discountedTotal + _totalPrice),
+        promoPrice: null,
         paxText: "/Pax",
         buttonText: "Bayar Sekarang",
         onNext: () async {
@@ -488,7 +484,7 @@ class _OrderSummaryState extends State<OrderSummary> {
               "userId": _userId,
               "tripDateId": widget.selectedDate?.id,
               "slots": participantFinal.length,
-              "promoId": null,
+              "promoId": _selectedVoucherId,
               "sourceId": 1, //* 1 for apps
               "participants": participantForApi,
               "meetingPoint": meetingPointIds,
@@ -503,38 +499,38 @@ class _OrderSummaryState extends State<OrderSummary> {
               const SnackBar(content: Text("Membuat booking...")),
             );
 
-            // final result = await ApiService.createBooking(widget.trip.id, payload);
+            final result = await ApiService.createBooking(widget.trip.id, payload);
 
-            // if (result == null || result["error"] != null) {
-            //   ScaffoldMessenger.of(context).showSnackBar(
-            //     SnackBar(content: Text(result?["error"] ?? "Gagal membuat booking")),
-            //   );
-            //   return;
-            // }
+            if (result == null || result["error"] != null) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(result?["error"] ?? "Gagal membuat booking")),
+              );
+              return;
+            }
 
-            // //* Extract invoice_url from nested `payment` object
-            // final invoiceUrl = result["payment"]?["invoice_url"];
-            // if (invoiceUrl == null || invoiceUrl.isEmpty) {
-            //   ScaffoldMessenger.of(context).showSnackBar(
-            //     const SnackBar(content: Text("Tidak ada link pembayaran")),
-            //   );
-            //   return;
-            // }
+            //* Extract invoice_url from nested `payment` object
+            final invoiceUrl = result["payment"]?["invoice_url"];
+            if (invoiceUrl == null || invoiceUrl.isEmpty) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text("Tidak ada link pembayaran")),
+              );
+              return;
+            }
 
-            // //* Navigate to in-app WebView
-            // final success = await Navigator.push(
-            //   context,
-            //   MaterialPageRoute(
-            //     builder: (context) => PaymentWebView(paymentUrl: invoiceUrl),
-            //   ),
-            // );
+            //* Navigate to in-app WebView
+            final success = await Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => PaymentWebView(paymentUrl: invoiceUrl),
+              ),
+            );
 
-            // //* Show success confirmation if payment completed
-            // if (success == true && context.mounted) {
-            //   ScaffoldMessenger.of(context).showSnackBar(
-            //     const SnackBar(content: Text("Pembayaran berhasil! Terima kasih 🙌")),
-            //   );
-            // }
+            //* Show success confirmation if payment completed
+            if (success == true && context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text("Pembayaran berhasil! Terima kasih 🙌")),
+              );
+            }
           } catch (e) {
             debugPrint("Booking error: $e");
             ScaffoldMessenger.of(context).showSnackBar(
@@ -545,7 +541,8 @@ class _OrderSummaryState extends State<OrderSummary> {
         trip: widget.trip,
         totalPrice: discountedTotal.toInt(),
         selectedAddOns: selectedAddOns,
-        totalOrder: widget.totalOrder
+        totalOrder: widget.totalOrder,
+        voucherDiscount: (_voucherDiscount * 100).round(),
       ),
     );
   }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:travel_buddies_apps/models/trip.dart';
 import 'package:travel_buddies_apps/widgets/modals/price_detail_modal.dart';
 
@@ -32,6 +33,38 @@ class OrderSummaryBottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final NumberFormat currencyFormatter = NumberFormat.currency(
+      locale: 'id_ID',
+      symbol: 'Rp ',
+      decimalDigits: 0,
+    );
+
+    //* Calculate base price (per pax, consider promo) x totalOrder
+    final int perPaxPrice = (trip.promoPrice != null && trip.promoPrice! < trip.price)
+        ? trip.promoPrice!
+        : trip.price;
+    final int basePriceTotal = perPaxPrice * totalOrder;
+
+    //* Calculate add-on total
+    final int totalAddOnPrice = selectedAddOns.fold<int>(
+      0,
+      (sum, addOn) {
+        final qty = (addOn['quantity'] ?? 0) as int;
+        final rawPromo = addOn['promoPrice'];
+        final rawPrice = addOn['price'];
+        final promoPrice = (rawPromo is num) ? rawPromo : 0;
+        final basePrice = (rawPrice is num) ? rawPrice : 0;
+        final price = promoPrice > 0 ? promoPrice : basePrice;
+        return sum + (price * qty).toInt();
+      },
+    );
+
+    //* Discount and final price
+    final int subtotal = basePriceTotal + totalAddOnPrice;
+    final double discountAmount =
+        (voucherDiscount > 0) ? subtotal * (voucherDiscount / 100) : 0;
+    final double finalPrice = subtotal - discountAmount;
+
     return Container(
       decoration: BoxDecoration(
         border: Border(
@@ -96,7 +129,7 @@ class OrderSummaryBottomBar extends StatelessWidget {
                 Row(
                   children: [
                     Text(
-                      promoPrice ?? "",
+                      currencyFormatter.format(finalPrice),
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 18,

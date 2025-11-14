@@ -85,7 +85,7 @@ class _CalendarModalState extends State<CalendarModal> {
                     d.date.month == selectedDay.month &&
                     d.date.day == selectedDay.day,
                 orElse: () =>
-                    AvailableDate(id: 0, date: selectedDay, quota: 0, booked: 0),
+                    AvailableDate(id: 0, date: selectedDay, quota: 0, remaining: 0),
               );
 
               setState(() {
@@ -131,7 +131,7 @@ class _CalendarModalState extends State<CalendarModal> {
                       d.date.month == day.month &&
                       d.date.day == day.day,
                   orElse: () =>
-                      AvailableDate(id: 0, date: day, quota: 0, booked: 0),
+                      AvailableDate(id: 0, date: day, quota: 0, remaining: 0),
                 );
 
                 final isListed = availableDateSet.contains(day);

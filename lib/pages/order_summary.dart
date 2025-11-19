@@ -450,10 +450,10 @@ class _OrderSummaryState extends State<OrderSummary> {
             for (var p in widget.participants) {
               if (p["isPemesan"] == true) {
                 if (widget.pemesanData?["isParticipant"] == true) {
-                  participantFinal.add(p); // pemesan ikut
+                  participantFinal.add(p); //* pemesan ikut
                 }
               } else {
-                participantFinal.add(p);   // peserta lain masuk
+                participantFinal.add(p);   //* peserta lain masuk
               }
             }
 
@@ -463,15 +463,61 @@ class _OrderSummaryState extends State<OrderSummary> {
                 .where((id) => id != null)
                 .toList();
 
+            //* Helper function to normalize dateOfBirth to ISO format (yyyy-MM-dd)
+            String? _normalizeDateOfBirth(dynamic dateOfBirth) {
+              if (dateOfBirth == null || dateOfBirth.toString().isEmpty) {
+                return null;
+              }
+
+              final dateStr = dateOfBirth.toString().trim();
+
+              //* If in DD/MM/YYYY format (common UI format)
+              if (dateStr.contains('/')) {
+                final parts = dateStr.split('/');
+                if (parts.length == 3) {
+                  final day = int.tryParse(parts[0]);
+                  final month = int.tryParse(parts[1]);
+                  final year = int.tryParse(parts[2]);
+                  if (day != null && month != null && year != null) {
+                    try {
+                      final date = DateTime(year, month, day);
+                      //* Return in yyyy-MM-dd format
+                      return "${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}";
+                    } catch (e) {
+                      debugPrint("Invalid date format: $dateStr");
+                      return null;
+                    }
+                  }
+                }
+              }
+
+              //* Try to parse as ISO format or any parseable format
+              final parsed = DateTime.tryParse(dateStr);
+              if (parsed != null) {
+                //* Return date only in yyyy-MM-dd format
+                return "${parsed.year.toString().padLeft(4, '0')}-${parsed.month.toString().padLeft(2, '0')}-${parsed.day.toString().padLeft(2, '0')}";
+              }
+
+              debugPrint("Could not parse dateOfBirth: $dateStr");
+              return null;
+            }
+
             //* Map participants to only include the fields API needs
-            final participantForApi = participantFinal.map((p) => {
-              "name": p["name"],
-              "email": p["email"],
-              "phone": p["phone"],
-              "gender": p["gender"],
-              "dateOfBirth": p["dateOfBirth"],
-              "noKtp": p["noKtp"],
-              "label": p["isPemesan"] == true ? "pic" : "participant",
+            final participantForApi = participantFinal.map((p) {
+              final normalizedDateOfBirth = _normalizeDateOfBirth(p["dateOfBirth"]);
+              if (normalizedDateOfBirth == null) {
+                throw Exception("Invalid dateOfBirth for participant: ${p["name"]}");
+              }
+
+              return {
+                "name": p["name"],
+                "email": p["email"],
+                "phone": p["phone"],
+                "gender": p["gender"],
+                "dateOfBirth": normalizedDateOfBirth,
+                "noKtp": p["noKtp"],
+                "label": p["isPemesan"] == true ? "pic" : "participant",
+              };
             }).toList();
 
             //* Add Ons

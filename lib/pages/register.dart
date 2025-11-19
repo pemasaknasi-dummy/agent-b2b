@@ -19,6 +19,19 @@ class _RegisterPageState extends State<Register> {
   bool obscurePassword = true;
   bool obscureConfirmPassword = true;
 
+  bool isValidEmail(String email) {
+    final emailRegex = RegExp(r"^[\w\.-]+@[\w\.-]+\.\w+$");
+    return emailRegex.hasMatch(email);
+  }
+
+  bool isValidPassword(String password) {
+    final passwordRegex = RegExp(
+      r'^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#\$%\^&\*]).{8,}$'
+    );
+    return passwordRegex.hasMatch(password);
+  }
+
+
   // Controllers
   final TextEditingController nameController = TextEditingController();
   final TextEditingController emailController = TextEditingController();
@@ -43,25 +56,29 @@ class _RegisterPageState extends State<Register> {
     }
 
     if (emailController.text.isEmpty) {
-      setState(() => emailError = "Email wajib diisi");
+      setState(() => emailError = "Alamat Email wajib diisi");
+    } else if (!isValidEmail(emailController.text)) {
+      setState(() => emailError = "Format Email tidak valid");
+    } else {
+      setState(() => emailError = null);
     }
 
     if (passwordController.text.isEmpty) {
       setState(() => passwordError = "Password wajib diisi");
+    } else if (!isValidPassword(passwordController.text)) {
+      setState(() => passwordError = "Password harus mengandung huruf besar, huruf kecil, angka, simbol, dan minimal 8 karakter");
     }
 
     if (confirmPasswordController.text.isEmpty) {
       setState(() => confirmPasswordError = "Confirm Password wajib diisi");
+    } else if (confirmPasswordController.text != passwordController.text) {
+      setState(() => confirmPasswordError = "Password dan konfirmasi password harus sama");
     }
 
     if (nameError != null || emailError != null || passwordError != null || confirmPasswordError != null) return;
 
     if (!agreeToTerms) {
       _showMessage("Harap setujui syarat & ketentuan");
-      return;
-    }
-    if (passwordController.text != confirmPasswordController.text) {
-      _showMessage("Password dan konfirmasi password tidak sama");
       return;
     }
 

@@ -89,6 +89,7 @@ class _DetailTripPageState extends State<DetailTripPage> {
       }).toList() ??
       [];
     final bool hasFeedback = booking["hasFeedback"] == true;
+    final bool hasDocumentation = booking["hasDocumentation"] == true;
     final averageRating = parseIntSafe(booking["averageRating"] ?? 0);
     final Map<String, dynamic> trip =
         (booking["trip"] is Map<String, dynamic>) ? booking["trip"] : {};
@@ -134,10 +135,6 @@ class _DetailTripPageState extends State<DetailTripPage> {
 
     //* final total (int)
     final int finalPrice = totalTripPrice + totalAddOnsPrice;
-
-    final createdAt = DateTime.tryParse(booking["createdAt"] ?? "") ?? DateTime.now();
-    final now = DateTime.now();
-    final differenceInHours = now.difference(createdAt).inMinutes;
 
     Color statusColor;
     switch (status.toLowerCase()) {
@@ -492,7 +489,7 @@ class _DetailTripPageState extends State<DetailTripPage> {
                     const SizedBox(height: 20),
 
                     // TODO: Feedback (only show after 48 hours of payment)
-                    if (status.toLowerCase() == "paid" && differenceInHours >= 1)
+                    if (status.toLowerCase() == "paid" && hasDocumentation)
                       hasFeedback
                           ? Container(
                               padding: const EdgeInsets.all(16),

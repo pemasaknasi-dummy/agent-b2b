@@ -109,14 +109,14 @@ class _AddOnState extends State<AddOn> {
 
     if (_addOns.isEmpty) {
       return Container(
+        width: double.infinity,
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(12),
         ),
         child: const Text(
-          "Tidak ada aktivitas tambahan untuk destinasi ini.",
-          style: TextStyle(fontSize: 15),
+          "Tidak ada aktivitas tambahan untuk destinasi ini",
         ),
       );
     }

@@ -90,7 +90,10 @@ class _VoucherCardState extends State<VoucherCard> {
     if (_isLoading) return const Center(child: CircularProgressIndicator());
 
     if (_vouchers.isEmpty) {
-      return const Center(child: Text("Tidak ada voucher tersedia"));
+      return Container(
+        width: double.infinity,
+        child: Text("Tidak ada voucher tersedia"),
+      );
     }
 
     return Column(

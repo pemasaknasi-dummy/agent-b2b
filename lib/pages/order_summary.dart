@@ -265,6 +265,7 @@ class _OrderSummaryState extends State<OrderSummary> {
             //* Add On Activities
             AddOn(
               destinationId: destinationId,
+              participantCount: widget.totalOrder,
               onTotalChanged: (int total) {
                 setState(() {
                   _addOnTotal = total;

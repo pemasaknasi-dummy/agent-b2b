@@ -5,10 +5,17 @@ import 'package:travel_buddies_apps/services/api_service.dart';
 
 class AddOn extends StatefulWidget {
   final int? destinationId;
+  final int participantCount;
   final Function(int)? onTotalChanged;
   final Function(List<Map<String, dynamic>>)? onSelectedAddOnsChanged;
 
-  const AddOn({super.key, required this.destinationId, this.onTotalChanged, this.onSelectedAddOnsChanged});
+  const AddOn({
+    super.key,
+    required this.destinationId,
+    required this.participantCount,
+    this.onTotalChanged,
+    this.onSelectedAddOnsChanged,
+  });
 
   @override
   State<AddOn> createState() => _AddOnState();
@@ -149,6 +156,9 @@ class _AddOnState extends State<AddOn> {
     final promoPrice = addOn['promoPrice'];
     final unit = addOn['unit'];
     final quantity = _quantities[id] ?? 0;
+    final int maxQuantity = widget.participantCount;
+    final bool hasLimit = maxQuantity > 0;
+    final bool isAtMax = hasLimit && quantity >= maxQuantity;
 
     final hasDiscount = promoPrice != null && promoPrice < price;
 
@@ -238,20 +248,34 @@ class _AddOnState extends State<AddOn> {
                   ),
                   Container(
                     decoration: BoxDecoration(
-                      color: Colors.blue.shade50,
+                      color: isAtMax ? Colors.grey.shade300 : Colors.blue.shade50,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: IconButton(
                       icon: const Icon(Icons.add, size: 20),
                       style: ButtonStyle(
-                        backgroundColor: MaterialStateProperty.all(Colors.blue.shade50),
+                        backgroundColor: MaterialStateProperty.all(
+                          isAtMax ? Colors.grey.shade300 : Colors.blue.shade50,
+                        ),
                       ),
-                      onPressed: () {
-                        setState(() {
-                          _quantities[id] = quantity + 1;
-                        });
-                        _updateTotal();
-                      },
+                      onPressed: (hasLimit && quantity >= maxQuantity)
+                          ? null
+                          : () {
+                              setState(() {
+                                final newQuantity = quantity + 1;
+                                _quantities[id] = newQuantity;
+                              });
+                              _updateTotal();
+                              if (hasLimit && _quantities[id]! >= maxQuantity) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      "Pesanan sudah maksimal. Jumlah item tidak boleh melebihi jumlah peserta.",
+                                    ),
+                                  ),
+                                );
+                              }
+                            },
                     ),
                   ),
                 ],

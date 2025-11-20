@@ -96,45 +96,67 @@ class _DetailTripPageState extends State<DetailTripPage> {
     final int slots = int.tryParse(booking["slots"].toString()) ?? 1;
     final String status = booking["status"] ?? "";
     final String statusText = _getStatusText(status);
+    
+    //* Calculate trip unit price for display purposes
     final tripPromo = parseIntSafe(trip["promoPrice"]);
     final tripBase = parseIntSafe(trip["price"]);
     final int tripUnitPrice = (tripPromo > 0) ? tripPromo : tripBase;
 
-    //* total for main trip (price * slots)
+    //* total for main trip (price * slots) - used for display
     final int totalTripPrice = tripUnitPrice * slots;
 
-    //* calculate total add-ons price
+    //* additionalOrder and additionalPrices are needed for display
     final additionalOrder = booking["additionalOrder"] as List<dynamic>? ?? [];
-    int totalAddOnsPrice = 0;
-
-    //* additional prices list (safely fetch)
     final additionalPrices = (trip["destinations"] != null &&
             (trip["destinations"] as List).isNotEmpty)
         ? (trip["destinations"][0]["additional_prices"] as List<dynamic>? ?? [])
         : <dynamic>[];
 
-    for (final item in additionalOrder) {
-      final additionalId = item["additionalId"];
-      final quantity = (item["quantity"] is int)
-          ? item["quantity"] as int
-          : int.tryParse(item["quantity"]?.toString() ?? "1") ?? 1;
+    //* Extract discount items and unique number from items array
+    final items = booking["items"] as List<dynamic>? ?? [];
+    final discountItems = items.where((item) {
+      final name = item["name"]?.toString().toLowerCase() ?? "";
+      final price = parseIntSafe(item["price"]);
+      return name.contains("promo") || price < 0;
+    }).toList();
+    final uniqueNumberItem = items.firstWhere(
+      (item) => item["name"]?.toString().toLowerCase() == "unique number",
+      orElse: () => null,
+    );
 
-      //* find matching additional price
-      final matching = additionalPrices.firstWhere(
-        (p) => p["additionalId"] == additionalId,
-        orElse: () => null,
-      );
+    //* Use amount from API if available, otherwise calculate manually
+    int finalPrice;
+    if (booking["amount"] != null) {
+      //* Use total price from backend API
+      finalPrice = parseIntSafe(booking["amount"]);
+    } else {
+      //* Fallback: calculate manually if amount is not provided
+      //* calculate total add-ons price
+      int totalAddOnsPrice = 0;
 
-      if (matching != null) {
-        final pPromo = parseIntSafe(matching["promoPrice"]);
-        final pBase = parseIntSafe(matching["price"]);
-        final unitPrice = (pPromo > 0) ? pPromo : pBase;
-        totalAddOnsPrice += unitPrice * quantity;
+      for (final item in additionalOrder) {
+        final additionalId = item["additionalId"];
+        final quantity = (item["quantity"] is int)
+            ? item["quantity"] as int
+            : int.tryParse(item["quantity"]?.toString() ?? "1") ?? 1;
+
+        //* find matching additional price
+        final matching = additionalPrices.firstWhere(
+          (p) => p["additionalId"] == additionalId,
+          orElse: () => null,
+        );
+
+        if (matching != null) {
+          final pPromo = parseIntSafe(matching["promoPrice"]);
+          final pBase = parseIntSafe(matching["price"]);
+          final unitPrice = (pPromo > 0) ? pPromo : pBase;
+          totalAddOnsPrice += unitPrice * quantity;
+        }
       }
-    }
 
-    //* final total (int)
-    final int finalPrice = totalTripPrice + totalAddOnsPrice;
+      //* final total (int)
+      finalPrice = totalTripPrice + totalAddOnsPrice;
+    }
 
     Color statusColor;
     switch (status.toLowerCase()) {
@@ -461,6 +483,62 @@ class _DetailTripPageState extends State<DetailTripPage> {
                               ),
                             );
                           }),
+
+                          const SizedBox(height: 16),
+
+                          //* Display Discount/Voucher items
+                          if (discountItems.isNotEmpty) ...[
+                            const Text(
+                              "Diskon",
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                            const SizedBox(height: 4),
+                            ...List.generate(discountItems.length, (index) {
+                              final item = discountItems[index];
+                              final discountPrice = parseIntSafe(item["price"]);
+                              return Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 2),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Padding(
+                                      padding: const EdgeInsets.only(left: 8),
+                                      child: Text(
+                                        "• ${item['name']}",
+                                        style: const TextStyle(color: Colors.green),
+                                      ),
+                                    ),
+                                    Text(
+                                      Formatter.formatPrice(discountPrice),
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.green,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }),
+                          ],
+
+                          const SizedBox(height: 16),
+
+                          //* Display Unique Number
+                          if (uniqueNumberItem != null) ...[
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text(
+                                  "Nomor Unik",
+                                  style: TextStyle(fontWeight: FontWeight.bold),
+                                ),
+                                Text(
+                                  Formatter.formatPrice(parseIntSafe(uniqueNumberItem["price"])),
+                                  style: const TextStyle(fontWeight: FontWeight.bold),
+                                ),
+                              ],
+                            ),
+                          ],
 
                           const Divider(height: 32),
                           Row(

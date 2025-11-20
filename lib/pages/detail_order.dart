@@ -75,6 +75,17 @@ class _DetailOrderState extends State<DetailOrder> {
         "meetingPointId": result["meetingPointId"],
       };
 
+      final existingParticipant =
+          index < participants.length ? participants[index] : null;
+      if (existingParticipant != null && existingParticipant.isNotEmpty) {
+        if (existingParticipant["isPemesan"] == true) {
+          participantData["isPemesan"] = true;
+          participantData["isPicGoing"] = existingParticipant["isPicGoing"] ?? true;
+          participantData["isParticipant"] =
+              existingParticipant["isParticipant"] ?? true;
+        }
+      }
+
       setState(() {
         if (index < participants.length) {
           participants[index] = participantData;
@@ -355,7 +366,6 @@ class _DetailOrderState extends State<DetailOrder> {
                         padding: const EdgeInsets.symmetric(vertical: 6),
                         child: InkWell(
                           onTap: () {
-                            if (isPemesan) return;
                             _openParticipantModal(index);
                           },
                           child: Container(

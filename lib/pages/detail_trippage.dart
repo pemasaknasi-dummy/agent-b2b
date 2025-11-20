@@ -440,49 +440,54 @@ class _DetailTripPageState extends State<DetailTripPage> {
                             "Harga Upgrade Item",
                             style: TextStyle(fontWeight: FontWeight.bold),
                           ),
+
                           const SizedBox(height: 4),
-                          //* FIXED List.generate with spread operator
-                          ...List.generate(additionalOrder.length, (index) {
-                            final item = additionalOrder[index];
-                            final quantity = (item["quantity"] is int)
-                                ? item["quantity"] as int
-                                : int.tryParse(item["quantity"]?.toString() ?? "1") ?? 1;
-                            final additionalId = item["additionalId"];
-                            final matching = additionalPrices.firstWhere(
-                              (p) => p["additionalId"] == additionalId,
-                              orElse: () => null,
-                            );
 
-                            final pPromo = parseIntSafe(matching?["promoPrice"]);
-                            final pBase = parseIntSafe(matching?["price"]);
-                            final unitPrice = (pPromo > 0) ? pPromo : pBase;
-                            final totalAddOnsPrice = unitPrice * quantity;
+                          if (additionalOrder.isEmpty)
+                            const Text("Tidak ada aktivitas tambahan yang dipilih.")
+                          else
+                            //* FIXED List.generate with spread operator
+                            ...List.generate(additionalOrder.length, (index) {
+                              final item = additionalOrder[index];
+                              final quantity = (item["quantity"] is int)
+                                  ? item["quantity"] as int
+                                  : int.tryParse(item["quantity"]?.toString() ?? "1") ?? 1;
+                              final additionalId = item["additionalId"];
+                              final matching = additionalPrices.firstWhere(
+                                (p) => p["additionalId"] == additionalId,
+                                orElse: () => null,
+                              );
 
-                            return Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 2),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Padding(
-                                    padding: EdgeInsets.only(left: 8),
-                                    child: Row(
-                                      children: [
-                                        Text("• ${item['name']} "),
-                                        Text(
-                                          "(x${item['quantity']})",
-                                          style: TextStyle(fontWeight: FontWeight.bold),
-                                        ),
-                                      ],
+                              final pPromo = parseIntSafe(matching?["promoPrice"]);
+                              final pBase = parseIntSafe(matching?["price"]);
+                              final unitPrice = (pPromo > 0) ? pPromo : pBase;
+                              final totalAddOnsPrice = unitPrice * quantity;
+
+                              return Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 2),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Padding(
+                                      padding: EdgeInsets.only(left: 8),
+                                      child: Row(
+                                        children: [
+                                          Text("• ${item['name']} "),
+                                          Text(
+                                            "(x${item['quantity']})",
+                                            style: TextStyle(fontWeight: FontWeight.bold),
+                                          ),
+                                        ],
+                                      ),
                                     ),
-                                  ),
-                                  Text(
-                                    Formatter.formatPrice(totalAddOnsPrice),
-                                    style: TextStyle(fontWeight: FontWeight.bold),
-                                  ),
-                                ],
-                              ),
-                            );
-                          }),
+                                    Text(
+                                      Formatter.formatPrice(totalAddOnsPrice),
+                                      style: TextStyle(fontWeight: FontWeight.bold),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }),
 
                           const SizedBox(height: 16),
 

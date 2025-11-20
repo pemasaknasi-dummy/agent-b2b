@@ -197,18 +197,19 @@ class _HomePageState extends State<HomePage> {
       body: pages[_selectedIndex],
 
       floatingActionButton: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: () async {
           const whatsappUrl = "https://wa.me/6282258401785";
+          final uri = Uri.parse(whatsappUrl);
 
-          if (await canLaunchUrl(Uri.parse(whatsappUrl))) {
-            await launchUrl(Uri.parse(whatsappUrl), mode: LaunchMode.externalApplication);
+          if (await canLaunchUrl(uri)) {
+            await launchUrl(uri, mode: LaunchMode.externalApplication);
           }
         },
         child: Container(
           width: 155,
           height: 110,
           decoration: BoxDecoration(
-            shape: BoxShape.rectangle,
             image: DecorationImage(
               image: AssetImage("assets/admin_chat.webp"),
               fit: BoxFit.cover,

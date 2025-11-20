@@ -278,8 +278,8 @@ class _DetailTripState extends State<DetailTrip> {
                           trip.description,
                           trimLines: 5,
                           trimMode: TrimMode.Line,
-                          trimCollapsedText: "See More",
-                          trimExpandedText: "Close",
+                          trimCollapsedText: "Selengkapnya",
+                          trimExpandedText: "Lebih Sedikit",
                           style: const TextStyle(
                             fontSize: 15,
                             height: 1.45,

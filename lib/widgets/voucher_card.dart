@@ -62,8 +62,15 @@ class _VoucherCardState extends State<VoucherCard> {
           }
         }
 
+        final usableVouchers = vouchers.where((voucher) {
+          final isUsable = voucher["isUsable"];
+          if (isUsable is bool) return isUsable;
+          if (isUsable is num) return isUsable != 0;
+          return true;
+        }).toList();
+
         setState(() {
-          _vouchers = vouchers;
+          _vouchers = usableVouchers;
         });
       }
     } catch (e) {
@@ -92,7 +99,7 @@ class _VoucherCardState extends State<VoucherCard> {
     if (_vouchers.isEmpty) {
       return Container(
         width: double.infinity,
-        child: Text("Tidak ada voucher tersedia"),
+        child: const Text("Tidak ada voucher yang tersedia"),
       );
     }
 

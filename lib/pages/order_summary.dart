@@ -11,6 +11,7 @@ import 'package:travel_buddies_apps/widgets/nav_bar.dart';
 import 'package:travel_buddies_apps/widgets/order_summary_bottom_bar.dart';
 import 'package:travel_buddies_apps/widgets/participant_data.dart';
 import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
+import 'package:travel_buddies_apps/widgets/terms_web_view.dart';
 import 'package:travel_buddies_apps/widgets/voucher_card.dart';
 
 class OrderSummary extends StatefulWidget {
@@ -43,7 +44,7 @@ class _OrderSummaryState extends State<OrderSummary> {
   bool _isLoading = true;
   double _voucherDiscount = 0.0;
   int? _selectedVoucherId;
-
+  bool _agreeTerms = false;
 
   Map<String, String>? selectedPayment;
   List<Map<String, dynamic>> selectedAddOns = [];
@@ -413,182 +414,255 @@ class _OrderSummaryState extends State<OrderSummary> {
         ),
       ),
 
-      bottomNavigationBar: OrderSummaryBottomBar(
-        title: "Total Harga",
-        buttonPriceDetail: "Detail Harga",
-        promoPrice: null,
-        paxText: "/Pax",
-        buttonText: "Bayar Sekarang",
-        onNext: () async {
-          //* Check if user is not logged in
-          if (_userId == null) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text("Silakan masuk terlebih dahulu untuk memesan")),
-            );
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          //* Sticky Terms & Conditions
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              border: Border(
+                top: BorderSide(color: Colors.grey, width: 0.3),
+              ),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                //* White background checkbox
+                Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Checkbox(
+                    value: _agreeTerms,
+                    onChanged: (value) {
+                      setState(() => _agreeTerms = value ?? false);
+                    },
+                  ),
+                ),
 
-            //* Navigate to login page
-            Navigator.pushNamed(context, "login");
-            return;
-          }
+                const SizedBox(width: 6),
 
-          //* Continue validation for payment
-          bool hasError = false;
+                //* Clickable text
+                Expanded(
+                  child: GestureDetector(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const TermsWebView()),
+                      );
+                    },
+                    child: const Text.rich(
+                      TextSpan(
+                        text: "Saya setuju dengan ",
+                        style: TextStyle(fontSize: 14),
+                        children: [
+                          TextSpan(
+                            text: "Syarat & Ketentuan dan Kebijakan Privasi",
+                            style: TextStyle(
+                              color: Colors.blue,
+                              decoration: TextDecoration.underline,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
 
-          if (selectedPayment == null || selectedPayment!.isEmpty) {
-            setState(() => _showError = true);
-            hasError = true;
-          } else {
-            setState(() => _showError = false);
-          }
-          
-          if (hasError) return;
+          OrderSummaryBottomBar(
+            title: "Total Harga",
+            buttonPriceDetail: "Detail Harga",
+            promoPrice: null,
+            paxText: "/Pax",
+            buttonText: "Bayar Sekarang",
+            onNext: () async {
+              //* Check if user is not logged in
+              if (_userId == null) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text("Silakan masuk terlebih dahulu untuk memesan")),
+                );
 
-          try {
-            //* Remove 'isPemesan' participant safely without mutating original list
-            List<Map<String, dynamic>> participantFinal = [];
+                //* Navigate to login page
+                Navigator.pushNamed(context, "login");
+                return;
+              }
 
-            for (var p in widget.participants) {
-              if (p["isPemesan"] == true) {
-                if (widget.pemesanData?["isParticipant"] == true) {
-                  participantFinal.add(p); //* pemesan ikut
-                }
+              //* Validate Before “Bayar Sekarang” Button
+              if (!_agreeTerms) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text("Harap menyetujui Syarat & Ketentuan sebelum melanjutkan pemesanan"),
+                  ),
+                );
+                return;
+              }
+
+              //* Continue validation for payment
+              bool hasError = false;
+
+              if (selectedPayment == null || selectedPayment!.isEmpty) {
+                setState(() => _showError = true);
+                hasError = true;
               } else {
-                participantFinal.add(p);   //* peserta lain masuk
+                setState(() => _showError = false);
               }
-            }
+              
+              if (hasError) return;
 
-            //* Extract meeting point IDs from participants
-            final meetingPointIds = participantFinal
-                .map((p) => p["meetingPointId"])
-                .where((id) => id != null)
-                .toList();
+              try {
+                //* Remove 'isPemesan' participant safely without mutating original list
+                List<Map<String, dynamic>> participantFinal = [];
 
-            //* Helper function to normalize dateOfBirth to ISO format (yyyy-MM-dd)
-            String? _normalizeDateOfBirth(dynamic dateOfBirth) {
-              if (dateOfBirth == null || dateOfBirth.toString().isEmpty) {
-                return null;
-              }
-
-              final dateStr = dateOfBirth.toString().trim();
-
-              //* If in DD/MM/YYYY format (common UI format)
-              if (dateStr.contains('/')) {
-                final parts = dateStr.split('/');
-                if (parts.length == 3) {
-                  final day = int.tryParse(parts[0]);
-                  final month = int.tryParse(parts[1]);
-                  final year = int.tryParse(parts[2]);
-                  if (day != null && month != null && year != null) {
-                    try {
-                      final date = DateTime(year, month, day);
-                      //* Return in yyyy-MM-dd format
-                      return "${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}";
-                    } catch (e) {
-                      debugPrint("Invalid date format: $dateStr");
-                      return null;
+                for (var p in widget.participants) {
+                  if (p["isPemesan"] == true) {
+                    if (widget.pemesanData?["isParticipant"] == true) {
+                      participantFinal.add(p); //* pemesan ikut
                     }
+                  } else {
+                    participantFinal.add(p);   //* peserta lain masuk
                   }
                 }
+
+                //* Extract meeting point IDs from participants
+                final meetingPointIds = participantFinal
+                    .map((p) => p["meetingPointId"])
+                    .where((id) => id != null)
+                    .toList();
+
+                //* Helper function to normalize dateOfBirth to ISO format (yyyy-MM-dd)
+                String? _normalizeDateOfBirth(dynamic dateOfBirth) {
+                  if (dateOfBirth == null || dateOfBirth.toString().isEmpty) {
+                    return null;
+                  }
+
+                  final dateStr = dateOfBirth.toString().trim();
+
+                  //* If in DD/MM/YYYY format (common UI format)
+                  if (dateStr.contains('/')) {
+                    final parts = dateStr.split('/');
+                    if (parts.length == 3) {
+                      final day = int.tryParse(parts[0]);
+                      final month = int.tryParse(parts[1]);
+                      final year = int.tryParse(parts[2]);
+                      if (day != null && month != null && year != null) {
+                        try {
+                          final date = DateTime(year, month, day);
+                          //* Return in yyyy-MM-dd format
+                          return "${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}";
+                        } catch (e) {
+                          debugPrint("Invalid date format: $dateStr");
+                          return null;
+                        }
+                      }
+                    }
+                  }
+
+                  //* Try to parse as ISO format or any parseable format
+                  final parsed = DateTime.tryParse(dateStr);
+                  if (parsed != null) {
+                    //* Return date only in yyyy-MM-dd format
+                    return "${parsed.year.toString().padLeft(4, '0')}-${parsed.month.toString().padLeft(2, '0')}-${parsed.day.toString().padLeft(2, '0')}";
+                  }
+
+                  debugPrint("Could not parse dateOfBirth: $dateStr");
+                  return null;
+                }
+
+                //* Map participants to only include the fields API needs
+                final participantForApi = participantFinal.map((p) {
+                  final normalizedDateOfBirth = _normalizeDateOfBirth(p["dateOfBirth"]);
+                  if (normalizedDateOfBirth == null) {
+                    throw Exception("Invalid dateOfBirth for participant: ${p["name"]}");
+                  }
+
+                  return {
+                    "name": p["name"],
+                    "email": p["email"],
+                    "phone": p["phone"],
+                    "gender": p["gender"],
+                    "dateOfBirth": normalizedDateOfBirth,
+                    "noKtp": p["noKtp"],
+                    "label": p["isPemesan"] == true ? "pic" : "participant",
+                  };
+                }).toList();
+
+                //* Add Ons
+                final addOns = selectedAddOns.map((a) => {
+                  "additionalId": a["id"],
+                  "quantity": a["quantity"],
+                }).toList();
+
+                final payload = {
+                  "userId": _userId,
+                  "tripDateId": widget.selectedDate?.id,
+                  "slots": participantFinal.length,
+                  "promoId": _selectedVoucherId,
+                  "sourceId": 1, //* 1 for apps
+                  "participants": participantForApi,
+                  "meetingPoint": meetingPointIds,
+                  "additional_order": addOns,
+                  "paymentMethod": selectedPayment?["id"],
+                };
+
+                print("🛰 Sending booking payload:");
+                debugPrint(const JsonEncoder.withIndent('  ').convert(payload));
+
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text("Membuat booking...")),
+                );
+
+                final result = await ApiService.createBooking(widget.trip.id, payload);
+
+                if (result == null || result["error"] != null) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(result?["error"] ?? "Gagal membuat booking")),
+                  );
+                  return;
+                }
+
+                //* Extract invoice_url from nested `payment` object
+                final invoiceUrl = result["payment"]?["invoice_url"];
+                if (invoiceUrl == null || invoiceUrl.isEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text("Tidak ada link pembayaran")),
+                  );
+                  return;
+                }
+
+                //* Navigate to in-app WebView
+                final success = await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => PaymentWebView(paymentUrl: invoiceUrl),
+                  ),
+                );
+
+                //* Show success confirmation if payment completed
+                if (success == true && context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text("Pembayaran berhasil! Terima kasih 🙌")),
+                  );
+                }
+              } catch (e) {
+                debugPrint("Booking error: $e");
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text("Terjadi kesalahan saat membuat booking")),
+                );
               }
-
-              //* Try to parse as ISO format or any parseable format
-              final parsed = DateTime.tryParse(dateStr);
-              if (parsed != null) {
-                //* Return date only in yyyy-MM-dd format
-                return "${parsed.year.toString().padLeft(4, '0')}-${parsed.month.toString().padLeft(2, '0')}-${parsed.day.toString().padLeft(2, '0')}";
-              }
-
-              debugPrint("Could not parse dateOfBirth: $dateStr");
-              return null;
-            }
-
-            //* Map participants to only include the fields API needs
-            final participantForApi = participantFinal.map((p) {
-              final normalizedDateOfBirth = _normalizeDateOfBirth(p["dateOfBirth"]);
-              if (normalizedDateOfBirth == null) {
-                throw Exception("Invalid dateOfBirth for participant: ${p["name"]}");
-              }
-
-              return {
-                "name": p["name"],
-                "email": p["email"],
-                "phone": p["phone"],
-                "gender": p["gender"],
-                "dateOfBirth": normalizedDateOfBirth,
-                "noKtp": p["noKtp"],
-                "label": p["isPemesan"] == true ? "pic" : "participant",
-              };
-            }).toList();
-
-            //* Add Ons
-            final addOns = selectedAddOns.map((a) => {
-              "additionalId": a["id"],
-              "quantity": a["quantity"],
-            }).toList();
-
-            final payload = {
-              "userId": _userId,
-              "tripDateId": widget.selectedDate?.id,
-              "slots": participantFinal.length,
-              "promoId": _selectedVoucherId,
-              "sourceId": 1, //* 1 for apps
-              "participants": participantForApi,
-              "meetingPoint": meetingPointIds,
-              "additional_order": addOns,
-              "paymentMethod": selectedPayment?["id"],
-            };
-
-            print("🛰 Sending booking payload:");
-            debugPrint(const JsonEncoder.withIndent('  ').convert(payload));
-
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text("Membuat booking...")),
-            );
-
-            final result = await ApiService.createBooking(widget.trip.id, payload);
-
-            if (result == null || result["error"] != null) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(result?["error"] ?? "Gagal membuat booking")),
-              );
-              return;
-            }
-
-            //* Extract invoice_url from nested `payment` object
-            final invoiceUrl = result["payment"]?["invoice_url"];
-            if (invoiceUrl == null || invoiceUrl.isEmpty) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text("Tidak ada link pembayaran")),
-              );
-              return;
-            }
-
-            //* Navigate to in-app WebView
-            final success = await Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => PaymentWebView(paymentUrl: invoiceUrl),
-              ),
-            );
-
-            //* Show success confirmation if payment completed
-            if (success == true && context.mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text("Pembayaran berhasil! Terima kasih 🙌")),
-              );
-            }
-          } catch (e) {
-            debugPrint("Booking error: $e");
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text("Terjadi kesalahan saat membuat booking")),
-            );
-          }
-        },
-        trip: widget.trip,
-        totalPrice: discountedTotal.toInt(),
-        selectedAddOns: selectedAddOns,
-        totalOrder: widget.totalOrder,
-        voucherDiscount: (_voucherDiscount * 100).round(),
+            },
+            trip: widget.trip,
+            totalPrice: discountedTotal.toInt(),
+            selectedAddOns: selectedAddOns,
+            totalOrder: widget.totalOrder,
+            voucherDiscount: (_voucherDiscount * 100).round(),
+          ),
+        ],
       ),
     );
   }

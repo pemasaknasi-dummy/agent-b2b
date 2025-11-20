@@ -17,7 +17,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.travel_buddies_apps"
+    namespace = "id.travelbuddies.app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 

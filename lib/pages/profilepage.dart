@@ -457,13 +457,23 @@ class _ProfilePageState extends State<ProfilePage> {
 
                 //* Version text centered at bottom
                 Center(
-                  child: Text(
-                    "V1.0.0",
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: Colors.grey.shade600,
-                    ),
-                  ),
+                  child: FutureBuilder(
+                    future: PackageInfo.fromPlatform(),
+                    builder: (context, snapshot) {
+                      if (!snapshot.hasData) return const Text("Loading...");
+
+                      final info = snapshot.data!;
+                      final parts = info.version.split('.');
+
+                      //* replace patch version with build number
+                      parts[2] = info.buildNumber;
+
+                      return Text(
+                        "V${parts.join('.')}",
+                        style: const TextStyle(fontSize: 16, color: Colors.grey),
+                      );
+                    },
+                  )
                 ),
               ],
             ),

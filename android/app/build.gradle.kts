@@ -16,7 +16,7 @@ android {
     defaultConfig {
         applicationId = "id.travelbuddies.app"
         minSdk = flutter.minSdkVersion
-        targetSdk = 34
+        targetSdk = 35
         versionCode = buildNumber.toString().toInt()
         versionName = flutter.versionName
     }
@@ -46,9 +46,17 @@ android {
 
     buildTypes {
         getByName("release") {
-            isMinifyEnabled = false
-            isShrinkResources = false
-            signingConfig = signingConfigs.getByName("release")
+            isMinifyEnabled = true
+            isShrinkResources = true
+
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+
+            ndk {
+                debugSymbolLevel = "FULL"
+            }
         }
     }
 }

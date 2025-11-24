@@ -272,42 +272,42 @@ class _RegisterPageState extends State<Register> {
                   const SizedBox(height: 20),
 
                   //* Divider with text
-                  Row(
-                    children: [
-                      Expanded(child: Divider(color: Colors.white.withOpacity(0.7))),
-                      const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 8),
-                        child: Text(
-                          "Atau masuk dengan",
-                          style: TextStyle(color: Colors.white, fontSize: 13),
-                        ),
-                      ),
-                      Expanded(child: Divider(color: Colors.white.withOpacity(0.7))),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
+                  // Row(
+                  //   children: [
+                  //     Expanded(child: Divider(color: Colors.white.withOpacity(0.7))),
+                  //     const Padding(
+                  //       padding: EdgeInsets.symmetric(horizontal: 8),
+                  //       child: Text(
+                  //         "Atau masuk dengan",
+                  //         style: TextStyle(color: Colors.white, fontSize: 13),
+                  //       ),
+                  //     ),
+                  //     Expanded(child: Divider(color: Colors.white.withOpacity(0.7))),
+                  //   ],
+                  // ),
+                  // const SizedBox(height: 20),
 
-                  //* Google button
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(50),
-                        ),
-                        backgroundColor: Color(0xffdeefff),
-                      ),
-                      onPressed: () {},
-                      icon: Image.asset("assets/icons_google.png", height: 22),
-                      label: const Text(
-                        "Google",
-                        style: TextStyle(color: Colors.black, fontWeight: FontWeight.w500),
-                      ),
-                    ),
-                  ),
+                  // //* Google button
+                  // SizedBox(
+                  //   width: double.infinity,
+                  //   child: OutlinedButton.icon(
+                  //     style: OutlinedButton.styleFrom(
+                  //       padding: const EdgeInsets.symmetric(vertical: 12),
+                  //       shape: RoundedRectangleBorder(
+                  //         borderRadius: BorderRadius.circular(50),
+                  //       ),
+                  //       backgroundColor: Color(0xffdeefff),
+                  //     ),
+                  //     onPressed: () {},
+                  //     icon: Image.asset("assets/icons_google.png", height: 22),
+                  //     label: const Text(
+                  //       "Google",
+                  //       style: TextStyle(color: Colors.black, fontWeight: FontWeight.w500),
+                  //     ),
+                  //   ),
+                  // ),
 
-                  const SizedBox(height: 30),
+                  // const SizedBox(height: 30),
 
                   //* Login link
                   Row(

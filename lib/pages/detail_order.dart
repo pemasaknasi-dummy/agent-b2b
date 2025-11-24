@@ -206,20 +206,6 @@ class _DetailOrderState extends State<DetailOrder> {
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                        const SizedBox(height: 4),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: 4, horizontal: 8),
-                          decoration: BoxDecoration(
-                            color: Colors.blue.shade50,
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: const Text(
-                            "Tidak bisa refund",
-                            style: TextStyle(
-                              fontSize: 11, color: Colors.blueGrey),
-                          ),
-                        ),
                       ],
                     ),
                   ),

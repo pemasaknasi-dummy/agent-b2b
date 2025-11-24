@@ -113,7 +113,7 @@ class _CategoryCardsState extends State<CategoryCards> {
                   final label = (cat["name"] as String?) ?? "Unknown";
 
                   return Padding(
-                    padding: const EdgeInsets.only(left: 16, right: 8),
+                    padding: const EdgeInsets.only(left: 25),
                     child: GestureDetector(
                       onTap: () {
                         Navigator.push(

@@ -11,12 +11,13 @@ android {
     namespace = "id.travelbuddies.app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
+    val buildNumber = System.getenv("BUILD_NUMBER") ?: flutter.versionCode
 
     defaultConfig {
         applicationId = "id.travelbuddies.app"
         minSdk = flutter.minSdkVersion
-        targetSdk = flutter.targetSdkVersion
-        versionCode = flutter.versionCode
+        targetSdk = 34
+        versionCode = buildNumber.toString().toInt()
         versionName = flutter.versionName
     }
 

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/services/auth_service.dart';
@@ -20,7 +21,7 @@ class _ProfilePageState extends State<ProfilePage> {
   final ImagePicker _picker = ImagePicker();
   File? _imageFile;
   String? _photoUrl;
-
+  String? appVersion;
   bool _isEditing = false;
   bool _isLoading = true;
 
@@ -43,6 +44,17 @@ class _ProfilePageState extends State<ProfilePage> {
   void initState() {
     super.initState();
     _fetchProfile();
+    loadVersion();
+  }
+
+  Future<void> loadVersion() async {
+    final info = await PackageInfo.fromPlatform();
+    final parts = info.version.split('.');
+    parts[2] = info.buildNumber;
+
+    setState(() {
+      appVersion = "V${parts.join('.')}";
+    });
   }
 
   Future<void> _fetchProfile() async {
@@ -277,6 +289,14 @@ class _ProfilePageState extends State<ProfilePage> {
     await prefs.remove("userId");
 
     Navigator.pushReplacementNamed(context, "login");
+  }
+
+  Future<Map<String, String>> getAppVersion() async {
+    final info = await PackageInfo.fromPlatform();
+    return {
+      "version": info.version, // ex: 1.0.0
+      "buildNumber": info.buildNumber, // ex: 1
+    };
   }
 
   void _showImagePickerOptions() {
@@ -717,15 +737,23 @@ class _ProfilePageState extends State<ProfilePage> {
                 const SizedBox(height: 40),
 
                 //* Version Number
-                Center(
-                  child: Text(
-                    "V1.0.0",
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: Colors.grey.shade600,
-                    ),
-                  ),
-                ),
+                FutureBuilder(
+                  future: PackageInfo.fromPlatform(),
+                  builder: (context, snapshot) {
+                    if (!snapshot.hasData) return const Text("Loading...");
+
+                    final info = snapshot.data!;
+                    final parts = info.version.split('.');
+
+                    //* replace patch version with build number
+                    parts[2] = info.buildNumber;
+
+                    return Text(
+                      "V${parts.join('.')}",
+                      style: const TextStyle(fontSize: 16, color: Colors.grey),
+                    );
+                  },
+                )
               ],
             ),
           ),

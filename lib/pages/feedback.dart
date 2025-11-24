@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:travel_buddies_apps/pages/documentation.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/widgets/nav_bar_xicon.dart';
 import 'package:travel_buddies_apps/widgets/rating_card.dart';
@@ -278,7 +279,12 @@ class _FeedBackState extends State<FeedBack> {
                             );
 
                             Future.delayed(const Duration(seconds: 1), () {
-                              Navigator.pushNamed(context, "documentation");
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => Documentation(bookingId: widget.bookingId),
+                                ),
+                              );
                             });
                           } else {
                             ScaffoldMessenger.of(context).showSnackBar(

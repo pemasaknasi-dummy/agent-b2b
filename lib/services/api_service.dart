@@ -289,6 +289,32 @@ class ApiService {
     }
   }
 
+  //* GET Documentation links by bookingId
+  static Future<Map<String, dynamic>?> fetchDocumentationLinks(int bookingId) async {
+    try {
+      await _ensureTokenValid();
+      final token = await _getAccessToken();
+
+      final url = Uri.parse("$baseUrl/feedbacks/booking/$bookingId/documentation-link");
+      final response = await http.get(url, headers: _headers(token));
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return data["data"] ?? data;
+      }
+
+      if (response.statusCode == 404) {
+        return null; //* No documentation yet
+      }
+
+      debugPrint("Failed to fetch documentation links: ${response.statusCode} → ${response.body}");
+      return null;
+    } catch (e) {
+      debugPrint("Error fetching documentation links: $e");
+      return null;
+    }
+  }
+
   //* Generic GET
   static Future<http.Response> get(String endpoint) async {
     await _ensureTokenValid();

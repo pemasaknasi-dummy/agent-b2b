@@ -1,11 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/widgets/nav_bar_xicon.dart';
 import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
 class Documentation extends StatefulWidget {
-  const Documentation({super.key});
+  final int bookingId;
+
+  const Documentation({
+    super.key,
+    required this.bookingId
+  });
 
   @override
   State<Documentation> createState() => _DocumentationState();
@@ -13,41 +19,34 @@ class Documentation extends StatefulWidget {
 
 class _DocumentationState extends State<Documentation> {
   bool _isLoading = true;
-
-  final List<Map<String, String>> documentationLinks = [
-    {
-      "title": "Dokumentasi 1",
-      "url": "https://drive.google.com/drive/folders/1Mjkasd234asd",
-    },
-    {
-      "title": "Dokumentasi 2",
-      "url": "https://drive.google.com/drive/folders/1Masdkjh3234j",
-    },
-    {
-      "title": "Dokumentasi 3",
-      "url": "https://drive.google.com/drive/folders/1Masdkjh3234j",
-    },
-    {
-      "title": "Dokumentasi 4",
-      "url": "https://drive.google.com/drive/folders/1Masdkjh3234j",
-    },
-  ];
+  List<String> documentationLinks = [];
 
   @override
   void initState() {
     super.initState();
-    _loadData(); //* simulate API or heavy data
+    _fetchDocumentation();
   }
 
-  Future<void> _loadData() async {
-    //* Simulate loading from API (1.5s delay)
-    await Future.delayed(const Duration(seconds: 1));
-    setState(() => _isLoading = false);
+  Future<void> _fetchDocumentation() async {
+    final data = await ApiService.fetchDocumentationLinks(widget.bookingId);
+
+    if (data != null) {
+      setState(() {
+        documentationLinks = List<String>.from(data["documentationLinks"] ?? []);
+        _isLoading = false;
+      });
+    } else {
+      setState(() {
+        documentationLinks = [];
+        _isLoading = false;
+      });
+    }
   }
 
   Future<void> _launchURL(String url) async {
     final Uri uri = Uri.parse(url);
-    if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+    final success = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!success) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Gagal membuka link')),
       );
@@ -84,14 +83,12 @@ class _DocumentationState extends State<Documentation> {
               ),
             ),
 
-            //* Documentation links
-            for (var item in documentationLinks) ...[
+            //* Documentation list
+            for (int i = 0; i < documentationLinks.length; i++) ...[
               Text(
-                item["title"]!,
+                "Dokumentasi ${i + 1}",
                 style: const TextStyle(
-                  fontWeight: FontWeight.w500,
-                  color: Colors.black,
-                ),
+                    fontWeight: FontWeight.w500, color: Colors.black),
               ),
               const SizedBox(height: 6),
               Row(
@@ -104,7 +101,7 @@ class _DocumentationState extends State<Documentation> {
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
-                        item["url"]!,
+                        documentationLinks[i],
                         style: const TextStyle(
                           color: Colors.blue,
                           fontSize: 16,
@@ -118,7 +115,7 @@ class _DocumentationState extends State<Documentation> {
                     height: 50,
                     width: 50,
                     child: ElevatedButton(
-                      onPressed: () => _launchURL(item["url"]!),
+                      onPressed: () => _launchURL(documentationLinks[i]),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.blue,
                         shape: RoundedRectangleBorder(

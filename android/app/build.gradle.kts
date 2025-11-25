@@ -7,16 +7,22 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val keystoreProperties = Properties()
+val keystorePropertiesFile = rootProject.file("key.properties")
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(FileInputStream(keystorePropertiesFile))
+}
+
 android {
     namespace = "id.travelbuddies.app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
-    val buildNumber = System.getenv("BUILD_NUMBER") ?: flutter.versionCode
 
     defaultConfig {
         applicationId = "id.travelbuddies.app"
         minSdk = flutter.minSdkVersion
         targetSdk = 35
+        val buildNumber = System.getenv("BUILD_NUMBER") ?: flutter.versionCode
         versionCode = buildNumber.toString().toInt()
         versionName = flutter.versionName
     }
@@ -32,22 +38,19 @@ android {
 
     signingConfigs {
         create("release") {
-            val props = Properties()
-            val file = rootProject.file("key.properties")
-            if (file.exists()) {
-                props.load(FileInputStream(file))
-                keyAlias = props["keyAlias"] as String?
-                keyPassword = props["keyPassword"] as String?
-                storePassword = props["storePassword"] as String?
-                storeFile = props["storeFile"]?.let { file(it as String) }
-            }
+            keyAlias = keystoreProperties["keyAlias"] as String
+            keyPassword = keystoreProperties["keyPassword"] as String
+            storeFile = keystoreProperties["storeFile"]?.let { file(it) }
+            storePassword = keystoreProperties["storePassword"] as String
         }
     }
 
     buildTypes {
         getByName("release") {
-            isMinifyEnabled = true
-            isShrinkResources = true
+            isMinifyEnabled = false
+            isShrinkResources = false
+
+            signingConfig = signingConfigs.getByName("release")
 
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

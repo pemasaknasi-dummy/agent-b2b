@@ -121,6 +121,8 @@ flutter:
   - assets/icon_alam.png
   - assets/icon_umum.png
   - assets/icons_google.png
+  - assets/bg_family_community.png
+  - assets/banner_form_family_community.png
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

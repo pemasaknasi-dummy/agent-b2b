@@ -33,8 +33,8 @@ class SkeletonBox extends StatelessWidget {
   }
 }
 
-class HeaderSliderSkeleton extends StatelessWidget {
-  const HeaderSliderSkeleton({super.key});
+class BannerSkeleton extends StatelessWidget {
+  const BannerSkeleton({super.key});
 
   @override
   Widget build(BuildContext context) {

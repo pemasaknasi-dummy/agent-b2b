@@ -503,6 +503,36 @@ class ApiService {
     }
   }
 
+  //* Create Private Trip Lead (Family & Community Form)
+  static Future<http.Response> createPrivateTripLead(Map<String, dynamic> payload) async {
+    await _ensureTokenValid();
+    final token = await _getAccessToken();
+    final url = Uri.parse("$baseUrl/leads-private-trip/");
+
+    print("Sending Private Trip Lead: $payload");
+
+    var response = await http.post(
+      url,
+      headers: _headers(token),
+      body: jsonEncode(payload),
+    );
+
+    // retry once if 401/403
+    if (response.statusCode == 401 || response.statusCode == 403) {
+      final refreshed = await refreshTokenFlow();
+      if (refreshed) {
+        final newToken = await _getAccessToken();
+        response = await http.post(
+          url,
+          headers: _headers(newToken),
+          body: jsonEncode(payload),
+        );
+      }
+    }
+
+    return response;
+  }
+
   //* Helper to handle booking response
   static Map<String, dynamic>? _handleBookingResponse(http.Response response) {
     try {

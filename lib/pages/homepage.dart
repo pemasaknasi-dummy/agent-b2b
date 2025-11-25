@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/widgets/category_cards.dart';
+import 'package:travel_buddies_apps/widgets/family_community.dart';
 import 'package:travel_buddies_apps/widgets/header.dart';
 import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
 import 'package:travel_buddies_apps/widgets/travel_cards.dart';
@@ -84,7 +85,7 @@ class _HomePageState extends State<HomePage> {
               future: ApiService.get("/banners"),
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const HeaderSliderSkeleton();
+                  return const BannerSkeleton();
                 } else if (snapshot.hasError) {
                   return Center(child: Text("Error: ${snapshot.error}"));
                 } else if (!snapshot.hasData || snapshot.data!.statusCode != 200) {
@@ -183,6 +184,12 @@ class _HomePageState extends State<HomePage> {
           //   child: isLoading ? const TravelCardsSkeleton() : TravelCards(title: "Private Trip Ekslusif"),
           // ),
           const SliverToBoxAdapter(child: SizedBox(height: 16)),
+
+          //* Family & Community Gateaway Section
+          SliverToBoxAdapter(
+            child: isLoading ? const BannerSkeleton() : FamilyCommunity(),
+          ),
+          const SliverToBoxAdapter(child: SizedBox(height: 24)),
         ],
       ),
 

@@ -8,6 +8,7 @@ import 'package:travel_buddies_apps/pages/new_password.dart';
 import 'package:travel_buddies_apps/pages/otp.dart';
 import 'package:travel_buddies_apps/pages/register.dart';
 import 'package:travel_buddies_apps/pages/search_results.dart';
+import 'package:travel_buddies_apps/pages/success_family_community_form.dart';
 import 'package:travel_buddies_apps/pages/trippage.dart';
 import 'package:travel_buddies_apps/screens/main_screen.dart';
 import 'package:travel_buddies_apps/screens/splash_screen.dart';
@@ -56,6 +57,8 @@ class TravelBuddiesApp extends StatelessWidget {
             return MaterialPageRoute(builder: (_) => Otp());
           case "historyOrder":
             return MaterialPageRoute(builder: (_) => TripPage());
+          case "successFormFamilyCommunity":
+            return MaterialPageRoute(builder: (_) => SuccessFamilyCommunityForm());
 
           case "detailTrip":
             final tripId = settings.arguments as int?;

@@ -10,7 +10,6 @@ class FamilyCommunity extends StatelessWidget {
       margin: const EdgeInsets.symmetric(vertical: 8),
       height: 270,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
         image: DecorationImage(
           image: AssetImage("assets/bg_family_community.png"),
           fit: BoxFit.cover,
@@ -18,16 +17,6 @@ class FamilyCommunity extends StatelessWidget {
       ),
       child: Container(
         padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment.centerRight,
-            end: Alignment.centerLeft,
-            colors: [
-              Color.fromARGB(149, 77, 162, 16),
-              Color.fromARGB(255, 78, 123, 19),
-            ],
-          ),
-        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

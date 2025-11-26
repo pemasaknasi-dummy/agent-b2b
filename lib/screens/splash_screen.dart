@@ -52,7 +52,7 @@ class _SplashScreenState extends State<SplashScreen> {
             //* Logo in the center
             Center(
               child: Image.asset(
-                "assets/icon_splash_screen.webp",
+                "assets/splash.png",
                 height: 230,
               ),
             ),

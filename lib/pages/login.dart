@@ -99,7 +99,7 @@ class _LoginPageState extends State<Login> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: Colors.blue,
+        backgroundColor: const Color(0XFF25A6DD),
         elevation: 0,
         centerTitle: true,
         title: const Text(
@@ -121,10 +121,11 @@ class _LoginPageState extends State<Login> {
         ),
       ),
       body: Container(
+        padding: EdgeInsets.only(top: 30),
         width: double.infinity,
         height: double.infinity,
         decoration: BoxDecoration(
-          color: Colors.blue,
+          color: const Color(0XFF25A6DD),
           image: const DecorationImage(
             image: AssetImage("assets/bg_auth.webp"),
             fit: BoxFit.scaleDown,
@@ -151,13 +152,13 @@ class _LoginPageState extends State<Login> {
                     child: Column(
                       children: [
                         Image.asset(
-                          "assets/logo.webp",
-                          height: 170,
+                          "assets/splash.png",
+                          height: 140,
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 50),
 
                   //* Email field
                   _buildTextField(

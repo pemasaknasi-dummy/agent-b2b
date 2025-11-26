@@ -54,7 +54,8 @@ class TravelBuddiesApp extends StatelessWidget {
           case "searchResults":
             return MaterialPageRoute(builder: (_) => SearchResults());
           case "otp":
-            return MaterialPageRoute(builder: (_) => Otp());
+            final email = settings.arguments as String;
+            return MaterialPageRoute(builder: (_) => Otp(email: email));
           case "historyOrder":
             return MaterialPageRoute(builder: (_) => TripPage());
           case "successFormFamilyCommunity":

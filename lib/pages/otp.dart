@@ -1,20 +1,28 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:ui';
 import 'package:flutter/material.dart';
-import 'package:travel_buddies_apps/widgets/nav_bar_xicon.dart';
+import 'package:travel_buddies_apps/services/api_service.dart';
 
 class Otp extends StatefulWidget {
-  const Otp({super.key});
+  final String email;
+
+  const Otp({
+    super.key,
+    required this.email
+  });
 
   @override
   State<Otp> createState() => _OtpState();
 }
 
 class _OtpState extends State<Otp> {
+  bool isLoading = false;
+  bool isButtonEnabled = false;
   late List<TextEditingController> _controllers;
   late List<FocusNode> _focusNodes;
-  int secondsRemaining = 59;
-  Timer? timer;
+  int resendCountdown = 60;
+  Timer? countdownTimer;
 
   @override
   void initState() {
@@ -22,43 +30,138 @@ class _OtpState extends State<Otp> {
     _controllers = List.generate(6, (_) => TextEditingController());
     _focusNodes = List.generate(6, (_) => FocusNode());
 
-    timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (secondsRemaining > 0) {
-        setState(() => secondsRemaining--);
-      } else {
-        timer.cancel();
-      }
-    });
+    startCountdown();
+
+    for (var controller in _controllers) {
+      controller.addListener(() {
+        final code = _controllers.map((c) => c.text).join();
+        setState(() => isButtonEnabled = code.length == 6);
+      });
+    }
   }
 
   @override
   void dispose() {
+    countdownTimer?.cancel();
     for (var c in _controllers) {
       c.dispose();
     }
     for (var f in _focusNodes) {
       f.dispose();
     }
-    timer?.cancel();
     super.dispose();
   }
 
-  void _onVerify() {
+  void startCountdown() {
+    resendCountdown = 60;
+    countdownTimer?.cancel();
+
+    countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (resendCountdown == 0) {
+        timer.cancel();
+      } else {
+        setState(() => resendCountdown--);
+      }
+    });
+  }
+
+  Future<void> verifyOtp() async {
     final code = _controllers.map((c) => c.text).join();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text("Kode OTP dimasukkan: $code")),
-    );
+
+    if (code.length != 6) return;
+
+    setState(() => isLoading = true);
+
+    try {
+      final response = await ApiService.post(
+        "/auth/verify-otp",
+        body: {
+          "email": widget.email,
+          "otp": code,
+        },
+      );
+
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("OTP berhasil diverifikasi")),
+        );
+
+        Navigator.pushNamedAndRemoveUntil(
+          context,
+          "login",
+          (route) => false,
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(data["message"] ?? "OTP tidak valid")),
+        );
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Terjadi kesalahan: $e")),
+      );
+    } finally {
+      setState(() => isLoading = false);
+    }
+  }
+
+  Future<void> resendOtp() async {
+    if (resendCountdown > 0) return;
+
+    setState(() => isLoading = true);
+
+    try {
+      final response = await ApiService.post(
+        "/auth/resend-otp",
+        body: {
+          "email": widget.email,
+        },
+      );
+
+      if (response.statusCode == 200) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("OTP baru dikirim")),
+        );
+
+        startCountdown(); //* restart 1-minute cooldown
+      }
+    } finally {
+      setState(() => isLoading = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: NavBarXIcon(title: "Kode OTP"),
+      appBar: AppBar(
+        backgroundColor: const Color(0XFF25A6DD),
+        elevation: 0,
+        centerTitle: true,
+        title: const Text(
+          "Kode OTP",
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18),
+        ),
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 16, top: 8, bottom: 8),
+          child: Container(
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              color: Colors.white,
+            ),
+            child: IconButton(
+              icon: const Icon(Icons.close, color: Colors.black, size: 25),
+              onPressed: () => Navigator.pushNamed(context, "register"),
+            ),
+          ),
+        ),
+      ),
       body: Container(
         width: double.infinity,
           height: double.infinity,
           decoration: BoxDecoration(
-            color: Colors.blue,
+            color: const Color(0XFF25A6DD),
             image: const DecorationImage(
               image: AssetImage("assets/bg_auth.webp"),
               fit: BoxFit.scaleDown,
@@ -103,12 +206,12 @@ class _OtpState extends State<Otp> {
                           ),
                           const SizedBox(height: 8),
                           const Text(
-                            "Kami telah mengirim kode 6 digit ke email:\njohndoe@email.com",
+                            "Kami telah mengirim kode 6 digit ke email yang dipakai untuk registrasi",
                             textAlign: TextAlign.center,
                           ),
                           const SizedBox(height: 24),
 
-                          // OTP Input fields
+                          //* OTP Input fields
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                             children: List.generate(6, (index) {
@@ -142,58 +245,34 @@ class _OtpState extends State<Otp> {
                           ),
                           const SizedBox(height: 24),
 
-                          // Verify button
+                          //* Verify button
                           SizedBox(
                             width: double.infinity,
                             child: ElevatedButton(
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.blue,
+                                backgroundColor: Colors.black,
                                 padding: const EdgeInsets.symmetric(vertical: 14),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                               ),
-                              onPressed: _onVerify,
-                              child: const Text(
-                                "Verifikasi",
-                                style: TextStyle(fontSize: 16, color: Colors.white),
-                              ),
+                              onPressed: verifyOtp,
+                              child: isLoading
+                                  ? const CircularProgressIndicator()
+                                  : const Text("Verifikasi", style: TextStyle(color: Colors.white)),
                             ),
                           ),
                           const SizedBox(height: 16),
 
-                          // Resend text
+                          //* Resend text
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              const Text("Tidak menerima kode? "),
-                              GestureDetector(
-                                onTap: secondsRemaining == 0
-                                    ? () {
-                                        setState(() {
-                                          secondsRemaining = 59;
-                                          timer = Timer.periodic(
-                                            const Duration(seconds: 1),
-                                            (timer) {
-                                              if (secondsRemaining > 0) {
-                                                setState(() => secondsRemaining--);
-                                              } else {
-                                                timer.cancel();
-                                              }
-                                            },
-                                          );
-                                        });
-                                      }
-                                    : null,
-                                child: Text(
-                                  secondsRemaining > 0
-                                      ? "Kirim ulang 00:${secondsRemaining.toString().padLeft(2, '0')}"
-                                      : "Kirim ulang",
-                                  style: TextStyle(
-                                    color: Colors.blue,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
+                              TextButton(
+                                onPressed: (resendCountdown == 0 && !isLoading) ? resendOtp : null,
+                                child: resendCountdown == 0
+                                    ? const Text("Kirim Ulang")
+                                    : Text("Tidak menerima kode? Kirim ulang $resendCountdown"),
                               ),
                             ],
                           ),

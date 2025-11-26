@@ -101,8 +101,13 @@ class _RegisterPageState extends State<Register> {
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         _showMessage("Registrasi berhasil!");
-        // TODO: navigate to login
-        Navigator.pushReplacementNamed(context, "login");
+
+        // TODO: navigate to OTP page
+        Navigator.pushNamed(
+          context,
+          "otp",
+          arguments: emailController.text.trim(),
+        );
       } else {
         final error = jsonDecode(response.body);
         _showMessage("Gagal: ${error["message"] ?? response.body}");
@@ -124,7 +129,7 @@ class _RegisterPageState extends State<Register> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: Colors.blue,
+        backgroundColor: const Color(0XFF25A6DD),
         elevation: 0,
         centerTitle: true,
         title: const Text(
@@ -149,7 +154,7 @@ class _RegisterPageState extends State<Register> {
         width: double.infinity,
         height: double.infinity,
         decoration: BoxDecoration(
-          color: Colors.blue,
+          color: const Color(0XFF25A6DD),
           image: const DecorationImage(
             image: AssetImage("assets/bg_auth.webp"),
             fit: BoxFit.scaleDown,

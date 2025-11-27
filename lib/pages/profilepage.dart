@@ -759,8 +759,11 @@ class _ProfilePageState extends State<ProfilePage> {
                     parts[2] = info.buildNumber;
 
                     return Text(
-                      "V${parts.join('.')}",
-                      style: const TextStyle(fontSize: 16, color: Colors.grey),
+                      "V${info.version}",
+                      style: const TextStyle(
+                        fontSize: 16,
+                        color: Colors.grey
+                      ),
                     );
                   },
                 )

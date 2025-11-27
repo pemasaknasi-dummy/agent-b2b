@@ -72,7 +72,7 @@ class _SplashScreenState extends State<SplashScreen> {
                   parts[2] = info.buildNumber;
 
                   return Text(
-                    "V${parts.join('.')}",
+                    "V${info.version}",
                     style: const TextStyle(
                       fontSize: 16,
                       color: Colors.white,

@@ -6,10 +6,12 @@ import 'package:travel_buddies_apps/services/api_service.dart';
 
 class Otp extends StatefulWidget {
   final String email;
+  final String? mode;
 
   const Otp({
     super.key,
-    required this.email
+    required this.email,
+    required this.mode,
   });
 
   @override
@@ -70,15 +72,32 @@ class _OtpState extends State<Otp> {
 
     if (code.length != 6) return;
 
-    setState(() => isLoading = true);
-
-    try {
-      final response = await ApiService.post(
-        "/auth/verify-otp",
-        body: {
+    //* For forgot-password, skip verify-otp API call
+    //* OTP will be verified when calling /auth/reset-password
+    if (widget.mode == "forgot-password") {
+      Navigator.pushNamed(
+        context,
+        "resetPassword",
+        arguments: {
           "email": widget.email,
           "otp": code,
         },
+      );
+      return;
+    }
+
+    //* For registration, call verify-otp API
+    setState(() => isLoading = true);
+
+    try {
+      final body = {
+        "email": widget.email,
+        "otp": code,
+      };
+
+      final response = await ApiService.post(
+        "/auth/verify-otp",
+        body: body,
       );
 
       final data = jsonDecode(response.body);
@@ -88,14 +107,16 @@ class _OtpState extends State<Otp> {
           const SnackBar(content: Text("OTP berhasil diverifikasi")),
         );
 
-        Navigator.pushNamedAndRemoveUntil(
-          context,
-          "login",
-          (route) => false,
-        );
+        Navigator.pushNamedAndRemoveUntil(context, "login", (route) => false);
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(data["message"] ?? "OTP tidak valid")),
+          SnackBar(
+            content: Text(
+              data["message"] ??
+              data["error"] ??
+              "OTP tidak valid",
+            ),
+          ),
         );
       }
     } catch (e) {

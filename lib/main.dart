@@ -4,7 +4,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:travel_buddies_apps/pages/detail_trip.dart';
 import 'package:travel_buddies_apps/pages/forgot_password.dart';
 import 'package:travel_buddies_apps/pages/login.dart';
-import 'package:travel_buddies_apps/pages/new_password.dart';
+import 'package:travel_buddies_apps/pages/reset_password.dart';
 import 'package:travel_buddies_apps/pages/otp.dart';
 import 'package:travel_buddies_apps/pages/register.dart';
 import 'package:travel_buddies_apps/pages/search_results.dart';
@@ -38,6 +38,21 @@ class TravelBuddiesApp extends StatelessWidget {
         useMaterial3: true,
       ),
       onGenerateRoute: (settings) {
+        if (settings.name == "otp") {
+          final args = settings.arguments as Map<String, dynamic>;
+          return MaterialPageRoute(
+            builder: (_) => Otp(
+              email: args["email"],
+              mode: args["mode"], //* can be null
+            ),
+          );
+        }
+        if (settings.name == "resetPassword") {
+          return MaterialPageRoute(
+            settings: settings, //* Pass settings so arguments are accessible via ModalRoute
+            builder: (_) => ResetPassword(),
+          );
+        }
         switch (settings.name) {
           case "splash":
             return MaterialPageRoute(builder: (_) => SplashScreen());
@@ -49,13 +64,8 @@ class TravelBuddiesApp extends StatelessWidget {
             return MaterialPageRoute(builder: (_) => Register());
           case "forgotPassword":
             return MaterialPageRoute(builder: (_) => ForgotPassword());
-          case "newPassword":
-            return MaterialPageRoute(builder: (_) => NewPassword());
           case "searchResults":
             return MaterialPageRoute(builder: (_) => SearchResults());
-          case "otp":
-            final email = settings.arguments as String;
-            return MaterialPageRoute(builder: (_) => Otp(email: email));
           case "historyOrder":
             return MaterialPageRoute(builder: (_) => TripPage());
           case "successFormFamilyCommunity":

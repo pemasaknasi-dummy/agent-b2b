@@ -106,7 +106,9 @@ class _RegisterPageState extends State<Register> {
         Navigator.pushNamed(
           context,
           "otp",
-          arguments: emailController.text.trim(),
+          arguments: {
+            "email": emailController.text.trim(),
+          },
         );
       } else {
         final error = jsonDecode(response.body);

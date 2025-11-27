@@ -1,31 +1,119 @@
-import 'package:flutter/material.dart';
+import 'dart:convert';
 
-class NewPassword extends StatefulWidget {
-  const NewPassword({super.key});
+import 'package:flutter/material.dart';
+import 'package:travel_buddies_apps/services/api_service.dart';
+
+class ResetPassword extends StatefulWidget {
+  const ResetPassword({super.key});
 
   @override
-  State<NewPassword> createState() => _NewPasswordPageState();
+  State<ResetPassword> createState() => _ResetPasswordPageState();
 }
 
-class _NewPasswordPageState extends State<NewPassword> {
+class _ResetPasswordPageState extends State<ResetPassword> {
+  final TextEditingController passwordController = TextEditingController();
+  final TextEditingController confirmController = TextEditingController();
   final FocusNode _passwordFocus = FocusNode();
   final FocusNode _confirmFocus = FocusNode();
 
   bool obscurePassword = true;
   bool obscureConfirmPassword = true;
+  bool isLoading = false;
+
+  String? passwordError;
+  String? confirmError;
+
+  late String email;
+  late String otp;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+
+    final args = ModalRoute.of(context)!.settings.arguments as Map;
+    email = args["email"];
+    otp = args["otp"];
+  }
 
   @override
   void dispose() {
     _passwordFocus.dispose();
     _confirmFocus.dispose();
+    passwordController.dispose();
+    confirmController.dispose();
     super.dispose();
+  }
+
+  bool isValidPassword(String p) {
+    return p.length >= 6;
+  }
+
+  Future<void> _onResetPassword() async {
+    setState(() {
+      passwordError = null;
+      confirmError = null;
+    });
+
+    final password = passwordController.text.trim();
+    final confirm = confirmController.text.trim();
+
+    if (password.isEmpty) {
+      setState(() => passwordError = "Password wajib diisi");
+      return;
+    }
+    if (!isValidPassword(password)) {
+      setState(() => passwordError = "Password minimal 6 karakter");
+      return;
+    }
+    if (confirm.isEmpty) {
+      setState(() => confirmError = "Konfirmasi password wajib diisi");
+      return;
+    }
+    if (password != confirm) {
+      setState(() => confirmError = "Password tidak cocok");
+      return;
+    }
+
+    setState(() => isLoading = true);
+
+    try {
+      final body = {
+        "email": email,
+        "otp": otp,
+        "newPassword": password,
+      };
+
+      final response = await ApiService.post(
+        "/auth/reset-password",
+        body: body,
+      );
+
+      if (response.statusCode == 200) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Password berhasil direset")),
+        );
+
+        Navigator.pushNamedAndRemoveUntil(context, "login", (_) => false);
+      } else {
+        final data = jsonDecode(response.body);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(data["message"] ?? "Gagal reset password")),
+        );
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Terjadi kesalahan: $e")),
+      );
+    }
+
+    setState(() => isLoading = false);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: Colors.blue,
+        backgroundColor: const Color(0XFF25A6DD),
         elevation: 0,
         centerTitle: true,
         title: const Text(
@@ -52,7 +140,7 @@ class _NewPasswordPageState extends State<NewPassword> {
           width: double.infinity,
           height: double.infinity,
           decoration: BoxDecoration(
-            color: Colors.blue,
+            color: const Color(0XFF25A6DD),
             image: const DecorationImage(
               image: AssetImage("assets/bg_auth.webp"),
               fit: BoxFit.scaleDown,
@@ -83,38 +171,52 @@ class _NewPasswordPageState extends State<NewPassword> {
 
                       //* Password field
                       _buildPasswordField(
-                      "Buat Password Baru",
-                      obscurePassword,
-                      () => setState(() => obscurePassword = !obscurePassword), _passwordFocus),
+                        "Buat Password Baru",
+                        obscurePassword,
+                        () => setState(() => obscurePassword = !obscurePassword), 
+                        _passwordFocus,
+                        controller: passwordController,
+                        errorText: passwordError,
+                      ),
                       const SizedBox(height: 16),
 
                       //* Confirm Password field
                       _buildPasswordField(
                         "Konfirmasi Password Baru",
                         obscureConfirmPassword,
-                        () => setState(() => obscureConfirmPassword = !obscureConfirmPassword), _confirmFocus),
+                        () => setState(() => obscureConfirmPassword = !obscureConfirmPassword),
+                        _confirmFocus,
+                        controller: confirmController,
+                        errorText: confirmError,
+                      ),
                       const SizedBox(height: 16),
 
-                      //* Login button
+                      //* Reset button
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton(
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.blue,
+                            backgroundColor: Colors.black,
                             padding: const EdgeInsets.symmetric(vertical: 14),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(8),
                             ),
                           ),
-                          onPressed: () {},
-                          child: const Text(
-                            "Reset Password",
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
-                          ),
+                          onPressed: isLoading ? null : _onResetPassword,
+                          child: isLoading
+                              ? const SizedBox(
+                                  height: 18,
+                                  width: 18,
+                                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                )
+                              : const Text(
+                                  "Reset Password",
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                  ),
+                                ),
                         ),
                       ),
                       const SizedBox(height: 20),
@@ -129,13 +231,21 @@ class _NewPasswordPageState extends State<NewPassword> {
     );
   }
 
-  Widget _buildPasswordField(String label, bool obscure, VoidCallback onToggle, FocusNode focusNode) {
+  Widget _buildPasswordField(
+    String label,
+    bool obscure,
+    VoidCallback onToggle,
+    FocusNode focusNode, {
+      required TextEditingController controller,
+      String? errorText,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
         const SizedBox(height: 6),
         TextField(
+          controller: controller,
           obscureText: obscure,
           focusNode: focusNode,
           decoration: InputDecoration(
@@ -156,6 +266,8 @@ class _NewPasswordPageState extends State<NewPassword> {
             enabledBorder: OutlineInputBorder(
               borderSide: BorderSide(color: Colors.grey.shade300)
             ),
+            errorText: errorText,
+            errorStyle: const TextStyle(color: Colors.red, fontSize: 13),
           ),
         ),
       ],

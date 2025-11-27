@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:travel_buddies_apps/services/api_service.dart';
 
 class ForgotPassword extends StatefulWidget {
   const ForgotPassword({super.key});
@@ -10,6 +13,11 @@ class ForgotPassword extends StatefulWidget {
 class _ForgotPasswordPageState extends State<ForgotPassword> {
   String? emailError;
 
+  bool isValidEmail(String email) {
+    final emailRegex = RegExp(r"^[\w\.-]+@[\w\.-]+\.\w+$");
+    return emailRegex.hasMatch(email);
+  }
+
   final TextEditingController emailController = TextEditingController();
   final FocusNode _emailFocus = FocusNode();
 
@@ -20,21 +28,60 @@ class _ForgotPasswordPageState extends State<ForgotPassword> {
     super.dispose();
   }
 
-  void _onResetPassword() {
-    setState(() {
-      if (emailController.text.isEmpty) {
-        emailError = "Email wajib diisi";
+  Future<void> _onResetPassword() async {
+    final email = emailController.text.trim();
+
+    if (email.isEmpty) {
+      setState(() => emailError = "Email wajib diisi");
+      return;
+    }
+
+    if (!isValidEmail(email)) {
+      setState(() => emailError = "Format email tidak valid");
+      return;
+    }
+
+    setState(() => emailError = null);
+
+    //* Send API request
+    try {
+      final response = await ApiService.post(
+        "/auth/forgot-password",
+        body: {"email": email},
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Kode OTP telah dikirim ke email Anda")),
+        );
+
+        //* Navigate to OTP page with email
+        Navigator.pushNamed(
+          context,
+          "otp",
+          arguments: {
+            "email": email,
+            "mode": "forgot-password"
+          },
+        );
       } else {
-        Navigator.pushNamed(context, "newPassword");
+        final data = jsonDecode(response.body);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(data["message"] ?? "Gagal mengirim OTP")),
+        );
       }
-    });
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Terjadi kesalahan: $e")),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: Colors.blue,
+        backgroundColor: const Color(0XFF25A6DD),
         elevation: 0,
         centerTitle: true,
         title: const Text(
@@ -61,7 +108,7 @@ class _ForgotPasswordPageState extends State<ForgotPassword> {
           width: double.infinity,
           height: double.infinity,
           decoration: BoxDecoration(
-            color: Colors.blue,
+            color: const Color(0XFF25A6DD),
             image: const DecorationImage(
               image: AssetImage("assets/bg_auth.webp"),
               fit: BoxFit.scaleDown,
@@ -110,7 +157,7 @@ class _ForgotPasswordPageState extends State<ForgotPassword> {
                         width: double.infinity,
                         child: ElevatedButton(
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.blue,
+                            backgroundColor: Colors.black,
                             padding: const EdgeInsets.symmetric(vertical: 14),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(8),
@@ -153,7 +200,13 @@ class _ForgotPasswordPageState extends State<ForgotPassword> {
         Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
         const SizedBox(height: 6),
         TextField(
+          controller: controller,
           focusNode: focusNode,
+          onChanged: (_) {
+            if (emailError != null) {
+              setState(() => emailError = null);
+            }
+          },
           decoration: InputDecoration(
             filled: true,
             fillColor: Colors.grey.shade50,

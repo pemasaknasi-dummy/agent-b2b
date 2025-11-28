@@ -21,10 +21,17 @@ class Otp extends StatefulWidget {
 class _OtpState extends State<Otp> {
   bool isLoading = false;
   bool isButtonEnabled = false;
-  late List<TextEditingController> _controllers;
-  late List<FocusNode> _focusNodes;
   int resendCountdown = 60;
   Timer? countdownTimer;
+
+  late List<TextEditingController> _controllers;
+  late List<FocusNode> _focusNodes;
+
+  String formatTime(int seconds) {
+    final minutes = (seconds ~/ 60).toString().padLeft(2, '0');
+    final secs = (seconds % 60).toString().padLeft(2, '0');
+    return "$minutes:$secs";
+  }
 
   @override
   void initState() {
@@ -134,20 +141,35 @@ class _OtpState extends State<Otp> {
     setState(() => isLoading = true);
 
     try {
+      final body = {
+        "email": widget.email,
+      };
+
+      //* Only add mode for forgot password
+      if (widget.mode == "forgot-password") {
+        body["mode"] = "forgot-password";
+      }
+
       final response = await ApiService.post(
         "/auth/resend-otp",
-        body: {
-          "email": widget.email,
-        },
+        body: body,
       );
 
       if (response.statusCode == 200) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text("OTP baru dikirim")),
         );
-
-        startCountdown(); //* restart 1-minute cooldown
+        startCountdown();
+      } else {
+        final data = jsonDecode(response.body);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(data["message"] ?? "Gagal mengirim OTP")),
+        );
       }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Terjadi kesalahan: $e")),
+      );
     } finally {
       setState(() => isLoading = false);
     }
@@ -292,8 +314,25 @@ class _OtpState extends State<Otp> {
                               TextButton(
                                 onPressed: (resendCountdown == 0 && !isLoading) ? resendOtp : null,
                                 child: resendCountdown == 0
-                                    ? const Text("Kirim Ulang")
-                                    : Text("Tidak menerima kode? Kirim ulang $resendCountdown"),
+                                    ? const Text("Kirim Ulang", style: TextStyle(color: Colors.blue))
+                                    : RichText(
+                                        text: TextSpan(
+                                          style: const TextStyle(
+                                            fontSize: 14,
+                                            color: Colors.black,
+                                          ),
+                                          children: [
+                                            const TextSpan(text: "Tidak menerima kode? Kirim ulang "),
+                                            TextSpan(
+                                              text: formatTime(resendCountdown),
+                                              style: const TextStyle(
+                                                color: Colors.blue,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
                               ),
                             ],
                           ),

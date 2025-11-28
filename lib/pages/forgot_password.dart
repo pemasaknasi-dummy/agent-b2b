@@ -36,10 +36,10 @@ class _ForgotPasswordPageState extends State<ForgotPassword> {
       return;
     }
 
-    if (!isValidEmail(email)) {
-      setState(() => emailError = "Format email tidak valid");
-      return;
-    }
+    // if (!isValidEmail(email)) {
+    //   setState(() => emailError = "Format email tidak valid");
+    //   return;
+    // }
 
     setState(() => emailError = null);
 

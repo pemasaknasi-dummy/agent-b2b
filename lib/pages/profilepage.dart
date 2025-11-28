@@ -339,13 +339,11 @@ class _ProfilePageState extends State<ProfilePage> {
 
   @override
   Widget build(BuildContext context) {
-    SystemChrome.setSystemUIOverlayStyle(
-      SystemUiOverlayStyle(
-        statusBarColor: Colors.white,
-        statusBarIconBrightness: Brightness.dark, //* Android: dark icons
-        statusBarBrightness: Brightness.light,    //* iOS: dark icons
-      ),
-    );
+    SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarDividerColor: Colors.transparent,
+    ));
 
     if (_isLoading) {
       return const Scaffold(
@@ -353,7 +351,7 @@ class _ProfilePageState extends State<ProfilePage> {
       );
     }
 
-    //* if not logged in
+    //* if not yet logged in
     if (_userId == null || (token?.isEmpty ?? true)) {
       return Scaffold(
         backgroundColor: Colors.white,
@@ -469,7 +467,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       parts[2] = info.buildNumber;
 
                       return Text(
-                        "V${parts.join('.')}",
+                        "V${info.version}",
                         style: const TextStyle(fontSize: 16, color: Colors.grey),
                       );
                     },

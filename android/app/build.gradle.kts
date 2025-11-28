@@ -22,6 +22,7 @@ android {
         applicationId = "id.travelbuddies.app"
         minSdk = flutter.minSdkVersion
         targetSdk = 35
+        compileSdk = 35
         val buildNumber = System.getenv("BUILD_NUMBER") ?: flutter.versionCode
         versionCode = buildNumber.toString().toInt()
         versionName = flutter.versionName

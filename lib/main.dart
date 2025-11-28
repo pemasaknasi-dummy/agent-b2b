@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -16,6 +17,9 @@ import 'package:travel_buddies_apps/services/api_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  
   await dotenv.load(fileName: ".env");
   await ApiService.initializeAuth();
   await initializeDateFormatting('id_ID', null);

@@ -36,19 +36,19 @@ class _PaymentMethodState extends State<PaymentMethod> {
         children: [
 
           //* QRIS
-          sectionCard(
-            title: "QRIS",
-            subtitle: "Tinggal scan, Beres.",
-            color: Colors.grey.shade200,
-            children: [
-              paymentOption(
-                id: "QRIS",
-                label: "QRIS",
-                assetPath: "assets/qris.webp",
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
+          // sectionCard(
+          //   title: "QRIS",
+          //   subtitle: "Tinggal scan, Beres.",
+          //   color: Colors.grey.shade200,
+          //   children: [
+          //     paymentOption(
+          //       id: "QRIS",
+          //       label: "QRIS",
+          //       assetPath: "assets/qris.webp",
+          //     ),
+          //   ],
+          // ),
+          // const SizedBox(height: 16),
 
           //* E-Wallet
           sectionCard(
@@ -56,11 +56,11 @@ class _PaymentMethodState extends State<PaymentMethod> {
             subtitle: "Pembayaran terhubung langsung dengan aplikasi e-wallet kamu",
             color: Colors.amber.shade50,
             children: [
-              paymentOption(
-                id: "SHOPEEPAY",
-                label: "ShopeePay",
-                assetPath: "assets/shopee_pay.webp",
-              ),
+              // paymentOption(
+              //   id: "SHOPEEPAY",
+              //   label: "ShopeePay",
+              //   assetPath: "assets/shopee_pay.webp",
+              // ),
               paymentOption(
                 id: "ASTRAPAY",
                 label: "AstraPay",
@@ -71,11 +71,11 @@ class _PaymentMethodState extends State<PaymentMethod> {
                 label: "OVO",
                 assetPath: "assets/ovo.webp",
               ),
-              paymentOption(
-                id: "LINKAJA",
-                label: "LinkAja",
-                assetPath: "assets/link_aja.webp",
-              ),
+              // paymentOption(
+              //   id: "LINKAJA",
+              //   label: "LinkAja",
+              //   assetPath: "assets/link_aja.webp",
+              // ),
             ],
           ),
           const SizedBox(height: 16),
@@ -151,6 +151,21 @@ class _PaymentMethodState extends State<PaymentMethod> {
               //   label: "Alfamart",
               //   assetPath: "assets/bni.webp",
               // ),
+            ],
+          ),
+          const SizedBox(height: 16),
+
+          //* PayLater
+          sectionCard(
+            title: "PayLater",
+            subtitle: "Cicilan tanpa kartu kredit",
+            color: Colors.lightGreen.shade50,
+            children: [
+              paymentOption(
+                id: "AKULAKU",
+                label: "Akulaku",
+                assetPath: "assets/akulaku.webp",
+              ),
             ],
           ),
           const SizedBox(height: 16),

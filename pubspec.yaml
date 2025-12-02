@@ -86,6 +86,7 @@ flutter:
   - .env
   - assets/splash.png
   - assets/admin_chat.webp
+  - assets/akulaku.webp
   - assets/astrapay.webp
   - assets/bjb.svg.webp
   - assets/bsi.svg.webp

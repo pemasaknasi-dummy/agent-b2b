@@ -35,7 +35,7 @@ class _PaymentMethodState extends State<PaymentMethod> {
         padding: const EdgeInsets.all(16),
         children: [
 
-          // QRIS
+          //* QRIS
           sectionCard(
             title: "QRIS",
             subtitle: "Tinggal scan, Beres.",
@@ -50,21 +50,26 @@ class _PaymentMethodState extends State<PaymentMethod> {
           ),
           const SizedBox(height: 16),
 
-          // E-Wallet
+          //* E-Wallet
           sectionCard(
             title: "E-Wallet",
             subtitle: "Pembayaran terhubung langsung dengan aplikasi e-wallet kamu",
             color: Colors.amber.shade50,
             children: [
               paymentOption(
-                id: "SPY",
+                id: "SHOPEEPAY",
                 label: "ShopeePay",
                 assetPath: "assets/shopee_pay.webp",
               ),
               paymentOption(
-                id: "GOPAY",
-                label: "Gopay",
-                assetPath: "assets/gopay.webp",
+                id: "ASTRAPAY",
+                label: "AstraPay",
+                assetPath: "assets/astrapay.webp",
+              ),
+              paymentOption(
+                id: "OVO",
+                label: "OVO",
+                assetPath: "assets/ovo.webp",
               ),
               paymentOption(
                 id: "LINKAJA",
@@ -75,7 +80,7 @@ class _PaymentMethodState extends State<PaymentMethod> {
           ),
           const SizedBox(height: 16),
 
-          // Virtual Account
+          //* Virtual Account
           sectionCard(
             title: "Transfer Virtual Account",
             subtitle: "Proses cepat, Verifikasi otomatis",
@@ -104,71 +109,57 @@ class _PaymentMethodState extends State<PaymentMethod> {
               paymentOption(
                 id: "PERMATA",
                 label: "Permata Virtual Account",
-                assetPath: "assets/permata.webp",
+                assetPath: "assets/permata.svg.webp",
+              ),
+              paymentOption(
+                id: "BSI",
+                label: "BSI Virtual Account",
+                assetPath: "assets/bsi.svg.webp",
+              ),
+              paymentOption(
+                id: "CIMB",
+                label: "CIMB Virtual Account",
+                assetPath: "assets/cimb.webp",
+              ),
+              paymentOption(
+                id: "BJB",
+                label: "BJB Virtual Account",
+                assetPath: "assets/bjb.svg.webp",
+              ),
+              paymentOption(
+                id: "SAHABAT_SAMPOERNA",
+                label: "BSS Virtual Account",
+                assetPath: "assets/bss.webp",
               ),
             ],
           ),
           const SizedBox(height: 16),
 
-          // Credit Card
+          //* Offline Outlet
           sectionCard(
-            title: "Kartu Kredit (Bayar Cicilan)",
-            subtitle: "Lunasi pembayaran secara berkala",
+            title: "Bayar Tunai Mitra/Agen",
+            subtitle: "Lunasi pembayaran di mitra atau agen",
             color: Colors.deepPurple.shade50,
             children: [
               paymentOption(
-                id: "DANAMON",
-                label: "Bank Danamon",
-                assetPath: "assets/danamon.webp",
+                id: "INDOMARET",
+                label: "Indomaret",
+                assetPath: "assets/indomaret.webp",
               ),
-              paymentOption(
-                id: "MANDIRI_CC",
-                label: "Bank Mandiri",
-                assetPath: "assets/mandiri.webp",
-              ),
-              paymentOption(
-                id: "BNI_CC",
-                label: "Bank BNI",
-                assetPath: "assets/bni.webp",
-              ),
-              paymentOption(
-                id: "OCBC",
-                label: "Bank OCBC",
-                assetPath: "assets/ocbc.webp",
-              ),
-              paymentOption(
-                id: "BRI_CC",
-                label: "Bank BRI",
-                assetPath: "assets/bri.webp",
-              ),
-              paymentOption(
-                id: "DBS",
-                label: "Bank DBS",
-                assetPath: "assets/digibank.webp"
-              ),
+              // paymentOption(
+              //   id: "ALFAMART",
+              //   label: "Alfamart",
+              //   assetPath: "assets/bni.webp",
+              // ),
             ],
           ),
           const SizedBox(height: 16),
-
-          // Credit Without Card
-          sectionCard(
-            title: "Cicilan Tanpa Kartu",
-            subtitle: "Liburan menyenangkan dengan cicilan",
-            color: Colors.green.shade50,
-            children: [
-              paymentOption(
-                id: "KREDIVO",
-                label: "Kredivo",
-                assetPath: "assets/kredivo.webp",
-              ),
-            ],
-          ),
         ],
       ),
     );
   }
 
-  // Section widget
+  //* Section widget
   Widget sectionCard({required String title, required String subtitle, required Color color, required List<Widget> children}) {
     return Container(
       padding: const EdgeInsets.all(12),
@@ -191,7 +182,7 @@ class _PaymentMethodState extends State<PaymentMethod> {
     );
   }
 
-  // Payment option widget
+  //* Payment option widget
   Widget paymentOption({
     required String id,
     required String label,
@@ -219,7 +210,7 @@ class _PaymentMethodState extends State<PaymentMethod> {
         ),
         child: Row(
           children: [
-            Image.asset(assetPath, height: 20),
+            Image.asset(assetPath, height: 15),
             const SizedBox(width: 12),
             Text(label),
             const Spacer(),

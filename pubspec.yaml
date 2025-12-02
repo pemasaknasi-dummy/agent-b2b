@@ -86,24 +86,26 @@ flutter:
   - .env
   - assets/splash.png
   - assets/admin_chat.webp
+  - assets/astrapay.webp
+  - assets/bjb.svg.webp
+  - assets/bsi.svg.webp
+  - assets/bss.webp
   - assets/bg_auth.webp
   - assets/bg_feedback.webp
   - assets/camera.webp
   - assets/card_promo.webp
+  - assets/cimb.webp
   - assets/bca.webp
   - assets/bni.webp
   - assets/bri.webp
-  - assets/danamon.webp
-  - assets/digibank.webp
   - assets/empty_image.webp
-  - assets/gopay.webp
   - assets/home_active.webp
   - assets/home_inactive.webp
-  - assets/kredivo.webp
+  - assets/indomaret.webp
   - assets/link_aja.webp
   - assets/mandiri.webp
-  - assets/ocbc.webp
-  - assets/permata.webp
+  - assets/ovo.webp
+  - assets/permata.svg.webp
   - assets/profile_active.webp
   - assets/profile_inactive.webp
   - assets/promo_active.webp

@@ -8,6 +8,25 @@ import 'package:travel_buddies_apps/pages/feedback.dart';
 import 'package:travel_buddies_apps/widgets/participant_data.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+const Map<String, String> _paymentMethodTitles = {
+  "QRIS": "QR Code",
+  "SHOPEEPAY": "E-Wallet",
+  "ASTRAPAY": "E-Wallet",
+  "OVO": "E-Wallet",
+  "LINKAJA": "E-Wallet",
+  "BCA": "Virtual Account",
+  "BRI": "Virtual Account",
+  "MANDIRI": "Virtual Account",
+  "BNI": "Virtual Account",
+  "PERMATA": "Virtual Account",
+  "BSI": "Virtual Account",
+  "CIMB": "Virtual Account",
+  "BJB": "Virtual Account",
+  "SAHABAT_SAMPOERNA": "Virtual Account",
+  "INDOMARET": "Mitra/Agen",
+  "AKULAKU": "PayLater",
+};
+
 class DetailTripPage extends StatefulWidget implements PreferredSizeWidget {
   final Map<String, dynamic> trip;
   final bool showBack;
@@ -74,6 +93,9 @@ class _DetailTripPageState extends State<DetailTripPage> {
     }
 
     final booking = widget.trip;
+    final paymentMethodId = booking["payment"]?["method"];
+    final paymentMethodName = _mapPaymentMethod(paymentMethodId);
+    final paymentMethodDisplay = _formatPaymentMethod(paymentMethodId);
     final participants = (booking["bookingParticipants"] as List?)
           ?.map<Map<String, dynamic>>((bp) {
         final participant = bp["participant"] ?? {};
@@ -379,11 +401,11 @@ class _DetailTripPageState extends State<DetailTripPage> {
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
                                   Text(
-                                    "Bank ${booking["payment"]["method"]}",
+                                    paymentMethodDisplay,
                                     style: const TextStyle(fontWeight: FontWeight.bold)
                                   ),
                                   Text(
-                                    "Virtual Account"
+                                    paymentMethodName
                                   ),
                                 ],
                               ),
@@ -410,11 +432,10 @@ class _DetailTripPageState extends State<DetailTripPage> {
                                       text: TextSpan(
                                         style: const TextStyle(
                                           color: Colors.black,
-                                          fontSize: 14,
                                         ),
                                         children: [
                                           TextSpan(text: trip["title"] ?? "-"),
-                                          if (slots > 1) ...[
+                                          if (slots > 0) ...[
                                             const TextSpan(text: " "),
                                             TextSpan(
                                               text: "(x$slots)",
@@ -858,5 +879,16 @@ class _DetailTripPageState extends State<DetailTripPage> {
     } catch (e) {
       return "-";
     }
+  }
+
+  String _mapPaymentMethod(dynamic methodId) {
+    if (methodId == null) return "-";
+    final normalized = methodId.toString().toUpperCase();
+    return _paymentMethodTitles[normalized] ?? methodId.toString();
+  }
+
+  String _formatPaymentMethod(dynamic methodId) {
+    if (methodId == null) return "-";
+    return methodId.toString().replaceAll("_", " ");
   }
 }

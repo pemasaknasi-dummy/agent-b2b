@@ -12,6 +12,7 @@ import 'package:travel_buddies_apps/widgets/detail_bottom_bar.dart';
 import 'package:travel_buddies_apps/widgets/itinerary.dart';
 import 'package:travel_buddies_apps/widgets/modals/calendar_modal.dart';
 import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
+import 'package:travel_buddies_apps/helpers/smart_link.dart';
 
 class DetailTrip extends StatefulWidget {
   final int tripId;
@@ -86,11 +87,23 @@ class _DetailTripState extends State<DetailTrip> {
     }
   }
 
+  //* Creates a shareable link that works best for sharing
+  //* Uses web URL which is most compatible across all platforms and apps
+  String _createShareableLink(Trip trip) {
+    final deepLinkPath = "/trip/${trip.id}";
+    //* Use web URL - it's most compatible and will work once server is configured
+    //* The web page will handle opening the app or redirecting to stores
+    return SmartLink.createSmartLink(deepLinkPath);
+  }
+
   Future<void> _shareTrip(Trip trip) async {
     final box = context.findRenderObject();
 
+    //* Use web URL for sharing - most compatible across messaging apps
+    final shareableLink = _createShareableLink(trip);
+
     await Share.share(
-      "Yuk cek trip ini dari Travel Buddies!\n${trip.title}\n${trip.subtitle}\n\nhttps://travelbuddies.co.id/trip/${trip.id}",
+      "Yuk cek trip ini dari Travel Buddies!\n${trip.title}\n\n$shareableLink",
       sharePositionOrigin: (box as RenderBox).localToGlobal(Offset.zero) & box.size,
     );
 

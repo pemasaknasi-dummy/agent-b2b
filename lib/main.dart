@@ -1,3 +1,4 @@
+import 'package:app_links/app_links.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:flutter/material.dart';
@@ -15,6 +16,9 @@ import 'package:travel_buddies_apps/screens/main_screen.dart';
 import 'package:travel_buddies_apps/screens/splash_screen.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 
+//* Add global navigator key
+final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -23,8 +27,108 @@ Future<void> main() async {
   await dotenv.load(fileName: ".env");
   await ApiService.initializeAuth();
   await initializeDateFormatting('id_ID', null);
+  
+  // try {
+  //   await Firebase.initializeApp();
+  // } catch (e) {
+  //   debugPrint('Firebase init failed (non-fatal on iOS sim): $e');
+  // }
 
   runApp(const TravelBuddiesApp());
+  
+  //* Setup deep link listeners after app is running
+  _setupDynamicLinks();
+}
+
+//* Setup dynamic links after app is initialized
+void _setupDynamicLinks() {
+  _appLinks ??= AppLinks();
+  //* Handle initial dynamic link when app is launched
+  _handleInitialDynamicLink();
+  
+  //* Listen for deep links while the app is running
+  _listenForDynamicLinks();
+}
+
+//* App Links instance (lazy to avoid platform channel calls before init)
+AppLinks? _appLinks;
+
+//* Handle initial deep link when app is launched
+Future<void> _handleInitialDynamicLink() async {
+  try {
+    final uri = await _appLinks?.getInitialLink();
+    
+    if (uri != null) {
+      //* Process after navigator is ready
+      _retryCount = 0;
+      _waitForNavigatorAndProcess(uri);
+    }
+  } catch (e) {
+    debugPrint("Error handling initial deep link: $e");
+  }
+}
+
+//* Store pending URI and retry count
+Uri? _pendingUri;
+int _retryCount = 0;
+const int _maxRetries = 50; //* Max 5 seconds (50 * 100ms)
+
+//* Wait for navigator to be ready then process deep link
+void _waitForNavigatorAndProcess(Uri uri) {
+  _pendingUri = uri;
+  //* Check if navigator is ready, if not wait and retry
+  if (navigatorKey.currentState != null) {
+    _processDeepLink(_pendingUri!);
+    _pendingUri = null;
+    _retryCount = 0;
+  } else if (_retryCount < _maxRetries) {
+    _retryCount++;
+    //* Retry after a short delay
+    Future.delayed(const Duration(milliseconds: 100), () {
+      _waitForNavigatorAndProcess(uri);
+    });
+  } else {
+    debugPrint("Navigator not ready after max retries, dropping deep link");
+    _pendingUri = null;
+    _retryCount = 0;
+  }
+}
+
+//* Listen for deep links while the app is running
+void _listenForDynamicLinks() {
+  _appLinks?.uriLinkStream.listen((uri) {
+    _processDeepLink(uri);
+  }, onError: (error) {
+    debugPrint("Deep Link Failed: $error");
+  });
+}
+
+//* Route Handler
+void _processDeepLink(Uri link) {
+  debugPrint("Deep Link Received: $link");
+
+  //* Handle both https://travelbuddies.co.id/trip/123 and travelbuddies://trip/123
+  int? tripId;
+  
+  if (link.scheme == "travelbuddies" || link.scheme == "https") {
+    //* Custom scheme: travelbuddies://trip/123
+    if (link.scheme == "travelbuddies" && link.host == "trip" && link.pathSegments.isNotEmpty) {
+      tripId = int.tryParse(link.pathSegments.first);
+    }
+    //* HTTPS/Universal link: https://travelbuddies.co.id/trip/123
+    else if (link.pathSegments.contains("trip")) {
+      final tripIndex = link.pathSegments.indexOf("trip");
+      if (tripIndex >= 0 && tripIndex < link.pathSegments.length - 1) {
+        tripId = int.tryParse(link.pathSegments[tripIndex + 1]);
+      }
+    }
+  }
+
+  if (tripId != null && navigatorKey.currentState != null) {
+    navigatorKey.currentState!.push(
+      MaterialPageRoute(builder: (_) => DetailTrip(tripId: tripId!)),
+    );
+  }
 }
 
 class TravelBuddiesApp extends StatelessWidget {
@@ -35,6 +139,7 @@ class TravelBuddiesApp extends StatelessWidget {
     return MaterialApp(
       title: 'Travel Buddies Apps',
       debugShowCheckedModeBanner: false,
+      navigatorKey: navigatorKey,
       initialRoute: "splash",
       theme: ThemeData(
         scaffoldBackgroundColor: Colors.white,

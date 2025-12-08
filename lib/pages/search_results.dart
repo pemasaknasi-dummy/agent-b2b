@@ -738,6 +738,10 @@ class _SearchResultsState extends State<SearchResults> {
       child: Container(
         decoration: BoxDecoration(
           color: Colors.white,
+          border: Border.all(
+            color: Colors.black26,
+            width: 1,
+          ),
           borderRadius: BorderRadius.circular(12),
         ),
         child: Column(

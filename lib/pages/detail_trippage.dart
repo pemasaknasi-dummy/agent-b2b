@@ -99,8 +99,8 @@ class _DetailTripPageState extends State<DetailTripPage> {
 
     final booking = widget.trip;
     final paymentMethodId = booking["payment"]?["method"];
-    final paymentMethodName = _mapPaymentMethod(paymentMethodId);
-    final paymentMethodDisplay = _formatPaymentMethod(paymentMethodId);
+    final paymentMethodLabel = _mapPaymentMethod(paymentMethodId);
+    final paymentMethodName = _formatPaymentMethod(paymentMethodId);
     final participants = (booking["bookingParticipants"] as List?)
           ?.map<Map<String, dynamic>>((bp) {
         final participant = bp["participant"] ?? {};
@@ -398,28 +398,42 @@ class _DetailTripPageState extends State<DetailTripPage> {
 
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text("Metode Pembayaran"),
-                              SizedBox(width: 5),
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  Text(
-                                    paymentMethodDisplay,
-                                    style: const TextStyle(fontWeight: FontWeight.bold)
-                                  ),
-                                  Text(
-                                    paymentMethodName
-                                  ),
-                                ],
+                              Expanded(
+                                flex: 1,
+                                child: Text(
+                                  "Metode Pembayaran",
+                                  style: const TextStyle(fontWeight: FontWeight.w500),
+                                ),
+                              ),
+
+                              Expanded(
+                                flex: 1,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    Text(
+                                      paymentMethodLabel == "Virtual Account"
+                                          ? "Bank $paymentMethodName"
+                                          : paymentMethodName,
+                                      style: const TextStyle(fontWeight: FontWeight.bold),
+                                      textAlign: TextAlign.right,
+                                      softWrap: true,
+                                    ),
+                                    Text(
+                                      paymentMethodLabel,
+                                      textAlign: TextAlign.right,
+                                      softWrap: true,
+                                    ),
+                                  ],
+                                ),
                               ),
                             ],
                           ),
 
                           const SizedBox(height: 16),
 
-                          //* Harga Paket Utama
+                          //* Harga Open Trip
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             crossAxisAlignment: CrossAxisAlignment.end,
@@ -429,7 +443,7 @@ class _DetailTripPageState extends State<DetailTripPage> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     const Text(
-                                      "Harga Paket Utama",
+                                      "Harga Open Trip",
                                       style: TextStyle(fontWeight: FontWeight.bold),
                                     ),
                                     const SizedBox(height: 4),
@@ -462,8 +476,9 @@ class _DetailTripPageState extends State<DetailTripPage> {
 
                           const SizedBox(height: 16),
 
+                          //* Harga Additional
                           const Text(
-                            "Harga Upgrade Item",
+                            "Harga Additional",
                             style: TextStyle(fontWeight: FontWeight.bold),
                           ),
 

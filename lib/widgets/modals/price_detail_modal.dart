@@ -106,9 +106,9 @@ class PriceDetailModal extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
 
-                      //* Paket Utama
+                      //* Harga Open Trip
                       const Text(
-                        "Harga Paket Utama",
+                        "Harga Open Trip",
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 15,
@@ -136,9 +136,9 @@ class PriceDetailModal extends StatelessWidget {
 
                       const SizedBox(height: 16),
 
-                      //* Upgrade Item
+                      //* Harga Additional
                       const Text(
-                        "Harga Upgrade Item",
+                        "Harga Additional",
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 15,

@@ -39,12 +39,20 @@ class _PromoPageState extends State<PromoPage> {
     ));
 
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
+      backgroundColor: Colors.grey.shade100,
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(20),
+        child: AppBar(
+          backgroundColor: Colors.white,
+          elevation: 0.5,
+        ),
+      ),
+
       body: _isLoading
           ? const SkeletonPromoPage()
           : Padding(
               padding: const EdgeInsets.only(
-                  left: 16, top: 80, right: 16, bottom: 56),
+                  left: 16, top: 20, right: 16, bottom: 56),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

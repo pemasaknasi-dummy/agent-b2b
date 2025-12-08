@@ -9,9 +9,20 @@ plugins {
 }
 
 dependencies {
-  implementation(platform("com.google.firebase:firebase-bom:34.6.0"))
-  implementation("com.google.firebase:firebase-analytics")
-  //* firebase-dynamic-links is handled by the Flutter plugin, no need to add manually
+    // Import the Firebase BoM
+    implementation(platform("com.google.firebase:firebase-bom:34.6.0"))
+
+    // Add the dependency for the Firebase SDK for Google Analytics
+    implementation("com.google.firebase:firebase-analytics")
+
+    // Add the dependency for the Firebase Authentication library
+    // When using the BoM, you don't specify versions in Firebase library dependencies
+    implementation("com.google.firebase:firebase-auth")
+
+    // Also add the dependencies for the Credential Manager libraries and specify their versions
+    implementation("androidx.credentials:credentials:1.3.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
 }
 
 val keystoreProperties = Properties()

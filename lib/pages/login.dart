@@ -1,5 +1,7 @@
 import 'dart:convert';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 
@@ -15,9 +17,21 @@ class _LoginPageState extends State<Login> {
   String? passwordError;
   bool obscurePassword = true;
   bool isLoading = false;
+  bool isGoogleLoading = false;
 
   final TextEditingController emailController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
+
+  //* Firebase Auth and Google Sign-In instances
+  final FirebaseAuth _auth = FirebaseAuth.instance;
+  final GoogleSignIn _googleSignIn = GoogleSignIn();
+
+  @override
+  void dispose() {
+    emailController.dispose();
+    passwordController.dispose();
+    super.dispose();
+  }
 
   Future<void> login() async {
     setState(() {
@@ -37,13 +51,14 @@ class _LoginPageState extends State<Login> {
 
     setState(() => isLoading = true);
 
-    final body = {
-      "email": emailController.text.trim(),
-      "password": passwordController.text,
-      "fromApp": true,
-    };
-
     try {
+
+      final body = {
+        "email": emailController.text.trim(),
+        "password": passwordController.text,
+        "fromApp": true,
+      };
+
       final response = await ApiService.post("/auth/login", body: body);
 
       if (response.statusCode == 200) {
@@ -82,6 +97,48 @@ class _LoginPageState extends State<Login> {
       _showMessage("Terjadi kesalahan: $e");
     } finally {
       setState(() => isLoading = false);
+    }
+  }
+
+  Future<void> _signInWithGoogle() async {
+    setState(() => isGoogleLoading = true);
+    
+    try {
+      //* 1. Trigger the Google Sign-In process (opens system browser/dialog)
+      final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
+
+      if (googleUser == null) {
+        //* User canceled the sign-in flow
+        return;
+      }
+
+      //* 2. Get the authentication details (ID Token) from the user
+      final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
+
+      if (googleAuth.accessToken == null || googleAuth.idToken == null) {
+        throw Exception("Failed to retrieve Google Auth tokens.");
+      }
+
+      //* 3. Create a new credential for Firebase
+      final AuthCredential credential = GoogleAuthProvider.credential(
+        accessToken: googleAuth.accessToken,
+        idToken: googleAuth.idToken,
+      );
+
+      //* 4. Sign in to Firebase with the Google credential
+      //* This signs up or logs in the user in the Firebase database
+      await _auth.signInWithCredential(credential);
+
+      //* SUCCESS: Firebase login is complete. 
+      //* The AuthWrapper in main.dart will detect this and navigate to '/'.
+      _showMessage("Login dengan Google berhasil!", success: true);
+
+    } on FirebaseAuthException catch (e) {
+      _showMessage("Gagal masuk dengan Google: ${e.message}");
+    } catch (e) {
+      _showMessage("Terjadi kesalahan saat login Google: $e");
+    } finally {
+      setState(() => isGoogleLoading = false);
     }
   }
 
@@ -124,9 +181,9 @@ class _LoginPageState extends State<Login> {
         padding: EdgeInsets.only(top: 30),
         width: double.infinity,
         height: double.infinity,
-        decoration: BoxDecoration(
-          color: const Color(0XFF25A6DD),
-          image: const DecorationImage(
+        decoration: const BoxDecoration(
+          color: Color(0XFF25A6DD),
+          image: DecorationImage(
             image: AssetImage("assets/bg_auth.webp"),
             fit: BoxFit.scaleDown,
             alignment: Alignment.bottomCenter,
@@ -210,7 +267,7 @@ class _LoginPageState extends State<Login> {
                           borderRadius: BorderRadius.circular(8),
                         ),
                       ),
-                      onPressed: isLoading ? null : login,
+                      onPressed: isLoading || isGoogleLoading ? null : login,
                       child: isLoading
                           ? const CircularProgressIndicator(color: Colors.white)
                           : const Text(
@@ -226,42 +283,48 @@ class _LoginPageState extends State<Login> {
                   const SizedBox(height: 20),
 
                   //* Divider with text
-                  // Row(
-                  //   children: [
-                  //     Expanded(child: Divider(color: Colors.white.withOpacity(0.7))),
-                  //     const Padding(
-                  //       padding: EdgeInsets.symmetric(horizontal: 8),
-                  //       child: Text(
-                  //         "Atau masuk dengan",
-                  //         style: TextStyle(color: Colors.white, fontSize: 13),
-                  //       ),
-                  //     ),
-                  //     Expanded(child: Divider(color: Colors.white.withOpacity(0.7))),
-                  //   ],
-                  // ),
-                  // const SizedBox(height: 20),
+                  Row(
+                    children: [
+                      Expanded(child: Divider(color: Colors.white.withOpacity(0.7))),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 8),
+                        child: Text(
+                          "Atau masuk dengan",
+                          style: TextStyle(color: Colors.white, fontSize: 13),
+                        ),
+                      ),
+                      Expanded(child: Divider(color: Colors.white.withOpacity(0.7))),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
 
-                  // //* Google button
-                  // SizedBox(
-                  //   width: double.infinity,
-                  //   child: OutlinedButton.icon(
-                  //     style: OutlinedButton.styleFrom(
-                  //       padding: const EdgeInsets.symmetric(vertical: 12),
-                  //       shape: RoundedRectangleBorder(
-                  //         borderRadius: BorderRadius.circular(50),
-                  //       ),
-                  //       backgroundColor: Color(0xffdeefff),
-                  //     ),
-                  //     onPressed: () {},
-                  //     icon: Image.asset("assets/icons_google.png", height: 22),
-                  //     label: const Text(
-                  //       "Google",
-                  //       style: TextStyle(color: Colors.black, fontWeight: FontWeight.w500),
-                  //     ),
-                  //   ),
-                  // ),
+                  //* Google button
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(50),
+                        ),
+                        backgroundColor: Color(0xffdeefff),
+                      ),
+                      onPressed: isLoading || isGoogleLoading ? null : _signInWithGoogle,
+                      icon: isGoogleLoading
+                          ? const SizedBox(
+                              width: 22, 
+                              height: 22, 
+                              child: CircularProgressIndicator(strokeWidth: 2.0, color: Colors.black)
+                            )
+                          : Image.asset("assets/icons_google.png", height: 22),
+                      label: Text(
+                        isGoogleLoading ? "Memproses..." : "Google",
+                        style: TextStyle(color: Colors.black, fontWeight: FontWeight.w500),
+                      ),
+                    ),
+                  ),
 
-                  // const SizedBox(height: 30),
+                  const SizedBox(height: 30),
 
                   //* Register link
                   Row(

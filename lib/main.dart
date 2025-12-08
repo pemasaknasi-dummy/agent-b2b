@@ -1,8 +1,11 @@
 import 'package:app_links/app_links.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:travel_buddies_apps/firebase_options.dart';
 import 'package:travel_buddies_apps/pages/detail_trip.dart';
 import 'package:travel_buddies_apps/pages/forgot_password.dart';
 import 'package:travel_buddies_apps/pages/login.dart';
@@ -28,13 +31,15 @@ Future<void> main() async {
   await ApiService.initializeAuth();
   await initializeDateFormatting('id_ID', null);
   
-  // try {
-  //   await Firebase.initializeApp();
-  // } catch (e) {
-  //   debugPrint('Firebase init failed (non-fatal on iOS sim): $e');
-  // }
-
-  runApp(const TravelBuddiesApp());
+  try {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+    runApp(const TravelBuddiesApp());
+  } catch (e) {
+    //* Handle initialization errors if necessary
+    print("Error initializing Firebase: $e");
+  }
   
   //* Setup deep link listeners after app is running
   _setupDynamicLinks();
@@ -141,6 +146,7 @@ class TravelBuddiesApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       navigatorKey: navigatorKey,
       initialRoute: "splash",
+      home: const AuthWrapper(),
       theme: ThemeData(
         scaffoldBackgroundColor: Colors.white,
         primarySwatch: Colors.teal,
@@ -190,6 +196,32 @@ class TravelBuddiesApp extends StatelessWidget {
             return MaterialPageRoute(builder: (_) => DetailTrip(tripId: tripId));
         }
         return null;
+      },
+    );
+  }
+}
+
+//* NEW WIDGET: Handles Authentication State and Initial Routing
+class AuthWrapper extends StatelessWidget {
+  const AuthWrapper({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    //* 1. Initial State/Loading: Show Splash Screen
+    //* We assume the initial async operations (Firebase.initializeApp, dotenv.load, etc.) 
+    //* were handled in main, but the Splash Screen can still be used for initial loading effects.
+    
+    return StreamBuilder<User?>(
+      //* Listen for changes in the user's sign-in state
+      stream: FirebaseAuth.instance.authStateChanges(),
+      builder: (context, snapshot) {
+        //* 2. Waiting State: Firebase is initializing or determining the user state
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          //* You can show a simple loading indicator or the SplashScreen here
+          return SplashScreen(); 
+        }
+
+        return MainScreen();
       },
     );
   }

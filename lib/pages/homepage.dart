@@ -217,13 +217,30 @@ class _HomePageState extends State<HomePage> {
           }
         },
         child: Container(
-          width: 155,
-          height: 110,
+          padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            image: DecorationImage(
-              image: AssetImage("assets/admin_chat.webp"),
-              fit: BoxFit.cover,
-            ),
+            color: const Color(0xFF25D366),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Image.asset(
+                "assets/icon_whatsapp.webp",
+                width: 35,
+                height: 35,
+                fit: BoxFit.contain,
+              ),
+              const SizedBox(width: 5),
+              const Text(
+                "Admin Chat",
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
           ),
         ),
       ),

@@ -199,14 +199,14 @@ class _TravelCardsState extends State<TravelCards> {
                                               ),
                                       ),
 
-                                      //* Duration yellow badge
+                                      //* Duration orange badge
                                       Positioned(
                                         bottom: 1,
                                         right: 1,
                                         child: Container(
                                           padding: const EdgeInsets.all(4),
                                           decoration: BoxDecoration(
-                                            color: const Color(0xFFFFEB3B),
+                                            color: Colors.amber,
                                             borderRadius: BorderRadius.circular(3),
                                           ),
                                           child: Text(

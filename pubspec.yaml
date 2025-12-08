@@ -128,7 +128,8 @@ flutter:
   - assets/icon_budaya.png
   - assets/icon_alam.png
   - assets/icon_umum.png
-  - assets/icons_google.png
+  - assets/icon_google.png
+  - assets/icon_whatsapp.webp
   - assets/bg_family_community.png
   - assets/banner_form_family_community.png
 

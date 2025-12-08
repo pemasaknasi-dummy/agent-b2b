@@ -77,9 +77,14 @@ class _DetailTripPageState extends State<DetailTripPage> {
   }
 
   Future<void> _openWhatsApp() async {
-    final url = Uri.parse("https://wa.me/6282258401785");
-    if (await canLaunchUrl(url)) {
-      await launchUrl(url, mode: LaunchMode.externalApplication);
+    final uri = Uri.parse("whatsapp://send?phone=6281382471642");
+
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } else {
+      //* fallback to wa.me if app not installed
+      final fallbackUri = Uri.parse("https://wa.me/6281382471642");
+      await launchUrl(fallbackUri, mode: LaunchMode.externalApplication);
     }
   }
 
@@ -203,10 +208,10 @@ class _DetailTripPageState extends State<DetailTripPage> {
         "${_remaining.inMinutes.remainder(60).toString().padLeft(2, '0')}:${_remaining.inSeconds.remainder(60).toString().padLeft(2, '0')}";
 
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
+      backgroundColor: Colors.grey.shade100,
       appBar: AppBar(
-        elevation: 0,
         backgroundColor: Colors.white,
+        elevation: 0,
         centerTitle: true,
         title: Text(
           trip["title"] ?? "-",
@@ -831,7 +836,7 @@ class _DetailTripPageState extends State<DetailTripPage> {
               child: Container(
                 width: double.infinity,
                 decoration: BoxDecoration(
-                  color: Color(0XFF0BCB00),
+                  color: const Color(0xFF25D366),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 margin: const EdgeInsets.only(left: 16, right: 16, bottom: 40),

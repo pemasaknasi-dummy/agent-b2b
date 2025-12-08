@@ -206,13 +206,13 @@ class _HomePageState extends State<HomePage> {
       floatingActionButton: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () async {
-          final uri = Uri.parse("whatsapp://send?phone=6282258401785");
+          final uri = Uri.parse("whatsapp://send?phone=6281382471642");
 
           if (await canLaunchUrl(uri)) {
             await launchUrl(uri, mode: LaunchMode.externalApplication);
           } else {
             //* fallback to wa.me if app not installed
-            final fallbackUri = Uri.parse("https://wa.me/6282258401785");
+            final fallbackUri = Uri.parse("https://wa.me/6281382471642");
             await launchUrl(fallbackUri, mode: LaunchMode.externalApplication);
           }
         },

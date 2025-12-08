@@ -135,18 +135,22 @@ class _FamilyCommunityFormState extends State<FamilyCommunityForm> {
                     children: [
 
                       formLabel("Nama", isRequired: true),
+                      const SizedBox(height: 6),
                       formInput(nameController, "Masukan nama", validator: true),
                       const SizedBox(height: 14),
 
                       formLabel("Nomor Whatsapp", isRequired: true),
+                      const SizedBox(height: 6),
                       formInput(whatsappController, "Masukan nomor whatsapp", validator: true),
                       const SizedBox(height: 14),
 
                       formLabel("Destinasi Liburan", isRequired: true),
+                      const SizedBox(height: 6),
                       formInput(destinationController, "Masukan nama destinasi liburan", validator: true),
                       const SizedBox(height: 14),
 
                       formLabel("Tanggal Keberangkatan", isRequired: true),
+                      const SizedBox(height: 6),
                       GestureDetector(
                         onTap: () async {
                           final pick = await showDatePicker(
@@ -166,10 +170,12 @@ class _FamilyCommunityFormState extends State<FamilyCommunityForm> {
                       const SizedBox(height: 14),
 
                       formLabel("Jumlah Peserta"),
+                      const SizedBox(height: 6),
                       formInput(totalParticipantController, "Masukan jumlah peserta"),
                       const SizedBox(height: 14),
 
                       formLabel("Catatan"),
+                      const SizedBox(height: 6),
                       formInput(notesController, "Masukan catatan", maxLines: 4),
                       const SizedBox(height: 24),
 

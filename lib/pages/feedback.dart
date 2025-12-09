@@ -122,8 +122,6 @@ class _FeedBackState extends State<FeedBack> {
 
   @override
   Widget build(BuildContext context) {
-    final bool readOnly = _feedback != null;
-
     return Scaffold(
       appBar: NavBarXIcon(title: "Feedback"),
       body: _isLoading
@@ -153,7 +151,9 @@ class _FeedBackState extends State<FeedBack> {
             SizedBox(height: 12),
 
             //* Jenis Trip
-            _buildTripType(readOnly),
+            _buildTripType(
+              readOnly: true
+            ),
 
             const SizedBox(height: 16),
 
@@ -400,7 +400,7 @@ class _FeedBackState extends State<FeedBack> {
     );
   }
 
-  Widget _buildTripType(bool readOnly) {
+  Widget _buildTripType({bool readOnly = false}) {
     return Container(
       decoration: BoxDecoration(color: Colors.white),
       child: Column(

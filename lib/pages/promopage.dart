@@ -41,7 +41,7 @@ class _PromoPageState extends State<PromoPage> {
     return Scaffold(
       backgroundColor: Colors.grey.shade100,
       appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(20),
+        preferredSize: const Size.fromHeight(5),
         child: AppBar(
           backgroundColor: Colors.white,
           elevation: 0.5,

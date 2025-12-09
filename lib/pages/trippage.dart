@@ -76,26 +76,35 @@ class _TripPageState extends State<TripPage> {
 
     return Scaffold(
       backgroundColor: Colors.grey.shade100,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0.5,
-        title: Text(
-          trips.isEmpty ? "" : "Riwayat Trip",
-          style: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: Colors.black,
-          ),
-        ),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1.0),
-          child: Container(
-            color: Colors.grey.shade300,
-            height: 1,
-          ),
-        ),
-        centerTitle: true,
-      ),
+      appBar: trips.isEmpty
+          ? PreferredSize(
+              preferredSize: const Size.fromHeight(5),
+              child: AppBar(
+                backgroundColor: Colors.white,
+                elevation: 0.5,
+              ),
+            )
+          : AppBar(
+              backgroundColor: Colors.white,
+              elevation: 0.5,
+              title: const Text(
+                "Riwayat Trip",
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black,
+                ),
+              ),
+              leading: null,
+              bottom: PreferredSize(
+                preferredSize: const Size.fromHeight(1.0),
+                child: Container(
+                  color: Colors.grey.shade300,
+                  height: 1,
+                ),
+              ),
+              centerTitle: true,
+            ),
 
       body: _isLoading
           ? const SkeletonTripPage()
@@ -106,27 +115,34 @@ class _TripPageState extends State<TripPage> {
                   itemCount: trips.length,
                   itemBuilder: (context, index) {
                     final trip = trips[index];
+
                     return GestureDetector(
                       onTap: () async {
                         final bookingId = trip["bookingId"];
                         if (bookingId == null) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text("Booking ID tidak ditemukan")),
+                            const SnackBar(
+                              content: Text("Booking ID tidak ditemukan"),
+                            ),
                           );
                           return;
                         }
 
-                        final bookingDetail = await ApiService.getBookingById(bookingId);
+                        final bookingDetail =
+                            await ApiService.getBookingById(bookingId);
+
                         if (bookingDetail != null && context.mounted) {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (_) => DetailTripPage(trip: bookingDetail),
+                              builder: (_) =>
+                                  DetailTripPage(trip: bookingDetail),
                             ),
                           );
                         } else {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text("Gagal memuat detail booking.")),
+                            const SnackBar(
+                                content: Text("Gagal memuat detail booking.")),
                           );
                         }
                       },

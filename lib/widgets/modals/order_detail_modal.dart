@@ -33,8 +33,8 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
     dobController.text.isNotEmpty &&
     phoneController.text.isNotEmpty &&
     emailController.text.isNotEmpty &&
-    gender != null &&
-    meetingPointId != null;
+    gender != null;
+    // meetingPointId != null;
 
   @override
   void initState() {
@@ -251,24 +251,24 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
                           ),
                           _buildNumberField(context, "Nomor Ponsel", phoneController),
                           _buildTextField(context, "Alamat Email", emailController),
-                          _buildDropdown(
-                            "Pilih lokasi meeting point",
-                            widget.destination.destinationMeetingPoints
-                                .map((mp) => "${mp.time} WIB - ${mp.meetingPoint?.location}")
-                                .toList(),
-                            value: meetingPoint,
-                            onChanged: (val) {
-                              final selected = widget.destination.destinationMeetingPoints
-                                  .firstWhere((mp) =>
-                                      "${mp.time} WIB - ${mp.meetingPoint?.location}" ==
-                                      val);
-                              setState(() {
-                                meetingPoint = val;
-                                meetingPointId = selected.id;
-                                selectedMeetingPoint = selected;
-                              });
-                            },
-                          ),
+                          // _buildDropdown(
+                          //   "Pilih lokasi meeting point",
+                          //   widget.destination.destinationMeetingPoints
+                          //       .map((mp) => "${mp.time} WIB - ${mp.meetingPoint?.location}")
+                          //       .toList(),
+                          //   value: meetingPoint,
+                          //   onChanged: (val) {
+                          //     final selected = widget.destination.destinationMeetingPoints
+                          //         .firstWhere((mp) =>
+                          //             "${mp.time} WIB - ${mp.meetingPoint?.location}" ==
+                          //             val);
+                          //     setState(() {
+                          //       meetingPoint = val;
+                          //       meetingPointId = selected.id;
+                          //       selectedMeetingPoint = selected;
+                          //     });
+                          //   },
+                          // ),
                           const Text(
                             "Agar mudah, meeting point bisa disesuaikan dengan lokasi peserta yang paling dekat",
                             style: TextStyle(fontSize: 12, color: Colors.black54),
@@ -295,9 +295,9 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
                                       "phone": phoneController.text,
                                       "email": emailController.text,
                                       "gender": gender,
-                                      "meetingPoint": selectedMeetingPoint?.meetingPoint?.location,
-                                      "meetingPointTime": selectedMeetingPoint?.time,
-                                      "meetingPointId": selectedMeetingPoint?.id,
+                                      // "meetingPoint": selectedMeetingPoint?.meetingPoint?.location,
+                                      // "meetingPointTime": selectedMeetingPoint?.time,
+                                      // "meetingPointId": selectedMeetingPoint?.id,
                                     };
 
                                     widget.onSave(data);

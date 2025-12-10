@@ -1,6 +1,6 @@
 import 'dart:convert';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
@@ -22,9 +22,11 @@ class _LoginPageState extends State<Login> {
   final TextEditingController emailController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
 
-  //* Firebase Auth and Google Sign-In instances
-  final FirebaseAuth _auth = FirebaseAuth.instance;
-  final GoogleSignIn _googleSignIn = GoogleSignIn();
+  //* Google Sign-In instances
+  final GoogleSignIn _googleSignIn = new GoogleSignIn(
+    scopes: ['email', 'profile'],
+    serverClientId: "37814036552-dbi80884dc3s7771d9l4ilc1laodeii3.apps.googleusercontent.com",
+  );
 
   @override
   void dispose() {
@@ -100,45 +102,78 @@ class _LoginPageState extends State<Login> {
     }
   }
 
-  Future<void> _signInWithGoogle() async {
-    setState(() => isGoogleLoading = true);
-    
+  Future<void> sendTokenToBackend(String idToken) async {
+    final body = {
+      "idToken": idToken,
+    };
+      
+    final response = await ApiService.post("/auth/google", body: body);
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      print("Response Data: $data");
+      final token = data["token"];
+      final refreshToken = data["refreshToken"];
+
+      if (token != null && refreshToken != null) {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString("auth_token", token);
+        await prefs.setString("refresh_token", refreshToken);
+        await prefs.setInt(
+          "token_expiry",
+          DateTime.now().add(const Duration(minutes: 15)).millisecondsSinceEpoch,
+        );
+
+        //* Store user ID safely
+        final userId = data["data"]["id"];
+        if (userId != null) {
+          await prefs.setInt("userId", userId);
+          print("User ID saved to local storage: $userId");
+        } else {
+          print("userId not found in response: ${data["data"]}");
+        }
+
+        _showMessage("Login berhasil!", success: true);
+        Navigator.pushReplacementNamed(context, "/");
+      } else {
+        _showMessage("Token tidak valid dari server");
+      }
+    } else {
+      final error = jsonDecode(response.body);
+      _showMessage("Login gagal: ${error["error"] ?? response.body}");
+    }
+  }
+
+  Future<void> signInWithGoogle() async {
     try {
-      //* 1. Trigger the Google Sign-In process (opens system browser/dialog)
+      //* Sign out first to ensure clean state
+      await _googleSignIn.signOut();
+      
       final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
 
       if (googleUser == null) {
-        //* User canceled the sign-in flow
+        print("User canceled sign in");
         return;
       }
-
-      //* 2. Get the authentication details (ID Token) from the user
+      
       final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
+      final String? idToken = googleAuth.idToken;
 
-      if (googleAuth.accessToken == null || googleAuth.idToken == null) {
-        throw Exception("Failed to retrieve Google Auth tokens.");
+      if (idToken == null) {
+        throw Exception('ID Token is null');
       }
 
-      //* 3. Create a new credential for Firebase
-      final AuthCredential credential = GoogleAuthProvider.credential(
-        accessToken: googleAuth.accessToken,
-        idToken: googleAuth.idToken,
-      );
-
-      //* 4. Sign in to Firebase with the Google credential
-      //* This signs up or logs in the user in the Firebase database
-      await _auth.signInWithCredential(credential);
-
-      //* SUCCESS: Firebase login is complete. 
-      //* The AuthWrapper in main.dart will detect this and navigate to '/'.
-      _showMessage("Login dengan Google berhasil!", success: true);
-
-    } on FirebaseAuthException catch (e) {
-      _showMessage("Gagal masuk dengan Google: ${e.message}");
+      await sendTokenToBackend(idToken);
+      print("Successfully signed in and sent token ${idToken}");
+      
+    } on PlatformException catch (e) {
+      print("PlatformException: ${e.code} - ${e.message}");
+      _showMessage("Login gagal. Coba lagi.");
     } catch (e) {
-      _showMessage("Terjadi kesalahan saat login Google: $e");
+      print("Error: $e");
+      _showMessage("Terjadi kesalahan: $e");
     } finally {
-      setState(() => isGoogleLoading = false);
+      setState(() => isLoading = false);
     }
   }
 
@@ -309,14 +344,14 @@ class _LoginPageState extends State<Login> {
                         ),
                         backgroundColor: Color(0xffdeefff),
                       ),
-                      onPressed: isLoading || isGoogleLoading ? null : _signInWithGoogle,
+                      onPressed: isLoading || isGoogleLoading ? null : signInWithGoogle,
                       icon: isGoogleLoading
                           ? const SizedBox(
                               width: 22, 
                               height: 22, 
                               child: CircularProgressIndicator(strokeWidth: 2.0, color: Colors.black)
                             )
-                          : Image.asset("assets/icons_google.png", height: 22),
+                          : Image.asset("assets/icon_google.png", height: 22),
                       label: Text(
                         isGoogleLoading ? "Memproses..." : "Google",
                         style: TextStyle(color: Colors.black, fontWeight: FontWeight.w500),

@@ -64,6 +64,8 @@ class DefaultFirebaseOptions {
     messagingSenderId: '37814036552',
     projectId: 'travelbuddiesid',
     storageBucket: 'travelbuddiesid.firebasestorage.app',
+    androidClientId: '37814036552-q9pb0k99d738he90l7k24e6e0gni6lpe.apps.googleusercontent.com',
+    iosClientId: '37814036552-u5debb3iesvvqd7k0vh3agsrdioitdni.apps.googleusercontent.com',
     iosBundleId: 'id.travelbuddies.app',
   );
 
@@ -73,6 +75,8 @@ class DefaultFirebaseOptions {
     messagingSenderId: '37814036552',
     projectId: 'travelbuddiesid',
     storageBucket: 'travelbuddiesid.firebasestorage.app',
+    androidClientId: '37814036552-q9pb0k99d738he90l7k24e6e0gni6lpe.apps.googleusercontent.com',
+    iosClientId: '37814036552-kqtenmkcpo4k7ljgihcu6p09ju9v34h4.apps.googleusercontent.com',
     iosBundleId: 'com.example.travelBuddiesApps',
   );
 
@@ -85,4 +89,5 @@ class DefaultFirebaseOptions {
     storageBucket: 'travelbuddiesid.firebasestorage.app',
     measurementId: 'G-VYVDMDLV53',
   );
+
 }

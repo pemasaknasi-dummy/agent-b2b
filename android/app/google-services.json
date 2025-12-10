@@ -12,7 +12,28 @@
           "package_name": "id.travelbuddies.app"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "37814036552-o6hoh9e4urp1grlkgk80egcq0cvhacgr.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "id.travelbuddies.app",
+            "certificate_hash": "e14cc15a4ada08677eaeba18b9da49cf4ab4d35d"
+          }
+        },
+        {
+          "client_id": "37814036552-q9pb0k99d738he90l7k24e6e0gni6lpe.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "id.travelbuddies.app",
+            "certificate_hash": "400c7e5323e1d71ad90a0b629dc364e949bb164b"
+          }
+        },
+        {
+          "client_id": "37814036552-dbi80884dc3s7771d9l4ilc1laodeii3.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyCvLYL6P1vh76-j5JZZRZasEyLL3tDF7Oc"
@@ -20,7 +41,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "37814036552-dbi80884dc3s7771d9l4ilc1laodeii3.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "37814036552-u5debb3iesvvqd7k0vh3agsrdioitdni.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "id.travelbuddies.app"
+              }
+            }
+          ]
         }
       }
     }

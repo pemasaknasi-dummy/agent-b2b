@@ -26,7 +26,7 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _fetchData() async {
     await ApiService.get("/categories");
-    await ApiService.get("/trips");
+    // await ApiService.get("/trips");
     // simulate API delay
     // await Future.delayed(const Duration(seconds: 3));
 

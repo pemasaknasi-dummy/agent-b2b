@@ -34,7 +34,13 @@ class _TravelCardsState extends State<TravelCards> {
 
   Future<List<dynamic>> fetchTrips() async {
     final apiUrl = dotenv.env['API_BASE_URL'];
-    final url = Uri.parse("$apiUrl/trips");
+
+    //* Build URL based on filterSection
+    final query = widget.filterSection != null
+        ? "?section=${widget.filterSection}&page=1&pageSize=5"
+        : "?page=1&pageSize=5";
+
+    final url = Uri.parse("$apiUrl/trips$query");
 
     final response = await http.get(url);
 
@@ -116,12 +122,7 @@ class _TravelCardsState extends State<TravelCards> {
                 final trips = snapshot.data!;
 
                 //* filter by section if provided
-                final filteredTrips = widget.filterSection == null
-                    ? trips
-                    : trips.where((trip) {
-                        final sections = (trip["sections"] as List?)?.cast<String>() ?? [];
-                        return sections.contains(widget.filterSection);
-                      }).toList();
+                final filteredTrips = trips;
 
                 return ListView.builder(
                   scrollDirection: Axis.horizontal,

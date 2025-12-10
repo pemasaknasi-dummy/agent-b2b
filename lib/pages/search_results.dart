@@ -159,7 +159,7 @@ class _SearchResultsState extends State<SearchResults> {
     });
 
     try {
-      final response = await ApiService.get("/trips?page=$currentPage&pageSize=$pageSize");
+      final response = await ApiService.get("/trips?section=$section&page=$currentPage&pageSize=$pageSize");
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         final List<Map<String, dynamic>> pageTrips =

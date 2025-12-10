@@ -12,6 +12,7 @@ class ForgotPassword extends StatefulWidget {
 
 class _ForgotPasswordPageState extends State<ForgotPassword> {
   String? emailError;
+  bool isLoading = false;
 
   bool isValidEmail(String email) {
     final emailRegex = RegExp(r"^[\w\.-]+@[\w\.-]+\.\w+$");
@@ -42,6 +43,7 @@ class _ForgotPasswordPageState extends State<ForgotPassword> {
     // }
 
     setState(() => emailError = null);
+    setState(() => isLoading = true);
 
     //* Send API request
     try {
@@ -74,6 +76,8 @@ class _ForgotPasswordPageState extends State<ForgotPassword> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text("Terjadi kesalahan: $e")),
       );
+    } finally {
+      setState(() => isLoading = false);
     }
   }
 
@@ -152,7 +156,7 @@ class _ForgotPasswordPageState extends State<ForgotPassword> {
                       ),
                       const SizedBox(height: 30),
 
-                      //* Login button
+                      //* Reset button
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton(
@@ -164,12 +168,9 @@ class _ForgotPasswordPageState extends State<ForgotPassword> {
                             ),
                           ),
                           onPressed: _onResetPassword,
-                          child: const Text(
-                            "Reset Password",
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
+                          child: isLoading
+                              ? const CircularProgressIndicator()
+                              : const Text("Reset Password", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white,
                             ),
                           ),
                         ),

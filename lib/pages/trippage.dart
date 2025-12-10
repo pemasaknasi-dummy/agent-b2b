@@ -95,7 +95,7 @@ class _TripPageState extends State<TripPage> {
                   color: Colors.black,
                 ),
               ),
-              leading: null,
+              automaticallyImplyLeading: false,
               bottom: PreferredSize(
                 preferredSize: const Size.fromHeight(1.0),
                 child: Container(

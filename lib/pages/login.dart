@@ -111,7 +111,6 @@ class _LoginPageState extends State<Login> {
 
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
-      print("Response Data: $data");
       final token = data["token"];
       final refreshToken = data["refreshToken"];
 
@@ -164,7 +163,7 @@ class _LoginPageState extends State<Login> {
       }
 
       await sendTokenToBackend(idToken);
-      print("Successfully signed in and sent token ${idToken}");
+      // print("Successfully signed in and sent token ${idToken}");
       
     } on PlatformException catch (e) {
       print("PlatformException: ${e.code} - ${e.message}");
@@ -272,24 +271,51 @@ class _LoginPageState extends State<Login> {
                     errorText: passwordError,
                   ),
 
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 20),
 
-                  GestureDetector(
-                    onTap: () => Navigator.pushNamed(context, "forgotPassword"),
-                    child: Align(
-                      alignment: Alignment.centerRight,
-                      child: Text(
-                        "Lupa Password?",
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      //* Register link
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Text(
+                            "Belum punya akun? ",
+                            style: TextStyle(color: Colors.white),
+                          ),
+                          GestureDetector(
+                            onTap: () => Navigator.pushNamed(context, "register"),
+                            child: const Text(
+                              "Daftar",
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      //* Forgot password link
+                      GestureDetector(
+                        onTap: () => Navigator.pushNamed(context, "forgotPassword"),
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: Text(
+                            "Lupa Password?",
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
+                    ],
                   ),
 
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 30),
 
                   //* Login button
                   SizedBox(
@@ -357,29 +383,6 @@ class _LoginPageState extends State<Login> {
                         style: TextStyle(color: Colors.black, fontWeight: FontWeight.w500),
                       ),
                     ),
-                  ),
-
-                  const SizedBox(height: 30),
-
-                  //* Register link
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Text(
-                        "Belum punya akun? ",
-                        style: TextStyle(color: Colors.white),
-                      ),
-                      GestureDetector(
-                        onTap: () => Navigator.pushNamed(context, "register"),
-                        child: const Text(
-                          "Daftar",
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ],
                   ),
                   const SizedBox(height: 20),
                 ],

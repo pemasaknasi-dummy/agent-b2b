@@ -1,7 +1,11 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:travel_buddies_apps/services/api_service.dart';
 
 class Register extends StatefulWidget {
   const Register({super.key});
@@ -18,6 +22,7 @@ class _RegisterPageState extends State<Register> {
   bool agreeToTerms = false;
   bool obscurePassword = true;
   bool obscureConfirmPassword = true;
+  bool isGoogleLoading = false;
 
   bool isValidEmail(String email) {
     final emailRegex = RegExp(r"^[\w\.-]+@[\w\.-]+\.\w+$");
@@ -39,6 +44,12 @@ class _RegisterPageState extends State<Register> {
   final TextEditingController confirmPasswordController = TextEditingController();
 
   bool isLoading = false;
+
+  //* Google Sign-In instances
+  final GoogleSignIn _googleSignIn = new GoogleSignIn(
+    scopes: ['email', 'profile'],
+    serverClientId: "37814036552-dbi80884dc3s7771d9l4ilc1laodeii3.apps.googleusercontent.com",
+  );
 
   Future<void> register() async {
     final String? baseUrl = dotenv.env['API_BASE_URL'];
@@ -121,9 +132,87 @@ class _RegisterPageState extends State<Register> {
     }
   }
 
-  void _showMessage(String msg) {
+  Future<void> sendTokenToBackend(String idToken) async {
+    final body = {
+      "idToken": idToken,
+    };
+      
+    final response = await ApiService.post("/auth/google", body: body);
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      final token = data["token"];
+      final refreshToken = data["refreshToken"];
+
+      if (token != null && refreshToken != null) {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString("auth_token", token);
+        await prefs.setString("refresh_token", refreshToken);
+        await prefs.setInt(
+          "token_expiry",
+          DateTime.now().add(const Duration(minutes: 15)).millisecondsSinceEpoch,
+        );
+
+        //* Store user ID safely
+        final userId = data["data"]["id"];
+        if (userId != null) {
+          await prefs.setInt("userId", userId);
+          print("User ID saved to local storage: $userId");
+        } else {
+          print("userId not found in response: ${data["data"]}");
+        }
+
+        _showMessage("Login berhasil!", success: true);
+        Navigator.pushReplacementNamed(context, "/");
+      } else {
+        _showMessage("Token tidak valid dari server");
+      }
+    } else {
+      final error = jsonDecode(response.body);
+      _showMessage("Login gagal: ${error["error"] ?? response.body}");
+    }
+  }
+
+  Future<void> signInWithGoogle() async {
+    try {
+      //* Sign out first to ensure clean state
+      await _googleSignIn.signOut();
+      
+      final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
+
+      if (googleUser == null) {
+        print("User canceled sign in");
+        return;
+      }
+      
+      final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
+      final String? idToken = googleAuth.idToken;
+
+      if (idToken == null) {
+        throw Exception('ID Token is null');
+      }
+
+      await sendTokenToBackend(idToken);
+      // print("Successfully signed in and sent token ${idToken}");
+      
+    } on PlatformException catch (e) {
+      print("PlatformException: ${e.code} - ${e.message}");
+      _showMessage("Login gagal. Coba lagi.");
+    } catch (e) {
+      print("Error: $e");
+      _showMessage("Terjadi kesalahan: $e");
+    } finally {
+      setState(() => isLoading = false);
+    }
+  }
+
+  void _showMessage(String msg, {bool success = false}) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(msg)),
+      SnackBar(
+        content: Text(msg),
+        backgroundColor: success ? Colors.green : Colors.red,
+        duration: const Duration(seconds: 2),
+      ),
     );
   }
 
@@ -279,42 +368,48 @@ class _RegisterPageState extends State<Register> {
                   const SizedBox(height: 20),
 
                   //* Divider with text
-                  // Row(
-                  //   children: [
-                  //     Expanded(child: Divider(color: Colors.white.withOpacity(0.7))),
-                  //     const Padding(
-                  //       padding: EdgeInsets.symmetric(horizontal: 8),
-                  //       child: Text(
-                  //         "Atau masuk dengan",
-                  //         style: TextStyle(color: Colors.white, fontSize: 13),
-                  //       ),
-                  //     ),
-                  //     Expanded(child: Divider(color: Colors.white.withOpacity(0.7))),
-                  //   ],
-                  // ),
-                  // const SizedBox(height: 20),
+                  Row(
+                    children: [
+                      Expanded(child: Divider(color: Colors.white.withOpacity(0.7))),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 8),
+                        child: Text(
+                          "Atau masuk dengan",
+                          style: TextStyle(color: Colors.white, fontSize: 13),
+                        ),
+                      ),
+                      Expanded(child: Divider(color: Colors.white.withOpacity(0.7))),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
 
-                  // //* Google button
-                  // SizedBox(
-                  //   width: double.infinity,
-                  //   child: OutlinedButton.icon(
-                  //     style: OutlinedButton.styleFrom(
-                  //       padding: const EdgeInsets.symmetric(vertical: 12),
-                  //       shape: RoundedRectangleBorder(
-                  //         borderRadius: BorderRadius.circular(50),
-                  //       ),
-                  //       backgroundColor: Color(0xffdeefff),
-                  //     ),
-                  //     onPressed: () {},
-                  //     icon: Image.asset("assets/icons_google.png", height: 22),
-                  //     label: const Text(
-                  //       "Google",
-                  //       style: TextStyle(color: Colors.black, fontWeight: FontWeight.w500),
-                  //     ),
-                  //   ),
-                  // ),
+                  //* Google button
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(50),
+                        ),
+                        backgroundColor: Color(0xffdeefff),
+                      ),
+                      onPressed: isLoading || isGoogleLoading ? null : signInWithGoogle,
+                      icon: isGoogleLoading
+                          ? const SizedBox(
+                              width: 22, 
+                              height: 22, 
+                              child: CircularProgressIndicator(strokeWidth: 2.0, color: Colors.black)
+                            )
+                          : Image.asset("assets/icon_google.png", height: 22),
+                      label: Text(
+                        isGoogleLoading ? "Memproses..." : "Google",
+                        style: TextStyle(color: Colors.black, fontWeight: FontWeight.w500),
+                      ),
+                    ),
+                  ),
 
-                  // const SizedBox(height: 30),
+                  const SizedBox(height: 30),
 
                   //* Login link
                   Row(

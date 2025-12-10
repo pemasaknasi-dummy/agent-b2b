@@ -779,13 +779,13 @@ class _SearchResultsState extends State<SearchResults> {
                   child: Container(
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
-                      color: Colors.amber,
+                      color: Color(0XFFFE5E00),
                       borderRadius: BorderRadius.circular(3),
                     ),
                     child: Text(
                       "${trip['days'] ?? 0} Hari",
                       style: const TextStyle(
-                        color: Colors.black,
+                        color: Colors.white,
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                       ),

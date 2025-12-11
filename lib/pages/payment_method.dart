@@ -36,19 +36,19 @@ class _PaymentMethodState extends State<PaymentMethod> {
         children: [
 
           //* QRIS
-          // sectionCard(
-          //   title: "QRIS",
-          //   subtitle: "Tinggal scan, Beres.",
-          //   color: Colors.grey.shade200,
-          //   children: [
-          //     paymentOption(
-          //       id: "QRIS",
-          //       label: "QRIS",
-          //       assetPath: "assets/qris.webp",
-          //     ),
-          //   ],
-          // ),
-          // const SizedBox(height: 16),
+          sectionCard(
+            title: "QRIS",
+            subtitle: "Tinggal scan, Beres.",
+            color: Colors.grey.shade200,
+            children: [
+              paymentOption(
+                id: "QRIS",
+                label: "QRIS",
+                assetPath: "assets/qris.webp",
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
 
           //* E-Wallet
           sectionCard(

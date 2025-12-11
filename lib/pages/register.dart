@@ -30,14 +30,14 @@ class _RegisterPageState extends State<Register> {
   }
 
   bool isValidPassword(String password) {
-    final passwordRegex = RegExp(
-      r'^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#\$%\^&\*]).{8,}$'
+    final regex = RegExp(
+      r'^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^a-zA-Z0-9]).{8,}$'
     );
-    return passwordRegex.hasMatch(password);
+    return regex.hasMatch(password);
   }
 
 
-  // Controllers
+  //* Controllers
   final TextEditingController nameController = TextEditingController();
   final TextEditingController emailController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();

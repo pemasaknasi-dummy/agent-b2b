@@ -109,16 +109,19 @@ class _RegisterPageState extends State<Register> {
         headers: {"Content-Type": "application/json"},
         body: jsonEncode(body),
       );
+      final data = jsonDecode(response.body);
+
+      //* extract token safely
+      final registrationToken = data["registrationToken"]?.toString();
 
       if (response.statusCode == 200 || response.statusCode == 201) {
-        _showMessage("Registrasi berhasil!");
-
         // TODO: navigate to OTP page
         Navigator.pushNamed(
           context,
           "otp",
           arguments: {
             "email": emailController.text.trim(),
+            "registrationToken": registrationToken,
           },
         );
       } else {

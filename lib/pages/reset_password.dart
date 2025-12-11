@@ -82,6 +82,7 @@ class _ResetPasswordPageState extends State<ResetPassword> {
         "otp": otp,
         "newPassword": password,
       };
+      print("body: $body");
 
       final response = await ApiService.post(
         "/auth/reset-password",

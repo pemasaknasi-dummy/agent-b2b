@@ -1,16 +1,17 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 
 class Otp extends StatefulWidget {
   final String email;
+  final String? registrationToken;
   final String? mode;
 
   const Otp({
     super.key,
     required this.email,
+    this.registrationToken,
     required this.mode,
   });
 
@@ -21,21 +22,18 @@ class Otp extends StatefulWidget {
 class _OtpState extends State<Otp> {
   bool isLoading = false;
   bool isButtonEnabled = false;
+
   int resendCountdown = 60;
   Timer? countdownTimer;
 
   late List<TextEditingController> _controllers;
   late List<FocusNode> _focusNodes;
-
-  String formatTime(int seconds) {
-    final minutes = (seconds ~/ 60).toString().padLeft(2, '0');
-    final secs = (seconds % 60).toString().padLeft(2, '0');
-    return "$minutes:$secs";
-  }
+  String? registrationToken;
 
   @override
   void initState() {
     super.initState();
+    registrationToken = widget.registrationToken;
     _controllers = List.generate(6, (_) => TextEditingController());
     _focusNodes = List.generate(6, (_) => FocusNode());
 
@@ -76,7 +74,6 @@ class _OtpState extends State<Otp> {
 
   Future<void> verifyOtp() async {
     final code = _controllers.map((c) => c.text).join();
-
     if (code.length != 6) return;
 
     //* For forgot-password, skip verify-otp API call
@@ -99,37 +96,21 @@ class _OtpState extends State<Otp> {
     try {
       final body = {
         "email": widget.email,
+        "registrationToken": registrationToken,
         "otp": code,
       };
 
-      final response = await ApiService.post(
-        "/auth/verify-otp",
-        body: body,
-      );
-
+      final response = await ApiService.post("/auth/verify-otp", body: body);
       final data = jsonDecode(response.body);
 
-      if (response.statusCode == 200) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("OTP berhasil diverifikasi")),
-        );
-
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        _showMessage("OTP berhasil diverifikasi", success: true);
         Navigator.pushNamedAndRemoveUntil(context, "login", (route) => false);
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              data["message"] ??
-              data["error"] ??
-              "OTP tidak valid",
-            ),
-          ),
-        );
+        _showMessage(data["message"] ?? "OTP tidak valid");
       }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Terjadi kesalahan: $e")),
-      );
+      _showMessage("Terjadi kesalahan: $e");
     } finally {
       setState(() => isLoading = false);
     }
@@ -143,36 +124,55 @@ class _OtpState extends State<Otp> {
     try {
       final body = {
         "email": widget.email,
+        "mode": widget.mode == "forgot-password"
+            ? "forgot-password"
+            : "registration",
       };
 
-      //* Only add mode for forgot password
-      if (widget.mode == "forgot-password") {
-        body["mode"] = "forgot-password";
+      //* Attach registrationToken ONLY for registration mode
+      if (widget.mode != "forgot-password") {
+        if (registrationToken != null) {
+          body["registrationToken"] = registrationToken!;
+        }
       }
 
-      final response = await ApiService.post(
-        "/auth/resend-otp",
-        body: body,
-      );
+      final response = await ApiService.post("/auth/resend-otp", body: body);
+      final data = jsonDecode(response.body);
 
-      if (response.statusCode == 200) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("OTP baru dikirim")),
-        );
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        if (data["registrationToken"] != null) {
+          setState(() {
+            registrationToken = data["registrationToken"].toString();
+          });
+        }
+
+        _showMessage("OTP telah dikirim", success: true);
         startCountdown();
       } else {
         final data = jsonDecode(response.body);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(data["message"] ?? "Gagal mengirim OTP")),
-        );
+        _showMessage(data["message"] ?? "Gagal mengirim OTP");
       }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Terjadi kesalahan: $e")),
-      );
+      _showMessage("Terjadi kesalahan: $e");
     } finally {
       setState(() => isLoading = false);
     }
+  }
+
+  void _showMessage(String msg, {bool success = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(msg),
+        backgroundColor: success ? Colors.green : Colors.red,
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
+  String formatTime(int seconds) {
+    final minutes = (seconds ~/ 60).toString().padLeft(2, '0');
+    final secs = (seconds % 60).toString().padLeft(2, '0');
+    return "$minutes:$secs";
   }
 
   @override

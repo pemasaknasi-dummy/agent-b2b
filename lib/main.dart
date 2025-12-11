@@ -158,6 +158,7 @@ class TravelBuddiesApp extends StatelessWidget {
           return MaterialPageRoute(
             builder: (_) => Otp(
               email: args["email"],
+              registrationToken: args["registrationToken"],
               mode: args["mode"], //* can be null
             ),
           );

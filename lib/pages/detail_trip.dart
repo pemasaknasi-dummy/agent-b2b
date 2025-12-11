@@ -144,12 +144,21 @@ class _DetailTripState extends State<DetailTrip> {
                               bottomLeft: Radius.circular(0),
                               bottomRight: Radius.circular(0),
                             ),
-                            child: Image.network(
-                              trip.images.isNotEmpty
-                                  ? trip.images.first.url
-                                  : "https://picsum.photos/600/300",
-                              fit: BoxFit.cover,
-                            ),
+                            child: trip.images.isNotEmpty
+                                  ? Image.network(
+                                    trip.images.first.url,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, __, ___) => Image.asset(
+                                      "assets/empty_image.webp",
+                                      width: double.infinity,
+                                      fit: BoxFit.cover,
+                                    ),
+                                  )
+                                  : Image.asset(
+                                    "assets/empty_image.webp",
+                                    width: double.infinity,
+                                    fit: BoxFit.cover,
+                                  ),
                           ),
                         ),
 
@@ -185,30 +194,35 @@ class _DetailTripState extends State<DetailTrip> {
                           right: 16,
                           child: ElevatedButton(
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.orange,
+                              backgroundColor: Color(0XFFFE5E00),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(10),
                               ),
                             ),
                             onPressed: () {
-                              final imageList = trip.images;
-                              if (imageList.isEmpty) {
+                              if (trip.images.isEmpty) {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   const SnackBar(content: Text("Tidak ada foto tersedia.")),
                                 );
                                 return;
                               }
 
-                              final allImages = imageList.map((img) => img.url).toList();
+                              //* Extract flattened URLs and titles
+                              final allImages = trip.images.map((img) => img.url).toList();
+                              final allTitles = trip.images.map((img) => img.title).toList();
+
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
-                                  builder: (context) => Gallery(images: allImages),
+                                  builder: (context) => Gallery(
+                                    images: allImages,
+                                    titles: allTitles,
+                                  ),
                                 ),
                               );
                             },
                             child: const Text(
-                              "Galeri",
+                              "Semua Foto",
                               style: TextStyle(
                                 color: Colors.white,
                                 fontWeight: FontWeight.bold,
@@ -219,7 +233,7 @@ class _DetailTripState extends State<DetailTrip> {
 
                         //* Title & Subtitle (overlapping white container)
                         Positioned(
-                          bottom: -30,
+                          bottom: -80,
                           left: 0,
                           right: 0,
                           child: Container(
@@ -268,7 +282,7 @@ class _DetailTripState extends State<DetailTrip> {
                     ),
                   ),
 
-                  const SizedBox(height: 35),
+                  const SizedBox(height: 70),
 
                   const Divider(height: 30),
 

@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 
 class Gallery extends StatefulWidget {
   final List<String> images;
+  final List<String> titles;
   final int initialIndex;
 
   const Gallery({
     super.key,
     required this.images,
+    required this.titles,
     this.initialIndex = 0,
   });
 
@@ -79,7 +81,9 @@ class _GalleryState extends State<Gallery> {
                 children: [
                   //* Caption (optional: you can replace with your API data)
                   Text(
-                    "Image ${currentIndex + 1}",
+                    widget.titles[currentIndex].isEmpty
+                        ? "Foto ${currentIndex + 1}"
+                        : widget.titles[currentIndex],
                     style: const TextStyle(color: Colors.white, fontSize: 14),
                   ),
                   const SizedBox(height: 8),

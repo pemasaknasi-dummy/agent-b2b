@@ -44,8 +44,11 @@ class _ResetPasswordPageState extends State<ResetPassword> {
     super.dispose();
   }
 
-  bool isValidPassword(String p) {
-    return p.length >= 6;
+  bool isValidPassword(String password) {
+    final regex = RegExp(
+      r'^(?=.*[\d\W]).{8,}$'
+    );
+    return regex.hasMatch(password);
   }
 
   Future<void> _onResetPassword() async {
@@ -62,7 +65,7 @@ class _ResetPasswordPageState extends State<ResetPassword> {
       return;
     }
     if (!isValidPassword(password)) {
-      setState(() => passwordError = "Password minimal 6 karakter");
+      setState(() => passwordError = "Password minimal 8 karakter dan mengandung angka atau simbol");
       return;
     }
     if (confirm.isEmpty) {

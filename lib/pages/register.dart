@@ -31,7 +31,7 @@ class _RegisterPageState extends State<Register> {
 
   bool isValidPassword(String password) {
     final regex = RegExp(
-      r'^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^a-zA-Z0-9]).{8,}$'
+      r'^(?=.*[\d\W]).{8,}$'
     );
     return regex.hasMatch(password);
   }
@@ -77,7 +77,7 @@ class _RegisterPageState extends State<Register> {
     if (passwordController.text.isEmpty) {
       setState(() => passwordError = "Password wajib diisi");
     } else if (!isValidPassword(passwordController.text)) {
-      setState(() => passwordError = "Password harus mengandung huruf besar, huruf kecil, angka, simbol, dan minimal 8 karakter");
+      setState(() => passwordError = "Password minimal 8 karakter dan mengandung angka atau simbol");
     }
 
     if (confirmPasswordController.text.isEmpty) {

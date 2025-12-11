@@ -186,19 +186,7 @@ class _OtpState extends State<Otp> {
           "Kode OTP",
           style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18),
         ),
-        leading: Padding(
-          padding: const EdgeInsets.only(left: 16, top: 8, bottom: 8),
-          child: Container(
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              color: Colors.white,
-            ),
-            child: IconButton(
-              icon: const Icon(Icons.close, color: Colors.black, size: 25),
-              onPressed: () => Navigator.pushNamed(context, "register"),
-            ),
-          ),
-        ),
+        automaticallyImplyLeading: false,
       ),
       body: Container(
         width: double.infinity,

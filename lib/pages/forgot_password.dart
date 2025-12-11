@@ -37,10 +37,10 @@ class _ForgotPasswordPageState extends State<ForgotPassword> {
       return;
     }
 
-    // if (!isValidEmail(email)) {
-    //   setState(() => emailError = "Format email tidak valid");
-    //   return;
-    // }
+    if (!isValidEmail(email)) {
+      setState(() => emailError = "Format email tidak valid");
+      return;
+    }
 
     setState(() => emailError = null);
     setState(() => isLoading = true);
@@ -66,12 +66,33 @@ class _ForgotPasswordPageState extends State<ForgotPassword> {
             "mode": "forgot-password"
           },
         );
-      } else {
-        final data = jsonDecode(response.body);
+       return; 
+      } 
+      
+      //* FAILED → decode error body
+      final data = jsonDecode(response.body);
+      final message = data["message"]?.toString().toLowerCase() ?? "";
+
+      //* 1) Email not found by status code
+      if (response.statusCode == 404) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(data["message"] ?? "Gagal mengirim OTP")),
+          const SnackBar(content: Text("Email belum terdaftar")),
         );
+        return;
       }
+
+      //* 2) Email not found by message from backend
+      if (message.contains("email") && message.contains("not") && message.contains("registered")) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Email belum terdaftar")),
+        );
+        return;
+      }
+
+      //* Other errors
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(data["message"] ?? "Gagal mengirim OTP")),
+      );
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text("Terjadi kesalahan: $e")),

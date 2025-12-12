@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "37814036552-9qfomuku3j1u0ccf8jej0tq9enb2536h.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "id.travelbuddies.app",
+            "certificate_hash": "e5c5911a334a03cc0d8571b2ae3f027bccd1cb0f"
+          }
+        },
+        {
           "client_id": "37814036552-o6hoh9e4urp1grlkgk80egcq0cvhacgr.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {

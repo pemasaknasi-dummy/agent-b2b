@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 class HeaderSlider extends StatefulWidget {
@@ -70,21 +71,15 @@ class _HeaderSliderState extends State<HeaderSlider> {
                 return Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 0),
                   child: ClipRRect(
-                    child: Image.network(
-                      widget.images[index],
+                    child: 
+                    CachedNetworkImage(
+                      imageUrl: widget.images[index],
                       fit: BoxFit.cover,
                       width: double.infinity,
-                      loadingBuilder: (context, child, progress) {
-                        if (progress == null) return child;
-                        return Center(
-                          child: CircularProgressIndicator(
-                            value: progress.expectedTotalBytes != null
-                                ? progress.cumulativeBytesLoaded /
-                                    (progress.expectedTotalBytes ?? 1)
-                                : null,
-                          ),
-                        );
-                      },
+                      placeholder: (context, url) => const Center(
+                        child: CircularProgressIndicator(),
+                      ),
+                      errorWidget: (context, url, error) => const Icon(Icons.error),
                     ),
                   ),
                 );

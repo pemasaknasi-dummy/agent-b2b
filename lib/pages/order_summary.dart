@@ -64,6 +64,19 @@ class _OrderSummaryState extends State<OrderSummary> {
       final dest = widget.trip.destinations.first;
       final allMeetingPoints = dest.destinationMeetingPoints;
 
+      String _formatMeetingPointDisplay(DestinationMeetingPoints mp) {
+        final location = mp.meetingPoint?.location ?? '-';
+        
+        //* Check if time is null or an empty string
+        if (mp.time.isNotEmpty) {
+          //* If time exists, display the full format
+          return "${mp.time} WIB - $location";
+        } else {
+          //* If time is missing or empty, display only the location
+          return location;
+        }
+      }
+
       for (var participant in participantList) {
         final id = participant["meetingPointId"];
         if (id != null) {
@@ -75,8 +88,7 @@ class _OrderSummaryState extends State<OrderSummary> {
           }
 
           if (match != null) {
-            participant["meetingPoint"] =
-                "${match.time} WIB - ${match.meetingPoint?.location ?? '-'}";
+            participant["meetingPoint"] = _formatMeetingPointDisplay(match);
           }
         }
       }

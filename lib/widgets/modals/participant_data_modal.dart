@@ -47,6 +47,23 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
       meetingPointId = widget.initialData!["meetingPointId"];
       meetingPoint = widget.initialData!["meetingPoint"];
 
+      //* CRITICAL: We need to format the initial `meetingPoint` state 
+      //* based on the existence of time, just like we do in the dropdown.
+      final initialMeetingPoint = widget.destination.destinationMeetingPoints
+          .firstWhere(
+            (mp) => mp.id == meetingPointId,
+            //* FIXED: Changed to DestinationMeetingPoints
+            orElse: () => DestinationMeetingPoints(id: -1, time: '', destinationId: -1, meetingPoint: null), 
+          );
+      
+      if (initialMeetingPoint.id != -1) {
+          //* Use the conditional formatter on the found object
+          meetingPoint = _formatMeetingPoint(initialMeetingPoint);
+      } else {
+          //* Fallback if the MP is not found in the list, use the string directly
+          meetingPoint = widget.initialData!["meetingPoint"];
+      }
+
       //* Handle both UI and backend formats for DOB
       final dob = widget.initialData!["dateOfBirth"];
       if (dob != null && dob.toString().contains("T")) {
@@ -80,6 +97,20 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
     phoneController.dispose();
     emailController.dispose();
     super.dispose();
+  }
+
+  String _formatMeetingPoint(DestinationMeetingPoints mp) {
+    //* Safely get the location, providing a fallback if meetingPoint is null
+    final location = mp.meetingPoint?.location ?? 'Lokasi tidak tersedia';
+    
+    //* Check if time is null or an empty string
+    if (mp.time.isNotEmpty) {
+      //* If time exists, display the full format: "HH:MM WIB - Location"
+      return "${mp.time} WIB - $location";
+    } else {
+      //* If time is missing or empty, display only the location
+      return location;
+    }
   }
 
   Future<void> _pickDate() async {
@@ -214,14 +245,12 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
                           _buildDropdown(
                             "Pilih lokasi meeting point",
                             widget.destination.destinationMeetingPoints
-                                .map((mp) => "${mp.time} WIB - ${mp.meetingPoint?.location}")
+                                .map(_formatMeetingPoint)
                                 .toList(),
                             value: meetingPoint,
                             onChanged: (val) {
                               final selected = widget.destination.destinationMeetingPoints
-                                  .firstWhere((mp) =>
-                                      "${mp.time} WIB - ${mp.meetingPoint?.location}" ==
-                                      val);
+                                  .firstWhere((mp) => _formatMeetingPoint(mp) == val);
                               setState(() {
                                 meetingPointId = selected.id;
                                 meetingPoint =

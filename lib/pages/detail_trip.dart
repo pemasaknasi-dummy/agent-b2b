@@ -133,7 +133,7 @@ class _DetailTripState extends State<DetailTrip> {
                 children: [
                   //* Top Image Banner
                   SizedBox(
-                    height: 410,
+                    height: 350,
                     child: Stack(
                       clipBehavior: Clip.none,
                       children: [
@@ -190,7 +190,7 @@ class _DetailTripState extends State<DetailTrip> {
 
                         //* Gallery Button
                         Positioned(
-                          bottom: 150,
+                          bottom: 70,
                           right: 16,
                           child: ElevatedButton(
                             style: ElevatedButton.styleFrom(
@@ -233,7 +233,7 @@ class _DetailTripState extends State<DetailTrip> {
 
                         //* Title & Subtitle (overlapping white container)
                         Positioned(
-                          bottom: -80,
+                          bottom: -100,
                           left: 0,
                           right: 0,
                           child: Container(
@@ -282,7 +282,7 @@ class _DetailTripState extends State<DetailTrip> {
                     ),
                   ),
 
-                  const SizedBox(height: 70),
+                  const SizedBox(height: 88),
 
                   const Divider(height: 30),
 

@@ -84,6 +84,16 @@ class _PaymentWebViewState extends State<PaymentWebView> {
         title: const Text("Pembayaran"),
         backgroundColor: Colors.white,
         foregroundColor: Colors.black,
+        leading: IconButton(
+          icon: const Icon(Icons.close, color: Colors.black, size: 25),
+          onPressed: () {
+            Navigator.pushNamedAndRemoveUntil(
+              context, 
+              "historyOrder", 
+              (route) => false,
+            );
+          },
+        ),
       ),
       body: Padding(
         padding: EdgeInsets.only(bottom: 40),

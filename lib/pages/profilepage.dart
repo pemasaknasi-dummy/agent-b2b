@@ -25,8 +25,10 @@ class _ProfilePageState extends State<ProfilePage> {
   bool _isEditing = false;
   bool _isLoading = true;
 
-  final TextEditingController _nameController =
+  final TextEditingController _firstNameController =
       TextEditingController();
+  // final TextEditingController _lastNameController =
+  //     TextEditingController();
   final TextEditingController _noKtpController =
       TextEditingController();
   final TextEditingController _phoneController =
@@ -83,7 +85,8 @@ class _ProfilePageState extends State<ProfilePage> {
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
         setState(() {
-          _nameController.text = data["name"] ?? "";
+          _firstNameController.text = data["name"] ?? "";
+          // _lastNameController.text = data["lastName"] ?? "";
           _noKtpController.text = data["noKtp"] ?? "";
           _emailController.text = data["email"] ?? "";
           _phoneController.text = data["phone"] ?? "";
@@ -174,7 +177,8 @@ class _ProfilePageState extends State<ProfilePage> {
       }
 
       final body = {
-        "name": _nameController.text.trim(),
+        "name": _firstNameController.text.trim(),
+        // "lastName": _lastNameController.text.trim(),
         "noKtp": _noKtpController.text.trim(),
         "email": _emailController.text.trim(),
         "phone": _phoneController.text.trim(),
@@ -702,8 +706,10 @@ class _ProfilePageState extends State<ProfilePage> {
                 const SizedBox(height: 16),
 
                 //* Fields
-                _buildTextField("Nama Lengkap", _nameController, helper: "Pastikan sesuai dengan KTP",
+                _buildTextField("Nama Lengkap", _firstNameController, helper: "Pastikan sesuai dengan KTP",
                     enabled: _isEditing),
+                // _buildTextField("Nama Belakang", _lastNameController, helper: "Pastikan sesuai dengan KTP",
+                //     enabled: _isEditing),
                 _buildNumberField("Nomor KTP", _noKtpController, helper: "Diperuntukkan bagi keperluan pihak asuransi perjalanan",
                     enabled: _isEditing, keyboardType: TextInputType.phone),
                 _buildDateField("Tanggal Lahir", _dobController, enabled: _isEditing, icon: Icons.calendar_today),
@@ -723,7 +729,7 @@ class _ProfilePageState extends State<ProfilePage> {
                             } else if (val == "Perempuan") {
                               _gender = "Female";
                             } else {
-                              _gender = ""; // ✅ instead of null
+                              _gender = "";
                             }
                           });
                         },

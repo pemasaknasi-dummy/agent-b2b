@@ -15,7 +15,8 @@ class Register extends StatefulWidget {
 }
 
 class _RegisterPageState extends State<Register> {
-  String? nameError;
+  String? firstNameError;
+  // String? lastNameError;
   String? emailError;
   String? passwordError;
   String? confirmPasswordError;
@@ -38,7 +39,8 @@ class _RegisterPageState extends State<Register> {
 
 
   //* Controllers
-  final TextEditingController nameController = TextEditingController();
+  final TextEditingController firstNameController = TextEditingController();
+  // final TextEditingController lastNameController = TextEditingController();
   final TextEditingController emailController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
   final TextEditingController confirmPasswordController = TextEditingController();
@@ -56,15 +58,20 @@ class _RegisterPageState extends State<Register> {
     final url = "$baseUrl/auth/register";
 
     setState(() {
-      nameError = null;
+      firstNameError = null;
+      // lastNameError = null;
       emailError = null;
       passwordError = null;
       confirmPasswordError = null;
     });
 
-    if (nameController.text.isEmpty) {
-      setState(() => nameError = "Nama Lengkap wajib diisi");
+    if (firstNameController.text.isEmpty) {
+      setState(() => firstNameError = "Nama Depan wajib diisi");
     }
+
+    // if (lastNameController.text.isEmpty) {
+    //   setState(() => lastNameError = "Nama Belakang wajib diisi");
+    // }
 
     if (emailController.text.isEmpty) {
       setState(() => emailError = "Alamat Email wajib diisi");
@@ -86,7 +93,7 @@ class _RegisterPageState extends State<Register> {
       setState(() => confirmPasswordError = "Password dan konfirmasi password harus sama");
     }
 
-    if (nameError != null || emailError != null || passwordError != null || confirmPasswordError != null) return;
+    if (firstNameError != null || emailError != null || passwordError != null || confirmPasswordError != null) return;
 
     if (!agreeToTerms) {
       _showMessage("Harap setujui syarat & ketentuan");
@@ -98,7 +105,8 @@ class _RegisterPageState extends State<Register> {
     final body = {
       "email": emailController.text.trim(),
       "password": passwordController.text,
-      "name": nameController.text.trim(),
+      "name": firstNameController.text.trim(),
+      // "lastName": lastNameController.text.trim(),
       "role": 2,
       "fromApp": true,
     };
@@ -280,16 +288,27 @@ class _RegisterPageState extends State<Register> {
 
                   const SizedBox(height: 20),
 
-                  //* Full Name field
+                  //* First Name field
                   _buildTextField(
                     "Nama Lengkap",
                     Icons.person_2_outlined,
                     "Masukan nama lengkap",
-                    nameController,
-                    errorText: nameError,
+                    firstNameController,
+                    errorText: firstNameError,
                   ),
 
                   const SizedBox(height: 16),
+
+                  //* Last Name field
+                  // _buildTextField(
+                  //   "Nama Belakang",
+                  //   Icons.person_2_outlined,
+                  //   "Masukan nama belakang",
+                  //   lastNameController,
+                  //   errorText: lastNameError,
+                  // ),
+
+                  // const SizedBox(height: 16),
 
                   //* Email field
                   _buildTextField(

@@ -5,6 +5,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:intl/intl.dart';
 import 'package:travel_buddies_apps/helpers/formatter.dart';
 import 'package:travel_buddies_apps/pages/feedback.dart';
+import 'package:travel_buddies_apps/src/payment_webview.dart';
 import 'package:travel_buddies_apps/widgets/participant_data.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -46,7 +47,7 @@ class DetailTripPage extends StatefulWidget implements PreferredSizeWidget {
 
 class _DetailTripPageState extends State<DetailTripPage> {
   Timer? _timer;
-  Duration _remaining = const Duration(minutes: 2, seconds: 5); //* default
+  Duration _remaining = Duration.zero;
 
   @override
   void initState() {
@@ -59,15 +60,41 @@ class _DetailTripPageState extends State<DetailTripPage> {
   }
 
   void _startCountdown() {
+    _updateRemaining();
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      _updateRemaining();
       if (_remaining.inSeconds <= 0) {
         timer.cancel();
-      } else {
-        setState(() {
-          _remaining -= const Duration(seconds: 1);
-        });
+        //* Optional: Show dialog or refresh page when expired
+        setState(() {});
       }
     });
+  }
+
+  void _updateRemaining() {
+    try {
+      //* Get createdAt from trip data
+      final createdAtString = widget.trip["createdAt"];
+      
+      if (createdAtString != null && createdAtString.toString().isNotEmpty) {
+        //* Parse createdAt and add 45 minutes
+        final createdAt = DateTime.parse(createdAtString.toString());
+        final expiryTime = createdAt.add(const Duration(minutes: 45));
+        
+        //* Calculate remaining time
+        final now = DateTime.now();
+        final remaining = expiryTime.difference(now);
+        
+        setState(() {
+          _remaining = remaining.isNegative ? Duration.zero : remaining;
+        });
+      }
+    } catch (e) {
+      debugPrint("Error calculating countdown: $e");
+      setState(() {
+        _remaining = Duration.zero;
+      });
+    }
   }
 
   @override
@@ -233,12 +260,17 @@ class _DetailTripPageState extends State<DetailTripPage> {
             if (status.toLowerCase() == "pending")
               Container(
                 width: double.infinity,
-                color: Colors.blue,
+                color: _remaining.inSeconds > 0 ? Colors.blue : Colors.red,
                 padding: const EdgeInsets.all(8),
                 child: Center(
                   child: Text(
-                    "Menunggu Pembayaran $countdownText",
-                    style: const TextStyle(color: Colors.white),
+                    _remaining.inSeconds > 0
+                        ? "Menunggu Pembayaran $countdownText"
+                        : "Waktu Pembayaran Habis",
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
               ),
@@ -817,8 +849,26 @@ class _DetailTripPageState extends State<DetailTripPage> {
                                 borderRadius: BorderRadius.circular(8),
                               ),
                             ),
-                            onPressed: () {
-                              // TODO: implement pembayaran
+                            onPressed: () async {
+                              final xenditUrl = booking["payment"]?["xenditInvoiceUrl"];
+                              
+                              if (xenditUrl != null && xenditUrl.toString().isNotEmpty) {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => PaymentWebView(
+                                      paymentUrl: xenditUrl.toString(),
+                                    ),
+                                  ),
+                                );
+                              } else {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text("URL pembayaran tidak tersedia"),
+                                    backgroundColor: Colors.red,
+                                  ),
+                                );
+                              }
                             },
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,

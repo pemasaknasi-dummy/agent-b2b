@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:travel_buddies_apps/models/trip.dart';
 import 'package:travel_buddies_apps/pages/order_summary.dart';
 import 'package:travel_buddies_apps/widgets/modals/order_detail_modal.dart';
@@ -20,9 +21,10 @@ class DetailOrder extends StatefulWidget {
 
 class _DetailOrderState extends State<DetailOrder> {
   bool _showError = false;
+  bool _isLoading = true;
   int totalOrder = 1;
   int calculatedPrice = 0;
-  bool _isLoading = true;
+  int? _userId;
 
   //* Store pemesan data
   Map<String, dynamic>? pemesanData;
@@ -36,7 +38,23 @@ class _DetailOrderState extends State<DetailOrder> {
   @override
   void initState() {
     super.initState();
+    _loadUserId();
     _loadData(); //* simulate API or heavy data
+  }
+
+  Future<void> _loadUserId() async {
+    final prefs = await SharedPreferences.getInstance();
+    final userId = prefs.getInt("userId");
+
+    if (userId == null) {
+      debugPrint("No userId found in SharedPreferences!");
+    } else {
+      debugPrint("Loaded userId: $userId");
+    }
+
+    setState(() {
+      _userId = userId;
+    });
   }
 
   Future<void> _loadData() async {
@@ -139,7 +157,6 @@ class _DetailOrderState extends State<DetailOrder> {
     return Scaffold(
       backgroundColor: Colors.grey.shade200,
       appBar: const NavBar(title: "Isi Data Pesanan"),
-      
       body: _isLoading
           ? const SkeletonDetailOrder()
           : SingleChildScrollView(
@@ -419,6 +436,17 @@ class _DetailOrderState extends State<DetailOrder> {
         onNext: () {
           bool hasError = false;
 
+          //* Check if user is not logged in
+          if (_userId == null) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text("Silakan masuk terlebih dahulu untuk memesan")),
+            );
+
+            //* Navigate to login page
+            Navigator.pushNamed(context, "login");
+            return;
+          }
+
           if (pemesanData == null || pemesanData!.isEmpty || participants.every((p) => p.isEmpty || (p["name"] == null || p["name"].toString().trim().isEmpty))) {
             setState(() => _showError = true);
             hasError = true;
@@ -428,22 +456,45 @@ class _DetailOrderState extends State<DetailOrder> {
           
           if (hasError) return;
 
+          //* Check if all participants have selected meeting points
+          final participantsWithData = participants
+              .where((p) =>
+                  p["name"] != null &&
+                  p["name"].toString().trim().isNotEmpty)
+              .toList();
+
+          for (var participant in participantsWithData) {
+            if (participant["meetingPointId"] == null || 
+                participant["meetingPoint"] == null || 
+                participant["meetingPoint"].toString().trim().isEmpty) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text("Silahkan pilih meeting point terlebih dahulu"),
+                  backgroundColor: Colors.red,
+                  behavior: SnackBarBehavior.fixed,
+                  duration: Duration(seconds: 2),
+                ),
+              );
+              return;
+            }
+          }
+
           //* Normalize participants data
           final cleanedParticipants = participants
               .where((p) =>
                   p["name"] != null &&
                   p["name"].toString().trim().isNotEmpty)
               .map((p) => {
-                    "name": p["name"],
-                    "email": p["email"],
-                    "phone": p["phone"],
-                    "gender": p["gender"],
-                    "dateOfBirth": p["dateOfBirth"],
-                    "noKtp": p["noKtp"],
-                    "meetingPoint": p["meetingPoint"],
-                    "meetingPointTime": p["meetingPointTime"],
-                    "meetingPointId": p["meetingPointId"],
-                    "isPemesan": p["isPemesan"] ?? false,
+                  "name": p["name"],
+                  "email": p["email"],
+                  "phone": p["phone"],
+                  "gender": p["gender"],
+                  "dateOfBirth": p["dateOfBirth"],
+                  "noKtp": p["noKtp"],
+                  "meetingPoint": p["meetingPoint"],
+                  "meetingPointTime": p["meetingPointTime"],
+                  "meetingPointId": p["meetingPointId"],
+                  "isPemesan": p["isPemesan"] ?? false,
                   })
               .toList();
 

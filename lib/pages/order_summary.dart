@@ -38,13 +38,13 @@ class OrderSummary extends StatefulWidget {
 
 class _OrderSummaryState extends State<OrderSummary> {
   bool _showError = false;
+  bool _isLoading = true;
+  bool _agreeTerms = false;
+  int? _userId;
   int _addOnTotal = 0;
   int totalOrder = 4;
-  int? _userId;
-  bool _isLoading = true;
-  double _voucherDiscount = 0.0;
   int? _selectedVoucherId;
-  bool _agreeTerms = false;
+  double _voucherDiscount = 0.0;
 
   Map<String, String>? selectedPayment;
   List<Map<String, dynamic>> selectedAddOns = [];
@@ -121,7 +121,6 @@ class _OrderSummaryState extends State<OrderSummary> {
     final destinationId = widget.trip.destinations.isNotEmpty
         ? widget.trip.destinations.first.id
         : null;
-
     final pemesan = widget.pemesanData;
 
     //* Total after discount
@@ -129,8 +128,6 @@ class _OrderSummaryState extends State<OrderSummary> {
         (widget.totalTripPrice + _addOnTotal) * _voucherDiscount;
     final double discountedTotal =
         (widget.totalTripPrice + _addOnTotal) - discountAmount;
-
-
     final String formattedDate = widget.selectedDate != null
         ? DateFormat('dd/MM/yyyy', 'id_ID').format(widget.selectedDate!.date)
         : '-';
@@ -426,7 +423,7 @@ class _OrderSummaryState extends State<OrderSummary> {
               ),
             ),
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 //* White background checkbox
                 Container(
@@ -481,17 +478,6 @@ class _OrderSummaryState extends State<OrderSummary> {
             paxText: "/Pax",
             buttonText: "Bayar Sekarang",
             onNext: () async {
-              //* Check if user is not logged in
-              if (_userId == null) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text("Silakan masuk terlebih dahulu untuk memesan")),
-                );
-
-                //* Navigate to login page
-                Navigator.pushNamed(context, "login");
-                return;
-              }
-
               //* Validate Before “Bayar Sekarang” Button
               if (!_agreeTerms) {
                 ScaffoldMessenger.of(context).showSnackBar(

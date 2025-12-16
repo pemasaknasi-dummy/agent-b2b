@@ -145,9 +145,8 @@ class _DetailTripState extends State<DetailTrip> {
                 children: [
                   //* Top Image Banner
                   SizedBox(
-                    height: 350,
+                    height: 300,
                     child: Stack(
-                      clipBehavior: Clip.none,
                       children: [
                         //* Banner Image
                         Positioned.fill(
@@ -157,7 +156,7 @@ class _DetailTripState extends State<DetailTrip> {
                               bottomRight: Radius.circular(0),
                             ),
                             child: trip.images.isNotEmpty
-                                  ? Image.network(
+                                ? Image.network(
                                     trip.images.first.url,
                                     fit: BoxFit.cover,
                                     errorBuilder: (_, __, ___) => Image.asset(
@@ -166,7 +165,7 @@ class _DetailTripState extends State<DetailTrip> {
                                       fit: BoxFit.cover,
                                     ),
                                   )
-                                  : Image.asset(
+                                : Image.asset(
                                     "assets/empty_image.webp",
                                     width: double.infinity,
                                     fit: BoxFit.cover,
@@ -176,11 +175,11 @@ class _DetailTripState extends State<DetailTrip> {
 
                         //* Gallery Button
                         Positioned(
-                          bottom: 70,
+                          bottom: 40,
                           right: 16,
                           child: ElevatedButton(
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: Color(0XFFFE5E00),
+                              backgroundColor: const Color(0XFFFE5E00),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(10),
                               ),
@@ -216,61 +215,55 @@ class _DetailTripState extends State<DetailTrip> {
                             ),
                           ),
                         ),
-
-                        //* Title & Subtitle (overlapping white container)
-                        Positioned(
-                          bottom: -90,
-                          left: 0,
-                          right: 0,
-                          child: Container(
-                            width: double.infinity,
-                            decoration: const BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.only(
-                                topLeft: Radius.circular(30),
-                                topRight: Radius.circular(30),
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black12,
-                                  blurRadius: 6,
-                                  offset: Offset(0, -2),
-                                ),
-                              ],
-                            ),
-                            padding: const EdgeInsets.all(16.0),
-                            child: Column(
-                              children: [
-                                Text(
-                                  "${trip.title} ${trip.days} Hari",
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(fontSize: 16),
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  trip.subtitle,
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  trip.location,
-                                  style: const TextStyle(color: Colors.grey),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
                       ],
                     ),
                   ),
 
-                  const SizedBox(height: 75),
-
-                  const Divider(height: 30),
+                  //* Title & Subtitle Container (No overlap, natural flow)
+                  Transform.translate(
+                    offset: const Offset(0, -30),
+                    child: Container(
+                      width: double.infinity,
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.only(
+                          topLeft: Radius.circular(30),
+                          topRight: Radius.circular(30),
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black38,
+                            blurRadius: 6,
+                            offset: Offset(0, -2),
+                          ),
+                        ],
+                      ),
+                      padding: const EdgeInsets.all(16.0),
+                      child: Column(
+                        children: [
+                          Text(
+                            "${trip.title} ${trip.days} Hari",
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(fontSize: 16),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            trip.subtitle,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            trip.location,
+                            style: const TextStyle(color: Colors.grey),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
 
                   //* Deskripsi
                   Container(

@@ -127,6 +127,18 @@ class _DetailTripState extends State<DetailTrip> {
           final trip = snapshot.data!;
 
           return Scaffold(
+            appBar: AppBar(
+              leading: IconButton(
+                icon: const Icon(Icons.arrow_back),
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+              actions: [
+                IconButton(
+                  icon: const Icon(Icons.share_outlined),
+                  onPressed: () => _shareTrip(trip),
+                ),
+              ],
+            ),
             body: SingleChildScrollView(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -159,32 +171,6 @@ class _DetailTripState extends State<DetailTrip> {
                                     width: double.infinity,
                                     fit: BoxFit.cover,
                                   ),
-                          ),
-                        ),
-
-                        //* Back & Share Buttons
-                        Positioned(
-                          top: 60,
-                          left: 16,
-                          right: 16,
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              CircleAvatar(
-                                backgroundColor: Colors.white,
-                                child: IconButton(
-                                  icon: const Icon(Icons.arrow_back),
-                                  onPressed: () => Navigator.pop(context),
-                                ),
-                              ),
-                              CircleAvatar(
-                                backgroundColor: Colors.white,
-                                child: IconButton(
-                                  icon: const Icon(Icons.share_outlined),
-                                  onPressed: () => _shareTrip(trip),
-                                ),
-                              ),
-                            ],
                           ),
                         ),
 
@@ -233,7 +219,7 @@ class _DetailTripState extends State<DetailTrip> {
 
                         //* Title & Subtitle (overlapping white container)
                         Positioned(
-                          bottom: -100,
+                          bottom: -90,
                           left: 0,
                           right: 0,
                           child: Container(
@@ -282,7 +268,7 @@ class _DetailTripState extends State<DetailTrip> {
                     ),
                   ),
 
-                  const SizedBox(height: 88),
+                  const SizedBox(height: 75),
 
                   const Divider(height: 30),
 
@@ -573,7 +559,15 @@ class _DetailTripState extends State<DetailTrip> {
                       children: trip.destinations.isNotEmpty &&
                                 trip.destinations[0].destinationMeetingPoints.isNotEmpty
                             ? trip.destinations[0].destinationMeetingPoints.map((meepo) {
-                                return listItem("• ${meepo.time} WIB - ${meepo.meetingPoint?.location}");
+                                //* Check if time exists and is not empty
+                                final hasTime = meepo.time.isNotEmpty;
+                                final location = meepo.meetingPoint?.location ?? '';
+                                
+                                return listItem(
+                                  hasTime 
+                                    ? "• ${meepo.time} WIB - $location"
+                                    : "• $location"
+                                );
                               }).toList()
                       : [
                           const Text(

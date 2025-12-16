@@ -227,7 +227,7 @@ class _HomePageState extends State<HomePage> {
               ),
               const SizedBox(width: 5),
               const Text(
-                "Admin Chat",
+                "Chat Admin",
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 12,

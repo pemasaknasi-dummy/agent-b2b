@@ -862,7 +862,7 @@ class _DetailTripPageState extends State<DetailTripPage> {
                     Icon(FontAwesomeIcons.whatsapp, color: Colors.white),
                     SizedBox(width: 8),
                     Text(
-                      "Hubungi Admin",
+                      "Chat Admin",
                       style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
                     ),
                   ],

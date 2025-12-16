@@ -19,14 +19,49 @@ class _FamilyCommunityFormState extends State<FamilyCommunityForm> {
   final totalParticipantController = TextEditingController();
   final notesController = TextEditingController();
 
+  String? selectedDuration;
+  final List<String> durationOptions = [
+    "1 Hari",
+    "2 Hari",
+    "3 Hari",
+    "4 Hari",
+    "5 Hari",
+    "6 Hari",
+    "7 Hari",
+    "8 Hari",
+    "9 Hari",
+    "10 Hari",
+  ];
+
   Future<void> _submitForm() async {
     if (!_formKey.currentState!.validate()) return;
+
+    //* Validate dropdown
+    if (selectedDuration == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("Durasi trip wajib dipilih"),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    //* Extract only the number from duration (e.g., "3 Hari 2 Malam" -> 3)
+    int? durationDays;
+    if (selectedDuration != null) {
+      final match = RegExp(r'(\d+)').firstMatch(selectedDuration!);
+      if (match != null) {
+        durationDays = int.parse(match.group(1)!);
+      }
+    }
 
     final body = {
       "name": nameController.text.trim(),
       "phone": whatsappController.text.trim(),
       "destination": destinationController.text.trim(),
       "departDate": dateController.text.trim(),
+      "days": durationDays,
       "totalParticipant": int.tryParse(totalParticipantController.text.trim()),
       "note": notesController.text.trim(),
     };
@@ -136,17 +171,17 @@ class _FamilyCommunityFormState extends State<FamilyCommunityForm> {
 
                       formLabel("Nama", isRequired: true),
                       const SizedBox(height: 6),
-                      formInput(nameController, "Masukan nama", validator: true),
+                      formInput(nameController, "Masukkan nama", validator: true),
                       const SizedBox(height: 14),
 
                       formLabel("Nomor Whatsapp", isRequired: true),
                       const SizedBox(height: 6),
-                      formInput(whatsappController, "Masukan nomor whatsapp", validator: true),
+                      formInput(whatsappController, "Masukkan nomor whatsapp", validator: true),
                       const SizedBox(height: 14),
 
                       formLabel("Destinasi Liburan", isRequired: true),
                       const SizedBox(height: 6),
-                      formInput(destinationController, "Masukan nama destinasi liburan", validator: true),
+                      formInput(destinationController, "Masukkan nama destinasi liburan", validator: true),
                       const SizedBox(height: 14),
 
                       formLabel("Tanggal Keberangkatan", isRequired: true),
@@ -164,19 +199,34 @@ class _FamilyCommunityFormState extends State<FamilyCommunityForm> {
                           }
                         },
                         child: AbsorbPointer(
-                          child: formInput(dateController, "Masukan tanggal keberangkatan", validator: true, icon: Icons.calendar_today),
+                          child: formInput(dateController, "Masukkan tanggal keberangkatan", validator: true, icon: Icons.calendar_today),
                         ),
+                      ),
+                      const SizedBox(height: 14),
+
+                      formLabel("Durasi Trip", isRequired: true),
+                      const SizedBox(height: 6),
+                      formDropdown(
+                        value: selectedDuration,
+                        hint: "Pilih durasi trip",
+                        items: durationOptions,
+                        validator: true,
+                        onChanged: (value) {
+                          setState(() {
+                            selectedDuration = value;
+                          });
+                        },
                       ),
                       const SizedBox(height: 14),
 
                       formLabel("Jumlah Peserta"),
                       const SizedBox(height: 6),
-                      formInput(totalParticipantController, "Masukan jumlah peserta"),
+                      formInput(totalParticipantController, "Masukkan jumlah peserta"),
                       const SizedBox(height: 14),
 
                       formLabel("Catatan"),
                       const SizedBox(height: 6),
-                      formInput(notesController, "Masukan catatan", maxLines: 4),
+                      formInput(notesController, "Masukkan catatan", maxLines: 4),
                       const SizedBox(height: 24),
 
                       SizedBox(
@@ -209,7 +259,7 @@ class _FamilyCommunityFormState extends State<FamilyCommunityForm> {
     );
   }
 
-  //* Reusable widget
+  //* Reusable label widget
   Widget formLabel(String label, {bool isRequired = false}) {
     return RichText(
       text: TextSpan(
@@ -232,6 +282,7 @@ class _FamilyCommunityFormState extends State<FamilyCommunityForm> {
     );
   }
 
+  //* Reusable input widget
   Widget formInput(
     TextEditingController controller,
     String hint, {
@@ -264,6 +315,51 @@ class _FamilyCommunityFormState extends State<FamilyCommunityForm> {
           borderRadius: BorderRadius.circular(8),
         ),
       ),
+    );
+  }
+
+  //* Reusable dropdown widget
+  Widget formDropdown({
+    bool validator = false,
+    required String? value,
+    required String hint,
+    required List<String> items,
+    required Function(String?) onChanged,
+  }) {
+    return DropdownButtonFormField<String>(
+      value: value,
+      validator: validator
+          ? (value) {
+              if (value == null || value.isEmpty) {
+                return "Bagian ini wajib diisi";
+              }
+              return null;
+            }
+          : null,
+      decoration: InputDecoration(
+        hintText: hint,
+        hintStyle: TextStyle(color: Colors.grey.shade500),
+        filled: true,
+        fillColor: const Color(0xffF7F7F7),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: const BorderSide(color: Color(0xffE5E7EB)),
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+      ),
+      icon: const Icon(Icons.keyboard_arrow_down),
+      isExpanded: true,
+      menuMaxHeight: 250,
+      items: items.map((String item) {
+        return DropdownMenuItem<String>(
+          value: item,
+          child: Text(item),
+        );
+      }).toList(),
+      onChanged: onChanged,
     );
   }
 }

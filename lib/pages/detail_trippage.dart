@@ -688,23 +688,23 @@ class _DetailTripPageState extends State<DetailTripPage> {
                                   //* Button Lihat Detail
                                   GestureDetector(
                                     onTap: () {
-                                      // Navigator.push(
-                                      //   context,
-                                      //   MaterialPageRoute(
-                                      //     builder: (_) => FeedBack(
-                                      //       bookingId: booking["bookingId"],
-                                      //       tripTitle: booking["trip"]["title"] ?? "",
-                                      //       tripType: booking["trip"]["type"] ?? "",
-                                      //       date: DateTime.tryParse(
-                                      //               booking["tripDate"]?["date"] ?? "") ??
-                                      //           DateTime.now(),
-                                      //       crews: booking["tripDate"]?["crews"] ?? [],
-                                      //       userName: booking["user"]?["name"] ?? "",
-                                      //       userPhone: booking["user"]?["phone"] ?? "",
-                                      //       readOnly: true,
-                                      //     ),
-                                      //   ),
-                                      // );
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) => FeedBack(
+                                            bookingId: booking["bookingId"],
+                                            tripTitle: booking["trip"]["title"] ?? "",
+                                            tripType: booking["trip"]["type"] ?? "",
+                                            date: DateTime.tryParse(
+                                                    booking["tripDate"]?["date"] ?? "") ??
+                                                DateTime.now(),
+                                            crews: booking["tripDate"]?["crews"] ?? [],
+                                            userName: booking["user"]?["name"] ?? "",
+                                            userPhone: booking["user"]?["phone"] ?? "",
+                                            readOnly: true,
+                                          ),
+                                        ),
+                                      );
                                     },
                                     child: Container(
                                       width: double.infinity,
@@ -779,7 +779,7 @@ class _DetailTripPageState extends State<DetailTripPage> {
                                                           tripDate["date"] ?? "") ??
                                                       DateTime.now(),
                                                   crews: tripDate["crews"] ?? [],
-                                                  userName: trip["name"] ?? "",
+                                                  userName: user["name"] ?? "",
                                                   userPhone: user["phone"] ?? "",
                                                 ),
                                               ),

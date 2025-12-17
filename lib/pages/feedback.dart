@@ -82,31 +82,55 @@ class _FeedBackState extends State<FeedBack> {
   }
 
   Future<void> _fetchFeedback() async {
-    final data = await ApiService.fetchFeedback(widget.bookingId);
+    final data = await ApiService.getBookingById(widget.bookingId);
 
     if (data != null) {
-      //* Only overwrite if exists in backend
-      tripType = data["trip"]?["type"] ?? tripType;
-      nameController.text = data["user"]?["name"] ?? "";
-      phoneController.text = data["user"]?["phone"] ?? "";
-      destinationController.text = data["trip"]?["title"] ?? "";
+      //* Load trip and user data
+      if (data["trip"] != null) {
+        tripType = data["trip"]["type"] ?? tripType;
+        destinationController.text = data["trip"]["title"] ?? destinationController.text;
+      }
+
+      //* Load user data from bookingParticipants (PIC)
+      if (data["bookingParticipants"] != null && 
+          (data["bookingParticipants"] as List).isNotEmpty) {
+            final picParticipant = (data["bookingParticipants"] as List)
+                .firstWhere(
+                  (p) => p["label"] == "pic",
+                  orElse: () => null,
+                );
+        
+        if (picParticipant != null && picParticipant["user"] != null) {
+          nameController.text = picParticipant["user"]["name"] ?? nameController.text;
+          phoneController.text = picParticipant["user"]["phone"] ?? phoneController.text;
+        }
+      }
+
+      //* Load trip date
       if (data["tripDate"]?["date"] != null) {
         final date = DateTime.parse(data["tripDate"]["date"]);
         dateController.text = "${date.day}/${date.month}/${date.year}";
       }
 
-      //* Ratings
-      if (data["ratings"] != null) {
-        ratings.updateAll(
-            (key, value) => data["ratings"][key] ?? 0
-        );
+      //* Load saved ratings from feedback object
+      if (data["feedback"] != null) {
+        final feedback = data["feedback"];
+        
+        ratings["penampilan"] = feedback["tourLeaderRating"] ?? 0;
+        ratings["pelayanan"] = feedback["tourLeaderServiceRating"] ?? 0;
+        ratings["fasilitas"] = feedback["facilityRating"] ?? 0;
+        ratings["itinerary"] = feedback["itineraryRating"] ?? 0;
+        ratings["dokumentasi"] = feedback["documentationRating"] ?? 0;
+
+        //* Load saved feedback comment
+        if (feedback["comment"] != null && 
+            feedback["comment"].toString().trim().isNotEmpty) {
+          feedbackController.text = feedback["comment"];
+        }
       }
 
-      final bool hasSubmittedFeedback =
-          (data["ratings"] != null &&
-              data["ratings"].values.any((v) => v > 0)) ||
-          (data["feedback"] != null &&
-              data["feedback"].toString().trim().isNotEmpty);
+      //* Check if feedback has been submitted
+      final bool hasSubmittedFeedback = data["hasFeedback"] == true;
 
       setState(() {
         _feedback = hasSubmittedFeedback ? data : null;
@@ -123,7 +147,7 @@ class _FeedBackState extends State<FeedBack> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: NavBarXIcon(title: "Feedback"),
+      appBar: NavBarXIcon(title: widget.readOnly ? "Detail Feedback" : "Feedback"),
       body: _isLoading
           ? const SkeletonFeedback()
           : SingleChildScrollView(
@@ -197,6 +221,8 @@ class _FeedBackState extends State<FeedBack> {
             //* Scores Section using Rating
             RatingCard(
               title: "Skor Penampilan Tour Leader*",
+              initialRating: ratings["penampilan"] ?? 0,
+              readOnly: widget.readOnly,
               onChanged: (stars) => _updateRating("penampilan", stars),
             ),
 
@@ -204,6 +230,8 @@ class _FeedBackState extends State<FeedBack> {
 
             RatingCard(
               title: "Skor Pelayanan Tour Leader*",
+              initialRating: ratings["pelayanan"] ?? 0,
+              readOnly: widget.readOnly,
               onChanged: (stars) => _updateRating("pelayanan", stars),
             ),
 
@@ -211,6 +239,8 @@ class _FeedBackState extends State<FeedBack> {
 
             RatingCard(
               title: "Skor Fasilitas*",
+              initialRating: ratings["fasilitas"] ?? 0,
+              readOnly: widget.readOnly,
               onChanged: (stars) => _updateRating("fasilitas", stars),
             ),
 
@@ -218,6 +248,8 @@ class _FeedBackState extends State<FeedBack> {
 
             RatingCard(
               title: "Skor Itinerary*",
+              initialRating: ratings["itinerary"] ?? 0,
+              readOnly: widget.readOnly,
               onChanged: (stars) => _updateRating("itinerary", stars),
             ),
 
@@ -225,6 +257,8 @@ class _FeedBackState extends State<FeedBack> {
 
             RatingCard(
               title: "Skor Pengalaman Dokumentasi*",
+              initialRating: ratings["dokumentasi"] ?? 0,
+              readOnly: widget.readOnly,
               onChanged: (stars) => _updateRating("dokumentasi", stars),
             ),
 
@@ -236,12 +270,13 @@ class _FeedBackState extends State<FeedBack> {
               controller: feedbackController,
               maxLines: 4,
               placeholder: "Masukkan jawabanmu di sini",
+              readOnly: widget.readOnly,
             ),
 
             const SizedBox(height: 30),
 
             //* Submit Button
-            if (_feedback == null)
+            if (!widget.readOnly && _feedback == null)
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
@@ -264,8 +299,6 @@ class _FeedBackState extends State<FeedBack> {
                             "documentationRating": ratings["dokumentasi"],
                             "comment": feedbackController.text,
                           };
-
-                          print(payload); //* ready to POST
 
                           final result = await ApiService.createFeedback(payload);
 
@@ -363,6 +396,7 @@ class _FeedBackState extends State<FeedBack> {
     required TextEditingController controller,
     int maxLines = 1,
     String? placeholder,
+    bool readOnly = false,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

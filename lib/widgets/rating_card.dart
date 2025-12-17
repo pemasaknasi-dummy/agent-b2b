@@ -2,16 +2,24 @@ import 'package:flutter/material.dart';
 
 class RatingCard extends StatefulWidget {
   final String title;
+  final int initialRating;
+  final bool readOnly;
   final void Function(int stars)? onChanged;
 
-  const RatingCard({super.key, required this.title, this.onChanged});
+  const RatingCard({
+    super.key,
+    required this.title,
+    this.initialRating = 0,
+    this.readOnly = false,
+    this.onChanged
+  });
 
   @override
   State<RatingCard> createState() => _RatingCardState();
 }
 
 class _RatingCardState extends State<RatingCard> {
-  int selectedStars = 0;
+  late int selectedStars;
 
   final Map<int, String> starDescriptions = {
     5: "Sangat Baik",
@@ -21,13 +29,21 @@ class _RatingCardState extends State<RatingCard> {
     1: "Tidak Layak",
   };
 
-  // final List<String> penampilan = [
-  //   "Penampilan Sangat Rapi",
-  //   "Ramah",
-  //   "Mengatur Peserta Dengan Baik",
-  //   "Membuat Suasana Menyenangkan",
-  //   "Memberikan Pengalaman Terbaik",
-  // ];
+  @override
+  void initState() {
+    super.initState();
+    selectedStars = widget.initialRating;
+  }
+
+  @override
+  void didUpdateWidget(RatingCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialRating != oldWidget.initialRating) {
+      setState(() {
+        selectedStars = widget.initialRating;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -41,9 +57,10 @@ class _RatingCardState extends State<RatingCard> {
             fontWeight: FontWeight.w500
           ),
         ),
+
         const SizedBox(height: 8),
 
-        // Grey background box
+        //* Grey background box
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(12),
@@ -54,25 +71,30 @@ class _RatingCardState extends State<RatingCard> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Stars
+              //* Stars
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: List.generate(5, (index) {
                   return IconButton(
-                    onPressed: () {
-                      setState(() {
-                        selectedStars = index + 1;
-                      });
-                      widget.onChanged?.call(selectedStars);
-                    },
+                    onPressed: widget.readOnly
+                        ? null
+                        : () {
+                            setState(() {
+                              selectedStars = index + 1;
+                            });
+                            widget.onChanged?.call(selectedStars);
+                          },
                     icon: Icon(
                       Icons.star,
                       size: 45,
-                      color: index < selectedStars ? Colors.orange : Colors.grey.shade400,
+                      color: index < selectedStars 
+                          ? (widget.readOnly ? Colors.orange.shade300 : Colors.orange)
+                          : Colors.grey.shade400,
                     ),
                   );
                 }),
               ),
+              
               const SizedBox(height: 8),
 
               //* Conditional for Description when you choose the star
@@ -80,46 +102,13 @@ class _RatingCardState extends State<RatingCard> {
                 Center(
                   child: Text(
                     starDescriptions[selectedStars]!,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
+                      color: widget.readOnly ? Colors.grey.shade700 : Colors.black,
                     ),
                   ),
                 ),
-
-
-              // Options (tags)
-              // Wrap(
-              //   spacing: 8,
-              //   runSpacing: 8,
-              //   children: penampilan.map((option) {
-              //     final isSelected = selectedOptions.contains(option);
-              //     return ChoiceChip(
-              //       label: Text(option),
-              //       selected: isSelected,
-              //       onSelected: (_) {
-              //         setState(() {
-              //           if (isSelected) {
-              //             selectedOptions.remove(option);
-              //           } else {
-              //             selectedOptions.add(option);
-              //           }
-              //         });
-              //       },
-              //       labelStyle: TextStyle(
-              //         color: isSelected ? Colors.black : Colors.black,
-              //         fontSize: 13,
-              //       ),
-              //       shape: StadiumBorder(
-              //         side: BorderSide(
-              //           color: isSelected ? Colors.black : Colors.grey.shade400,
-              //         ),
-              //       ),
-              //       backgroundColor: Colors.white,
-              //       selectedColor: Colors.blue.shade300,
-              //     );
-              //   }).toList(),
-              // ),
             ],
           ),
         ),

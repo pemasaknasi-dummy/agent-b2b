@@ -251,7 +251,7 @@ class _FamilyCommunityFormState extends State<FamilyCommunityForm> {
                 ),
               ),
 
-              const SizedBox(height: 32),
+              const SizedBox(height: 60),
             ],
           ),
         ),

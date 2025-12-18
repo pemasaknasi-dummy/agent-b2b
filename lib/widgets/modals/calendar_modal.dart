@@ -200,6 +200,7 @@ class _CalendarModalState extends State<CalendarModal> {
               },
             ),
           ),
+          SizedBox(height: 50),
         ],
       ),
     );

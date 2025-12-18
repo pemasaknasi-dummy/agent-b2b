@@ -163,21 +163,24 @@ class _TripPageState extends State<TripPage> {
 
   Widget _buildEmptyState() {
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Image.asset("assets/icon_empty.webp", height: 180),
-          const SizedBox(height: 16),
-          const Text(
-            "Belum Ada Riwayat Pesanan",
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            "Semua perjalananmu akan tercatat di sini setelah kamu melakukan pemesanan.",
-            textAlign: TextAlign.center,
-          ),
-        ],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Image.asset("assets/icon_empty.webp", height: 180),
+            const SizedBox(height: 16),
+            const Text(
+              "Belum Ada Riwayat Pesanan",
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              "Semua perjalananmu akan tercatat di sini setelah kamu melakukan pemesanan.",
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -96,7 +96,6 @@ class _CategoryCardsState extends State<CategoryCards> {
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
         ),
-        const SizedBox(height: 8),
 
         if (isLoading)
           const Center(child: CircularProgressIndicator())
@@ -107,26 +106,29 @@ class _CategoryCardsState extends State<CategoryCards> {
             height: 100,
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              child: Row(
-                children: categories.map((cat) {
-                  final image = (cat["image"] as String?) ?? "";
-                  final label = (cat["name"] as String?) ?? "Unknown";
+              child: Padding(
+                padding: EdgeInsets.only(right: 20),
+                child: Row(
+                  children: categories.map((cat) {
+                    final image = (cat["image"] as String?) ?? "";
+                    final label = (cat["name"] as String?) ?? "Unknown";
 
-                  return Padding(
-                    padding: const EdgeInsets.only(left: 25),
-                    child: GestureDetector(
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => SearchResults(categoryName: label),
-                          ),
-                        );
-                      },
-                      child: _buildCategory(image, label),
-                    ),
-                  );
-                }).toList(),
+                    return Padding(
+                      padding: const EdgeInsets.only(left: 20),
+                      child: GestureDetector(
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => SearchResults(categoryName: label),
+                            ),
+                          );
+                        },
+                        child: _buildCategory(image, label),
+                      ),
+                    );
+                  }).toList(),
+                ),
               ),
             ),
           ),

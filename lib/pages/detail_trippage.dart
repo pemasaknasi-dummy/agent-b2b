@@ -385,8 +385,7 @@ class _DetailTripPageState extends State<DetailTripPage> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Container(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 8, vertical: 4),
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                       decoration: BoxDecoration(
                                         color: Colors.grey.shade200,
                                         borderRadius: BorderRadius.circular(6),
@@ -944,7 +943,7 @@ class _DetailTripPageState extends State<DetailTripPage> {
     if (isoDate == null || isoDate.isEmpty) return "-";
     try {
       final date = DateTime.parse(isoDate).toLocal();
-      final formatter = DateFormat("d/MM/yyyy", "id_ID");
+      final formatter = DateFormat("dd/MM/yyyy", "id_ID");
       return formatter.format(date);
     } catch (e) {
       return "-";

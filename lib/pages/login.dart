@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -23,9 +24,11 @@ class _LoginPageState extends State<Login> {
   final TextEditingController passwordController = TextEditingController();
 
   //* Google Sign-In instances
-  final GoogleSignIn _googleSignIn = new GoogleSignIn(
+  final GoogleSignIn _googleSignIn = GoogleSignIn(
     scopes: ['email', 'profile'],
-    serverClientId: "37814036552-dbi80884dc3s7771d9l4ilc1laodeii3.apps.googleusercontent.com",
+    serverClientId: Platform.isAndroid 
+      ? "37814036552-dbi80884dc3s7771d9l4ilc1laodeii3.apps.googleusercontent.com"
+      : null,
   );
 
   @override
@@ -144,6 +147,8 @@ class _LoginPageState extends State<Login> {
   }
 
   Future<void> signInWithGoogle() async {
+    setState(() => isGoogleLoading = true);
+
     try {
       //* Sign out first to ensure clean state
       await _googleSignIn.signOut();
@@ -152,6 +157,7 @@ class _LoginPageState extends State<Login> {
 
       if (googleUser == null) {
         print("User canceled sign in");
+        setState(() => isGoogleLoading = false);
         return;
       }
       
@@ -159,18 +165,17 @@ class _LoginPageState extends State<Login> {
       final String? idToken = googleAuth.idToken;
 
       if (idToken == null) {
-        throw Exception('ID Token is null');
+        throw Exception('Failed to get ID Token');
       }
 
+      print("Got ID Token, sending to backend...");
       await sendTokenToBackend(idToken);
       // print("Successfully signed in and sent token ${idToken}");
-      
-    } on PlatformException catch (e) {
-      print("PlatformException: ${e.code} - ${e.message}");
-      _showMessage("Login gagal. Coba lagi.");
+
     } catch (e) {
       print("Error: $e");
-      _showMessage("Terjadi kesalahan: $e");
+      _showMessage("Login gagal: ${e.toString()}");
+
     } finally {
       setState(() => isLoading = false);
     }

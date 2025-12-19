@@ -126,6 +126,29 @@ class _DetailTripState extends State<DetailTrip> {
 
           final trip = snapshot.data!;
 
+          //* Calculate price based on selected date
+          int displayPrice = trip.price;
+          int? displayPromoPrice = trip.promoPrice;
+          // ignore: unused_local_variable
+          bool hasSpecialPrice = false;
+
+          if (selectedDate != null && selectedDate!.price != null && selectedDate!.price! > 0) {
+            //* Date has special price - use it
+            displayPrice = selectedDate!.price!;
+            displayPromoPrice = null; //* No promo when using special price
+            hasSpecialPrice = true;
+          } else if (trip.promoPrice != null && trip.promoPrice! > 0 && trip.promoPrice! < trip.price) {
+            //* Use promo price
+            displayPrice = trip.promoPrice!;
+            displayPromoPrice = trip.promoPrice;
+            hasSpecialPrice = false;
+          } else {
+            //* Use default price
+            displayPrice = trip.price;
+            displayPromoPrice = null;
+            hasSpecialPrice = false;
+          }
+
           return Scaffold(
             appBar: AppBar(
               leading: IconButton(
@@ -582,36 +605,36 @@ class _DetailTripState extends State<DetailTrip> {
 
             bottomNavigationBar: DetailBottomBar(
               title: "Harga",
-              price: _currencyFormatter.format(trip.price),
-              promoPrice: trip.promoPrice != null && trip.promoPrice! < trip.price
-                  ? _currencyFormatter.format(trip.promoPrice)
+              price: _currencyFormatter.format(displayPrice),
+              promoPrice: displayPromoPrice != null && displayPromoPrice != displayPrice
+                  ? _currencyFormatter.format(displayPromoPrice)
                   : null,
               paxText: "/Pax",
               buttonText: "Selanjutnya",
               onNext: (selectedDate != null && selectedDate!.remaining > 0)
                   ? () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => DetailOrder(
-                            trip: trip,
-                            selectedDate: selectedDate,
-                          ),
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => DetailOrder(
+                          trip: trip,
+                          selectedDate: selectedDate,
                         ),
-                      );
-                    }
+                      ),
+                    );
+                  }
                   : () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(selectedDate == null
-                              ? "Silahkan pilih tanggal terlebih dahulu"
-                              : "Kuota habis untuk tanggal ini"),
-                          backgroundColor: Colors.red,
-                          behavior: SnackBarBehavior.fixed,
-                          duration: const Duration(seconds: 2),
-                        ),
-                      );
-                    },
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(selectedDate == null
+                            ? "Silahkan pilih tanggal terlebih dahulu"
+                            : "Kuota habis untuk tanggal ini"),
+                        backgroundColor: Colors.red,
+                        behavior: SnackBarBehavior.fixed,
+                        duration: const Duration(seconds: 2),
+                      ),
+                    );
+                  },
             ),
           );
         },

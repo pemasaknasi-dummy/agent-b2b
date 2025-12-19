@@ -8,6 +8,8 @@ class PriceDetailModal extends StatelessWidget {
   final int totalOrder;
   final List<Map<String, dynamic>> selectedAddOns;
   final int voucherDiscount;
+  final int? unitPrice;
+  final AvailableDate? selectedDate;
 
   const PriceDetailModal({
     super.key,
@@ -16,6 +18,8 @@ class PriceDetailModal extends StatelessWidget {
     required this.selectedAddOns,
     required this.totalOrder,
     this.voucherDiscount = 0,
+    this.unitPrice,
+    this.selectedDate,
   });
 
   @override
@@ -26,10 +30,24 @@ class PriceDetailModal extends StatelessWidget {
       decimalDigits: 0,
     );
 
-    //* Determine base price (promo or normal)
-    final basePrice = (trip.promoPrice != null && trip.promoPrice! < trip.price)
-        ? trip.promoPrice! * totalOrder
-        : trip.price * totalOrder;
+    //* Calculate base price with special price logic
+    int perPaxPrice;
+
+    if (unitPrice != null) {
+      //* Use provided unit price (already calculated with special price logic)
+      perPaxPrice = unitPrice!;
+    } else if (selectedDate != null && selectedDate!.price != null && selectedDate!.price! > 0) {
+      //* Use special price from selected date
+      perPaxPrice = selectedDate!.price!;
+    } else if (trip.promoPrice != null && trip.promoPrice! > 0 && trip.promoPrice! < trip.price) {
+      //* Use promo price
+      perPaxPrice = trip.promoPrice!;
+    } else {
+      //* Use default price
+      perPaxPrice = trip.price;
+    }
+
+    final int basePriceTotal = perPaxPrice * totalOrder;
 
     //* Calculate add-on prices
     final totalAddOnPrice = selectedAddOns.fold<int>(
@@ -45,15 +63,10 @@ class PriceDetailModal extends StatelessWidget {
       },
     );
 
-    //* Subtotal before discount
-    final subtotal = basePrice + totalAddOnPrice;
-
-    //* Voucher discount (percentage)
-    final double discountAmount = (voucherDiscount > 0)
-        ? subtotal * (voucherDiscount / 100)
-        : 0;
-
-    //* Final price
+    //* Discount and final price
+    final int subtotal = basePriceTotal + totalAddOnPrice;
+    final double discountAmount =
+        (voucherDiscount > 0) ? subtotal * (voucherDiscount / 100) : 0;
     final double finalPrice = subtotal - discountAmount;
 
     return DraggableScrollableSheet(
@@ -125,7 +138,7 @@ class PriceDetailModal extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            currencyFormatter.format(basePrice),
+                            currencyFormatter.format(basePriceTotal),
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.bold,

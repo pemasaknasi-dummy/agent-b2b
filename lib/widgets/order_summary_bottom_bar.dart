@@ -15,6 +15,8 @@ class OrderSummaryBottomBar extends StatelessWidget {
   final int totalOrder;
   final List<Map<String, dynamic>> selectedAddOns;
   final int voucherDiscount;
+  final int? unitPrice;
+  final AvailableDate? selectedDate;
 
   const OrderSummaryBottomBar({
     super.key,
@@ -29,6 +31,8 @@ class OrderSummaryBottomBar extends StatelessWidget {
     required this.totalOrder,
     required this.selectedAddOns,
     this.voucherDiscount = 0,
+    this.unitPrice,
+    this.selectedDate,
   });
 
   @override
@@ -39,10 +43,23 @@ class OrderSummaryBottomBar extends StatelessWidget {
       decimalDigits: 0,
     );
 
-    //* Calculate base price (per pax, consider promo) x totalOrder
-    final int perPaxPrice = (trip.promoPrice != null && trip.promoPrice! < trip.price)
-        ? trip.promoPrice!
-        : trip.price;
+    //* Calculate base price with special price logic
+    int perPaxPrice;
+
+    if (unitPrice != null) {
+      //* Use provided unit price (already calculated with special price logic)
+      perPaxPrice = unitPrice!;
+    } else if (selectedDate != null && selectedDate!.price != null && selectedDate!.price! > 0) {
+      //* Use special price from selected date
+      perPaxPrice = selectedDate!.price!;
+    } else if (trip.promoPrice != null && trip.promoPrice! > 0 && trip.promoPrice! < trip.price) {
+      //* Use promo price
+      perPaxPrice = trip.promoPrice!;
+    } else {
+      //* Use default price
+      perPaxPrice = trip.price;
+    }
+
     final int basePriceTotal = perPaxPrice * totalOrder;
 
     //* Calculate add-on total
@@ -118,6 +135,8 @@ class OrderSummaryBottomBar extends StatelessWidget {
                               selectedAddOns: selectedAddOns,
                               totalOrder: totalOrder,
                               voucherDiscount: voucherDiscount,
+                              unitPrice: perPaxPrice,
+                              selectedDate: selectedDate,
                             ),
                           );
                         },

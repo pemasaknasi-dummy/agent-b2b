@@ -25,6 +25,20 @@ class _DetailOrderState extends State<DetailOrder> {
   int totalOrder = 1;
   int calculatedPrice = 0;
   int? _userId;
+  int resolveUnitPrice(Trip trip, AvailableDate? date) {
+    if (date != null && date.price != null && date.price! > 0) {
+      return date.price!;
+    }
+
+    if (trip.promoPrice != null &&
+        trip.promoPrice! > 0 &&
+        trip.promoPrice! < trip.price) {
+      return trip.promoPrice!;
+    }
+
+    return trip.price;
+  }
+
 
   //* Store pemesan data
   Map<String, dynamic>? pemesanData;
@@ -60,11 +74,11 @@ class _DetailOrderState extends State<DetailOrder> {
   Future<void> _loadData() async {
     //* Simulate loading from API (1.5s delay)
     await Future.delayed(const Duration(seconds: 1));
+    final unitPrice = resolveUnitPrice(widget.trip, widget.selectedDate);
+
     setState(() {
       _isLoading = false;
-      calculatedPrice = widget.trip.promoPrice != null && widget.trip.promoPrice! < widget.trip.price
-          ? widget.trip.promoPrice!
-          : widget.trip.price;
+      calculatedPrice = unitPrice * totalOrder;
     });
   }
 
@@ -141,10 +155,11 @@ class _DetailOrderState extends State<DetailOrder> {
   }
 
   void _recalculatePrice() {
-    calculatedPrice = (widget.trip.promoPrice != null &&
-            widget.trip.promoPrice! < widget.trip.price)
-        ? widget.trip.promoPrice! * totalOrder
-        : widget.trip.price * totalOrder;
+    final unitPrice = resolveUnitPrice(widget.trip, widget.selectedDate);
+
+    setState(() {
+      calculatedPrice = unitPrice * totalOrder;
+    });
   }
 
   final List<TextEditingController> pesertaControllers =
@@ -153,6 +168,19 @@ class _DetailOrderState extends State<DetailOrder> {
   @override
   Widget build(BuildContext context) {
     final trip = widget.trip;
+
+    final hasImage = trip.images.isNotEmpty &&
+      trip.images.first.url.isNotEmpty;
+    
+    final bool isUsingDatePrice =
+        widget.selectedDate?.price != null &&
+        widget.selectedDate!.price! > 0;
+
+    final bool isUsingPromo =
+        !isUsingDatePrice &&
+        widget.trip.promoPrice != null &&
+        widget.trip.promoPrice! < widget.trip.price;
+
 
     return Scaffold(
       backgroundColor: Colors.grey.shade200,
@@ -176,14 +204,19 @@ class _DetailOrderState extends State<DetailOrder> {
                 children: [
                   ClipRRect(
                     borderRadius: BorderRadius.circular(8),
-                    child: Image.network(
-                      trip.images.isNotEmpty
-                          ? trip.images.first.url
-                          : "https://picsum.photos/200",
-                      width: 80,
-                      height: 80,
-                      fit: BoxFit.cover,
-                    ),
+                    child: hasImage
+                        ? Image.network(
+                            trip.images.first.url,
+                            width: 80,
+                            height: 80,
+                            fit: BoxFit.cover,
+                          )
+                        : Image.asset(
+                            "assets/empty_image.webp",
+                            width: 80,
+                            height: 80,
+                            fit: BoxFit.cover,
+                          ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -428,8 +461,8 @@ class _DetailOrderState extends State<DetailOrder> {
       bottomNavigationBar: OrderBottomBar(
         title: "Total Harga",
         price: _currencyFormatter.format(calculatedPrice),
-        promoPrice: trip.promoPrice != null && trip.promoPrice! < trip.price
-                ? _currencyFormatter.format(calculatedPrice)
+        promoPrice: isUsingPromo
+                ? _currencyFormatter.format(widget.trip.price * totalOrder)
                 : null,
         paxText: "/Pax",
         buttonText: "Selanjutnya",

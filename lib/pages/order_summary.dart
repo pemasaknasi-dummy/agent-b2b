@@ -50,6 +50,29 @@ class _OrderSummaryState extends State<OrderSummary> {
   List<Map<String, dynamic>> selectedAddOns = [];
   List<Map<String, dynamic>> participantList = [];
 
+  int get unitPrice {
+    //* Check if selected date has special price
+    if (widget.selectedDate != null && 
+        widget.selectedDate!.price != null && 
+        widget.selectedDate!.price! > 0) {
+      return widget.selectedDate!.price!;
+    }
+    
+    //* Check if trip has promo price
+    if (widget.trip.promoPrice != null && 
+        widget.trip.promoPrice! > 0 && 
+        widget.trip.promoPrice! < widget.trip.price) {
+      return widget.trip.promoPrice!;
+    }
+    
+    //* Return default price
+    return widget.trip.price;
+  }
+
+  int get calculatedTripPrice {
+    return unitPrice * widget.totalOrder;
+  }
+
   final List<TextEditingController> pesertaControllers =
     List.generate(4, (_) => TextEditingController());
 
@@ -123,11 +146,13 @@ class _OrderSummaryState extends State<OrderSummary> {
         : null;
     final pemesan = widget.pemesanData;
 
+    //* Use calculated trip price instead of widget.totalTripPrice
+    final int baseTripPrice = calculatedTripPrice;
+
     //* Total after discount
-    final double discountAmount =
-        (widget.totalTripPrice + _addOnTotal) * _voucherDiscount;
-    final double discountedTotal =
-        (widget.totalTripPrice + _addOnTotal) - discountAmount;
+    final double discountAmount = (baseTripPrice + _addOnTotal) * _voucherDiscount;
+    final double discountedTotal = (baseTripPrice + _addOnTotal) - discountAmount;
+
     final String formattedDate = widget.selectedDate != null
         ? DateFormat('dd/MM/yyyy', 'id_ID').format(widget.selectedDate!.date)
         : '-';
@@ -260,6 +285,7 @@ class _OrderSummaryState extends State<OrderSummary> {
             //* Add On Activities
             AddOn(
               destinationId: destinationId,
+              tripId: widget.trip.id,
               participantCount: widget.totalOrder,
               onTotalChanged: (int total) {
                 setState(() {
@@ -646,6 +672,8 @@ class _OrderSummaryState extends State<OrderSummary> {
             selectedAddOns: selectedAddOns,
             totalOrder: widget.totalOrder,
             voucherDiscount: (_voucherDiscount * 100).round(),
+            unitPrice: unitPrice,
+            selectedDate: widget.selectedDate,
           ),
         ],
       ),

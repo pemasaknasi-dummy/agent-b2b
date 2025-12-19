@@ -249,14 +249,14 @@ class AvailableDate {
   final DateTime date;
   final int quota;
   final int remaining;
-
-  // int get remaining => quota - booked;
+  final int? price;
 
   AvailableDate({
     required this.id,
     required this.date,
     required this.quota,
     required this.remaining,
+    this.price,
   });
 
   factory AvailableDate.fromJson(Map<String, dynamic> json) {
@@ -265,6 +265,7 @@ class AvailableDate {
       date: DateTime.tryParse(json['date']?.toString() ?? "") ?? DateTime.now(),
       quota: int.tryParse(json['quota']?.toString() ?? "0") ?? 0,
       remaining: int.tryParse(json['remaining']?.toString() ?? "0") ?? 0,
+      price: int.tryParse(json['price']?.toString() ?? "0") ?? 0,
     );
   }
 }

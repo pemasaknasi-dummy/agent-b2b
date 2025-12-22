@@ -260,7 +260,7 @@ class _LoginPageState extends State<Login> {
                   _buildTextField(
                     "Alamat Email",
                     Icons.email_outlined,
-                    "Masukan alamat email",
+                    "Masukkan alamat email",
                     emailController,
                     errorText: emailError,
                   ),
@@ -475,7 +475,7 @@ class _LoginPageState extends State<Login> {
               icon: Icon(obscure ? Icons.visibility : Icons.visibility_off),
               onPressed: onToggle,
             ),
-            hintText: "Masukan password",
+            hintText: "Masukkan password",
             hintStyle: const TextStyle(color: Colors.grey),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
           ),

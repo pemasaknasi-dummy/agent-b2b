@@ -297,7 +297,7 @@ class _RegisterPageState extends State<Register> {
                   _buildTextField(
                     "Nama Lengkap",
                     Icons.person_2_outlined,
-                    "Masukan nama lengkap",
+                    "Masukkan nama lengkap",
                     firstNameController,
                     errorText: firstNameError,
                   ),
@@ -308,7 +308,7 @@ class _RegisterPageState extends State<Register> {
                   // _buildTextField(
                   //   "Nama Belakang",
                   //   Icons.person_2_outlined,
-                  //   "Masukan nama belakang",
+                  //   "Masukkan nama belakang",
                   //   lastNameController,
                   //   errorText: lastNameError,
                   // ),
@@ -319,7 +319,7 @@ class _RegisterPageState extends State<Register> {
                   _buildTextField(
                     "Alamat Email",
                     Icons.email_outlined,
-                    "Masukan alamat email",
+                    "Masukkan alamat email",
                     emailController,
                     errorText: emailError,
                   ),
@@ -544,7 +544,7 @@ class _RegisterPageState extends State<Register> {
               icon: Icon(obscure ? Icons.visibility : Icons.visibility_off),
               onPressed: onToggle,
             ),
-            hintText: "Masukan password",
+            hintText: "Masukkan password",
             hintStyle: const TextStyle(color: Colors.grey),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
           ),

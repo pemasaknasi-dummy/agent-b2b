@@ -240,6 +240,44 @@ class ApiService {
     }
   }
 
+  //* GET booking history (paginated)
+  static Future<Map?> getBookingHistoryPaged({
+    required int userId,
+    required int page,
+    int pageSize = 10,
+  }) async {
+    try {
+      await _ensureTokenValid();
+      final token = await _getAccessToken();
+
+      final uri = Uri.parse(
+        "$baseUrl/users/$userId/booking-history"
+      ).replace(queryParameters: {
+        "page": page.toString(),
+        "pageSize": pageSize.toString(),
+      });
+
+      final response = await http.get(uri, headers: _headers(token));
+
+      if (response.statusCode == 200) {
+        final decoded = jsonDecode(response.body);
+
+        if (decoded is Map && decoded["items"] is List) {
+          return decoded;
+        }
+
+        debugPrint("Unexpected booking history format: $decoded");
+        return null;
+      }
+
+      debugPrint("Failed booking history: ${response.statusCode}");
+      return null;
+    } catch (e) {
+      debugPrint("Error fetching paged booking history: $e");
+      return null;
+    }
+  }
+
   //* GET booking by ID
   static Future<Map<String, dynamic>?> getBookingById(int bookingId) async {
     try {

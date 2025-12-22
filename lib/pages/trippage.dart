@@ -14,56 +14,143 @@ class TripPage extends StatefulWidget {
 }
 
 class _TripPageState extends State<TripPage> {
-  bool _isLoading = true;
+  final ScrollController _scrollController = ScrollController();
+
   List<Map<String, dynamic>> trips = [];
+
+  bool _isLoading = true;
+  bool _isLoadingMore = false;
+  bool _hasMore = true;
+
+  int? _userId;
+  int _currentPage = 1;
+  final int _pageSize = 10;
+
 
   @override
   void initState() {
     super.initState();
-    _fetchBookingHistory();
+    _init();
+
+    _scrollController.addListener(() {
+      if (_scrollController.position.pixels >=
+              _scrollController.position.maxScrollExtent - 200 &&
+          !_isLoadingMore &&
+          _hasMore) {
+        _fetchMore();
+      }
+    });
   }
 
-  Future<void> _fetchBookingHistory() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final userId = prefs.getInt("userId");
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
 
-      if (userId == null) {
-        print("No userId found — maybe not logged in yet");
-        setState(() {
-          trips = [];
-          _isLoading = false;
-        });
-        return;
-      }
-      print("Fetching booking history for userId: $userId");
 
-      final bookings = await ApiService.getBookingHistory(userId);
-      final filtered = bookings.where((b) => b["orderId"] != null).toList();
+  Future<void> _fetchInitial() async {
+    if (_userId == null) return;
+
+    final int userId = _userId!;
+
+    setState(() {
+      _isLoading = true;
+      _currentPage = 1;
+      trips.clear();
+      _hasMore = true;
+    });
+
+    final res = await ApiService.getBookingHistoryPaged(
+      userId: userId,
+      page: _currentPage,
+      pageSize: _pageSize,
+    );
+
+    if (res == null) {
+      setState(() => _isLoading = false);
+      return;
+    }
+
+    setState(() {
+      final items = List<Map<String, dynamic>>.from(res["items"]);
+
+      trips.addAll(items.map((b) {
+        final trip = b["trip"] ?? {};
+        final payment = b["payment"] ?? {};
+
+        return {
+          "bookingId": b["bookingId"],
+          "id": b["orderId"]?.toString() ?? "-",
+          "title": trip["title"] ?? "Tanpa Judul",
+          "desc": trip["subtitle"] ?? "",
+          "price": payment["amount"] ?? 0,
+          "status": (payment["status"] ?? "pending").toLowerCase(),
+          "statusText": payment["status"] ?? "PENDING",
+        };
+      }));
+
+      _hasMore = _currentPage < res["pageCount"];
+      _isLoading = false;
+    });
+  }
+
+  Future<void> _fetchMore() async {
+    if (_userId == null || _isLoadingMore || !_hasMore) return;
+
+    final int userId = _userId!;
+
+    setState(() => _isLoadingMore = true);
+
+    final nextPage = _currentPage + 1;
+
+    final res = await ApiService.getBookingHistoryPaged(
+      userId: userId,
+      page: nextPage,
+      pageSize: _pageSize,
+    );
+
+    if (res != null) {
       setState(() {
-        trips = filtered.map<Map<String, dynamic>>((b) {
+        final items = List<Map<String, dynamic>>.from(res["items"]);
+
+        trips.addAll(items.map((b) {
           final trip = b["trip"] ?? {};
           final payment = b["payment"] ?? {};
+
           return {
             "bookingId": b["bookingId"],
-            "id": b["orderId"].toString(),
-            "date": trip["date"],
+            "id": b["orderId"]?.toString() ?? "-",
             "title": trip["title"] ?? "Tanpa Judul",
             "desc": trip["subtitle"] ?? "",
-            "price": payment["amount"],
+            "price": payment["amount"] ?? 0,
             "status": (payment["status"] ?? "pending").toLowerCase(),
             "statusText": payment["status"] ?? "PENDING",
           };
-        }).toList();
-        _isLoading = false;
-      });
-    } catch (e) {
-      print("Error fetching booking history: $e");
-      setState(() {
-        trips = [];
-        _isLoading = false;
+        }));
+
+        _currentPage = nextPage;
+        _hasMore = _currentPage < res["pageCount"];
       });
     }
+
+    setState(() => _isLoadingMore = false);
+  }
+
+  Future<void> _init() async {
+    final prefs = await SharedPreferences.getInstance();
+    final userId = prefs.getInt("userId");
+
+    if (userId == null) {
+      setState(() {
+        _isLoading = false;
+        trips = [];
+      });
+      return;
+    }
+
+    _userId = userId;
+    await _fetchInitial();
   }
 
   @override
@@ -111,49 +198,42 @@ class _TripPageState extends State<TripPage> {
           : trips.isEmpty
               ? _buildEmptyState()
               : ListView.builder(
+                  controller: _scrollController,
                   padding: const EdgeInsets.all(16),
-                  itemCount: trips.length,
+                  itemCount: trips.length + (_isLoadingMore ? 1 : 0),
                   itemBuilder: (context, index) {
+                    if (index == trips.length) {
+                      return const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 16),
+                        child: Center(child: CircularProgressIndicator()),
+                      );
+                    }
+
                     final trip = trips[index];
 
                     return GestureDetector(
                       onTap: () async {
                         final bookingId = trip["bookingId"];
-                        if (bookingId == null) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text("Booking ID tidak ditemukan"),
-                            ),
-                          );
-                          return;
-                        }
+                        if (bookingId == null) return;
 
-                        final bookingDetail =
-                            await ApiService.getBookingById(bookingId);
-
-                        if (bookingDetail != null && context.mounted) {
+                        final detail = await ApiService.getBookingById(bookingId);
+                        if (detail != null && context.mounted) {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (_) =>
-                                  DetailTripPage(trip: bookingDetail),
+                              builder: (_) => DetailTripPage(trip: detail),
                             ),
-                          );
-                        } else {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                                content: Text("Gagal memuat detail booking.")),
                           );
                         }
                       },
                       child: _buildTripCard(
                         context: context,
-                        id: trip["id"]!,
-                        title: trip["title"]!,
-                        desc: trip["desc"]!,
-                        price: trip["price"]!,
-                        status: trip["status"]!,
-                        statusText: trip["statusText"]!,
+                        id: trip["id"] as String,
+                        title: trip["title"] as String,
+                        desc: trip["desc"] as String,
+                        price: trip["price"],
+                        status: trip["status"] as String,
+                        statusText: trip["statusText"] as String,
                       ),
                     );
                   },

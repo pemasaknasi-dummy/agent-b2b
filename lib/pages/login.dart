@@ -1,10 +1,12 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:travel_buddies_apps/models/trip.dart';
+import 'package:travel_buddies_apps/pages/detail_order.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
+import 'package:travel_buddies_apps/services/order_cache_service.dart';
 
 class Login extends StatefulWidget {
   const Login({super.key});
@@ -36,6 +38,78 @@ class _LoginPageState extends State<Login> {
     emailController.dispose();
     passwordController.dispose();
     super.dispose();
+  }
+
+  //* Helper method to check and restore pending order
+  Future<void> _checkAndRestorePendingOrder() async {
+    final hasPendingOrder = await OrderCacheService.hasPendingOrder();
+    
+    if (hasPendingOrder && mounted) {
+      final orderData = await OrderCacheService.getOrderData();
+      
+      if (orderData != null) {
+        try {
+          //* Fetch the trip data
+          final tripId = orderData['tripId'] as int;
+          final response = await ApiService.get("/trips/$tripId");
+          
+          if (response.statusCode == 200) {
+            final decoded = jsonDecode(response.body);
+            final data = (decoded is Map<String, dynamic>)
+                ? (decoded["data"] ?? decoded["item"] ?? decoded)
+                : null;
+
+            if (data is Map<String, dynamic>) {
+              final trip = Trip.fromJson(data);
+              
+              //* Find the selected date
+              AvailableDate? selectedDate;
+              if (orderData['selectedDateId'] != null) {
+                try {
+                  selectedDate = trip.availableDates.firstWhere(
+                    (date) => date.id == orderData['selectedDateId'],
+                  );
+                } catch (e) {
+                  selectedDate = null;
+                }
+              }
+              
+              //* Clear the cache
+              await OrderCacheService.clearOrderData();
+              
+              if (mounted) {
+                //* Navigate back to DetailOrder with cached data
+                Navigator.pushReplacement(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => DetailOrder(
+                      trip: trip,
+                      selectedDate: selectedDate,
+                      cachedPemesanData: orderData['pemesanData'] as Map<String, dynamic>?,
+                      cachedParticipants: (orderData['participants'] as List?)
+                          ?.map((e) => e as Map<String, dynamic>)
+                          .toList(),
+                      cachedTotalOrder: orderData['totalOrder'] as int?,
+                    ),
+                  ),
+                );
+                
+                _showMessage("Data pesanan Anda telah dipulihkan", success: true);
+              }
+              return;
+            }
+          }
+        } catch (e) {
+          debugPrint("Error restoring order: $e");
+          await OrderCacheService.clearOrderData();
+        }
+      }
+    }
+    
+    //* Normal navigation if no pending order or error occurred
+    if (mounted) {
+      Navigator.pushReplacementNamed(context, "/");
+    }
   }
 
   Future<void> login() async {
@@ -90,7 +164,9 @@ class _LoginPageState extends State<Login> {
           }
 
           _showMessage("Login berhasil!", success: true);
-          Navigator.pushReplacementNamed(context, "/");
+          
+          //* Check for pending order and restore or navigate to home
+          await _checkAndRestorePendingOrder();
         } else {
           _showMessage("Token tidak valid dari server");
         }
@@ -136,7 +212,9 @@ class _LoginPageState extends State<Login> {
         }
 
         _showMessage("Login berhasil!", success: true);
-        Navigator.pushReplacementNamed(context, "/");
+        
+        //* Check for pending order and restore or navigate to home
+        await _checkAndRestorePendingOrder();
       } else {
         _showMessage("Token tidak valid dari server");
       }

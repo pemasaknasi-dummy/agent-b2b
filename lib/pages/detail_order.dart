@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:travel_buddies_apps/models/trip.dart';
 import 'package:travel_buddies_apps/pages/order_summary.dart';
+import 'package:travel_buddies_apps/services/order_cache_service.dart';
 import 'package:travel_buddies_apps/widgets/modals/order_detail_modal.dart';
 import 'package:travel_buddies_apps/widgets/modals/participant_data_modal.dart';
 import 'package:travel_buddies_apps/widgets/nav_bar.dart';
@@ -12,8 +13,18 @@ import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
 class DetailOrder extends StatefulWidget {
   final Trip trip;
   final AvailableDate? selectedDate;
+  final Map<String, dynamic>? cachedPemesanData;
+  final List<Map<String, dynamic>>? cachedParticipants;
+  final int? cachedTotalOrder;
 
-  const DetailOrder({super.key, required this.trip, this.selectedDate});
+  const DetailOrder({
+    super.key,
+    required this.trip,
+    this.selectedDate,
+    this.cachedPemesanData,
+    this.cachedParticipants,
+    this.cachedTotalOrder,
+  });
 
   @override
   State<DetailOrder> createState() => _DetailOrderState();
@@ -25,6 +36,7 @@ class _DetailOrderState extends State<DetailOrder> {
   int totalOrder = 1;
   int calculatedPrice = 0;
   int? _userId;
+
   int resolveUnitPrice(Trip trip, AvailableDate? date) {
     if (date != null && date.price != null && date.price! > 0) {
       return date.price!;
@@ -53,7 +65,18 @@ class _DetailOrderState extends State<DetailOrder> {
   void initState() {
     super.initState();
     _loadUserId();
-    _loadData(); //* simulate API or heavy data
+    _loadData();
+
+    //* Restore cached data if available
+    if (widget.cachedPemesanData != null) {
+      pemesanData = widget.cachedPemesanData;
+    }
+    if (widget.cachedParticipants != null) {
+      participants = List<Map<String, dynamic>>.from(widget.cachedParticipants!);
+    }
+    if (widget.cachedTotalOrder != null) {
+      totalOrder = widget.cachedTotalOrder!;
+    }
   }
 
   Future<void> _loadUserId() async {
@@ -466,17 +489,32 @@ class _DetailOrderState extends State<DetailOrder> {
                 : null,
         paxText: "/Pax",
         buttonText: "Selanjutnya",
-        onNext: () {
+        onNext: () async {
           bool hasError = false;
 
           //* Check if user is not logged in
           if (_userId == null) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text("Silakan masuk terlebih dahulu untuk memesan")),
+            //* Save order data before redirecting to login
+            await OrderCacheService.saveOrderData(
+              tripId: widget.trip.id,
+              selectedDateId: widget.selectedDate?.id,
+              pemesanData: pemesanData,
+              participants: participants,
+              totalOrder: totalOrder,
+              totalTripPrice: calculatedPrice,
             );
 
-            //* Navigate to login page
-            Navigator.pushNamed(context, "login");
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text("Silakan masuk terlebih dahulu untuk memesan"),
+                  duration: Duration(seconds: 2),
+                ),
+              );
+
+              //* Navigate to login page
+              Navigator.pushNamed(context, "login");
+            }
             return;
           }
 

@@ -66,7 +66,7 @@ class _TravelCardsState extends State<TravelCards> {
   Widget build(BuildContext context) {
     return Container(
       padding: EdgeInsets.symmetric(vertical: 16),
-      height: 360,
+      height: 380,
       decoration: BoxDecoration(
         gradient: widget.backgroundGradient,
       ),
@@ -107,7 +107,7 @@ class _TravelCardsState extends State<TravelCards> {
 
           //* Horizontal List with API
           SizedBox(
-            height: 270,
+            height: 280,
             child: FutureBuilder<List<dynamic>>(
               future: _tripsFuture,
               builder: (context, snapshot) {

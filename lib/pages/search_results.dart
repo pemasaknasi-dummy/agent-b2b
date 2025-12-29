@@ -589,7 +589,7 @@ class _SearchResultsState extends State<SearchResults> {
                                     crossAxisCount: 2,
                                     crossAxisSpacing: 12,
                                     mainAxisSpacing: 20,
-                                    childAspectRatio: 0.45,
+                                    childAspectRatio: 0.62,
                                   ),
                                   itemCount: searchResults.length,
                                   itemBuilder: (context, index) {
@@ -627,12 +627,11 @@ class _SearchResultsState extends State<SearchResults> {
                                               controller: _scrollController,
                                               padding:
                                                   const EdgeInsets.symmetric(horizontal: 16),
-                                              gridDelegate:
-                                                  const SliverGridDelegateWithFixedCrossAxisCount(
+                                              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                                                 crossAxisCount: 2,
                                                 crossAxisSpacing: 12,
                                                 mainAxisSpacing: 20,
-                                                childAspectRatio: 0.67,
+                                                childAspectRatio: 0.62,
                                               ),
                                               itemCount:
                                                   trips.length + (isLoadingMore ? 1 : 0),

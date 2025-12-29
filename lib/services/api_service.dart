@@ -72,7 +72,7 @@ class ApiService {
           refreshToken: newRefreshToken,
           expiresInMinutes: 15,
         );
-        print("Token successfully refreshed");
+        print("Token refreshed successfully");
         return true;
       } else {
         print("Failed to refresh token: ${response.statusCode}");
@@ -118,10 +118,6 @@ class ApiService {
 
       //* If token is expired or expiring in <= 60 seconds, refresh it
       if (timeLeft <= 60000) {
-
-        // TODO: Debug Token near expiry
-        // print("Token near expiry (${timeLeft ~/ 1000}s left). Refreshing...");
-
         final refreshed = await refreshTokenFlow(context: context);
         if (!refreshed) {
           print("Token refresh failed or expired.");
@@ -135,13 +131,8 @@ class ApiService {
             });
           }
         } else {
-          print("Token refreshed successfully.");
+          print("Token refreshed successfully");
         }
-
-        // TODO: Debug Token still valid
-      // } else {
-      //   print("Token still valid (${timeLeft ~/ 1000}s remaining).");
-
       }
     } catch (e) {
       print("Error while ensuring token validity: $e");

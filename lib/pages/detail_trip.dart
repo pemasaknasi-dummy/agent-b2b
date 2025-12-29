@@ -110,6 +110,27 @@ class _DetailTripState extends State<DetailTrip> {
     await _incrementShareCount(trip.id);
   }
 
+  String formatTripDateRange(DateTime startDate, int durationDays) {
+    final endDate = startDate.add(Duration(days: durationDays - 1));
+
+    if (startDate.month == endDate.month) {
+      //* Same month → "30–31 Jan"
+      return "${startDate.day}–${endDate.day} ${formatMonth(startDate)}";
+    }
+
+    //* Cross-month → "30 Jan – 1 Feb"
+    return "${startDate.day} ${formatMonth(startDate)} – ${endDate.day} ${formatMonth(endDate)}";
+  }
+
+  String formatMonth(DateTime date) {
+    const months = [
+      "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
+      "Jul", "Agu", "Sep", "Okt", "Nov", "Des"
+    ];
+    return months[date.month - 1];
+  }
+
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -366,7 +387,10 @@ class _DetailTripState extends State<DetailTrip> {
                                 final parsedDate = date.date;
                                 final remaining = date.remaining;
                                 final isAvailable = remaining > 0;
-                                final formattedDate = formatIndoDate(parsedDate);
+                                final formattedDate = formatTripDateRange(
+                                  parsedDate,
+                                  trip.days,
+                                );
 
                                 return ChoiceChip(
                                   label: Text(
@@ -378,7 +402,7 @@ class _DetailTripState extends State<DetailTrip> {
                                   ),
                                   padding: const EdgeInsets.symmetric(horizontal: 2),
                                   selected: selectedDate?.date == date.date,
-                                  onSelected: (_) => _onDateSelected(date),
+                                  onSelected: isAvailable ? (_) => _onDateSelected(date) : null,
                                   backgroundColor: isAvailable
                                       ? Colors.grey.shade100
                                       : Colors.red.shade50,

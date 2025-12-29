@@ -44,6 +44,9 @@ Future<void> main() async {
   _setupDynamicLinks();
 }
 
+//* App Links instance (lazy to avoid platform channel calls before init)
+AppLinks? _appLinks;
+
 //* Setup dynamic links after app is initialized
 void _setupDynamicLinks() {
   _appLinks ??= AppLinks();
@@ -54,8 +57,10 @@ void _setupDynamicLinks() {
   _listenForDynamicLinks();
 }
 
-//* App Links instance (lazy to avoid platform channel calls before init)
-AppLinks? _appLinks;
+//* Store pending URI and retry count
+Uri? _pendingUri;
+int _retryCount = 0;
+const int _maxRetries = 50; //* Max 5 seconds (50 * 100ms)
 
 //* Handle initial deep link when app is launched
 Future<void> _handleInitialDynamicLink() async {
@@ -71,11 +76,6 @@ Future<void> _handleInitialDynamicLink() async {
     debugPrint("Error handling initial deep link: $e");
   }
 }
-
-//* Store pending URI and retry count
-Uri? _pendingUri;
-int _retryCount = 0;
-const int _maxRetries = 50; //* Max 5 seconds (50 * 100ms)
 
 //* Wait for navigator to be ready then process deep link
 void _waitForNavigatorAndProcess(Uri uri) {
@@ -109,29 +109,45 @@ void _listenForDynamicLinks() {
 
 //* Route Handler
 void _processDeepLink(Uri link) {
-  debugPrint("Deep Link Received: $link");
+  debugPrint("Processing Deep Link: $link");
+  debugPrint("Scheme: ${link.scheme}, Host: ${link.host}, Path: ${link.path}");
 
-  //* Handle both https://travelbuddies.co.id/trip/123 and travelbuddies://trip/123
   int? tripId;
   
-  if (link.scheme == "travelbuddies" || link.scheme == "https") {
-    //* Custom scheme: travelbuddies://trip/123
-    if (link.scheme == "travelbuddies" && link.host == "trip" && link.pathSegments.isNotEmpty) {
+  //* Handle custom scheme: travelbuddies://trip/123
+  if (link.scheme == "travelbuddies" && link.host == "trip") {
+    if (link.pathSegments.isNotEmpty) {
       tripId = int.tryParse(link.pathSegments.first);
+      debugPrint("Custom scheme - Trip ID: $tripId");
+    } else if (link.path.isNotEmpty) {
+      //* Handle travelbuddies://trip/123 format
+      final pathId = link.path.replaceFirst('/', '');
+      tripId = int.tryParse(pathId);
+      debugPrint("Custom scheme path - Trip ID: $tripId");
     }
-    //* HTTPS/Universal link: https://travelbuddies.co.id/trip/123
-    else if (link.pathSegments.contains("trip")) {
-      final tripIndex = link.pathSegments.indexOf("trip");
-      if (tripIndex >= 0 && tripIndex < link.pathSegments.length - 1) {
-        tripId = int.tryParse(link.pathSegments[tripIndex + 1]);
-      }
+  }
+  //* Handle HTTPS/Universal link: https://travelbuddies.co.id/trip/123
+  else if (link.scheme == "https" && link.host.contains("travelbuddies.co.id")) {
+    if (link.pathSegments.length >= 2 && link.pathSegments[0] == "trip") {
+      tripId = int.tryParse(link.pathSegments[1]);
+      debugPrint("HTTPS link - Trip ID: $tripId");
     }
   }
 
-  if (tripId != null && navigatorKey.currentState != null) {
-    navigatorKey.currentState!.push(
-      MaterialPageRoute(builder: (_) => DetailTrip(tripId: tripId!)),
-    );
+  if (tripId != null) {
+    debugPrint("Navigating to trip detail: $tripId");
+    
+    if (navigatorKey.currentState != null && navigatorKey.currentState!.mounted) {
+      navigatorKey.currentState!.push(
+        MaterialPageRoute(
+          builder: (_) => DetailTrip(tripId: tripId!),
+        ),
+      );
+    } else {
+      debugPrint("Navigator not available for navigation");
+    }
+  } else {
+    debugPrint("Could not extract trip ID from link: $link");
   }
 }
 

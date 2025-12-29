@@ -37,6 +37,9 @@ class _DetailOrderState extends State<DetailOrder> {
   int calculatedPrice = 0;
   int? _userId;
 
+  // AvailableDate? selectedDate; //* store selected AvailableDate directly
+
+
   int resolveUnitPrice(Trip trip, AvailableDate? date) {
     if (date != null && date.price != null && date.price! > 0) {
       return date.price!;
@@ -194,16 +197,28 @@ class _DetailOrderState extends State<DetailOrder> {
 
     final hasImage = trip.images.isNotEmpty &&
       trip.images.first.url.isNotEmpty;
-    
-    final bool isUsingDatePrice =
-        widget.selectedDate?.price != null &&
-        widget.selectedDate!.price! > 0;
 
-    final bool isUsingPromo =
-        !isUsingDatePrice &&
-        widget.trip.promoPrice != null &&
-        widget.trip.promoPrice! < widget.trip.price;
+    int displayPrice = trip.price;
+    int? displayPromoPrice = trip.promoPrice;
+    // ignore: unused_local_variable
+    bool hasSpecialPrice = false;
 
+    if (widget.selectedDate != null && widget.selectedDate!.price != null && widget.selectedDate!.price! > 0) {
+      //* Date has special price - use it
+      displayPrice = widget.selectedDate!.price!;
+      displayPromoPrice = null; //* No promo when using special price
+      hasSpecialPrice = true;
+    } else if (trip.promoPrice != null && trip.promoPrice! > 0 && trip.promoPrice! < trip.price) {
+      //* Use promo price
+      displayPrice = trip.promoPrice!;
+      displayPromoPrice = trip.promoPrice;
+      hasSpecialPrice = false;
+    } else {
+      //* Use default price
+      displayPrice = trip.price;
+      displayPromoPrice = null;
+      hasSpecialPrice = false;
+    }
 
     return Scaffold(
       backgroundColor: Colors.grey.shade200,
@@ -483,10 +498,10 @@ class _DetailOrderState extends State<DetailOrder> {
 
       bottomNavigationBar: OrderBottomBar(
         title: "Total Harga",
-        price: _currencyFormatter.format(calculatedPrice),
-        promoPrice: isUsingPromo
-                ? _currencyFormatter.format(widget.trip.price * totalOrder)
-                : null,
+        price: _currencyFormatter.format(displayPrice),
+        promoPrice: displayPromoPrice != null && displayPromoPrice != displayPrice
+            ? _currencyFormatter.format(displayPromoPrice)
+            : null,
         paxText: "/Pax",
         buttonText: "Selanjutnya",
         onNext: () async {

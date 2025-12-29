@@ -150,14 +150,10 @@ class _DetailTripPageState extends State<DetailTripPage> {
     final int slots = int.tryParse(booking["slots"].toString()) ?? 1;
     final String status = booking["status"] ?? "";
     final String statusText = _getStatusText(status);
-    
-    //* Calculate trip unit price for display purposes
-    final tripPromo = parseIntSafe(trip["promoPrice"]);
-    final tripBase = parseIntSafe(trip["price"]);
-    final int tripUnitPrice = (tripPromo > 0) ? tripPromo : tripBase;
 
     //* total for main trip (price * slots) - used for display
-    final int totalTripPrice = tripUnitPrice * slots;
+    final int tripPrice = booking["items"][0]["price"];
+    final int totalTripPrice = tripPrice * slots;
 
     //* additionalOrder and additionalPrices are needed for display
     final additionalOrder = booking["additionalOrder"] as List<dynamic>? ?? [];

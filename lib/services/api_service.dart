@@ -362,6 +362,21 @@ class ApiService {
     return response;
   }
 
+  //* public unauthenticated GET
+  static Future<http.Response> publicGet(
+    String endpoint, {
+    Map<String, String>? queryParameters,
+  }) async {
+    final uri = Uri.parse("$baseUrl$endpoint").replace(
+      queryParameters: queryParameters,
+    );
+    debugPrint(uri.toString());
+    return http.get(uri, headers: {
+      "Content-Type": "application/json",
+      "Accept": "application/json",
+    });
+  }
+
   //* Generic POST
   static Future<http.Response> post(String endpoint, {Map<String, dynamic>? body}) async {
     await _ensureTokenValid();

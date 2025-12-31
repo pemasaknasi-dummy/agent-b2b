@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:app_links/app_links.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -21,27 +23,61 @@ import 'package:travel_buddies_apps/services/api_service.dart';
 //* Add global navigator key
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+// Future<void> main() async {
+//   WidgetsFlutterBinding.ensureInitialized();
 
-  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+//   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   
-  await dotenv.load(fileName: ".env");
-  await ApiService.initializeAuth();
-  await initializeDateFormatting('id_ID', null);
+//   await dotenv.load(fileName: ".env");
+//   await ApiService.initializeAuth();
+//   await initializeDateFormatting('id_ID', null);
   
-  try {
-    await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
-    );
+//   try {
+//     await Firebase.initializeApp(
+//       options: DefaultFirebaseOptions.currentPlatform,
+//     );
+//     runApp(const TravelBuddiesApp());
+//   } catch (e) {
+//     //* Handle initialization errors if necessary
+//     print("Error initializing Firebase: $e");
+//   }
+  
+//   //* Setup deep link listeners after app is running
+//   _setupDynamicLinks();
+// }
+
+void main() async {
+  // Catch all errors
+  FlutterError.onError = (FlutterErrorDetails details) {
+    FlutterError.presentError(details);
+    debugPrint('Flutter Error: ${details.exception}');
+    debugPrint('Stack trace: ${details.stack}');
+  };
+
+  runZonedGuarded(() async {
+    WidgetsFlutterBinding.ensureInitialized();
+    
+    // Your existing initialization code...
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    await dotenv.load(fileName: ".env");
+    await ApiService.initializeAuth();
+    await initializeDateFormatting('id_ID', null);
+    
+    try {
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
+    } catch (e) {
+      debugPrint("Error initializing Firebase: $e");
+    }
+    
     runApp(const TravelBuddiesApp());
-  } catch (e) {
-    //* Handle initialization errors if necessary
-    print("Error initializing Firebase: $e");
-  }
-  
-  //* Setup deep link listeners after app is running
-  _setupDynamicLinks();
+    
+    _setupDynamicLinks();
+  }, (error, stack) {
+    debugPrint('Uncaught error: $error');
+    debugPrint('Stack trace: $stack');
+  });
 }
 
 //* App Links instance (lazy to avoid platform channel calls before init)

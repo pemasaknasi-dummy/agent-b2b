@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 
@@ -20,6 +21,8 @@ class _VoucherCardState extends State<VoucherCard> {
   List<dynamic> _vouchers = [];
   bool _isLoading = false;
   int? _selectedPromoId;
+  
+  get rupiahFormatter => null;
 
   @override
   void initState() {
@@ -113,9 +116,18 @@ class _VoucherCardState extends State<VoucherCard> {
           final expiryDate = voucher["expiry"] != null
               ? DateTime.tryParse(voucher["expiry"])
               : null;
+          
+          String formatRupiah(num value) {
+            final formatter = NumberFormat.currency(
+              locale: 'id_ID',
+              symbol: 'Rp ',
+              decimalDigits: 0,
+            );
+            return formatter.format(value);
+          }
           final discount = voucher["discount"];
           final discountLabel = (discount is num && discount > 0)
-              ? "${discount % 1 == 0 ? discount.toInt() : discount}%" // prefer percent
+              ? formatRupiah(discount)
               : null;
 
           return Container(

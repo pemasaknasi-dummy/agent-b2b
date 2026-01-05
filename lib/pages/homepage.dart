@@ -123,11 +123,14 @@ class _HomePageState extends State<HomePage> {
           //* Login/Register card
           if (_userId == null || (token?.isEmpty ?? true))
           SliverToBoxAdapter(
-            child: isLoading ? const SkeletonBox(width: 100, height: 50) : LoginPromptCard(
-              onLoginTap: () {
-                Navigator.pushNamed(context, "login");
-              },
-            ),
+            child: isLoading ? const SkeletonBox(width: 100, height: 50) : Padding(
+              padding: EdgeInsets.symmetric(horizontal: 16),
+              child: LoginPromptCard(
+                onLoginTap: () {
+                  Navigator.pushNamed(context, "login");
+                },
+              ),
+            )
           ),
 
           //* Feedback

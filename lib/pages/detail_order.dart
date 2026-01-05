@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:travel_buddies_apps/models/trip.dart';
 import 'package:travel_buddies_apps/pages/order_summary.dart';
 import 'package:travel_buddies_apps/services/order_cache_service.dart';
+import 'package:travel_buddies_apps/widgets/login_prompt_card.dart';
 import 'package:travel_buddies_apps/widgets/modals/order_detail_modal.dart';
 import 'package:travel_buddies_apps/widgets/modals/participant_data_modal.dart';
 import 'package:travel_buddies_apps/widgets/nav_bar.dart';
@@ -367,7 +368,7 @@ class _DetailOrderState extends State<DetailOrder> {
                                 ),
                               ),
                               pemesanData == null
-                                ? Icon(Icons.add, color: Colors.grey.shade500)
+                                ? Icon(Icons.add_circle, color: Colors.grey.shade500, size: 25)
                                 : const Icon(Icons.check_circle_outline, color: Colors.green, size: 25),
                             ],
                           ),
@@ -380,6 +381,13 @@ class _DetailOrderState extends State<DetailOrder> {
                             "Data pemesan tidak boleh kosong",
                             style: TextStyle(color: Colors.red, fontSize: 13),
                           ),
+                        ),
+
+                        if (_userId == null)
+                        LoginPromptCard(
+                          onLoginTap: () {
+                            Navigator.pushNamed(context, "login");
+                          },
                         ),
 
                         //* Toggle if pemesan is also participant
@@ -452,21 +460,24 @@ class _DetailOrderState extends State<DetailOrder> {
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                participants[index].isNotEmpty
+                                Expanded(
+                                  child: participants[index].isNotEmpty
                                   ? Text(
                                     participants[index]["name"] ?? "Peserta ${index + 1}",
                                     style: TextStyle(color: Colors.black87),
                                     )
                                   : Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                     children: [
-                                      Icon(Icons.person_add_alt, color: Colors.grey.shade500),
-                                      const SizedBox(width: 10),
                                       Text(
                                         "Masukan data peserta ${index + 1}",
                                         style: TextStyle(color: Colors.grey.shade500, fontSize: 15),
                                       ),
+                                      Icon(Icons.add_circle, color: Colors.grey.shade500, size: 25),
                                     ],
                                   ),
+                                ),
+
                                 if (!isPemesan && participants[index].isNotEmpty)
                                   const Icon(Icons.edit, color: Colors.black54),
                                 if (isPemesan)

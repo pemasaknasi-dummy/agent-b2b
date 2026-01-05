@@ -1,5 +1,4 @@
 import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
@@ -37,8 +36,8 @@ class _TravelCardsState extends State<TravelCards> {
 
     //* Build URL based on filterSection
     final query = widget.filterSection != null
-        ? "?section=${widget.filterSection}&page=1&pageSize=5"
-        : "?page=1&pageSize=5";
+        ? "?section=${widget.filterSection}&page=1&pageSize=4"
+        : "?page=1&pageSize=4";
 
     final url = Uri.parse("$apiUrl/trips$query");
 
@@ -64,237 +63,251 @@ class _TravelCardsState extends State<TravelCards> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.symmetric(vertical: 16),
-      height: 380,
-      decoration: BoxDecoration(
-        gradient: widget.backgroundGradient,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          //* Heading Row
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.start,
-              children: [
-                Text(
-                  widget.title,
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: widget.textColor,
-                  ),
-                ),
-                IconButton(
-                  onPressed: () {
+  return Container(
+    padding: const EdgeInsets.symmetric(vertical: 16),
+    decoration: BoxDecoration(
+      gradient: widget.backgroundGradient,
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        //* Heading Row
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Text(
+            widget.title,
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: widget.textColor,
+            ),
+          ),
+        ),
+
+        const SizedBox(height: 16),
+
+        //* Grid with API
+        FutureBuilder<List<dynamic>>(
+          future: _tripsFuture,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const SizedBox(
+                height: 300,
+                child: Center(child: CircularProgressIndicator()),
+              );
+            } else if (snapshot.hasError) {
+              return SizedBox(
+                height: 300,
+                child: Center(child: Text("Error: ${snapshot.error}")),
+              );
+            } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
+              return const SizedBox(
+                height: 300,
+                child: Center(child: Text("No trips available")),
+              );
+            }
+
+            final trips = snapshot.data!;
+            final filteredTrips = trips;
+
+            return GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                mainAxisExtent: 300,
+                crossAxisSpacing: 12,
+                mainAxisSpacing: 12,
+              ),
+              itemCount: filteredTrips.length,
+              itemBuilder: (context, index) {
+                final trip = filteredTrips[index];
+
+                final category = (trip["categories"] as List?)?.isNotEmpty == true
+                    ? (trip["categories"]?[0]?["name"] ?? "General")
+                    : "General";
+                
+                final String? imageUrl = trip["image"];
+                final title = trip["title"] ?? "Untitled Trip";
+                // final rating = trip["rating"]?.toString() ?? "0";
+                final views = trip["views"]?.toString() ?? "0";
+
+                final promoPriceStr = trip["promoPrice"]?.toString();
+                final priceStr = trip["price"]?.toString();
+
+                final int? promoPrice = promoPriceStr != null ? int.tryParse(promoPriceStr) : null;
+                final int? price = priceStr != null ? int.tryParse(priceStr) : null;
+
+                return GestureDetector(
+                  onTap: () {
+                    final tripId = int.tryParse(trip["id"].toString()) ?? 0;
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (context) => SearchResults(
-                          filterSection: widget.filterSection,
-                        ),
+                        builder: (context) => DetailTrip(tripId: tripId),
                       ),
                     );
                   },
-                  icon: const Icon(Icons.arrow_forward_ios, size: 16),
-                  color: widget.textColor,
-                ),
-              ],
-            ),
-          ),
-
-          //* Horizontal List with API
-          SizedBox(
-            height: 280,
-            child: FutureBuilder<List<dynamic>>(
-              future: _tripsFuture,
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(child: CircularProgressIndicator());
-                } else if (snapshot.hasError) {
-                  return Center(child: Text("Error: ${snapshot.error}"));
-                } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                  return const Center(child: Text("No trips available"));
-                }
-
-                final trips = snapshot.data!;
-
-                //* filter by section if provided
-                final filteredTrips = trips;
-
-                return ListView.builder(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  itemCount: filteredTrips.length,
-                  itemBuilder: (context, index) {
-                    final trip = filteredTrips[index];
-
-                    final category = (trip["categories"] as List?)?.isNotEmpty == true
-                        ? (trip["categories"]?[0]?["name"] ?? "General")
-                        : "General";
-                    
-                    final String? imageUrl = trip["image"];
-                    final title = trip["title"] ?? "Untitled Trip";
-                    final rating = trip["rating"]?.toString() ?? "0";
-                    final views = trip["views"]?.toString() ?? "0";
-
-                    final promoPriceStr = trip["promoPrice"]?.toString();
-                    final priceStr = trip["price"]?.toString();
-
-                    //* Convert safely to int
-                    final int? promoPrice = promoPriceStr != null ? int.tryParse(promoPriceStr) : null;
-                    final int? price = priceStr != null ? int.tryParse(priceStr) : null;
-
-                    return GestureDetector(
-                      onTap: () {
-                        final tripId = int.tryParse(trip["id"].toString()) ?? 0;
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => DetailTrip(tripId: tripId),
-                          ),
-                        );
-                      },
-                      child: Container(
-                        width: 180,
-                        padding:const EdgeInsets.only(bottom: 5),
-                        margin: const EdgeInsets.only(right: 12),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: Colors.grey.shade300)
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.grey.shade300),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.05),
+                          blurRadius: 4,
+                          offset: const Offset(0, 2),
                         ),
-                        child: SizedBox(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Stack(
-                                    children: [
-                                      //* Image
-                                      ClipRRect(
-                                        borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
-                                        child: imageUrl != null && imageUrl.isNotEmpty
-                                            ? Image.network(
-                                                imageUrl,
-                                                height: 120,
-                                                width: double.infinity,
-                                                fit: BoxFit.cover,
-                                                errorBuilder: (_, __, ___) => Image.asset(
-                                                  "assets/empty_image.webp",
-                                                  height: 120,
-                                                  width: double.infinity,
-                                                  fit: BoxFit.cover,
-                                                ),
-                                              )
-                                            : Image.asset(
-                                                "assets/empty_image.webp",
-                                                height: 120,
-                                                width: double.infinity,
-                                                fit: BoxFit.cover,
-                                              ),
-                                      ),
-
-                                      //* Duration orange badge
-                                      Positioned(
-                                        bottom: 1,
-                                        right: 1,
-                                        child: Container(
-                                          padding: const EdgeInsets.all(4),
-                                          decoration: BoxDecoration(
-                                            color: Color(0XFFFE5E00),
-                                            borderRadius: BorderRadius.circular(3),
-                                          ),
-                                          child: Text(
-                                            "${trip['days'] ?? 0} Hari",
-                                            style: const TextStyle(
-                                              color: Colors.white,
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 8),
-
-                                  //* Category
-                                  Container(
-                                    margin: EdgeInsets.symmetric(horizontal: 8),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      color: Colors.grey.shade200,
-                                      borderRadius: BorderRadius.circular(6),
-                                    ),
-                                    child: Text(
-                                      category,
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                    ),
-                                  ),
-
-                                  const SizedBox(height: 5),
-
-                                  //* Title
-                                  Container(
-                                    margin: EdgeInsets.symmetric(horizontal: 8),
-                                    child: Text(
-                                      title,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ),
-
-                                  const SizedBox(height: 5),
-
-                                  //* Rating + Views
-                                  Container(
-                                    margin: EdgeInsets.symmetric(horizontal: 8),
-                                    child: Row(
-                                      children: [
-                                        const Icon(Icons.star,
-                                          size: 16, color: Colors.amber),
-                                        Text(
-                                          rating.toString(),
-                                          style: TextStyle(fontSize: 12),
-                                        ),
-                                        const SizedBox(width: 2),
-                                        Text(
-                                          "•${formatViews(views)} kali dilihat",
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        //* Image with duration badge
+                        Stack(
+                          children: [
+                            ClipRRect(
+                              borderRadius: const BorderRadius.vertical(
+                                top: Radius.circular(12),
                               ),
+                              child: imageUrl != null && imageUrl.isNotEmpty
+                                  ? Image.network(
+                                      imageUrl,
+                                      height: 140,
+                                      width: double.infinity,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) => Image.asset(
+                                        "assets/empty_image.webp",
+                                        height: 140,
+                                        width: double.infinity,
+                                        fit: BoxFit.cover,
+                                      ),
+                                    )
+                                  : Image.asset(
+                                      "assets/empty_image.webp",
+                                      height: 140,
+                                      width: double.infinity,
+                                      fit: BoxFit.cover,
+                                    ),
+                            ),
 
-                              //* Price (with promo handling)
-                              Container(
-                                margin: const EdgeInsets.symmetric(horizontal: 8),
-                                child: (promoPrice != null && price != null && promoPrice < price)
+                            //* Duration badge (yellow)
+                            Positioned(
+                              bottom: 8,
+                              right: 8,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFBD101),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  "${trip['days'] ?? 0} Hari",
+                                  style: const TextStyle(
+                                    color: Colors.black,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+
+                        //* Content section
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                //* Category badge
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.grey.shade200,
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    category,
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ),
+
+                                const SizedBox(height: 6),
+
+                                //* Rating with stars
+                                Row(
+                                  children: [
+                                    // Text(
+                                    //   rating,
+                                    //   style: const TextStyle(
+                                    //     fontSize: 13,
+                                    //     fontWeight: FontWeight.bold,
+                                    //   ),
+                                    // ),
+                                    // const SizedBox(width: 4),
+                                    // ...List.generate(5, (starIndex) {
+                                    //   final ratingValue = double.tryParse(rating) ?? 0.0;
+                                    //   return Icon(
+                                    //     starIndex < ratingValue.floor()
+                                    //         ? Icons.star
+                                    //         : Icons.star_border,
+                                    //     size: 14,
+                                    //     color: Colors.amber,
+                                    //   );
+                                    // }),
+                                    const SizedBox(width: 4),
+                                    Flexible(
+                                      child: Text(
+                                        "${formatViews(views)} kali Dilihat",
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          color: Colors.grey.shade600,
+                                        ),
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+
+                                const SizedBox(height: 6),
+
+                                //* Title
+                                Text(
+                                  title,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    height: 1.2,
+                                  ),
+                                ),
+
+                                const Spacer(),
+
+                                //* Price
+                                (promoPrice != null && price != null && promoPrice < price)
                                     ? Column(
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
                                           Text(
                                             Formatter.formatPrice(price),
                                             style: const TextStyle(
-                                              fontSize: 12,
+                                              fontSize: 11,
                                               color: Colors.grey,
                                               decoration: TextDecoration.lineThrough,
                                             ),
@@ -302,7 +315,7 @@ class _TravelCardsState extends State<TravelCards> {
                                           Text(
                                             Formatter.formatPrice(promoPrice),
                                             style: const TextStyle(
-                                              fontSize: 14,
+                                              fontSize: 16,
                                               fontWeight: FontWeight.bold,
                                             ),
                                           ),
@@ -311,25 +324,73 @@ class _TravelCardsState extends State<TravelCards> {
                                     : Text(
                                         Formatter.formatPrice(price ?? 0),
                                         style: const TextStyle(
-                                          fontSize: 14,
+                                          fontSize: 16,
                                           fontWeight: FontWeight.bold,
                                         ),
                                       ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                    );
-                  },
+                      ],
+                    ),
+                  ),
                 );
               },
+            );
+          },
+        ),
+
+        const SizedBox(height: 20),
+
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: GestureDetector(
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => SearchResults(
+                    filterSection: widget.filterSection,
+                  ),
+                ),
+              );
+            },
+            child: Container(
+              height: 48,
+              decoration: BoxDecoration(
+                color: const Color(0xFFE7F3FB),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: const [
+                  Text(
+                    "Lihat Semua Paket Trip",
+                    style: TextStyle(
+                      color: Color(0XFF1B75BC),
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  SizedBox(width: 8),
+                  Icon(
+                    Icons.arrow_forward_ios,
+                    size: 14,
+                    color: Color(0XFF1B75BC),
+                  ),
+                ],
+              ),
             ),
           ),
-        ],
-      ),
-    );
-  }
+        ),
+
+        const SizedBox(height: 8),
+
+      ],
+    ),
+  );
+}
 
   String formatViews(dynamic views) {
     int number = (views is int) ? views : int.tryParse(views.toString()) ?? 0;

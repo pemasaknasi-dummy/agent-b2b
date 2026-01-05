@@ -193,19 +193,10 @@ class _HomePageState extends State<HomePage> {
 
           //* Travel Cards
           SliverToBoxAdapter(
-            child: isLoading ? const TravelCardsSkeleton() : TravelCards(title: "Perjalanan Terpopuler", filterSection: "popular"),
+            child: isLoading ? const TravelCardsSkeleton() : TravelCards(title: "Trip Rekomendasi Terbaru", filterSection: "recommended"),
           ),
           SliverToBoxAdapter(
-            child: isLoading ? const TravelCardsSkeleton() : TravelCards(
-              title: "Trip Rekomendasi Terbaru",
-              filterSection: "recommended",
-              backgroundGradient: const LinearGradient(
-                colors: [Color(0xff00578D), Color(0xff0096F3)],
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
-              ),
-              textColor: Colors.white,
-            ),
+            child: isLoading ? const TravelCardsSkeleton() : TravelCards(title: "Perjalanan Terpopuler", filterSection: "popular"),
           ),
           const SliverToBoxAdapter(child: SizedBox(height: 16)),
 

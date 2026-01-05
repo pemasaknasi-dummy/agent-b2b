@@ -350,26 +350,63 @@ class _DetailOrderState extends State<DetailOrder> {
                           padding: EdgeInsets.symmetric(horizontal: 12, vertical: 16),
                           decoration: BoxDecoration(
                             border: Border.all(color: Colors.grey.shade300),
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: BorderRadius.only(topLeft: Radius.circular(8), topRight: Radius.circular(8)),
                             color: pemesanData != null ? Colors.grey.shade100 : Colors.white,
                           ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              //* Show saved name or placeholder
-                              Text(
-                                pemesanData != null
-                                    ? pemesanData!["name"] ?? "-"
-                                    : "Masukkan data pemesan",
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w400,
-                                  color: pemesanData != null ? Colors.black87 : Colors.grey.shade500,
-                                ),
+                              Row(
+                                children: [
+                                  if(pemesanData != null)
+                                  Container(
+                                    width: 30,
+                                    height: 30,
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFE9EFF6),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Icon(
+                                      pemesanData != null ? Icons.person : null,
+                                      size: 22,
+                                      color: Color(0XFF1B75BC),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  pemesanData != null
+                                    ? Text(pemesanData!["name"] ?? "-",
+                                      style: TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.bold,
+                                        color: pemesanData != null ? Colors.black87 : Colors.grey.shade500,
+                                      ),
+                                      )
+                                    : Text(
+                                      "Masukkan data pemesan",
+                                      style: TextStyle(
+                                        fontSize: 15,
+                                        color: pemesanData != null ? Colors.black87 : Colors.grey.shade500,
+                                      ),
+                                      ),
+                                ],
                               ),
                               pemesanData == null
                                 ? Icon(Icons.add_circle, color: Colors.grey.shade500, size: 25)
-                                : const Icon(Icons.check_circle_outline, color: Colors.green, size: 25),
+                                : Container(
+                                  width: 90,
+                                  height: 35,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: Colors.blue.shade50,
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    "Ubah Data",
+                                    style: TextStyle(
+                                      color: Color(0XFF1B75BC),
+                                    ),
+                                  ),
+                                  ),
                             ],
                           ),
                         ),
@@ -396,7 +433,7 @@ class _DetailOrderState extends State<DetailOrder> {
                             padding: EdgeInsetsGeometry.symmetric(horizontal: 10),
                             decoration: BoxDecoration(
                               color: Colors.blue.shade50,
-                              borderRadius: BorderRadius.circular(8),
+                              borderRadius: BorderRadius.only(bottomLeft: Radius.circular(8), bottomRight: Radius.circular(8)),
                             ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -407,7 +444,11 @@ class _DetailOrderState extends State<DetailOrder> {
                                 ),
                                 Switch(
                                   value: pemesanData?["isParticipant"] ?? false,
-                                  onChanged: _updatePemesanAsParticipant
+                                  onChanged: _updatePemesanAsParticipant,
+                                  activeColor: Colors.white,
+                                  activeTrackColor: Color(0XFF1B75BC),
+                                  inactiveThumbColor: Colors.white,
+                                  inactiveTrackColor: Colors.grey,
                                 ),
                               ],
                             ),
@@ -462,10 +503,34 @@ class _DetailOrderState extends State<DetailOrder> {
                               children: [
                                 Expanded(
                                   child: participants[index].isNotEmpty
-                                  ? Text(
-                                    participants[index]["name"] ?? "Peserta ${index + 1}",
-                                    style: TextStyle(color: Colors.black87),
-                                    )
+                                  ? Row(
+                                    children: [
+                                      Container(
+                                        width: 30,
+                                        height: 30,
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFE9EFF6),
+                                          borderRadius: BorderRadius.circular(8),
+                                        ),
+                                        child: Icon(
+                                          pemesanData != null ? Icons.person : null,
+                                          size: 22,
+                                          color: Color(0XFF1B75BC),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        child: Text(
+                                          participants[index]["name"] ?? "Peserta ${index + 1}",
+                                          style: const TextStyle(
+                                            color: Colors.black87,
+                                            fontWeight: FontWeight.bold
+                                          ),
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ],
+                                  )
                                   : Row(
                                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                     children: [
@@ -479,9 +544,37 @@ class _DetailOrderState extends State<DetailOrder> {
                                 ),
 
                                 if (!isPemesan && participants[index].isNotEmpty)
-                                  const Icon(Icons.edit, color: Colors.black54),
+                                  Container(
+                                    width: 90,
+                                    height: 35,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: Colors.blue.shade50,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Text(
+                                      "Ubah Data",
+                                      style: TextStyle(
+                                        color: Color(0XFF1B75BC),
+                                      ),
+                                    ),
+                                  ),
                                 if (isPemesan)
-                                  const Icon(Icons.edit, color: Colors.black54),
+                                  Container(
+                                    width: 90,
+                                    height: 35,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: Colors.blue.shade50,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Text(
+                                      "Ubah Data",
+                                      style: TextStyle(
+                                        color: Color(0XFF1B75BC),
+                                      ),
+                                    ),
+                                  ),
                               ],
                             ),
                           ),
@@ -509,9 +602,9 @@ class _DetailOrderState extends State<DetailOrder> {
 
       bottomNavigationBar: OrderBottomBar(
         title: "Total Harga",
-        price: _currencyFormatter.format(displayPrice),
+        price: _currencyFormatter.format(calculatedPrice),
         promoPrice: displayPromoPrice != null && displayPromoPrice != displayPrice
-            ? _currencyFormatter.format(displayPromoPrice)
+            ? _currencyFormatter.format(displayPromoPrice * totalOrder)
             : null,
         paxText: "/Pax",
         buttonText: "Selanjutnya",

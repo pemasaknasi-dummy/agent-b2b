@@ -116,7 +116,7 @@ class _PromoPageState extends State<PromoPage> {
   }
 
   void _applyPromo() {
-    final code = _promoCodeController.text.trim().toUpperCase();
+    final code = _promoCodeController.text.trim();
 
     if (code.isEmpty) {
       //* If search is empty, show empty state (no promos)
@@ -129,14 +129,14 @@ class _PromoPageState extends State<PromoPage> {
 
     //* Filter promos by exact code match (case-insensitive)
     final matchedPromos = _allPromos.where((promo) {
-      final promoCode = (promo["code"] ?? "").toString().toUpperCase();
+      final promoCode = (promo["code"] ?? "").toString();
       return promoCode == code; //* Exact match only, not partial
     }).toList();
 
     setState(() {
       if (matchedPromos.isEmpty) {
         _filteredPromos = [];
-        _promoError = "Kode voucher tidak ditemukan";
+        _promoError = "Kode voucher tidak valid";
       } else {
         _filteredPromos = matchedPromos;
         _promoError = null;

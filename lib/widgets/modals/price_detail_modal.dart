@@ -63,11 +63,10 @@ class PriceDetailModal extends StatelessWidget {
       },
     );
 
-    //* Discount and final price
+    //* Discount and final price (fixed amount, not percentage)
     final int subtotal = basePriceTotal + totalAddOnPrice;
-    final double discountAmount =
-        (voucherDiscount > 0) ? subtotal * (voucherDiscount / 100) : 0;
-    final double finalPrice = subtotal - discountAmount;
+    final int discountAmount = voucherDiscount;
+    final int finalPrice = subtotal - discountAmount;
 
     return DraggableScrollableSheet(
       expand: false,
@@ -201,7 +200,7 @@ class PriceDetailModal extends StatelessWidget {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
-                                "Diskon Voucher ($voucherDiscount%)",
+                                "Diskon Voucher",
                                 style: const TextStyle(
                                   fontSize: 14,
                                   color: Colors.green,

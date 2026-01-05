@@ -76,11 +76,10 @@ class OrderSummaryBottomBar extends StatelessWidget {
       },
     );
 
-    //* Discount and final price
+    //* Discount and final price (fixed amount, not percentage)
     final int subtotal = basePriceTotal + totalAddOnPrice;
-    final double discountAmount =
-        (voucherDiscount > 0) ? subtotal * (voucherDiscount / 100) : 0;
-    final double finalPrice = subtotal - discountAmount;
+    final int discountAmount = voucherDiscount;
+    final int finalPrice = subtotal - discountAmount;
 
     return Container(
       decoration: BoxDecoration(

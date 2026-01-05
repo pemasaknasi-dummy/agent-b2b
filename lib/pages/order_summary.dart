@@ -2,8 +2,10 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:travel_buddies_apps/helpers/formatter.dart';
 import 'package:travel_buddies_apps/models/trip.dart';
 import 'package:travel_buddies_apps/pages/payment_method.dart';
+import 'package:travel_buddies_apps/pages/promopage.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/src/payment_webview.dart';
 import 'package:travel_buddies_apps/widgets/add_on.dart';
@@ -12,7 +14,7 @@ import 'package:travel_buddies_apps/widgets/order_summary_bottom_bar.dart';
 import 'package:travel_buddies_apps/widgets/participant_data.dart';
 import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
 import 'package:travel_buddies_apps/widgets/terms_web_view.dart';
-import 'package:travel_buddies_apps/widgets/voucher_card.dart';
+// import 'package:travel_buddies_apps/widgets/voucher_card.dart';
 
 class OrderSummary extends StatefulWidget {
   final Trip trip;
@@ -44,7 +46,8 @@ class _OrderSummaryState extends State<OrderSummary> {
   int _addOnTotal = 0;
   int totalOrder = 4;
   int? _selectedVoucherId;
-  double _voucherDiscount = 0.0;
+  int _voucherDiscount = 0; //* Fixed amount discount (not percentage)
+  Map<String, dynamic>? _selectedPromo;
 
   Map<String, String>? selectedPayment;
   List<Map<String, dynamic>> selectedAddOns = [];
@@ -139,6 +142,132 @@ class _OrderSummaryState extends State<OrderSummary> {
     setState(() => _isLoading = false);
   }
 
+  void _removePromo() {
+    setState(() {
+      _selectedPromo = null;
+      _selectedVoucherId = null;
+      _voucherDiscount = 0;
+    });
+  }
+
+  Widget _buildAppliedPromoCard() {
+    final discount = (_selectedPromo?["discount"] as num?)?.toInt() ?? 0;
+    final description = _selectedPromo?["description"]?.toString() ?? "";
+    final code = _selectedPromo?["code"]?.toString() ?? "";
+    final quota = _selectedPromo?["quota"];
+    final quotaText = quota != null ? " ($quota)" : "";
+
+    return Column(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                const Color(0xFFE3F2FD), // Light blue
+                const Color(0xFFBBDEFB), // Slightly darker blue
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: const Color(0xFF90CAF9),
+              width: 1,
+            ),
+          ),
+          child: Row(
+            children: [
+              //* Success Icon
+              Container(
+                width: 40,
+                height: 40,
+                decoration: const BoxDecoration(
+                  color: Colors.green,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.check,
+                  color: Colors.white,
+                  size: 24,
+                ),
+              ),
+              const SizedBox(width: 12),
+              //* Promo Info
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      "Diskon ${Formatter.formatPrice(discount)}",
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black87,
+                      ),
+                    ),
+                    if (description.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        "$description$quotaText",
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: Colors.grey.shade700,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                    const SizedBox(height: 8),
+                    Text(
+                      code,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        //* Hapus Promo Button
+        SizedBox(
+          width: double.infinity,
+          child: ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red.shade50,
+              foregroundColor: Colors.red,
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+                side: BorderSide(color: Colors.red.shade200),
+              ),
+              elevation: 0,
+            ),
+            onPressed: _removePromo,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Text(
+                  "Hapus Promo",
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Icon(Icons.close, size: 18, color: Colors.red),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final destinationId = widget.trip.destinations.isNotEmpty
@@ -149,9 +278,9 @@ class _OrderSummaryState extends State<OrderSummary> {
     //* Use calculated trip price instead of widget.totalTripPrice
     final int baseTripPrice = calculatedTripPrice;
 
-    //* Total after discount
-    final double discountAmount = (baseTripPrice + _addOnTotal) * _voucherDiscount;
-    final double discountedTotal = (baseTripPrice + _addOnTotal) - discountAmount;
+    //* Total after discount (fixed amount, not percentage)
+    final int discountAmount = _voucherDiscount;
+    final int discountedTotal = (baseTripPrice + _addOnTotal) - discountAmount;
 
     final String formattedDate = widget.selectedDate != null
         ? DateFormat('dd/MM/yyyy', 'id_ID').format(widget.selectedDate!.date)
@@ -372,10 +501,11 @@ class _OrderSummaryState extends State<OrderSummary> {
 
             //* Code Promo
             Container(
+              width: double.infinity,
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(10),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -385,21 +515,44 @@ class _OrderSummaryState extends State<OrderSummary> {
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 16),
-                  SizedBox(
-                    width: double.infinity,
-                    child: TextField(
-                      decoration: InputDecoration(
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: BorderSide(
-                            color: Colors.grey.shade300,
-                          )
-                        ),
-                        hintText: "Masukkan kode vouchermu",
-                        hintStyle: TextStyle(color: Colors.grey.shade500, fontSize: 15),
-                      ),
-                    ),
-                  ),
+                  _selectedPromo == null
+                      ? Padding(
+                          padding: const EdgeInsets.all(5),
+                          child: GestureDetector(
+                            onTap: () async {
+                              final result = await Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => const PromoPage(showAppBar: true),
+                                ),
+                              );
+
+                              if (result != null && result is Map<String, dynamic>) {
+                                setState(() {
+                                  //* Store the selected promo data
+                                  _selectedPromo = result;
+                                  //* Apply the selected promo (fixed amount discount)
+                                  _voucherDiscount = (result["discount"] as num?)?.toInt() ?? 0;
+                                  _selectedVoucherId = result["id"] as int?;
+                                });
+                              }
+                            },
+                            child: Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                border: Border.all(color: Colors.grey.shade300),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                "Temukan tempat liburanmu",
+                                style: TextStyle(color: Color(0xff828282), fontSize: 16),
+                              ),
+                            ),
+                          ),
+                        )
+                      : _buildAppliedPromoCard(),
                 ],
               ),
             ),
@@ -407,31 +560,31 @@ class _OrderSummaryState extends State<OrderSummary> {
             const SizedBox(height: 16),
 
             //* Voucher
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    "Voucher yang pas untukmu",
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 16),
-                  VoucherCard(
-                    onClaimSuccess: (voucher) {
-                      setState(() {
-                        _voucherDiscount = (voucher["discount"] ?? 0) / 100.0;
-                        _selectedVoucherId = voucher["id"];
-                      });
-                    },
-                  ),
-                ],
-              ),
-            ),
+            // Container(
+            //   padding: const EdgeInsets.all(16),
+            //   decoration: BoxDecoration(
+            //     color: Colors.white,
+            //     borderRadius: BorderRadius.circular(12),
+            //   ),
+            //   child: Column(
+            //     crossAxisAlignment: CrossAxisAlignment.start,
+            //     children: [
+            //       const Text(
+            //         "Voucher yang pas untukmu",
+            //         style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            //       ),
+            //       const SizedBox(height: 16),
+            //       VoucherCard(
+            //         onClaimSuccess: (voucher) {
+            //           setState(() {
+            //             _voucherDiscount = (voucher["discount"] ?? 0) / 100.0;
+            //             _selectedVoucherId = voucher["id"];
+            //           });
+            //         },
+            //       ),
+            //     ],
+            //   ),
+            // ),
           ],
         ),
       ),
@@ -668,10 +821,10 @@ class _OrderSummaryState extends State<OrderSummary> {
               }
             },
             trip: widget.trip,
-            totalPrice: discountedTotal.toInt(),
+            totalPrice: discountedTotal,
             selectedAddOns: selectedAddOns,
             totalOrder: widget.totalOrder,
-            voucherDiscount: (_voucherDiscount * 100).round(),
+            voucherDiscount: _voucherDiscount,
             unitPrice: unitPrice,
             selectedDate: widget.selectedDate,
           ),

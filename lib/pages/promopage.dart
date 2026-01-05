@@ -1,9 +1,18 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:travel_buddies_apps/services/api_service.dart';
+import 'package:travel_buddies_apps/widgets/promo_card.dart';
 import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
 
 class PromoPage extends StatefulWidget {
-  const PromoPage({super.key});
+  final bool showAppBar;
+
+  const PromoPage({
+    super.key,
+    this.showAppBar = false, //* Default to false (no back button) for MainScreen navigation
+  });
 
   @override
   State<PromoPage> createState() => _PromoPageState();
@@ -11,7 +20,13 @@ class PromoPage extends StatefulWidget {
 
 class _PromoPageState extends State<PromoPage> {
   bool _isLoading = true;
-  late List<Map<String, dynamic>> promos;
+  bool promoApplied = false;
+  String? _promoError;
+  int discountAmount = 0;
+
+  List<Map<String, dynamic>> _allPromos = [];
+  List<Map<String, dynamic>> _filteredPromos = [];
+  final TextEditingController _promoCodeController = TextEditingController();
 
   @override
   void initState() {
@@ -19,15 +34,116 @@ class _PromoPageState extends State<PromoPage> {
     _loadPromos();
   }
 
+  @override
+  void dispose() {
+    _promoCodeController.dispose();
+    super.dispose();
+  }
+
   Future<void> _loadPromos() async {
-    //* simulate API request delay
-    await Future.delayed(const Duration(seconds: 1));
+    try {
+      setState(() => _isLoading = true);
+
+      final prefs = await SharedPreferences.getInstance();
+      final userId = prefs.getInt("userId");
+
+      if (userId == null) {
+        debugPrint("No userId found in SharedPreferences!");
+        setState(() {
+          _allPromos = [];
+          _filteredPromos = [];
+          _isLoading = false;
+        });
+        return;
+      }
+
+      final response = await ApiService.get("/promos/by-user/$userId");
+
+      if (response.statusCode == 200) {
+        final decoded = jsonDecode(response.body);
+        List<dynamic> promosList = [];
+
+        //* Handle different response formats
+        if (decoded is List) {
+          promosList = decoded;
+        } else if (decoded is Map<String, dynamic>) {
+          final data = decoded["data"];
+          if (data is List) {
+            promosList = data;
+          } else if (data is Map<String, dynamic>) {
+            final items = data["items"];
+            if (items is List) {
+              promosList = items;
+            }
+          }
+          //* Fallback when API returns a single promo object
+          if (promosList.isEmpty && decoded.containsKey("id")) {
+            promosList = [decoded];
+          }
+        }
+
+        //* Filter only usable promos
+        final usablePromos = promosList.where((promo) {
+          final isUsable = promo["isUsable"];
+          if (isUsable is bool) return isUsable;
+          if (isUsable is num) return isUsable != 0;
+          return true;
+        }).map((promo) => promo as Map<String, dynamic>).toList();
+
+        setState(() {
+          _allPromos = usablePromos;
+          _filteredPromos = usablePromos; //* Initially show all promos
+          _isLoading = false;
+        });
+
+        debugPrint("Loaded ${_allPromos.length} promos");
+      } else {
+        debugPrint("Failed to load promos: ${response.statusCode}");
+        setState(() {
+          _allPromos = [];
+          _filteredPromos = [];
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      debugPrint("Error fetching promos: $e");
+      setState(() {
+        _allPromos = [];
+        _filteredPromos = [];
+        _isLoading = false;
+      });
+    }
+  }
+
+  void _applyPromo() {
+    final code = _promoCodeController.text.trim().toUpperCase();
+
+    if (code.isEmpty) {
+      //* If search is empty, show all promos
+      setState(() {
+        _filteredPromos = _allPromos;
+        _promoError = null;
+      });
+      return;
+    }
+
+    //* Filter promos by code (case-insensitive)
+    final matchedPromos = _allPromos.where((promo) {
+      final promoCode = (promo["code"] ?? "").toString().toUpperCase();
+      return promoCode.contains(code);
+    }).toList();
 
     setState(() {
-      promos = [];
-
-      _isLoading = false;
+      if (matchedPromos.isEmpty) {
+        _filteredPromos = [];
+        _promoError = "Kode voucher tidak ditemukan";
+      } else {
+        _filteredPromos = matchedPromos;
+        _promoError = null;
+      }
     });
+
+    debugPrint("Searching for code '$code': found ${matchedPromos.length} promos");
   }
 
   @override
@@ -40,13 +156,47 @@ class _PromoPageState extends State<PromoPage> {
 
     return Scaffold(
       backgroundColor: Colors.grey.shade100,
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(5),
-        child: AppBar(
-          backgroundColor: Colors.white,
-          elevation: 0.5,
-        ),
-      ),
+      appBar: widget.showAppBar
+          ? AppBar(
+              backgroundColor: Colors.white,
+              leading: IconButton(
+                icon: const Icon(Icons.arrow_back, color: Colors.black),
+                onPressed: () => Navigator.pop(context),
+              ),
+              title: const Text(
+                "Promo",
+                style: TextStyle(
+                  color: Colors.black,
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              centerTitle: true,
+              systemOverlayStyle: const SystemUiOverlayStyle(
+                statusBarColor: Colors.transparent,
+                statusBarIconBrightness: Brightness.dark,
+              ),
+            )
+          : AppBar(
+              backgroundColor: Colors.white,
+              automaticallyImplyLeading: false, //* No back button when used in MainScreen
+              title: const Text(
+                "Promo",
+                style: TextStyle(
+                  color: Colors.black,
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              bottom: PreferredSize(
+                preferredSize: const Size.fromHeight(1.0),
+                child: Container(
+                  color: Colors.grey.shade300,
+                  height: 1,
+                ),
+              ),
+              centerTitle: true,
+            ),
 
       body: _isLoading
           ? const SkeletonPromoPage()
@@ -56,7 +206,7 @@ class _PromoPageState extends State<PromoPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  //* ALWAYS VISIBLE — Input Kode Promo
+                  //* Always Visible — Input Kode Promo
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
@@ -85,11 +235,11 @@ class _PromoPageState extends State<PromoPage> {
                           children: [
                             Expanded(
                               child: TextField(
+                                controller: _promoCodeController,
                                 decoration: InputDecoration(
                                   hintText: "Masukan kode vouchermu",
-                                  hintStyle: TextStyle(
-                                    color: Colors.grey.shade400,
-                                  ),
+                                  errorText: _promoError,
+                                  hintStyle: TextStyle(color: Colors.grey.shade400),
                                   border: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(8),
                                   ),
@@ -110,9 +260,7 @@ class _PromoPageState extends State<PromoPage> {
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                               ),
-                              onPressed: () {
-                                // TODO: aksi cari promo
-                              },
+                              onPressed: _applyPromo,
                               child: const Text(
                                 "Cari",
                                 style: TextStyle(color: Colors.white),
@@ -126,123 +274,38 @@ class _PromoPageState extends State<PromoPage> {
 
                   const SizedBox(height: 20),
 
-                  //* CONTENT — Either Empty State or Promo list
+                  //* Content — Either Empty State or Promo list
                   Expanded(
-                    child: promos.isEmpty
+                    child: _filteredPromos.isEmpty
                         ? _buildEmptyState()
                         : ListView.builder(
-                            itemCount: promos.length,
+                            itemCount: _filteredPromos.length,
                             itemBuilder: (context, index) {
-                              final promo = promos[index];
-                              return Container(
-                                margin: const EdgeInsets.only(bottom: 16),
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(12),
-                                  image: DecorationImage(
-                                    image: NetworkImage(promo["image"]!),
-                                    fit: BoxFit.cover,
-                                  ),
-                                ),
-                                child: Container(
-                                  padding: const EdgeInsets.all(16),
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(12),
-                                    gradient: LinearGradient(
-                                      colors: [
-                                        Colors.black.withOpacity(0.6),
-                                        Colors.black.withOpacity(0.3),
-                                      ],
-                                      begin: Alignment.bottomCenter,
-                                      end: Alignment.topCenter,
-                                    ),
-                                  ),
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      //* Title & Claim button
-                                      Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          Text(
-                                            promo["title"]!,
-                                            style: const TextStyle(
-                                              color: Colors.white,
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.bold,
-                                            ),
-                                          ),
-                                          ElevatedButton(
-                                            style: ElevatedButton.styleFrom(
-                                              backgroundColor: Colors.yellow,
-                                              padding: const EdgeInsets.symmetric(
-                                                  horizontal: 16, vertical: 8),
-                                              shape: RoundedRectangleBorder(
-                                                borderRadius:
-                                                    BorderRadius.circular(8),
-                                              ),
-                                            ),
-                                            onPressed: () {
-                                              // TODO: klaim promo
-                                            },
-                                            child: const Text(
-                                              "Klaim",
-                                              style: TextStyle(
-                                                color: Colors.black,
-                                                fontWeight: FontWeight.bold,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        promo["desc"]!,
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                        ),
-                                      ),
-
-                                      const SizedBox(height: 12),
-
-                                      //* Kode tiket & tanggal
-                                      Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          _buildChip(
-                                              "Kode Tiket : ${promo["kode"]}"),
-                                          _buildChip(promo["date"]!),
-                                        ],
-                                      ),
-                                    ],
-                                  ),
-                                ),
+                              final promo = _filteredPromos[index];
+                              final expiryStr = promo["expiry"]?.toString() ?? "";
+                              final expiryDate = expiryStr.isNotEmpty
+                                  ? DateTime.tryParse(expiryStr)
+                                  : null;
+                              
+                              return PromoCard(
+                                imageUrl: promo["image"]?.toString() ?? "",
+                                discountAmount: (promo["discount"] as num?)?.toInt() ?? 0,
+                                title: promo["name"]?.toString() ?? "",
+                                description: promo["description"]?.toString() ?? "",
+                                promoCode: promo["code"]?.toString() ?? "",
+                                expiryDate: expiryDate ?? DateTime.now(),
+                                onClaim: () {
+                                  //* Navigate back to OrderSummary with selected promo
+                                  debugPrint("Claiming promo: ${promo["code"]}");
+                                  Navigator.pop(context, promo);
+                                },
                               );
                             },
-                          ),
+                          )
                   ),
                 ],
               ),
             ),
-    );
-  }
-
-  Widget _buildChip(String text) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: Colors.black.withOpacity(0.5),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        text,
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 12,
-        ),
-      ),
     );
   }
 

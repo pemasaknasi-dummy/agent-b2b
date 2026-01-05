@@ -92,7 +92,7 @@ class _PromoPageState extends State<PromoPage> {
 
         setState(() {
           _allPromos = usablePromos;
-          _filteredPromos = usablePromos; //* Initially show all promos
+          _filteredPromos = []; //* Initially show no promos (empty state)
           _isLoading = false;
         });
 
@@ -119,18 +119,18 @@ class _PromoPageState extends State<PromoPage> {
     final code = _promoCodeController.text.trim().toUpperCase();
 
     if (code.isEmpty) {
-      //* If search is empty, show all promos
+      //* If search is empty, show empty state (no promos)
       setState(() {
-        _filteredPromos = _allPromos;
+        _filteredPromos = [];
         _promoError = null;
       });
       return;
     }
 
-    //* Filter promos by code (case-insensitive)
+    //* Filter promos by exact code match (case-insensitive)
     final matchedPromos = _allPromos.where((promo) {
       final promoCode = (promo["code"] ?? "").toString().toUpperCase();
-      return promoCode.contains(code);
+      return promoCode == code; //* Exact match only, not partial
     }).toList();
 
     setState(() {

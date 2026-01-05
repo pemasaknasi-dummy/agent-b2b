@@ -1,10 +1,12 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/widgets/category_cards.dart';
 import 'package:travel_buddies_apps/widgets/family_community.dart';
 import 'package:travel_buddies_apps/widgets/header.dart';
+import 'package:travel_buddies_apps/widgets/login_prompt_card.dart';
 import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
 import 'package:travel_buddies_apps/widgets/travel_cards.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -18,6 +20,8 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   int _selectedIndex = 0;
+  int? _userId;
+  String? token;
   bool isLoading = true;
 
   final String? baseUrl = dotenv.env['API_BASE_URL'];
@@ -26,6 +30,19 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _fetchData() async {
     await ApiService.get("/categories");
+    
+    final prefs = await SharedPreferences.getInstance();
+    _userId = prefs.getInt("userId");
+
+    // TODO: for debugging get Token
+    token = prefs.getString("auth_token");
+
+    if (_userId == null) {
+      setState(() {
+        isLoading = false; //* stop loading if no userId
+      });
+      return;
+    }
 
     setState(() {
       isLoading = false;
@@ -99,6 +116,16 @@ class _HomePageState extends State<HomePage> {
                 }
 
                 return HeaderSlider(images: slides);
+              },
+            ),
+          ),
+
+          //* Login/Register card
+          if (_userId == null || (token?.isEmpty ?? true))
+          SliverToBoxAdapter(
+            child: isLoading ? const SkeletonBox(width: 100, height: 50) : LoginPromptCard(
+              onLoginTap: () {
+                Navigator.pushNamed(context, "login");
               },
             ),
           ),

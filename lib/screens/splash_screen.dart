@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -49,11 +50,35 @@ class _SplashScreenState extends State<SplashScreen> {
       }
     } catch (e) {
       debugPrint("Error loading version (debug safe): $e");
-      // if (!_isDisposed && mounted) {
-      //   setState(() {
-      //     appVersion = "V1.3.9";
-      //   });
-      // }
+    }
+  }
+
+  Future<void> _requestNotificationPermission() async {
+    try {
+      final messaging = FirebaseMessaging.instance;
+
+      final settings = await messaging.requestPermission(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+
+      debugPrint(
+        "Notification permission status: ${settings.authorizationStatus}",
+      );
+
+      if (settings.authorizationStatus ==
+          AuthorizationStatus.authorized ||
+          settings.authorizationStatus ==
+          AuthorizationStatus.provisional) {
+
+        final token = await messaging.getToken();
+        debugPrint("FCM Token: $token");
+
+        // TODO: send token to backend if needed
+      }
+    } catch (e) {
+      debugPrint("Notification permission error: $e");
     }
   }
 
@@ -82,7 +107,7 @@ class _SplashScreenState extends State<SplashScreen> {
       debugPrint("Checking for force update...");
       final updateInfo = await ForceUpdateService.checkForUpdate();
       
-      // Check if widget is still mounted before setState
+      //* Check if widget is still mounted before setState
       if (!_isDisposed && mounted) {
         setState(() {
           _isCheckingUpdate = false;
@@ -121,7 +146,9 @@ class _SplashScreenState extends State<SplashScreen> {
         }
       }
 
-      // Add splash delay
+      await _requestNotificationPermission();
+
+      //* Add splash delay
       await Future.delayed(const Duration(seconds: 2));
 
       if (!mounted || _isDisposed) {
@@ -129,7 +156,7 @@ class _SplashScreenState extends State<SplashScreen> {
         return;
       }
 
-      // Navigate to main screen
+      //* Navigate to main screen
       Navigator.pushReplacementNamed(context, "/");
       debugPrint("Navigation completed");
       
@@ -137,7 +164,7 @@ class _SplashScreenState extends State<SplashScreen> {
       debugPrint("Error in _initApp: $e");
       debugPrint("Stack trace: $stackTrace");
       
-      // Always show UI even if update check fails
+      //* Always show UI even if update check fails
       if (!_isDisposed && mounted) {
         setState(() {
           _isCheckingUpdate = false;

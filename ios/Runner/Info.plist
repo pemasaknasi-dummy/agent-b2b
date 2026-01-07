@@ -4,6 +4,7 @@
 <dict>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 
@@ -33,6 +34,9 @@
 
 	<key>CFBundleSignature</key>
 	<string>????</string>
+
+	<key>NSUserNotificationUsageDescription</key>
+	<string>Kami menggunakan notifikasi untuk update perjalanan dan promo.</string>
 
 	<key>CFBundleURLTypes</key>
 	<array>

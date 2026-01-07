@@ -556,8 +556,18 @@ class _SearchResultsState extends State<SearchResults> {
                               const EdgeInsets.all(10),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(8),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
                             borderSide: BorderSide(
-                              color: isFocused ? Colors.blue : Colors.grey,
+                              color: Colors.grey,
+                              width: 1.5,
+                            ),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(8),
+                            borderSide: BorderSide(
+                              color: Colors.blue,
                               width: 1.5,
                             ),
                           ),
@@ -714,7 +724,7 @@ class _SearchResultsState extends State<SearchResults> {
     final category = (trip["categories"] as List?)?.isNotEmpty == true
                         ? (trip["categories"]?[0]?["name"] ?? "General")
                         : "General";
-    final rating = trip["rating"]?.toString() ?? "0";
+    // final rating = trip["rating"]?.toString() ?? "0";
     final views = trip["views"]?.toString() ?? "0";
     final promoPriceStr = trip["promoPrice"]?.toString();
     final priceStr = trip["price"]?.toString();
@@ -826,26 +836,43 @@ class _SearchResultsState extends State<SearchResults> {
                         height: 1.2,
                       ),
                     ),
+
                     const SizedBox(height: 4),
+
                     Row(
                       children: [
-                        Icon(Icons.star, size: 14, color: Colors.amber),
-                        const SizedBox(width: 2),
-                        Text(
-                          rating,
-                          style: TextStyle(fontSize: 12),
-                        ),
-                        const SizedBox(width: 2),
-                        Expanded(
+                        // Text(
+                        //   rating,
+                        //   style: const TextStyle(
+                        //     fontSize: 13,
+                        //     fontWeight: FontWeight.bold,
+                        //   ),
+                        // ),
+                        // const SizedBox(width: 4),
+                        // ...List.generate(5, (starIndex) {
+                        //   final ratingValue = double.tryParse(rating) ?? 0.0;
+                        //   return Icon(
+                        //     starIndex < ratingValue.floor()
+                        //         ? Icons.star
+                        //         : Icons.star_border,
+                        //     size: 14,
+                        //     color: Colors.amber,
+                        //   );
+                        // }),
+                        const SizedBox(width: 4),
+                        Flexible(
                           child: Text(
-                            "• ${formatViews(views)} kali dilihat",
-                            style: TextStyle(fontSize: 12),
+                            "${formatViews(views)} kali dilihat",
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey.shade600,
+                            ),
                             overflow: TextOverflow.ellipsis,
-                            maxLines: 1,
                           ),
                         ),
                       ],
                     ),
+                    
                     const Spacer(),
                     
                     //* Price (with promo handling)

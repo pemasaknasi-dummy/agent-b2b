@@ -248,6 +248,20 @@ class _TravelCardsState extends State<TravelCards> {
 
                                 const SizedBox(height: 6),
 
+                                //* Title
+                                Text(
+                                  title,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    height: 1.2,
+                                  ),
+                                ),
+
+                                const SizedBox(height: 6),
+
                                 //* Rating with stars
                                 Row(
                                   children: [
@@ -272,29 +286,15 @@ class _TravelCardsState extends State<TravelCards> {
                                     const SizedBox(width: 4),
                                     Flexible(
                                       child: Text(
-                                        "${formatViews(views)} kali Dilihat",
+                                        "${formatViews(views)} kali dilihat",
                                         style: TextStyle(
-                                          fontSize: 11,
+                                          fontSize: 12,
                                           color: Colors.grey.shade600,
                                         ),
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                     ),
                                   ],
-                                ),
-
-                                const SizedBox(height: 6),
-
-                                //* Title
-                                Text(
-                                  title,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                    height: 1.2,
-                                  ),
                                 ),
 
                                 const Spacer(),

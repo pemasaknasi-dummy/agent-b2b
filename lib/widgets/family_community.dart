@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:travel_buddies_apps/pages/family_community_form.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 
 class FamilyCommunity extends StatelessWidget {
   const FamilyCommunity({super.key});
@@ -55,7 +55,12 @@ class FamilyCommunity extends StatelessWidget {
               onPressed: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (_) => const FamilyCommunityForm()),
+                  MaterialPageRoute(
+                    builder: (context) => const _InAppWebViewPage(
+                      title: "Private Trip",
+                      url: "https://travelbuddies.co.id/private-trip",
+                    ),
+                  ),
                 );
               },
               child: const Text(
@@ -68,6 +73,56 @@ class FamilyCommunity extends StatelessWidget {
             )
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _InAppWebViewPage extends StatefulWidget {
+  final String title;
+  final String url;
+
+  const _InAppWebViewPage({
+    required this.title,
+    required this.url,
+  });
+
+  @override
+  State<_InAppWebViewPage> createState() => _InAppWebViewPageState();
+}
+
+class _InAppWebViewPageState extends State<_InAppWebViewPage> {
+  bool _isLoading = true;
+  late final WebViewController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setNavigationDelegate(
+        NavigationDelegate(
+          onPageStarted: (_) => setState(() => _isLoading = true),
+          onPageFinished: (_) => setState(() => _isLoading = false),
+        ),
+      )
+      ..loadRequest(Uri.parse(widget.url));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.title),
+        backgroundColor: Colors.white,
+        foregroundColor: Colors.black,
+      ),
+      body: Stack(
+        children: [
+          WebViewWidget(controller: _controller),
+          if (_isLoading)
+            const Center(child: CircularProgressIndicator()),
+        ],
       ),
     );
   }

@@ -204,14 +204,14 @@ class _TravelCardsState extends State<TravelCards> {
                                   vertical: 5,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFFBD101),
+                                  color: const Color(0XFFFE5E00),
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
                                   "${trip['days'] ?? 0} Hari",
                                   style: const TextStyle(
-                                    color: Colors.black,
-                                    fontSize: 13,
+                                    color: Colors.white,
+                                    fontSize: 12,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),

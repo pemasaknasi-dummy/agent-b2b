@@ -136,24 +136,24 @@ class _PaymentMethodState extends State<PaymentMethod> {
           const SizedBox(height: 16),
 
           //* Offline Outlet
-          sectionCard(
-            title: "Bayar Tunai Mitra/Agen",
-            subtitle: "Lunasi pembayaran di mitra atau agen",
-            color: Colors.deepPurple.shade50,
-            children: [
-              paymentOption(
-                id: "INDOMARET",
-                label: "Indomaret",
-                assetPath: "assets/indomaret.webp",
-              ),
+          // sectionCard(
+          //   title: "Bayar Tunai Mitra/Agen",
+          //   subtitle: "Lunasi pembayaran di mitra atau agen",
+          //   color: Colors.deepPurple.shade50,
+          //   children: [
+          //     paymentOption(
+          //       id: "INDOMARET",
+          //       label: "Indomaret",
+          //       assetPath: "assets/indomaret.webp",
+          //     ),
               // paymentOption(
               //   id: "ALFAMART",
               //   label: "Alfamart",
               //   assetPath: "assets/bni.webp",
               // ),
-            ],
-          ),
-          const SizedBox(height: 16),
+          //   ],
+          // ),
+          // const SizedBox(height: 16),
 
           //* PayLater
           sectionCard(

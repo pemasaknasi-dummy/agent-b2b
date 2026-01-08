@@ -208,27 +208,33 @@ class _SearchResultsState extends State<SearchResults> {
     });
 
     try {
-      final response = await ApiService.get("/trips?page=$currentPage&pageSize=$pageSize");
+      final categorySlug = categoryName.toLowerCase().replaceAll(' ', '-');
+      final sortBy = "price_asc";
+
+      //* Build query parameters
+      final params = {
+        "page": "$currentPage",
+        "pageSize": "$pageSize",
+        "category": categorySlug,
+        "sortBy": sortBy,
+      };
+
+      final queryString = params.entries.map((e) => "${e.key}=${e.value}").join("&");
+      final response = await ApiService.get("/trips?$queryString");
+
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         final List<Map<String, dynamic>> pageTrips =
             List<Map<String, dynamic>>.from(data['items'] ?? []);
 
-        final filteredPage = pageTrips.where((trip) {
-          final categories = (trip["categories"] as List?) ?? [];
-          return categories.any((cat) =>
-              (cat?["name"]?.toString().toLowerCase() ?? "") ==
-              categoryName.toLowerCase());
-        }).toList();
-
         setState(() {
           if (loadMore) {
-            trips.addAll(filteredPage);
+            trips.addAll(pageTrips);
           } else {
-            trips = filteredPage;
+            trips = pageTrips;
           }
 
-          hasMore = filteredPage.length == pageSize;
+          hasMore = pageTrips.length == pageSize;
           if (hasMore) currentPage++;
         });
       } else {
@@ -721,9 +727,10 @@ class _SearchResultsState extends State<SearchResults> {
   Widget _buildTripCard(dynamic trip) {
     final title = trip["title"] ?? "Untitled Trip";
     final imageUrl = trip['image'] is Map ? trip['image'] : trip['image'];
-    final category = (trip["categories"] as List?)?.isNotEmpty == true
-                        ? (trip["categories"]?[0]?["name"] ?? "General")
-                        : "General";
+    final categories = (trip["categories"] as List?)
+                    ?.map((cat) => cat?["name"]?.toString() ?? "")
+                    .where((name) => name.isNotEmpty)
+                    .toList() ?? [];
     // final rating = trip["rating"]?.toString() ?? "0";
     final views = trip["views"]?.toString() ?? "0";
     final promoPriceStr = trip["promoPrice"]?.toString();
@@ -809,22 +816,52 @@ class _SearchResultsState extends State<SearchResults> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade200,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Text(
-                        category,
-                        style: const TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w500,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
+                    if (categories.isNotEmpty)
+                      categories.length >= 2
+                          ? SizedBox(
+                              height: 28,
+                              child: ListView.separated(
+                                scrollDirection: Axis.horizontal,
+                                itemCount: categories.length,
+                                separatorBuilder: (context, index) => const SizedBox(width: 4),
+                                itemBuilder: (context, catIndex) {
+                                  return Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.grey.shade200,
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: Text(
+                                      categories[catIndex],
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            )
+                          : Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.grey.shade200,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                categories[0],
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
                     const SizedBox(height: 4),
                     Text(
                       title,

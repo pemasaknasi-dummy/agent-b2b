@@ -125,9 +125,10 @@ class _TravelCardsState extends State<TravelCards> {
               itemBuilder: (context, index) {
                 final trip = filteredTrips[index];
 
-                final category = (trip["categories"] as List?)?.isNotEmpty == true
-                    ? (trip["categories"]?[0]?["name"] ?? "General")
-                    : "General";
+                final categories = (trip["categories"] as List?)
+                    ?.map((cat) => cat?["name"]?.toString() ?? "")
+                    .where((name) => name.isNotEmpty)
+                    .toList() ?? [];
                 
                 final String? imageUrl = trip["image"];
                 final title = trip["title"] ?? "Untitled Trip";
@@ -228,23 +229,52 @@ class _TravelCardsState extends State<TravelCards> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 //* Category badge
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: Colors.grey.shade200,
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  child: Text(
-                                    category,
-                                    style: const TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                ),
+                                if (categories.isNotEmpty)
+                                  categories.length >= 2
+                                      ? SizedBox(
+                                          height: 28,
+                                          child: ListView.separated(
+                                            scrollDirection: Axis.horizontal,
+                                            itemCount: categories.length,
+                                            separatorBuilder: (context, index) => const SizedBox(width: 4),
+                                            itemBuilder: (context, catIndex) {
+                                              return Container(
+                                                padding: const EdgeInsets.symmetric(
+                                                  horizontal: 8,
+                                                  vertical: 4,
+                                                ),
+                                                decoration: BoxDecoration(
+                                                  color: Colors.grey.shade200,
+                                                  borderRadius: BorderRadius.circular(6),
+                                                ),
+                                                child: Text(
+                                                  categories[catIndex],
+                                                  style: const TextStyle(
+                                                    fontSize: 11,
+                                                    fontWeight: FontWeight.w500,
+                                                  ),
+                                                ),
+                                              );
+                                            },
+                                          ),
+                                        )
+                                      : Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 4,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: Colors.grey.shade200,
+                                            borderRadius: BorderRadius.circular(6),
+                                          ),
+                                          child: Text(
+                                            categories[0],
+                                            style: const TextStyle(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                          ),
+                                        ),
 
                                 const SizedBox(height: 6),
 

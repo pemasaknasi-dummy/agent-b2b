@@ -134,6 +134,7 @@ flutter:
   - assets/icon_whatsapp.webp
   - assets/bg_family_community.png
   - assets/banner_form_family_community.png
+  - assets/banner_private.webp
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

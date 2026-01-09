@@ -2,9 +2,9 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:travel_buddies_apps/pages/private_trip.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/widgets/category_cards.dart';
-import 'package:travel_buddies_apps/widgets/family_community.dart';
 import 'package:travel_buddies_apps/widgets/header.dart';
 import 'package:travel_buddies_apps/widgets/login_prompt_card.dart';
 import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
@@ -202,7 +202,7 @@ class _HomePageState extends State<HomePage> {
 
           //* Family & Community Gateaway Section
           SliverToBoxAdapter(
-            child: isLoading ? const BannerSkeleton() : FamilyCommunity(),
+            child: isLoading ? const BannerSkeleton() : PrivateTrip(),
           ),
           const SliverToBoxAdapter(child: SizedBox(height: 24)),
         ],

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -26,6 +28,9 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
   String? gender;
   String? meetingPoint;
   int? meetingPointId;
+  int? _userId;
+  bool isUpdating = false;
+  bool isLoading = true;
 
   bool get isFormValid =>
     nameController.text.isNotEmpty &&
@@ -34,7 +39,6 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
     phoneController.text.isNotEmpty &&
     emailController.text.isNotEmpty &&
     gender != null;
-    // meetingPointId != null;
 
   @override
   void initState() {
@@ -63,26 +67,27 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
   Future<void> _fetchUserData() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final userId = prefs.getInt("userId");
+      _userId = prefs.getInt("userId");
       final token = prefs.getString("auth_token");
 
-      if (userId == null || token == null || token.isEmpty) {
+      if (_userId == null || token == null || token.isEmpty) {
         print("No valid userId or token found");
         return;
       }
 
-      final user = await ApiService.getCurrentUser(userId);
+      final user = await ApiService.get("/users/$_userId");
 
-      if (user != null) {
+      if (user.statusCode == 200) {
+        final data = json.decode(user.body);
         setState(() {
-          nameController.text = user["name"] ?? "";
-          emailController.text = user["email"] ?? "";
-          phoneController.text = user["phone"] ?? "";
-          ktpController.text = user["noKtp"] ?? "";
+          nameController.text = data["name"] ?? "";
+          emailController.text = data["email"] ?? "";
+          phoneController.text = data["phone"] ?? "";
+          ktpController.text = data["noKtp"] ?? "";
 
           //* Handle both "YYYY-MM-DD" or "DD/MM/YYYY" formats safely
-          final rawDob = user["dateOfBirth"].toString();
-          if (user["dateOfBirth"] != null && user["dateOfBirth"].toString().isNotEmpty) {
+          final rawDob = data["dateOfBirth"].toString();
+          if (data["dateOfBirth"] != null && data["dateOfBirth"].toString().isNotEmpty) {
             DateTime? dob;
             if (rawDob.contains('-')) {
               dob = DateTime.tryParse(rawDob);
@@ -103,13 +108,95 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
                   "${dob.day.toString().padLeft(2, '0')}/${dob.month.toString().padLeft(2, '0')}/${dob.year}";
             }
           }
-          gender = user["gender"] ?? "";
+          gender = data["gender"] ?? "";
         });
       } else {
         print("No user data found");
       }
     } catch (e) {
       print("Failed to fetch user data: $e");
+    }
+  }
+
+  Future<void> _updateUserProfile() async {
+    setState(() {
+      isUpdating = true;
+    });
+
+    try {
+      setState(() => isLoading = true);
+
+      //* Convert date from DD/MM/YYYY to YYYY-MM-DD for API
+      String formattedDate = dobController.text;
+      if (dobController.text.contains('/')) {
+        final parts = dobController.text.split('/');
+        if (parts.length == 3) {
+          formattedDate = "${parts[2]}-${parts[1].padLeft(2, '0')}-${parts[0].padLeft(2, '0')}";
+        }
+      }
+
+      final updateData = {
+        "name": nameController.text,
+        "noKtp": ktpController.text,
+        "dateOfBirth": formattedDate,
+        "phone": phoneController.text,
+        "email": emailController.text,
+        "gender": gender,
+      };
+
+      final response = await ApiService.put("/users/$_userId", updateData);
+        
+        //* Prepare data for order
+        final orderData = {
+          "name": nameController.text,
+          "noKtp": ktpController.text,
+          "dateOfBirth": dobController.text,
+          "phone": phoneController.text,
+          "email": emailController.text,
+          "gender": gender,
+        };
+
+        widget.onSave(orderData);
+        
+        if (response.statusCode == 200) {
+          setState(() {
+            isUpdating = false;
+            isLoading = false;
+          });
+
+          Navigator.pop(context);
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text("Data berhasil disimpan"),
+              backgroundColor: Colors.green,
+            ),
+          );
+        } else {
+          setState(() => isLoading = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              backgroundColor: Colors.red,
+              content: Text("Gagal memperbarui profil (${response.statusCode})"),
+            ),
+          );
+        }
+    } catch (e) {
+      setState(() => isLoading = false);
+      debugPrint("Failed to update user profile: $e");
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text("Gagal memperbarui profil: ${e.toString()}"),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          isUpdating = false;
+        });
+      }
     }
   }
 
@@ -251,28 +338,6 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
                           ),
                           _buildNumberField(context, "Nomor Ponsel", phoneController),
                           _buildTextField(context, "Alamat Email", emailController),
-                          // _buildDropdown(
-                          //   "Pilih lokasi meeting point",
-                          //   widget.destination.destinationMeetingPoints
-                          //       .map((mp) => "${mp.time} WIB - ${mp.meetingPoint?.location}")
-                          //       .toList(),
-                          //   value: meetingPoint,
-                          //   onChanged: (val) {
-                          //     final selected = widget.destination.destinationMeetingPoints
-                          //         .firstWhere((mp) =>
-                          //             "${mp.time} WIB - ${mp.meetingPoint?.location}" ==
-                          //             val);
-                          //     setState(() {
-                          //       meetingPoint = val;
-                          //       meetingPointId = selected.id;
-                          //       selectedMeetingPoint = selected;
-                          //     });
-                          //   },
-                          // ),
-                          const Text(
-                            "Agar mudah, meeting point bisa disesuaikan dengan lokasi peserta yang paling dekat",
-                            style: TextStyle(fontSize: 12, color: Colors.black54),
-                          ),
                           const SizedBox(height: 30),
 
                           //* Button
@@ -286,28 +351,22 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                               ),
-                              onPressed: isFormValid
-                                ? () {
-                                    final data = {
-                                      "name": nameController.text,
-                                      "noKtp": ktpController.text,
-                                      "dateOfBirth": dobController.text,
-                                      "phone": phoneController.text,
-                                      "email": emailController.text,
-                                      "gender": gender,
-                                      // "meetingPoint": selectedMeetingPoint?.meetingPoint?.location,
-                                      // "meetingPointTime": selectedMeetingPoint?.time,
-                                      // "meetingPointId": selectedMeetingPoint?.id,
-                                    };
-
-                                    widget.onSave(data);
-                                    Navigator.pop(context);
-                                  }
+                              onPressed: (isFormValid && !isUpdating)
+                                ? _updateUserProfile
                                 : null,
-                              child: const Text(
-                                "Tambahkan",
-                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
-                              ),
+                              child: isUpdating
+                                ? const SizedBox(
+                                    height: 20,
+                                    width: 20,
+                                    child: CircularProgressIndicator(
+                                      color: Colors.white,
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Text(
+                                    "Tambahkan",
+                                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
+                                  ),
                             ),
                           ),
                         ],

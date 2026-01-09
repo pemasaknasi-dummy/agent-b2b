@@ -6,7 +6,7 @@ class TermsWebView extends StatefulWidget {
 
   const TermsWebView({
     super.key,
-    this.url = "https://travelbuddies.co.id/terms",
+    this.url = "https://travelbuddies.co.id/syarat-ketentuan",
   });
 
   @override

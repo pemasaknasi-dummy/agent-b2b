@@ -172,6 +172,7 @@ class _TripPageState extends State<TripPage> {
               ),
             )
           : AppBar(
+              scrolledUnderElevation: 0,
               backgroundColor: Colors.white,
               elevation: 0.5,
               title: const Text(

@@ -158,6 +158,7 @@ class _PromoPageState extends State<PromoPage> {
       backgroundColor: Colors.grey.shade100,
       appBar: widget.showAppBar
           ? AppBar(
+              scrolledUnderElevation: 0,
               backgroundColor: Colors.white,
               leading: IconButton(
                 icon: const Icon(Icons.arrow_back, color: Colors.black),

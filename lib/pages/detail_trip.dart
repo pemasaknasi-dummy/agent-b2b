@@ -172,6 +172,8 @@ class _DetailTripState extends State<DetailTrip> {
 
           return Scaffold(
             appBar: AppBar(
+              backgroundColor: Colors.white,
+              scrolledUnderElevation: 0,
               leading: IconButton(
                 icon: const Icon(Icons.arrow_back),
                 onPressed: () => Navigator.of(context).pop(),

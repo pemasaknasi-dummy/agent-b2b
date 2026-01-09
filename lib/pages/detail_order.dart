@@ -37,9 +37,10 @@ class _DetailOrderState extends State<DetailOrder> {
   int totalOrder = 1;
   int calculatedPrice = 0;
   int? _userId;
-
-  // AvailableDate? selectedDate; //* store selected AvailableDate directly
-
+  int? pemesanMeetingPointId;
+  String? pemesanMeetingPoint;
+  String? pemesanMeetingPointTime;
+  String? selectedMeetingPoint;
 
   int resolveUnitPrice(Trip trip, AvailableDate? date) {
     if (date != null && date.price != null && date.price! > 0) {
@@ -54,7 +55,6 @@ class _DetailOrderState extends State<DetailOrder> {
 
     return trip.price;
   }
-
 
   //* Store pemesan data
   Map<String, dynamic>? pemesanData;
@@ -161,22 +161,44 @@ class _DetailOrderState extends State<DetailOrder> {
       pemesanData!["isParticipant"] = isOn;
 
       if (isOn) {
-        final pemesanParticipant = {
-          ...pemesanData!,
-          "isPemesan": true,
-          "isPicGoing": true,
-        };
-
-        final existingIndex =
-            participants.indexWhere((p) => p["isPemesan"] == true);
-
-        if (existingIndex == -1) {
-          participants.insert(0, pemesanParticipant);
-        } else {
-          participants[existingIndex] = pemesanParticipant;
-        }
+        //* When toggled on, don't automatically add to participants
+        //* Wait for user to select meeting point first
+        pemesanMeetingPointId = null;
+        pemesanMeetingPoint = null;
+        pemesanMeetingPointTime = null;
       } else {
+        //* When toggled off, remove pemesan from participants
         participants.removeWhere((p) => p["isPemesan"] == true);
+        pemesanMeetingPointId = null;
+        pemesanMeetingPoint = null;
+        pemesanMeetingPointTime = null;
+      }
+    });
+  }
+
+  void _savePemesanAsParticipant() {
+    if (pemesanMeetingPointId == null || pemesanMeetingPoint == null) {
+      return;
+    }
+
+    final pemesanParticipant = {
+      ...pemesanData!,
+      "isPemesan": true,
+      "isPicGoing": true,
+      "isParticipant": true,
+      "meetingPointId": pemesanMeetingPointId,
+      "meetingPoint": pemesanMeetingPoint,
+      "meetingPointTime": pemesanMeetingPointTime,
+    };
+
+    setState(() {
+      final existingIndex =
+          participants.indexWhere((p) => p["isPemesan"] == true);
+
+      if (existingIndex == -1) {
+        participants.insert(0, pemesanParticipant);
+      } else {
+        participants[existingIndex] = pemesanParticipant;
       }
     });
   }
@@ -187,6 +209,20 @@ class _DetailOrderState extends State<DetailOrder> {
     setState(() {
       calculatedPrice = unitPrice * totalOrder;
     });
+  }
+
+  String _formatMeetingPoint(DestinationMeetingPoints mp) {
+    //* Safely get the location, providing a fallback if meetingPoint is null
+    final location = mp.meetingPoint?.location ?? 'Lokasi tidak tersedia';
+    
+    //* Check if time is null or an empty string
+    if (mp.time.isNotEmpty) {
+      //* If time exists, display the full format: "HH:MM WIB - Location"
+      return "${mp.time} WIB - $location";
+    } else {
+      //* If time is missing or empty, display only the location
+      return location;
+    }
   }
 
   final List<TextEditingController> pesertaControllers =
@@ -391,7 +427,7 @@ class _DetailOrderState extends State<DetailOrder> {
                                 ],
                               ),
                               pemesanData == null
-                                ? Icon(Icons.add_circle, color: Colors.grey.shade500, size: 25)
+                                ? Icon(Icons.add_circle, color: Color(0XFF1B75BC), size: 25)
                                 : Container(
                                   width: 90,
                                   height: 35,
@@ -452,7 +488,77 @@ class _DetailOrderState extends State<DetailOrder> {
                                 ),
                               ],
                             ),
-                          )
+                          ),
+
+                          const SizedBox(height: 15),
+
+                          //* Meeting Point dropdown for pemesan when toggled on
+                          if (pemesanData?["isParticipant"] == true)
+                            Container(
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.only(
+                                  bottomLeft: Radius.circular(8),
+                                  bottomRight: Radius.circular(8),
+                                ),
+                              ),
+                              padding: const EdgeInsets.fromLTRB(0, 0, 0, 12),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  DropdownButtonFormField<int>(
+                                    value: pemesanMeetingPointId,
+                                    isExpanded: true,
+                                    decoration: InputDecoration(
+                                      labelText: "Pilih lokasi meeting point",
+                                      labelStyle: TextStyle(fontSize: 15, color: Colors.grey),
+                                      filled: true,
+                                      fillColor: Colors.grey.shade100,
+                                      enabledBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(8),
+                                        borderSide: BorderSide(color: Colors.grey.shade300),
+                                      ),
+                                      focusedBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(8),
+                                        borderSide: const BorderSide(color: Colors.black),
+                                      ),
+                                    ),
+                                    items: trip.destinations.first.destinationMeetingPoints
+                                        .map((mp) {
+                                          return DropdownMenuItem<int>(
+                                            value: mp.id,
+                                            child: Text(_formatMeetingPoint(mp)),
+                                          );
+                                        })
+                                        .toList(),
+                                    onChanged: (selectedId) {
+                                      if (selectedId != null) {
+                                        final selected = trip.destinations.first.destinationMeetingPoints
+                                            .firstWhere((mp) => mp.id == selectedId);
+                                        
+                                        setState(() {
+                                          pemesanMeetingPointId = selected.id;
+                                          pemesanMeetingPoint = _formatMeetingPoint(selected);
+                                          pemesanMeetingPointTime = selected.time;
+
+                                          //* Save pemesan as participant after selecting meeting point
+                                          _savePemesanAsParticipant();
+                                        });
+                                      }
+                                    },
+                                  ),
+                                  
+                                  //* Helper text
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    "Biar gampang, meeting point bisa disesuaikan sama lokasi peserta yang paling dekat.",
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Colors.grey.shade700,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                       ],
                     ),
                   ),
@@ -538,7 +644,7 @@ class _DetailOrderState extends State<DetailOrder> {
                                         "Masukan data peserta ${index + 1}",
                                         style: TextStyle(color: Colors.grey.shade500, fontSize: 15),
                                       ),
-                                      Icon(Icons.add_circle, color: Colors.grey.shade500, size: 25),
+                                      Icon(Icons.add_circle, color: Color(0XFF1B75BC), size: 25),
                                     ],
                                   ),
                                 ),
@@ -645,6 +751,20 @@ class _DetailOrderState extends State<DetailOrder> {
           }
           
           if (hasError) return;
+
+          //* Check if pemesan is participant but hasn't selected meeting point
+          if (pemesanData?["isParticipant"] == true && 
+              (pemesanMeetingPointId == null || pemesanMeetingPoint == null)) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text("Silahkan pilih meeting point untuk pemesan"),
+                backgroundColor: Colors.red,
+                behavior: SnackBarBehavior.fixed,
+                duration: Duration(seconds: 2),
+              ),
+            );
+            return;
+          }
 
           //* Check if all participants have selected meeting points
           final participantsWithData = participants

@@ -543,7 +543,7 @@ class _DetailTripState extends State<DetailTrip> {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16.0),
                     child: const Text(
-                      "Fasilitas yang didapatkan",
+                      "Fasilitas Include",
                       style: TextStyle(
                           fontSize: 16, fontWeight: FontWeight.bold),
                     ),
@@ -565,7 +565,7 @@ class _DetailTripState extends State<DetailTrip> {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16.0),
                     child: const Text(
-                      "Fasilitas yang tidak didapatkan",
+                      "Fasilitas Exclude",
                       style: TextStyle(
                           fontSize: 16, fontWeight: FontWeight.bold),
                     ),

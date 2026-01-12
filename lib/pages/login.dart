@@ -1,8 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
+import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:travel_buddies_apps/models/trip.dart';
 import 'package:travel_buddies_apps/pages/detail_order.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
@@ -21,6 +24,7 @@ class _LoginPageState extends State<Login> {
   bool obscurePassword = true;
   bool isLoading = false;
   bool isGoogleLoading = false;
+  bool isAppleLoading = false;
 
   final TextEditingController emailController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
@@ -38,6 +42,20 @@ class _LoginPageState extends State<Login> {
     emailController.dispose();
     passwordController.dispose();
     super.dispose();
+  }
+
+  //* Generate nonce for Apple Sign-In security
+  String generateNonce([int length = 32]) {
+    const charset = '0123456789ABCDEFGHIJKLMNOPQRSTUVXYZabcdefghijklmnopqrstuvwxyz-._';
+    final random = Random.secure();
+    return List.generate(length, (_) => charset[random.nextInt(charset.length)]).join();
+  }
+
+  //* Generate SHA256 hash of the nonce
+  String sha256ofString(String input) {
+    final bytes = utf8.encode(input);
+    final digest = sha256.convert(bytes);
+    return digest.toString();
   }
 
   //* Helper method to check and restore pending order
@@ -181,12 +199,17 @@ class _LoginPageState extends State<Login> {
     }
   }
 
-  Future<void> sendTokenToBackend(String idToken) async {
+  Future<void> sendTokenToBackend(String idToken, {bool isApple = false, Map<String, dynamic>? appleUserInfo}) async {
+    final endpoint = isApple ? "/auth/apple" : "/auth/google";
     final body = {
       "idToken": idToken,
     };
+
+    if (isApple && appleUserInfo != null) {
+      body["user"] = appleUserInfo as String;
+    }
       
-    final response = await ApiService.post("/auth/google", body: body);
+    final response = await ApiService.post(endpoint, body: body);
 
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
@@ -247,7 +270,7 @@ class _LoginPageState extends State<Login> {
       }
 
       print("Got ID Token, sending to backend...");
-      await sendTokenToBackend(idToken);
+      await sendTokenToBackend(idToken, isApple: false);
       // print("Successfully signed in and sent token ${idToken}");
 
     } catch (e) {
@@ -255,7 +278,88 @@ class _LoginPageState extends State<Login> {
       _showMessage("Login gagal: ${e.toString()}");
 
     } finally {
-      setState(() => isLoading = false);
+      setState(() => isGoogleLoading = false);
+    }
+  }
+
+  Future<void> signInWithApple() async {
+    if (!Platform.isIOS) {
+      _showMessage("Apple Sign-In hanya tersedia di perangkat iOS");
+      return;
+    }
+
+    setState(() => isAppleLoading = true);
+
+    try {
+      //* Check if Apple Sign-In is available
+      final isAvailable = await SignInWithApple.isAvailable();
+      
+      if (!isAvailable) {
+        _showMessage("Apple Sign-In tidak tersedia di perangkat ini");
+        setState(() => isAppleLoading = false);
+        return;
+      }
+
+      //* Generate nonce for security
+      final rawNonce = generateNonce();
+      final nonce = sha256ofString(rawNonce);
+
+      //* Request Apple Sign-In
+      final credential = await SignInWithApple.getAppleIDCredential(
+        scopes: [
+          AppleIDAuthorizationScopes.email,
+          AppleIDAuthorizationScopes.fullName,
+        ],
+        nonce: nonce,
+      );
+
+      print("Apple Sign-In successful");
+      // print("User ID: ${credential.userIdentifier}");
+      // print("Email: ${credential.email}");
+      // print("Given Name: ${credential.givenName}");
+      // print("Family Name: ${credential.familyName}");
+
+      //* Get the identity token
+      final identityToken = credential.identityToken;
+      // debugPrint("ID Token: $identityToken");
+
+      if (identityToken == null) {
+        throw Exception('Failed to get Apple ID Token');
+      }
+
+      Map<String, dynamic>? userInfo;
+
+      //* Apple only provides name on first sign-in
+      if (credential.givenName != null || credential.familyName != null) {
+        userInfo = {
+          "name": {
+            "firstName": credential.givenName ?? "",
+            "lastName": credential.familyName ?? "",
+          }
+        };
+        
+        //* Optionally include email if available
+        if (credential.email != null) {
+          userInfo["email"] = credential.email;
+        }
+      }
+
+      print("Got Apple ID Token, sending to backend...");
+      print("User Info: $userInfo");
+
+      await sendTokenToBackend(identityToken, isApple: true, appleUserInfo: userInfo);
+
+    } catch (e) {
+      print("Apple Sign-In Error: $e");
+      
+      //* Handle user cancellation gracefully
+      if (e.toString().contains('AuthorizationErrorCode.canceled')) {
+        print("User canceled Apple Sign-In");
+      } else {
+        _showMessage("Login dengan Apple gagal: ${e.toString()}");
+      }
+    } finally {
+      setState(() => isAppleLoading = false);
     }
   }
 
@@ -295,7 +399,7 @@ class _LoginPageState extends State<Login> {
         ),
       ),
       body: Container(
-        padding: EdgeInsets.only(top: 30),
+        padding: EdgeInsets.only(top: 10),
         width: double.infinity,
         height: double.infinity,
         decoration: const BoxDecoration(
@@ -332,7 +436,7 @@ class _LoginPageState extends State<Login> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 50),
+                  const SizedBox(height: 20),
 
                   //* Email field
                   _buildTextField(
@@ -405,7 +509,7 @@ class _LoginPageState extends State<Login> {
                     width: double.infinity,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.black,
+                        backgroundColor: const Color(0XFFFE5E00),
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8),
@@ -415,7 +519,7 @@ class _LoginPageState extends State<Login> {
                       child: isLoading
                           ? const CircularProgressIndicator(color: Colors.white)
                           : const Text(
-                              "Masuk",
+                              "Masuk Akun",
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
@@ -442,18 +546,18 @@ class _LoginPageState extends State<Login> {
                   ),
                   const SizedBox(height: 20),
 
-                  //* Google button
+                  //* Google Sign In
                   SizedBox(
                     width: double.infinity,
                     child: OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(50),
+                          borderRadius: BorderRadius.circular(8),
                         ),
                         backgroundColor: Color(0xffdeefff),
                       ),
-                      onPressed: isLoading || isGoogleLoading ? null : signInWithGoogle,
+                      onPressed: isLoading || isGoogleLoading || isAppleLoading ? null : signInWithGoogle,
                       icon: isGoogleLoading
                           ? const SizedBox(
                               width: 22, 
@@ -462,11 +566,39 @@ class _LoginPageState extends State<Login> {
                             )
                           : Image.asset("assets/icon_google.png", height: 22),
                       label: Text(
-                        isGoogleLoading ? "Memproses..." : "Google",
+                        isGoogleLoading ? "Memproses..." : "Masuk dengan Google",
                         style: TextStyle(color: Colors.black, fontWeight: FontWeight.w500),
                       ),
                     ),
                   ),
+                  const SizedBox(height: 20),
+
+                  //* Apple Sign In
+                  if(Platform.isIOS)
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          backgroundColor: Colors.black,
+                        ),
+                        onPressed: isLoading || isGoogleLoading || isAppleLoading ? null : signInWithApple,
+                        icon: isAppleLoading
+                            ? const SizedBox(
+                                width: 22, 
+                                height: 22, 
+                                child: CircularProgressIndicator(strokeWidth: 2.0, color: Colors.white)
+                              )
+                            : Image.asset("assets/icon_apple.png", height: 25),
+                        label: Text(
+                          isAppleLoading ? "Memproses..." : "Masuk dengan Apple",
+                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w500),
+                        ),
+                      ),
+                    ),
                   const SizedBox(height: 20),
                 ],
               ),

@@ -43,6 +43,8 @@ class _TermsWebViewState extends State<TermsWebView> {
     return Scaffold(
       appBar: AppBar(
         title: const Text("Syarat & Ketentuan"),
+        backgroundColor: Colors.white,
+        scrolledUnderElevation: 0,
         leading: IconButton(
           icon: const Icon(Icons.close),
           onPressed: () => Navigator.of(context).pop(),

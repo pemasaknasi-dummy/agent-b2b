@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:travel_buddies_apps/helpers/responsive_helper.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/helpers/formatter.dart';
 import 'package:travel_buddies_apps/pages/detail_trip.dart';
@@ -45,7 +46,7 @@ class _SearchResultsState extends State<SearchResults> {
   final ScrollController _scrollController = ScrollController();
   final TextEditingController _textEditingController = TextEditingController();
   final FocusNode _focusNode = FocusNode();
-  final int pageSize = 10;
+  final int pageSize = 14;
   List<Map<String, dynamic>> trips = [];
   List<int> selectedDurations = [];
   List<dynamic> searchResults = [];
@@ -602,10 +603,10 @@ class _SearchResultsState extends State<SearchResults> {
                                 child: GridView.builder(
                                   padding: const EdgeInsets.symmetric(horizontal: 16),
                                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                                    crossAxisCount: 2,
-                                    crossAxisSpacing: 12,
-                                    mainAxisSpacing: 20,
-                                    childAspectRatio: 0.62,
+                                    crossAxisCount: ResponsiveHelper.getCrossAxisCount(context),
+                                    childAspectRatio: ResponsiveHelper.getChildAspectRatio(context),
+                                    crossAxisSpacing: ResponsiveHelper.getSpacing(context),
+                                    mainAxisSpacing: ResponsiveHelper.getSpacing(context),
                                   ),
                                   itemCount: searchResults.length,
                                   itemBuilder: (context, index) {
@@ -644,10 +645,10 @@ class _SearchResultsState extends State<SearchResults> {
                                               padding:
                                                   const EdgeInsets.symmetric(horizontal: 16),
                                               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                                                crossAxisCount: 2,
-                                                crossAxisSpacing: 12,
-                                                mainAxisSpacing: 20,
-                                                childAspectRatio: 0.62,
+                                                crossAxisCount: ResponsiveHelper.getCrossAxisCount(context),
+                                                childAspectRatio: ResponsiveHelper.getChildAspectRatio(context),
+                                                crossAxisSpacing: ResponsiveHelper.getSpacing(context),
+                                                mainAxisSpacing: ResponsiveHelper.getSpacing(context),
                                               ),
                                               itemCount:
                                                   trips.length + (isLoadingMore ? 1 : 0),
@@ -766,25 +767,25 @@ class _SearchResultsState extends State<SearchResults> {
               children: [
                 ClipRRect(
                   borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
-                  child: imageUrl != null && imageUrl.isNotEmpty
+                  child: AspectRatio(
+                    aspectRatio: 16 / 9,
+                    child: imageUrl != null && imageUrl.isNotEmpty
                       ? Image.network(
                           imageUrl,
-                          height: 120,
                           width: double.infinity,
                           fit: BoxFit.cover,
                           errorBuilder: (_, __, ___) => Image.asset(
                             "assets/empty_image.webp",
-                            height: 120,
                             width: double.infinity,
                             fit: BoxFit.cover,
                           ),
                         )
                       : Image.asset(
                           "assets/empty_image.webp",
-                          height: 120,
                           width: double.infinity,
                           fit: BoxFit.cover,
                         ),
+                  ),
                 ),
 
                 //* Duration orange badge
@@ -809,8 +810,7 @@ class _SearchResultsState extends State<SearchResults> {
                 ),
               ],
             ),
-            Expanded(
-              child: Padding(
+            Padding(
                 padding: const EdgeInsets.all(8),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -910,7 +910,7 @@ class _SearchResultsState extends State<SearchResults> {
                       ],
                     ),
                     
-                    const Spacer(),
+                    const SizedBox(height: 8),
                     
                     //* Price (with promo handling)
                     (promoPrice != null && price != null && promoPrice < price)
@@ -951,7 +951,6 @@ class _SearchResultsState extends State<SearchResults> {
                   ],
                 ),
               ),
-            ),
           ],
         ),
       )

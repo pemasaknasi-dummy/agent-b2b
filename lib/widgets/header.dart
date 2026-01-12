@@ -48,8 +48,8 @@ class _HeaderSliderState extends State<HeaderSlider> {
   @override
   Widget build(BuildContext context) {
     if (widget.images.isEmpty) {
-      return const SizedBox(
-        height: 200,
+      return const AspectRatio(
+        aspectRatio: 16 / 9,
         child: Center(child: Text("No images available")),
       );
     }
@@ -59,8 +59,8 @@ class _HeaderSliderState extends State<HeaderSlider> {
       color: Color(0xff25A6DD),
       child: Column(
         children: [
-          SizedBox(
-            height: 200,
+          AspectRatio(
+            aspectRatio: 16 / 9,
             child: PageView.builder(
               controller: _controller,
               itemCount: widget.images.length,

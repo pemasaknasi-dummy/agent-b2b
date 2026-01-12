@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
 import 'package:travel_buddies_apps/helpers/formatter.dart';
+import 'package:travel_buddies_apps/helpers/responsive_helper.dart';
 import 'package:travel_buddies_apps/pages/detail_trip.dart';
 import 'package:travel_buddies_apps/pages/search_results.dart';
 
@@ -115,11 +116,11 @@ class _TravelCardsState extends State<TravelCards> {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                mainAxisExtent: 300,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: ResponsiveHelper.getCrossAxisCount(context),
+                childAspectRatio: ResponsiveHelper.getChildAspectRatio(context),
+                crossAxisSpacing: ResponsiveHelper.getSpacing(context),
+                mainAxisSpacing: ResponsiveHelper.getSpacing(context),
               ),
               itemCount: filteredTrips.length,
               itemBuilder: (context, index) {
@@ -174,25 +175,25 @@ class _TravelCardsState extends State<TravelCards> {
                               borderRadius: const BorderRadius.vertical(
                                 top: Radius.circular(12),
                               ),
-                              child: imageUrl != null && imageUrl.isNotEmpty
+                              child: AspectRatio(
+                                aspectRatio: 16 / 9,
+                                child: imageUrl != null && imageUrl.isNotEmpty
                                   ? Image.network(
                                       imageUrl,
-                                      height: 140,
                                       width: double.infinity,
                                       fit: BoxFit.cover,
                                       errorBuilder: (_, __, ___) => Image.asset(
                                         "assets/empty_image.webp",
-                                        height: 140,
                                         width: double.infinity,
                                         fit: BoxFit.cover,
                                       ),
                                     )
                                   : Image.asset(
                                       "assets/empty_image.webp",
-                                      height: 140,
                                       width: double.infinity,
                                       fit: BoxFit.cover,
                                     ),
+                              ),
                             ),
 
                             //* Duration badge (yellow)

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:travel_buddies_apps/helpers/responsive_helper.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 class PrivateTrip extends StatelessWidget {
@@ -23,7 +24,7 @@ class PrivateTrip extends StatelessWidget {
             "Cocok Untuk :",
             style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
           ),
-          _buildCategoryGrid(),
+          _buildCategoryGrid(context),
           const SizedBox(height: 20),
           _buildGradientButton(context),
         ],
@@ -52,61 +53,63 @@ class PrivateTrip extends StatelessWidget {
   Widget _buildHeroImage() {
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),
-      child: Stack(
-        children: [
-          Image.asset(
-            "assets/banner_private.webp",
-            height: 300,
-            width: double.infinity,
-            fit: BoxFit.cover,
-          ),
+      child: AspectRatio(
+        aspectRatio: 16 / 9,
+        child: Stack(
+          children: [
+            Image.asset(
+              "assets/banner_private.webp",
+              width: double.infinity,
+              fit: BoxFit.cover,
+            ),
 
-          //* Gradient overlay
-          Positioned.fill(
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Colors.transparent,
-                    Colors.black.withOpacity(0.7),
-                  ],
+            //* Gradient overlay
+            Positioned.fill(
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.transparent,
+                      Colors.black.withOpacity(0.7),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
 
-          //* Text content
-          Positioned(
-            left: 16,
-            right: 16,
-            bottom: 16,
-            child: const Text(
-              "Program perjalanan eksklusif yang dirancang khusus sesuai "
-              "kebutuhan Anda, mulai dari keluarga, perusahaan, hingga komunitas. "
-              "Lebih fleksibel, lebih personal, dan bebas menentukan destinasi, "
-              "itinerary, serta pengalaman yang diinginkan.",
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 14,
-                height: 1.4,
+            //* Text content
+            Positioned(
+              left: 16,
+              right: 16,
+              bottom: 16,
+              child: const Text(
+                "Program perjalanan eksklusif yang dirancang khusus sesuai "
+                "kebutuhan Anda, mulai dari keluarga, perusahaan, hingga komunitas. "
+                "Lebih fleksibel, lebih personal, dan bebas menentukan destinasi, "
+                "itinerary, serta pengalaman yang diinginkan.",
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 14,
+                  height: 1.4,
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildCategoryGrid() {
+  Widget _buildCategoryGrid(BuildContext context) {
     return GridView.count(
-      crossAxisCount: 2,
+      crossAxisCount: ResponsiveHelper.getCrossAxisCount(context),
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      crossAxisSpacing: 12,
-      mainAxisSpacing: 12,
-      childAspectRatio: 2,
+      crossAxisSpacing: ResponsiveHelper.getSpacing(context),
+      mainAxisSpacing: ResponsiveHelper.getSpacing(context),
+      childAspectRatio: ResponsiveHelper.getChildAspectRatioPrivate(context),
       children: const [
         _CategoryItem(
           icon: Icons.business,

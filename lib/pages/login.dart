@@ -201,49 +201,78 @@ class _LoginPageState extends State<Login> {
 
   Future<void> sendTokenToBackend(String idToken, {bool isApple = false, Map<String, dynamic>? appleUserInfo}) async {
     final endpoint = isApple ? "/auth/apple" : "/auth/google";
-    final body = {
+    
+    Map<String, dynamic> body = {
       "idToken": idToken,
     };
-
+    
+    //* Add Apple user info if provided
     if (isApple && appleUserInfo != null) {
-      body["user"] = appleUserInfo as String;
+      body["user"] = appleUserInfo;
     }
-      
-    final response = await ApiService.post(endpoint, body: body);
 
-    if (response.statusCode == 200) {
-      final data = jsonDecode(response.body);
-      final token = data["token"];
-      final refreshToken = data["refreshToken"];
+    try {
+      final response = await ApiService.post(endpoint, body: body);
 
-      if (token != null && refreshToken != null) {
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString("auth_token", token);
-        await prefs.setString("refresh_token", refreshToken);
-        await prefs.setInt(
-          "token_expiry",
-          DateTime.now().add(const Duration(minutes: 15)).millisecondsSinceEpoch,
-        );
-
-        //* Store user ID safely
-        final userId = data["data"]["id"];
-        if (userId != null) {
-          await prefs.setInt("userId", userId);
-          print("User ID saved to local storage: $userId");
-        } else {
-          print("userId not found in response: ${data["data"]}");
+      if (response.statusCode == 200) {
+        //* Try to parse JSON response
+        dynamic data;
+        try {
+          data = jsonDecode(response.body);
+        } catch (e) {
+          print("Failed to parse JSON: $e");
+          _showMessage("Server mengembalikan response yang tidak valid");
+          return;
         }
 
-        _showMessage("Login berhasil!", success: true);
-        
-        //* Check for pending order and restore or navigate to home
-        await _checkAndRestorePendingOrder();
+        final token = data["token"];
+        final refreshToken = data["refreshToken"];
+
+        if (token != null && refreshToken != null) {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString("auth_token", token);
+          await prefs.setString("refresh_token", refreshToken);
+          await prefs.setInt(
+            "token_expiry",
+            DateTime.now().add(const Duration(minutes: 15)).millisecondsSinceEpoch,
+          );
+
+          //* Store user ID safely
+          final userId = data["data"]?["id"];
+          if (userId != null) {
+            await prefs.setInt("userId", userId);
+            print("User ID saved to local storage: $userId");
+          } else {
+            print("userId not found in response: ${data["data"]}");
+          }
+
+          _showMessage("Login berhasil!", success: true);
+          
+          //* Check for pending order and restore or navigate to home
+          await _checkAndRestorePendingOrder();
+        } else {
+          _showMessage("Token tidak valid dari server");
+        }
       } else {
-        _showMessage("Token tidak valid dari server");
+        //* Handle error response
+        String errorMessage = "Login gagal";
+        
+        try {
+          final error = jsonDecode(response.body);
+          errorMessage = error["error"] ?? error["message"] ?? response.body;
+        } catch (e) {
+          //* If response is not JSON, use raw body
+          errorMessage = response.body.isNotEmpty 
+              ? "Login gagal: ${response.body}" 
+              : "Login gagal (Status ${response.statusCode})";
+        }
+        
+        print("Login error: $errorMessage");
+        _showMessage(errorMessage);
       }
-    } else {
-      final error = jsonDecode(response.body);
-      _showMessage("Login gagal: ${error["error"] ?? response.body}");
+    } catch (e) {
+      print("Network or parsing error: $e");
+      _showMessage("Terjadi kesalahan: ${e.toString()}");
     }
   }
 
@@ -271,7 +300,6 @@ class _LoginPageState extends State<Login> {
 
       print("Got ID Token, sending to backend...");
       await sendTokenToBackend(idToken, isApple: false);
-      // print("Successfully signed in and sent token ${idToken}");
 
     } catch (e) {
       print("Error: $e");
@@ -314,10 +342,10 @@ class _LoginPageState extends State<Login> {
       );
 
       print("Apple Sign-In successful");
-      // print("User ID: ${credential.userIdentifier}");
-      // print("Email: ${credential.email}");
-      // print("Given Name: ${credential.givenName}");
-      // print("Family Name: ${credential.familyName}");
+      print("User ID: ${credential.userIdentifier}");
+      print("Email: ${credential.email}");
+      print("Given Name: ${credential.givenName}");
+      print("Family Name: ${credential.familyName}");
 
       //* Get the identity token
       final identityToken = credential.identityToken;
@@ -326,6 +354,8 @@ class _LoginPageState extends State<Login> {
       if (identityToken == null) {
         throw Exception('Failed to get Apple ID Token');
       }
+
+      print("ID Token received: ${identityToken.substring(0, 50)}...");
 
       Map<String, dynamic>? userInfo;
 
@@ -342,19 +372,24 @@ class _LoginPageState extends State<Login> {
         if (credential.email != null) {
           userInfo["email"] = credential.email;
         }
+
+        print("User info prepared: $userInfo");
+      } else {
+        print("No user info available (this is normal for returning users)");
       }
 
-      print("Got Apple ID Token, sending to backend...");
-      print("User Info: $userInfo");
-
+      print("Sending to backend...");
       await sendTokenToBackend(identityToken, isApple: true, appleUserInfo: userInfo);
 
     } catch (e) {
       print("Apple Sign-In Error: $e");
+      print("Error type: ${e.runtimeType}");
       
       //* Handle user cancellation gracefully
       if (e.toString().contains('AuthorizationErrorCode.canceled')) {
         print("User canceled Apple Sign-In");
+      } else if (e is FormatException) {
+        _showMessage("Format response dari server tidak valid. Cek backend logs.");
       } else {
         _showMessage("Login dengan Apple gagal: ${e.toString()}");
       }

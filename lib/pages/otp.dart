@@ -74,45 +74,91 @@ class _OtpState extends State<Otp> {
 
   Future<void> verifyOtp() async {
     final code = _controllers.map((c) => c.text).join();
-    if (code.length != 6) return;
 
-    //* For forgot-password, skip verify-otp API call
-    //* OTP will be verified when calling /auth/reset-password
-    if (widget.mode == "forgot-password") {
-      Navigator.pushNamed(
-        context,
-        "resetPassword",
-        arguments: {
-          "email": widget.email,
-          "otp": code,
-        },
-      );
+    //* Validate OTP length
+    if (code.length != 6) {
+      _showMessage("Masukkan 6 digit OTP");
       return;
     }
 
-    //* For registration, call verify-otp API
     setState(() => isLoading = true);
 
     try {
-      final body = {
-        "email": widget.email,
-        "registrationToken": registrationToken,
-        "otp": code,
-      };
+      Map<String, dynamic> body;
 
+      if (widget.mode == "forgot-password") {
+        //* Prepare body for forgot-password mode
+        body = {
+          "email": widget.email,
+          "otp": code,
+          "mode": "forgot-password",
+        };
+      } else {
+        //* Prepare body for registration mode
+        body = {
+          "email": widget.email,
+          "registrationToken": registrationToken,
+          "otp": code,
+        };
+      }
+
+      //* Call verify-otp API
       final response = await ApiService.post("/auth/verify-otp", body: body);
-      final data = jsonDecode(response.body);
+      
+      //* Parse response
+      dynamic data;
+      try {
+        data = jsonDecode(response.body);
+      } catch (e) {
+        _showMessage("Response tidak valid dari server");
+        return;
+      }
 
+      //* Handle success
       if (response.statusCode == 200 || response.statusCode == 201) {
         _showMessage("OTP berhasil diverifikasi", success: true);
-        Navigator.pushNamedAndRemoveUntil(context, "login", (route) => false);
+        
+        if (widget.mode == "forgot-password") {
+          //* Navigate to reset password page
+          Navigator.pushNamed(
+            context,
+            "resetPassword",
+            arguments: {
+              "email": widget.email,
+              "otp": code,
+            },
+          );
+        } else {
+          //* Navigate to login after successful registration
+          Navigator.pushNamedAndRemoveUntil(context, "login", (route) => false);
+        }
       } else {
-        _showMessage(data["message"] ?? "OTP tidak valid");
+        //* Handle error responses
+        String errorMessage = "OTP tidak valid";
+        
+        if (data is Map) {
+          errorMessage = data["message"] ?? data["error"] ?? errorMessage;
+        }
+        
+        _showMessage(errorMessage);
+        
+        //* Optionally clear OTP fields on error
+        for (var controller in _controllers) {
+          controller.clear();
+        }
+        
+        //* Focus on first field
+        if (_focusNodes.isNotEmpty) {
+          FocusScope.of(context).requestFocus(_focusNodes[0]);
+        }
       }
     } catch (e) {
-      _showMessage("Terjadi kesalahan: $e");
+      print("OTP verification error: $e");
+      _showMessage("Terjadi kesalahan: ${e.toString()}");
     } finally {
-      setState(() => isLoading = false);
+      if (mounted) {
+        setState(() => isLoading = false);
+      }
     }
   }
 
@@ -153,18 +199,22 @@ class _OtpState extends State<Otp> {
         _showMessage(data["message"] ?? "Gagal mengirim OTP");
       }
     } catch (e) {
-      _showMessage("Terjadi kesalahan: $e");
+      print("OTP verification error: $e");
+      _showMessage("Terjadi kesalahan: ${e.toString()}");
     } finally {
-      setState(() => isLoading = false);
+      if (mounted) {
+        setState(() => isLoading = false);
+      }
     }
   }
 
-  void _showMessage(String msg, {bool success = false}) {
+  void _showMessage(String message, {bool success = false}) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(msg),
+        content: Text(message),
         backgroundColor: success ? Colors.green : Colors.red,
         duration: const Duration(seconds: 2),
+        behavior: SnackBarBehavior.floating,
       ),
     );
   }
@@ -287,9 +337,9 @@ class _OtpState extends State<Otp> {
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                               ),
-                              onPressed: verifyOtp,
+                              onPressed: isLoading ? null : verifyOtp,
                               child: isLoading
-                                  ? const CircularProgressIndicator()
+                                  ? const CircularProgressIndicator(strokeWidth: 2, color: Colors.white)
                                   : const Text("Verifikasi", style: TextStyle(color: Colors.white)),
                             ),
                           ),

@@ -1,11 +1,14 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
+import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 
 class Register extends StatefulWidget {
@@ -16,8 +19,7 @@ class Register extends StatefulWidget {
 }
 
 class _RegisterPageState extends State<Register> {
-  String? firstNameError;
-  // String? lastNameError;
+  String? fullNameError;
   String? emailError;
   String? passwordError;
   String? confirmPasswordError;
@@ -25,6 +27,7 @@ class _RegisterPageState extends State<Register> {
   bool obscurePassword = true;
   bool obscureConfirmPassword = true;
   bool isGoogleLoading = false;
+  bool isAppleLoading = false;
 
   bool isValidEmail(String email) {
     final emailRegex = RegExp(r"^[\w\.-]+@[\w\.-]+\.\w+$");
@@ -40,8 +43,7 @@ class _RegisterPageState extends State<Register> {
 
 
   //* Controllers
-  final TextEditingController firstNameController = TextEditingController();
-  // final TextEditingController lastNameController = TextEditingController();
+  final TextEditingController fullNameController = TextEditingController();
   final TextEditingController emailController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
   final TextEditingController confirmPasswordController = TextEditingController();
@@ -56,25 +58,34 @@ class _RegisterPageState extends State<Register> {
       : null,
   );
 
+  //* Generate nonce for Apple Sign-In security
+  String generateNonce([int length = 32]) {
+    const charset = '0123456789ABCDEFGHIJKLMNOPQRSTUVXYZabcdefghijklmnopqrstuvwxyz-._';
+    final random = Random.secure();
+    return List.generate(length, (_) => charset[random.nextInt(charset.length)]).join();
+  }
+
+  //* Generate SHA256 hash of the nonce
+  String sha256ofString(String input) {
+    final bytes = utf8.encode(input);
+    final digest = sha256.convert(bytes);
+    return digest.toString();
+  }
+
   Future<void> register() async {
     final String? baseUrl = dotenv.env['API_BASE_URL'];
     final url = "$baseUrl/auth/register";
 
     setState(() {
-      firstNameError = null;
-      // lastNameError = null;
+      fullNameError = null;
       emailError = null;
       passwordError = null;
       confirmPasswordError = null;
     });
 
-    if (firstNameController.text.isEmpty) {
-      setState(() => firstNameError = "Nama Depan wajib diisi");
+    if (fullNameController.text.isEmpty) {
+      setState(() => fullNameError = "Nama Depan wajib diisi");
     }
-
-    // if (lastNameController.text.isEmpty) {
-    //   setState(() => lastNameError = "Nama Belakang wajib diisi");
-    // }
 
     if (emailController.text.isEmpty) {
       setState(() => emailError = "Alamat Email wajib diisi");
@@ -96,7 +107,7 @@ class _RegisterPageState extends State<Register> {
       setState(() => confirmPasswordError = "Password dan konfirmasi password harus sama");
     }
 
-    if (firstNameError != null || emailError != null || passwordError != null || confirmPasswordError != null) return;
+    if (fullNameError != null || emailError != null || passwordError != null || confirmPasswordError != null) return;
 
     if (!agreeToTerms) {
       _showMessage("Harap setujui syarat & ketentuan");
@@ -108,8 +119,7 @@ class _RegisterPageState extends State<Register> {
     final body = {
       "email": emailController.text.trim(),
       "password": passwordController.text,
-      "name": firstNameController.text.trim(),
-      // "lastName": lastNameController.text.trim(),
+      "name": fullNameController.text.trim(),
       "role": 2,
       "fromApp": true,
     };
@@ -135,6 +145,7 @@ class _RegisterPageState extends State<Register> {
             "registrationToken": registrationToken,
           },
         );
+        _showMessage("Registrasi berhasil", success: true);
       } else {
         final error = jsonDecode(response.body);
         _showMessage("Gagal: ${error["message"] ?? response.body}");
@@ -146,44 +157,65 @@ class _RegisterPageState extends State<Register> {
     }
   }
 
-  Future<void> sendTokenToBackend(String idToken) async {
-    final body = {
+  Future<void> sendTokenToBackend(String idToken, {bool isApple = false, Map<String, dynamic>? appleUserInfo}) async {
+    final endpoint = isApple ? "/auth/apple" : "/auth/google";
+
+    Map<String, dynamic> body = {
       "idToken": idToken,
     };
-      
-    final response = await ApiService.post("/auth/google", body: body);
 
-    if (response.statusCode == 200) {
-      final data = jsonDecode(response.body);
-      final token = data["token"];
-      final refreshToken = data["refreshToken"];
+    //* Add Apple user info if provided
+    if (isApple && appleUserInfo != null) {
+      body["user"] = appleUserInfo;
+    }
 
-      if (token != null && refreshToken != null) {
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString("auth_token", token);
-        await prefs.setString("refresh_token", refreshToken);
-        await prefs.setInt(
-          "token_expiry",
-          DateTime.now().add(const Duration(minutes: 15)).millisecondsSinceEpoch,
-        );
+    try {
+      final response = await ApiService.post(endpoint, body: body);
 
-        //* Store user ID safely
-        final userId = data["data"]["id"];
-        if (userId != null) {
-          await prefs.setInt("userId", userId);
-          print("User ID saved to local storage: $userId");
-        } else {
-          print("userId not found in response: ${data["data"]}");
+      if (response.statusCode == 200) {
+        //* Try to parse JSON response
+        dynamic data;
+        try {
+          data = jsonDecode(response.body);
+        } catch (e) {
+          print("Failed to parse JSON: $e");
+          _showMessage("Server mengembalikan response yang tidak valid");
+          return;
         }
 
-        _showMessage("Login berhasil!", success: true);
-        Navigator.pushReplacementNamed(context, "/");
+        final token = data["token"];
+        final refreshToken = data["refreshToken"];
+
+        if (token != null && refreshToken != null) {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString("auth_token", token);
+          await prefs.setString("refresh_token", refreshToken);
+          await prefs.setInt(
+            "token_expiry",
+            DateTime.now().add(const Duration(minutes: 15)).millisecondsSinceEpoch,
+          );
+
+          //* Store user ID safely
+          final userId = data["data"]["id"];
+          if (userId != null) {
+            await prefs.setInt("userId", userId);
+            print("User ID saved to local storage: $userId");
+          } else {
+            print("userId not found in response: ${data["data"]}");
+          }
+
+          _showMessage("Login berhasil!", success: true);
+          Navigator.pushReplacementNamed(context, "/");
+        } else {
+          _showMessage("Token tidak valid dari server");
+        }
       } else {
-        _showMessage("Token tidak valid dari server");
+        final error = jsonDecode(response.body);
+        _showMessage("Login gagal: ${error["error"] ?? response.body}");
       }
-    } else {
-      final error = jsonDecode(response.body);
-      _showMessage("Login gagal: ${error["error"] ?? response.body}");
+    } catch (e) {
+      print("Network or parsing error: $e");
+      _showMessage("Terjadi kesalahan: ${e.toString()}");
     }
   }
 
@@ -210,24 +242,109 @@ class _RegisterPageState extends State<Register> {
       }
 
       print("Got ID Token, sending to backend...");
-      await sendTokenToBackend(idToken);
-      // print("Successfully signed in and sent token ${idToken}");
-      
+      await sendTokenToBackend(idToken, isApple: false);
     } catch (e) {
       print("Error: $e");
       _showMessage("Login gagal: ${e.toString()}");
-
     } finally {
       setState(() => isLoading = false);
     }
   }
 
-  void _showMessage(String msg, {bool success = false}) {
+  Future<void> signInWithApple() async {
+    if (!Platform.isIOS) {
+      _showMessage("Apple Sign-In hanya tersedia di perangkat iOS");
+      return;
+    }
+
+    setState(() => isAppleLoading = true);
+
+    try {
+      //* Check if Apple Sign-In is available
+      final isAvailable = await SignInWithApple.isAvailable();
+      
+      if (!isAvailable) {
+        _showMessage("Apple Sign-In tidak tersedia di perangkat ini");
+        setState(() => isAppleLoading = false);
+        return;
+      }
+
+      //* Generate nonce for security
+      final rawNonce = generateNonce();
+      final nonce = sha256ofString(rawNonce);
+
+      //* Request Apple Sign-In
+      final credential = await SignInWithApple.getAppleIDCredential(
+        scopes: [
+          AppleIDAuthorizationScopes.email,
+          AppleIDAuthorizationScopes.fullName,
+        ],
+        nonce: nonce,
+      );
+
+      print("Apple Sign-In successful");
+      print("User ID: ${credential.userIdentifier}");
+      print("Email: ${credential.email}");
+      print("Given Name: ${credential.givenName}");
+      print("Family Name: ${credential.familyName}");
+
+      //* Get the identity token
+      final identityToken = credential.identityToken;
+
+      if (identityToken == null) {
+        throw Exception('Failed to get Apple ID Token');
+      }
+
+      print("ID Token received: ${identityToken.substring(0, 50)}...");
+
+      Map<String, dynamic>? userInfo;
+
+      //* Apple only provides name on first sign-in
+      if (credential.givenName != null || credential.familyName != null) {
+        userInfo = {
+          "name": {
+            "firstName": credential.givenName ?? "",
+            "lastName": credential.familyName ?? "",
+          }
+        };
+        
+        //* Optionally include email if available
+        if (credential.email != null) {
+          userInfo["email"] = credential.email;
+        }
+
+        print("User info prepared: $userInfo");
+      } else {
+        print("No user info available (this is normal for returning users)");
+      }
+
+      print("Sending to backend...");
+      await sendTokenToBackend(identityToken, isApple: true, appleUserInfo: userInfo);
+
+    } catch (e) {
+      print("Apple Sign-In Error: $e");
+      print("Error type: ${e.runtimeType}");
+      
+      //* Handle user cancellation gracefully
+      if (e.toString().contains('AuthorizationErrorCode.canceled')) {
+        print("User canceled Apple Sign-In");
+      } else if (e is FormatException) {
+        _showMessage("Format response dari server tidak valid. Cek backend logs.");
+      } else {
+        _showMessage("Login dengan Apple gagal: ${e.toString()}");
+      }
+    } finally {
+      setState(() => isAppleLoading = false);
+    }
+  }
+
+  void _showMessage(String message, {bool success = false}) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(msg),
+        content: Text(message),
         backgroundColor: success ? Colors.green : Colors.red,
         duration: const Duration(seconds: 2),
+        behavior: SnackBarBehavior.floating,
       ),
     );
   }
@@ -298,22 +415,11 @@ class _RegisterPageState extends State<Register> {
                     "Nama Lengkap",
                     Icons.person_2_outlined,
                     "Masukkan nama lengkap",
-                    firstNameController,
-                    errorText: firstNameError,
+                    fullNameController,
+                    errorText: fullNameError,
                   ),
 
                   const SizedBox(height: 16),
-
-                  //* Last Name field
-                  // _buildTextField(
-                  //   "Nama Belakang",
-                  //   Icons.person_2_outlined,
-                  //   "Masukkan nama belakang",
-                  //   lastNameController,
-                  //   errorText: lastNameError,
-                  // ),
-
-                  // const SizedBox(height: 16),
 
                   //* Email field
                   _buildTextField(
@@ -379,16 +485,16 @@ class _RegisterPageState extends State<Register> {
                     width: double.infinity,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.black,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        backgroundColor: const Color(0XFFFE5E00),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8),
                         ),
                       ),
-                      onPressed: isLoading ? null : register,
+                      onPressed: isLoading || isGoogleLoading || isAppleLoading ? null : register,
                       child: isLoading
                           ? const CircularProgressIndicator(color: Colors.white)
-                          : const Text("Daftar",
+                          : const Text("Daftar Akun",
                               style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
                     ),
                   ),
@@ -410,18 +516,18 @@ class _RegisterPageState extends State<Register> {
                   ),
                   const SizedBox(height: 20),
 
-                  //* Google button
+                  //* Google Sign In
                   SizedBox(
                     width: double.infinity,
                     child: OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(50),
+                          borderRadius: BorderRadius.circular(8),
                         ),
                         backgroundColor: Color(0xffdeefff),
                       ),
-                      onPressed: isLoading || isGoogleLoading ? null : signInWithGoogle,
+                      onPressed: isLoading || isGoogleLoading || isAppleLoading ? null : signInWithGoogle,
                       icon: isGoogleLoading
                           ? const SizedBox(
                               width: 22, 
@@ -430,11 +536,40 @@ class _RegisterPageState extends State<Register> {
                             )
                           : Image.asset("assets/icon_google.png", height: 22),
                       label: Text(
-                        isGoogleLoading ? "Memproses..." : "Google",
+                        isGoogleLoading ? "Memproses..." : "Masuk dengan Google",
                         style: TextStyle(color: Colors.black, fontWeight: FontWeight.w500),
                       ),
                     ),
                   ),
+
+                  const SizedBox(height: 20),
+
+                  //* Apple Sign In
+                  if(Platform.isIOS)
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          backgroundColor: Colors.black,
+                        ),
+                        onPressed: isLoading || isGoogleLoading || isAppleLoading ? null : signInWithApple,
+                        icon: isAppleLoading
+                            ? const SizedBox(
+                                width: 22, 
+                                height: 22, 
+                                child: CircularProgressIndicator(strokeWidth: 2.0, color: Colors.white)
+                              )
+                            : Image.asset("assets/icon_apple.png", height: 25),
+                        label: Text(
+                          isAppleLoading ? "Memproses..." : "Masuk dengan Apple",
+                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w500),
+                        ),
+                      ),
+                    ),
 
                   const SizedBox(height: 30),
 

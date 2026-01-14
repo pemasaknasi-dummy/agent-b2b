@@ -53,9 +53,7 @@ class _ForgotPasswordPageState extends State<ForgotPassword> {
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Kode OTP telah dikirim ke email Anda")),
-        );
+        _showMessage("Kode OTP telah dikirim ke email Anda", success: true);
 
         //* Navigate to OTP page with email
         Navigator.pushNamed(
@@ -75,31 +73,34 @@ class _ForgotPasswordPageState extends State<ForgotPassword> {
 
       //* 1) Email not found by status code
       if (response.statusCode == 404) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Email belum terdaftar")),
-        );
+        _showMessage("Email belum terdaftar");
         return;
       }
 
       //* 2) Email not found by message from backend
       if (message.contains("email") && message.contains("not") && message.contains("registered")) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Email belum terdaftar")),
-        );
+        _showMessage("Email belum terdaftar");
         return;
       }
 
       //* Other errors
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(data["message"] ?? "Gagal mengirim OTP")),
-      );
+      _showMessage(data["message"] ?? "Gagal mengirim OTP");
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Terjadi kesalahan: $e")),
-      );
+      _showMessage("Terjadi kesalahan: ${e.toString()}");
     } finally {
       setState(() => isLoading = false);
     }
+  }
+
+  void _showMessage(String message, {bool success = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: success ? Colors.green : Colors.red,
+        duration: const Duration(seconds: 2),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
   }
 
   @override
@@ -188,9 +189,9 @@ class _ForgotPasswordPageState extends State<ForgotPassword> {
                               borderRadius: BorderRadius.circular(8),
                             ),
                           ),
-                          onPressed: _onResetPassword,
+                          onPressed: isLoading ? null : _onResetPassword,
                           child: isLoading
-                              ? const CircularProgressIndicator()
+                              ? const CircularProgressIndicator(strokeWidth: 2, color: Colors.white)
                               : const Text("Reset Password", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white,
                             ),
                           ),

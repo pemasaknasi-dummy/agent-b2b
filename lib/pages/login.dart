@@ -349,7 +349,6 @@ class _LoginPageState extends State<Login> {
 
       //* Get the identity token
       final identityToken = credential.identityToken;
-      // debugPrint("ID Token: $identityToken");
 
       if (identityToken == null) {
         throw Exception('Failed to get Apple ID Token');
@@ -398,12 +397,13 @@ class _LoginPageState extends State<Login> {
     }
   }
 
-  void _showMessage(String msg, {bool success = false}) {
+  void _showMessage(String message, {bool success = false}) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(msg),
+        content: Text(message),
         backgroundColor: success ? Colors.green : Colors.red,
         duration: const Duration(seconds: 2),
+        behavior: SnackBarBehavior.floating,
       ),
     );
   }
@@ -545,12 +545,12 @@ class _LoginPageState extends State<Login> {
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0XFFFE5E00),
-                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8),
                         ),
                       ),
-                      onPressed: isLoading || isGoogleLoading ? null : login,
+                      onPressed: isLoading || isGoogleLoading || isAppleLoading ? null : login,
                       child: isLoading
                           ? const CircularProgressIndicator(color: Colors.white)
                           : const Text(

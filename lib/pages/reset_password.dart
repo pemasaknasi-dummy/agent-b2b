@@ -93,24 +93,28 @@ class _ResetPasswordPageState extends State<ResetPassword> {
       );
 
       if (response.statusCode == 200) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("Password berhasil direset")),
-        );
-
+        _showMessage("Password berhasil direset", success: true);
         Navigator.pushNamedAndRemoveUntil(context, "login", (_) => false);
       } else {
         final data = jsonDecode(response.body);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(data["message"] ?? "Gagal reset password")),
-        );
+        _showMessage(data["message"] ?? "Gagal reset password");
       }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Terjadi kesalahan: $e")),
-      );
+      _showMessage("Terjadi kesalahan: ${e.toString()}");
     }
 
     setState(() => isLoading = false);
+  }
+
+  void _showMessage(String message, {bool success = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: success ? Colors.green : Colors.red,
+        duration: const Duration(seconds: 2),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
   }
 
   @override

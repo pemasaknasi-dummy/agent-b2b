@@ -356,7 +356,7 @@ class _OtpState extends State<Otp> {
                                     : RichText(
                                         text: TextSpan(
                                           style: const TextStyle(
-                                            fontSize: 14,
+                                            fontSize: 13,
                                             color: Colors.black,
                                           ),
                                           children: [

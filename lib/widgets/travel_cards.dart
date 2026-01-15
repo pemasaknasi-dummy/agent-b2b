@@ -196,7 +196,7 @@ class _TravelCardsState extends State<TravelCards> {
                               ),
                             ),
 
-                            //* Duration badge (yellow)
+                            //* Duration orange badge
                             Positioned(
                               bottom: 8,
                               right: 8,
@@ -296,25 +296,6 @@ class _TravelCardsState extends State<TravelCards> {
                                 //* Rating with stars
                                 Row(
                                   children: [
-                                    // Text(
-                                    //   rating,
-                                    //   style: const TextStyle(
-                                    //     fontSize: 13,
-                                    //     fontWeight: FontWeight.bold,
-                                    //   ),
-                                    // ),
-                                    // const SizedBox(width: 4),
-                                    // ...List.generate(5, (starIndex) {
-                                    //   final ratingValue = double.tryParse(rating) ?? 0.0;
-                                    //   return Icon(
-                                    //     starIndex < ratingValue.floor()
-                                    //         ? Icons.star
-                                    //         : Icons.star_border,
-                                    //     size: 14,
-                                    //     color: Colors.amber,
-                                    //   );
-                                    // }),
-                                    const SizedBox(width: 4),
                                     Flexible(
                                       child: Text(
                                         "${formatViews(views)} kali dilihat",

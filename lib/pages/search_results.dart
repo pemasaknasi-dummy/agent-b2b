@@ -547,7 +547,7 @@ class _SearchResultsState extends State<SearchResults> {
                         decoration: InputDecoration(
                           hintText: "Temukan tempat liburanmu",
                           hintStyle: TextStyle(color: Colors.grey.shade500),
-                          prefixIcon: const Icon(Icons.search, size: 25, color: Color(0xff828282)),
+                          prefixIcon: const Icon(Icons.search, color: Color(0xff828282)),
                           suffixIcon: _textEditingController.text.isNotEmpty
                               ? IconButton(
                                   icon: const Icon(Icons.close, color: Colors.black),
@@ -790,8 +790,8 @@ class _SearchResultsState extends State<SearchResults> {
 
                 //* Duration orange badge
                 Positioned(
-                  bottom: 1,
-                  right: 1,
+                  bottom: 8,
+                  right: 8,
                   child: Container(
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
@@ -810,8 +810,10 @@ class _SearchResultsState extends State<SearchResults> {
                 ),
               ],
             ),
-            Padding(
-                padding: const EdgeInsets.all(8),
+
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
@@ -878,25 +880,6 @@ class _SearchResultsState extends State<SearchResults> {
 
                     Row(
                       children: [
-                        // Text(
-                        //   rating,
-                        //   style: const TextStyle(
-                        //     fontSize: 13,
-                        //     fontWeight: FontWeight.bold,
-                        //   ),
-                        // ),
-                        // const SizedBox(width: 4),
-                        // ...List.generate(5, (starIndex) {
-                        //   final ratingValue = double.tryParse(rating) ?? 0.0;
-                        //   return Icon(
-                        //     starIndex < ratingValue.floor()
-                        //         ? Icons.star
-                        //         : Icons.star_border,
-                        //     size: 14,
-                        //     color: Colors.amber,
-                        //   );
-                        // }),
-                        const SizedBox(width: 4),
                         Flexible(
                           child: Text(
                             "${formatViews(views)} kali dilihat",
@@ -910,7 +893,7 @@ class _SearchResultsState extends State<SearchResults> {
                       ],
                     ),
                     
-                    const SizedBox(height: 8),
+                    const Spacer(),
                     
                     //* Price (with promo handling)
                     (promoPrice != null && price != null && promoPrice < price)
@@ -931,7 +914,7 @@ class _SearchResultsState extends State<SearchResults> {
                               Text(
                                 Formatter.formatPrice(promoPrice),
                                 style: const TextStyle(
-                                  fontSize: 13,
+                                  fontSize: 16,
                                   fontWeight: FontWeight.bold,
                                 ),
                                 maxLines: 1,
@@ -942,7 +925,7 @@ class _SearchResultsState extends State<SearchResults> {
                         : Text(
                             Formatter.formatPrice(price ?? 0),
                             style: const TextStyle(
-                              fontSize: 13,
+                              fontSize: 16,
                               fontWeight: FontWeight.bold,
                             ),
                             maxLines: 1,
@@ -951,6 +934,7 @@ class _SearchResultsState extends State<SearchResults> {
                   ],
                 ),
               ),
+            ),
           ],
         ),
       )

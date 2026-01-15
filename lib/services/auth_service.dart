@@ -79,6 +79,36 @@ class AuthService {
     Navigator.pushNamedAndRemoveUntil(context, 'login', (_) => false);
   }
 
+  static Future<void> deleteAccount(BuildContext context) async {
+    try {
+      final response = await ApiService.post("/users/delete");
+
+      if (response.statusCode == 200 || response.statusCode == 204) {
+        debugPrint("Account deleted successfully");
+
+        //* Clear local auth state
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.clear();
+        _refreshTimer?.cancel();
+
+        if (!context.mounted) return;
+
+        //* Force logout & reset navigation
+        Navigator.pushNamedAndRemoveUntil(
+          context,
+          'login',
+          (_) => false,
+        );
+      } else {
+        debugPrint("Delete account failed: ${response.body}");
+        throw Exception("Failed to delete account");
+      }
+    } catch (e) {
+      debugPrint("Delete account error: $e");
+      rethrow;
+    }
+  }
+
   //* When app starts — call this once (from main.dart or splash)
   static Future<void> initializeAuth(BuildContext context) async {
     final prefs = await SharedPreferences.getInstance();

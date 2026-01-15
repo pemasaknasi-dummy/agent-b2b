@@ -201,7 +201,7 @@ class ApiService {
     try {
       await _ensureTokenValid();
       final token = await _getAccessToken();
-      final url = Uri.parse("$baseUrl/users/$userId/booking-history");
+      final url = Uri.parse("$baseUrl/users/booking-history");
 
       final response = await http.get(url, headers: _headers(token));
 
@@ -242,7 +242,7 @@ class ApiService {
       final token = await _getAccessToken();
 
       final uri = Uri.parse(
-        "$baseUrl/users/$userId/booking-history"
+        "$baseUrl/users/booking-history"
       ).replace(queryParameters: {
         "page": page.toString(),
         "pageSize": pageSize.toString(),

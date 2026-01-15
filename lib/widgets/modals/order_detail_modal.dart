@@ -75,7 +75,7 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
         return;
       }
 
-      final user = await ApiService.get("/users/$_userId");
+      final user = await ApiService.get("/users/me");
 
       if (user.statusCode == 200) {
         final data = json.decode(user.body);
@@ -144,7 +144,7 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
         "gender": gender,
       };
 
-      final response = await ApiService.put("/users/$_userId", updateData);
+      final response = await ApiService.put("/users/me", updateData);
         
         //* Prepare data for order
         final orderData = {

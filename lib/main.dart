@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:travel_buddies_apps/firebase_options.dart';
 import 'package:travel_buddies_apps/pages/detail_trip.dart';
+import 'package:travel_buddies_apps/pages/edit_profile.dart';
 import 'package:travel_buddies_apps/pages/forgot_password.dart';
 import 'package:travel_buddies_apps/pages/login.dart';
 import 'package:travel_buddies_apps/pages/reset_password.dart';
@@ -237,6 +238,8 @@ class TravelBuddiesApp extends StatelessWidget {
             return MaterialPageRoute(builder: (_) => MainScreen(initialIndex: 1));
           case "privateTrip":
             return MaterialPageRoute(builder: (_) => PrivateTrip());
+          case "editProfile":
+            return MaterialPageRoute(builder: (_) => EditProfile());
 
           case "detailTrip":
             final tripId = settings.arguments as int?;

@@ -38,6 +38,15 @@
 	<key>NSUserNotificationUsageDescription</key>
 	<string>Kami menggunakan notifikasi untuk update perjalanan dan promo.</string>
 
+	<key>NSCameraUsageDescription</key>
+	<string>Kami membutuhkan akses kamera untuk mengambil foto profil Anda.</string>
+
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Kami membutuhkan akses galeri untuk memilih foto profil Anda.</string>
+	
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Kami membutuhkan akses untuk menyimpan foto yang Anda ambil ke galeri.</string>
+
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

@@ -58,7 +58,7 @@ class _EditProfileState extends State<EditProfile> {
     }
 
     try {
-      final response = await ApiService.get("/users/$_userId");
+      final response = await ApiService.get("/users/me");
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
         setState(() {
@@ -156,7 +156,7 @@ class _EditProfileState extends State<EditProfile> {
         if (photoUrl != null) "photo": photoUrl,
       };
 
-      final response = await ApiService.put("/users/$_userId", body);
+      final response = await ApiService.put("/users/me", body);
 
       if (response.statusCode == 200) {
         _showMessage("Profil berhasil diperbarui", success: true);

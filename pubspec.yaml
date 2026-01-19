@@ -139,6 +139,7 @@ flutter:
   - assets/bg_family_community.png
   - assets/banner_form_family_community.png
   - assets/banner_private.webp
+  - assets/profile_empty_state.webp
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

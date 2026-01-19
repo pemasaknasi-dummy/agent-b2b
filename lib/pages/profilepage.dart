@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:travel_buddies_apps/helpers/formatter.dart';
@@ -20,7 +19,6 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
-  final ImagePicker _picker = ImagePicker();
   File? _imageFile;
   String? _photoUrl;
   String? appVersion;
@@ -111,68 +109,41 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
-  Future<void> _pickImage(ImageSource source) async {
-    try {
-      final pickedFile = await _picker.pickImage(source: source, imageQuality: 85);
-      if (pickedFile == null) return;
+  void _openFullScreenPhoto() {
+    if (_imageFile == null && _photoUrl == null) return;
 
-      final file = File(pickedFile.path);
-      final fileSizeInBytes = await file.length();
-      final fileSizeInMB = fileSizeInBytes / 1024;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => Scaffold(
+          backgroundColor: Colors.black,
+          body: SafeArea(
+            child: Stack(
+              children: [
+                Center(
+                  child: InteractiveViewer(
+                    minScale: 0.8,
+                    maxScale: 4,
+                    child: _imageFile != null
+                        ? Image.file(_imageFile!, fit: BoxFit.contain)
+                        : Image.network(_photoUrl!, fit: BoxFit.contain),
+                  ),
+                ),
 
-      if (fileSizeInMB > 1) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            backgroundColor: Colors.red,
-            content: Text("Ukuran foto terlalu besar (maksimum 1MB)"),
+                //* Close Button
+                Positioned(
+                  top: 12,
+                  right: 12,
+                  child: IconButton(
+                    icon: const Icon(Icons.close, color: Colors.white, size: 28),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ),
+              ],
+            ),
           ),
-        );
-        return;
-      }
-
-      setState(() => _imageFile = file);
-    } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Gagal memilih foto: $e")),
-      );
-    }
-  }
-
-  void _showImagePickerOptions() {
-    showModalBottomSheet(
-      context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+        ),
       ),
-      builder: (context) {
-        return SafeArea(
-          child: Wrap(
-            children: [
-              ListTile(
-                leading: const Icon(Icons.photo_camera),
-                title: const Text("Ambil Foto"),
-                onTap: () {
-                  Navigator.pop(context);
-                  _pickImage(ImageSource.camera);
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.photo_library),
-                title: const Text("Pilih dari Galeri"),
-                onTap: () {
-                  Navigator.pop(context);
-                  _pickImage(ImageSource.gallery);
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.close),
-                title: const Text("Batal"),
-                onTap: () => Navigator.pop(context),
-              ),
-            ],
-          ),
-        );
-      },
     );
   }
 
@@ -407,7 +378,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
                         //* Avatar
                         GestureDetector(
-                          onTap: _showImagePickerOptions,
+                          onTap: _openFullScreenPhoto,
                           child: CircleAvatar(
                             radius: 60,
                             backgroundImage: _imageFile != null

@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:travel_buddies_apps/helpers/formatter.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/services/auth_service.dart';
+import 'package:travel_buddies_apps/widgets/profile_empty_state.dart';
 import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
@@ -356,131 +357,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
     //Todo: if not yet logged in
     if (_userId == null || (token?.isEmpty ?? true)) {
-      return Scaffold(
-        backgroundColor: Colors.white,
-        body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(24.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(height: 16),
-                const Text(
-                  "Profil",
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                const Text(
-                  "Jelajahi pengalaman baru, mulai dengan masuk "
-                  "atau daftar di Travel Buddies.",
-                  style: TextStyle(fontSize: 15, height: 1.5),
-                ),
-                const SizedBox(height: 24),
-
-                //* Login Button
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.black,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                    onPressed: () {
-                      Navigator.pushNamed(context, "login");
-                    },
-                    child: const Text(
-                      "Masuk Akun atau Daftar",
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 32),
-
-                //* Links
-                GestureDetector(
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const _InAppWebViewPage(
-                          title: "Syarat & Ketentuan",
-                          url: "https://travelbuddies.co.id/syarat-ketentuan",
-                        ),
-                      ),
-                    );
-                  },
-                  child: const Text(
-                    "Syarat & Ketentuan",
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: Colors.blue,
-                      decoration: TextDecoration.underline,
-                      decorationColor: Colors.blue,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                GestureDetector(
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const _InAppWebViewPage(
-                          title: "Kebijakan Privasi",
-                          url: "https://travelbuddies.co.id/kebijakan-privasi",
-                        ),
-                      ),
-                    );
-                  },
-                  child: const Text(
-                    "Kebijakan Privasi",
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: Colors.blue,
-                      decoration: TextDecoration.underline,
-                      decorationColor: Colors.blue,
-                    ),
-                  ),
-                ),
-
-                const Spacer(),
-
-                //* Version text centered at bottom
-                Center(
-                  child: FutureBuilder(
-                    future: PackageInfo.fromPlatform(),
-                    builder: (context, snapshot) {
-                      if (!snapshot.hasData) return const Text("Loading...");
-
-                      final info = snapshot.data!;
-                      final parts = info.version.split('.');
-
-                      //* replace patch version with build number
-                      parts[2] = info.buildNumber;
-
-                      return Text(
-                        "V${info.version}",
-                        style: const TextStyle(fontSize: 16, color: Colors.grey),
-                      );
-                    },
-                  )
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
+      return ProfileEmptyState();
     }
 
     return Scaffold(
@@ -646,7 +523,13 @@ class _ProfilePageState extends State<ProfilePage> {
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: GestureDetector(
                       onTap: () {
-                        //Todo: Navigate to app info page
+                        // Navigate to app info
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const AppInfoPage(),
+                          ),
+                        );
                       },
                       child: Container(
                         padding: const EdgeInsets.all(16),

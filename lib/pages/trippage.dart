@@ -249,7 +249,7 @@ class _TripPageState extends State<TripPage> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Image.asset("assets/icon_empty.webp", height: 180),
+            Image.asset("assets/icons/icon_empty.webp", height: 180),
             const SizedBox(height: 16),
             const Text(
               "Belum Ada Riwayat Pesanan",

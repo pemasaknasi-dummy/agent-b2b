@@ -534,7 +534,7 @@ class _RegisterPageState extends State<Register> {
                               height: 22, 
                               child: CircularProgressIndicator(strokeWidth: 2.0, color: Colors.black)
                             )
-                          : Image.asset("assets/icon_google.png", height: 22),
+                          : Image.asset("assets/icons/icon_google.png", height: 22),
                       label: Text(
                         isGoogleLoading ? "Memproses..." : "Masuk dengan Google",
                         style: TextStyle(color: Colors.black, fontWeight: FontWeight.w500),
@@ -563,7 +563,7 @@ class _RegisterPageState extends State<Register> {
                                 height: 22, 
                                 child: CircularProgressIndicator(strokeWidth: 2.0, color: Colors.white)
                               )
-                            : Image.asset("assets/icon_apple.png", height: 25),
+                            : Image.asset("assets/icons/icon_apple.png", height: 25),
                         label: Text(
                           isAppleLoading ? "Memproses..." : "Masuk dengan Apple",
                           style: TextStyle(color: Colors.white, fontWeight: FontWeight.w500),

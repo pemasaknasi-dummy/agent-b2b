@@ -814,7 +814,7 @@ class _OrderSummaryState extends State<OrderSummary> {
                   );
                 }
               } catch (e) {
-                debugPrint("Booking error: $e");
+                debugPrint("Booking error");
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text("Terjadi kesalahan saat membuat booking")),
                 );

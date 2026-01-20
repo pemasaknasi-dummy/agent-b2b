@@ -118,7 +118,7 @@ class _LoginPageState extends State<Login> {
             }
           }
         } catch (e) {
-          debugPrint("Error restoring order: $e");
+          debugPrint("Error restoring order");
           await OrderCacheService.clearOrderData();
         }
       }
@@ -193,7 +193,7 @@ class _LoginPageState extends State<Login> {
         _showMessage("Login gagal: ${error["error"] ?? response.body}");
       }
     } catch (e) {
-      _showMessage("Terjadi kesalahan: $e");
+      _showMessage("Terjadi kesalahan");
     } finally {
       setState(() => isLoading = false);
     }
@@ -220,7 +220,7 @@ class _LoginPageState extends State<Login> {
         try {
           data = jsonDecode(response.body);
         } catch (e) {
-          print("Failed to parse JSON: $e");
+          print("Failed to parse JSON");
           _showMessage("Server mengembalikan response yang tidak valid");
           return;
         }
@@ -271,8 +271,8 @@ class _LoginPageState extends State<Login> {
         _showMessage(errorMessage);
       }
     } catch (e) {
-      print("Network or parsing error: $e");
-      _showMessage("Terjadi kesalahan: ${e.toString()}");
+      print("Network or parsing error");
+      _showMessage("Terjadi kesalahan");
     }
   }
 
@@ -303,7 +303,7 @@ class _LoginPageState extends State<Login> {
 
     } catch (e) {
       print("Error: $e");
-      _showMessage("Login gagal: ${e.toString()}");
+      _showMessage("Login gagal");
 
     } finally {
       setState(() => isGoogleLoading = false);
@@ -381,8 +381,8 @@ class _LoginPageState extends State<Login> {
       await sendTokenToBackend(identityToken, isApple: true, appleUserInfo: userInfo);
 
     } catch (e) {
-      print("Apple Sign-In Error: $e");
-      print("Error type: ${e.runtimeType}");
+      print("Apple Sign-In Error");
+      print("Error type");
       
       //* Handle user cancellation gracefully
       if (e.toString().contains('AuthorizationErrorCode.canceled')) {
@@ -390,7 +390,7 @@ class _LoginPageState extends State<Login> {
       } else if (e is FormatException) {
         _showMessage("Format response dari server tidak valid. Cek backend logs.");
       } else {
-        _showMessage("Login dengan Apple gagal: ${e.toString()}");
+        _showMessage("Login dengan Apple gagal");
       }
     } finally {
       setState(() => isAppleLoading = false);

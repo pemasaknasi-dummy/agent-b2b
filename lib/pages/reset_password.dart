@@ -100,7 +100,7 @@ class _ResetPasswordPageState extends State<ResetPassword> {
         _showMessage(data["message"] ?? "Gagal reset password");
       }
     } catch (e) {
-      _showMessage("Terjadi kesalahan: ${e.toString()}");
+      _showMessage("Terjadi kesalahan");
     }
 
     setState(() => isLoading = false);

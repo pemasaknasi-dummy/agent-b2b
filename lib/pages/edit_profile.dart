@@ -100,7 +100,7 @@ class _EditProfileState extends State<EditProfile> {
         });
       }
     } catch (e) {
-      _showMessage("Gagal memuat profil: ${e.toString()}");
+      _showMessage("Gagal memuat profil");
     } finally {
       if (mounted) {
         setState(() => _isLoading = false);
@@ -142,7 +142,7 @@ class _EditProfileState extends State<EditProfile> {
                 "${dob.year.toString().padLeft(4, '0')}-${dob.month.toString().padLeft(2, '0')}-${dob.day.toString().padLeft(2, '0')}";
           }
         } catch (e) {
-          debugPrint("Invalid DOB format: $e");
+          debugPrint("Invalid DOB format");
         }
       }
 
@@ -165,7 +165,7 @@ class _EditProfileState extends State<EditProfile> {
         _showMessage("Gagal memperbarui profil (${response.statusCode})");
       }
     } catch (e) {
-      _showMessage("Terjadi kesalahan: ${e.toString()}");
+      _showMessage("Terjadi kesalahan");
     } finally {
       setState(() => _isSaving = false);
     }
@@ -250,7 +250,7 @@ class _EditProfileState extends State<EditProfile> {
         _imageFile = file;
       });
     } catch (e) {
-      debugPrint("Error picking image: $e");
+      debugPrint("Error picking image");
       if (mounted) {
         //* Handle permission errors gracefully
         if (e.toString().contains('permission') || 

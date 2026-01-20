@@ -139,7 +139,7 @@ class _SearchResultsState extends State<SearchResults> {
       }
     } catch (e) {
       setState(() {
-        error = "Gagal memuat hasil: ${e.toString()}";
+        error = "Gagal memuat hasil";
         isSearching = false;
       });
     }
@@ -185,7 +185,7 @@ class _SearchResultsState extends State<SearchResults> {
         debugPrint("Failed to fetch trips by section: ${response.statusCode}");
       }
     } catch (e) {
-      debugPrint("Error fetching filtered trips: $e");
+      debugPrint("Error fetching filtered trips");
     } finally {
       setState(() {
         isLoading = false;
@@ -242,7 +242,7 @@ class _SearchResultsState extends State<SearchResults> {
         debugPrint("Failed to fetch category trips: ${response.statusCode}");
       }
     } catch (e) {
-      debugPrint("Error fetching category trips: $e");
+      debugPrint("Error fetching category trips");
     } finally {
       setState(() {
         isLoading = false;
@@ -314,7 +314,7 @@ class _SearchResultsState extends State<SearchResults> {
         debugPrint("Failed to fetch trips: ${response.statusCode}");
       }
     } catch (e) {
-      debugPrint("Error fetching trips: $e");
+      debugPrint("Error fetching trips");
     } finally {
       setState(() {
         isLoading = false;

@@ -315,7 +315,7 @@ class _PromoPageState extends State<PromoPage> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Image.asset("assets/icon_empty_promo.webp", height: 180),
+          Image.asset("assets/icons/icon_empty_promo.webp", height: 180),
           const SizedBox(height: 16),
           const Text(
             "Belum Ada Promo Seru Saat Ini",

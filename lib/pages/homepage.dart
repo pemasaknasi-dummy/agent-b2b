@@ -241,7 +241,7 @@ class _HomePageState extends State<HomePage> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Image.asset(
-                "assets/icon_whatsapp.webp",
+                "assets/icons/icon_whatsapp.webp",
                 width: 35,
                 height: 35,
                 fit: BoxFit.contain,

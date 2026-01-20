@@ -471,7 +471,7 @@ class _OrderSummaryState extends State<OrderSummary> {
                           Row(
                             children: [
                               Image.asset(
-                                selectedPayment?["icon"] ?? "assets/icon_wallet.webp", height: 22,
+                                selectedPayment?["icon"] ?? "assets/icons/icon_wallet.webp", height: 22,
                               ),
                               SizedBox(width: 10),
                               Text(

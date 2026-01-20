@@ -126,16 +126,17 @@ flutter:
   - assets/trip_active.webp
   - assets/trip_inactive.webp
   - assets/visa.webp
-  - assets/icon_wallet.webp
-  - assets/icon_empty_promo.webp
-  - assets/icon_empty.webp
-  - assets/icon_petualangan.png
-  - assets/icon_budaya.png
-  - assets/icon_alam.png
-  - assets/icon_umum.png
-  - assets/icon_google.png
-  - assets/icon_apple.png
-  - assets/icon_whatsapp.webp
+  - assets/icons/icon_alam.webp
+  - assets/icons/icon_petualangan.webp
+  - assets/icons/icon_budaya.webp
+  - assets/icons/icon_umum.webp
+  - assets/icons/icon_all_trip.webp
+  - assets/icons/icon_wallet.webp
+  - assets/icons/icon_empty_promo.webp
+  - assets/icons/icon_empty.webp
+  - assets/icons/icon_google.png
+  - assets/icons/icon_apple.png
+  - assets/icons/icon_whatsapp.webp
   - assets/bg_family_community.png
   - assets/banner_form_family_community.png
   - assets/banner_private.webp

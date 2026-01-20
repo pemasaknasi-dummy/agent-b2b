@@ -17,10 +17,10 @@ class _CategoryCardsState extends State<CategoryCards> {
 
   //* Map API category name → IconData
   final Map<String, String> categoryImages = {
-    "Budaya": "assets/icon_budaya.png",
-    "Umum": "assets/icon_umum.png",
-    "Petualangan": "assets/icon_petualangan.png",
-    "Alam": "assets/icon_alam.png",
+    "Budaya": "assets/icons/icon_budaya.webp",
+    "Umum": "assets/icons/icon_umum.webp",
+    "Petualangan": "assets/icons/icon_petualangan.webp",
+    "Alam": "assets/icons/icon_alam.webp",
   };
 
   @override
@@ -59,33 +59,17 @@ class _CategoryCardsState extends State<CategoryCards> {
     }
   }
 
-  Widget _buildCategory(dynamic image, String label) {
-    Widget child;
-    
-    if (image is String && image.isNotEmpty) {
-      child = Image.asset(
-        image,
-        width: 70,
-        height: 70,
-        fit: BoxFit.contain,
-      );
-    } else if (image is IconData) {
-      child = Icon(image, size: 28, color: Colors.teal);
-    } else {
-      child = const Icon(Icons.help_outline, size: 58, color: Colors.black);
-    }
-
-    return Column(
-      children: [
-        child,
-        const SizedBox(height: 8),
-        Text(label, style: const TextStyle(fontSize: 14)),
-      ],
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
+    final allItems = [
+      ...categories,
+      {
+        "name": "Semua Trip",
+        "image": "assets/icons/icon_all_trip.webp",
+        "isAll": true,
+      }
+    ];
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -102,34 +86,61 @@ class _CategoryCardsState extends State<CategoryCards> {
         else if (categories.isEmpty)
           const Center(child: Text("No categories available"))
         else
-          SizedBox(
-            height: 100,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Padding(
-                padding: EdgeInsets.only(right: 20),
-                child: Row(
-                  children: categories.map((cat) {
-                    final image = (cat["image"] as String?) ?? "";
-                    final label = (cat["name"] as String?) ?? "Unknown";
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Wrap(
+              spacing: 16,
+              runSpacing: 20,
+              children: allItems.map((item) {
+                final label = item["name"] as String;
+                final image = item["image"] as String? ?? "";
+                final isAll = item["isAll"] == true;
 
-                    return Padding(
-                      padding: const EdgeInsets.only(left: 28),
-                      child: GestureDetector(
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => SearchResults(categoryName: label),
-                            ),
-                          );
-                        },
-                        child: _buildCategory(image, label),
+                return GestureDetector(
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => SearchResults(categoryName: isAll ? null : label),
                       ),
                     );
-                  }).toList(),
-                ),
-              ),
+                  },
+                  child: SizedBox(
+                    width: (MediaQuery.of(context).size.width - 16 * 2 - 16 * 3) / 4, 
+                    // screen - padding - spacing / 4 items
+
+                    child: Column(
+                      children: [
+                        Container(
+                          height: 70,
+                          width: 70,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(12),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.05),
+                                blurRadius: 8,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: Center(
+                            child: image.isNotEmpty
+                                ? Image.asset(image, width: 65, height: 65)
+                                : const Icon(Icons.grid_view, size: 32, color: Color(0xFF2F80ED)),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          label,
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }).toList(),
             ),
           ),
       ],

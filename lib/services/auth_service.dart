@@ -104,7 +104,7 @@ class AuthService {
         throw Exception("Failed to delete account");
       }
     } catch (e) {
-      debugPrint("Delete account error: $e");
+      debugPrint("Delete account error");
       rethrow;
     }
   }

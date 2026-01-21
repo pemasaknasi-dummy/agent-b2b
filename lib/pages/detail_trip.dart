@@ -70,7 +70,8 @@ class _DetailTripState extends State<DetailTrip> {
         throw Exception("Failed to fetch trip detail: ${response.reasonPhrase}");
       }
     } catch (e) {
-      throw Exception("Error fetching trip: $e");
+      print("exception ${e}");
+      throw Exception("Error fetching trip");
     }
   }
 
@@ -83,7 +84,7 @@ class _DetailTripState extends State<DetailTrip> {
         });
       }
     } catch (e) {
-      debugPrint("Failed to increment share count: $e");
+      debugPrint("Failed to increment share count");
     }
   }
 
@@ -140,7 +141,7 @@ class _DetailTripState extends State<DetailTrip> {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: SkeletonDetailTrip());
           } else if (snapshot.hasError) {
-            return Center(child: Text("Error: ${snapshot.error}"));
+            return Center(child: Text("Error: Koneksi bermasalah"));
           } else if (!snapshot.hasData) {
             return const Center(child: Text("No trip detail found"));
           }

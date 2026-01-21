@@ -151,7 +151,7 @@ class _RegisterPageState extends State<Register> {
         _showMessage("Gagal: ${error["message"] ?? response.body}");
       }
     } catch (e) {
-      _showMessage("Error: $e");
+      _showMessage("Registrasi error");
     } finally {
       setState(() => isLoading = false);
     }
@@ -178,7 +178,7 @@ class _RegisterPageState extends State<Register> {
         try {
           data = jsonDecode(response.body);
         } catch (e) {
-          print("Failed to parse JSON: $e");
+          print("Failed to parse JSON");
           _showMessage("Server mengembalikan response yang tidak valid");
           return;
         }
@@ -214,8 +214,8 @@ class _RegisterPageState extends State<Register> {
         _showMessage("Login gagal: ${error["error"] ?? response.body}");
       }
     } catch (e) {
-      print("Network or parsing error: $e");
-      _showMessage("Terjadi kesalahan: ${e.toString()}");
+      print("Network or parsing error");
+      _showMessage("Terjadi kesalahan");
     }
   }
 
@@ -244,8 +244,8 @@ class _RegisterPageState extends State<Register> {
       print("Got ID Token, sending to backend...");
       await sendTokenToBackend(idToken, isApple: false);
     } catch (e) {
-      print("Error: $e");
-      _showMessage("Login gagal: ${e.toString()}");
+      print("Error sign in google");
+      _showMessage("Login gagal");
     } finally {
       setState(() => isLoading = false);
     }
@@ -322,8 +322,7 @@ class _RegisterPageState extends State<Register> {
       await sendTokenToBackend(identityToken, isApple: true, appleUserInfo: userInfo);
 
     } catch (e) {
-      print("Apple Sign-In Error: $e");
-      print("Error type: ${e.runtimeType}");
+      print("Apple Sign-In Error");
       
       //* Handle user cancellation gracefully
       if (e.toString().contains('AuthorizationErrorCode.canceled')) {

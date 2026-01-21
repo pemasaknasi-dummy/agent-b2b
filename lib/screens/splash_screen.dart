@@ -49,7 +49,7 @@ class _SplashScreenState extends State<SplashScreen> {
         });
       }
     } catch (e) {
-      debugPrint("Error loading version (debug safe): $e");
+      debugPrint("Error loading version (debug safe)");
     }
   }
 
@@ -78,7 +78,7 @@ class _SplashScreenState extends State<SplashScreen> {
         // TODO: send token to backend if needed
       }
     } catch (e) {
-      debugPrint("Notification permission error: $e");
+      debugPrint("Notification permission error");
     }
   }
 

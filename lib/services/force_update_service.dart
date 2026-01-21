@@ -58,7 +58,7 @@ class ForceUpdateService {
           throw FormatException("Unexpected response format");
         }
       } catch (e) {
-        debugPrint("Error parsing JSON response: $e");
+        debugPrint("Error parsing JSON response");
         return _noUpdate(currentVersion);
       }
 
@@ -77,7 +77,7 @@ class ForceUpdateService {
             data['message']?.toString() ?? "Please update the application.",
       };
     } catch (e) {
-      debugPrint("Error checking for update: $e");
+      debugPrint("Error checking for update");
       final info = await PackageInfo.fromPlatform();
       return _noUpdate(info.version);
     }
@@ -95,7 +95,7 @@ class ForceUpdateService {
         debugPrint("Could not launch store URL: $platform");
       }
     } catch (e) {
-      debugPrint("Error opening store: $e");
+      debugPrint("Error opening store");
     }
   }
 

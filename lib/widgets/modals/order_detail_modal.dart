@@ -114,7 +114,7 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
         print("No user data found");
       }
     } catch (e) {
-      print("Failed to fetch user data: $e");
+      print("Failed to fetch user data");
     }
   }
 
@@ -182,7 +182,7 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
         }
     } catch (e) {
       setState(() => isLoading = false);
-      debugPrint("Failed to update user profile: $e");
+      debugPrint("Failed to update user profile");
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

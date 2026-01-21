@@ -69,7 +69,7 @@ void main() async {
         options: DefaultFirebaseOptions.currentPlatform,
       );
     } catch (e) {
-      debugPrint("Error initializing Firebase: $e");
+      debugPrint("Error initializing Firebase");
     }
     
     runApp(const TravelBuddiesApp());
@@ -110,7 +110,7 @@ Future<void> _handleInitialDynamicLink() async {
       _waitForNavigatorAndProcess(uri);
     }
   } catch (e) {
-    debugPrint("Error handling initial deep link: $e");
+    debugPrint("Error handling initial deep link");
   }
 }
 

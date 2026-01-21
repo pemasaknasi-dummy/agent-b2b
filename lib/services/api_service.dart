@@ -88,7 +88,7 @@ class ApiService {
         return false;
       }
     } catch (e) {
-      print("Exception while refreshing token: $e");
+      print("Exception while refreshing token");
       await clearTokens();
       if (context != null) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -135,7 +135,7 @@ class ApiService {
         }
       }
     } catch (e) {
-      print("Error while ensuring token validity: $e");
+      print("Error while ensuring token validity");
     }
   }
 
@@ -191,7 +191,7 @@ class ApiService {
         return null;
       }
     } catch (e) {
-      print("Error fetching user: $e");
+      print("Error fetching user");
       return null;
     }
   }
@@ -226,7 +226,7 @@ class ApiService {
         return [];
       }
     } catch (e) {
-      print("Error fetching booking history: $e");
+      print("Error fetching booking history");
       return [];
     }
   }
@@ -264,7 +264,7 @@ class ApiService {
       debugPrint("Failed booking history: ${response.statusCode}");
       return null;
     } catch (e) {
-      debugPrint("Error fetching paged booking history: $e");
+      debugPrint("Error fetching paged booking history");
       return null;
     }
   }
@@ -286,7 +286,7 @@ class ApiService {
         return null;
       }
     } catch (e) {
-      debugPrint("Exception in getBookingById: $e");
+      debugPrint("Exception in getBookingById");
       return null;
     }
   }
@@ -313,7 +313,7 @@ class ApiService {
       debugPrint("Failed to fetch feedback: ${response.statusCode} → ${response.body}");
       return null;
     } catch (e) {
-      debugPrint("Error fetching feedback: $e");
+      debugPrint("Error fetching feedback");
       return null;
     }
   }
@@ -339,7 +339,7 @@ class ApiService {
       debugPrint("Failed to fetch documentation links: ${response.statusCode} → ${response.body}");
       return null;
     } catch (e) {
-      debugPrint("Error fetching documentation links: $e");
+      debugPrint("Error fetching documentation links");
       return null;
     }
   }
@@ -516,7 +516,7 @@ class ApiService {
 
       return _handleBookingResponse(response);
     } catch (e) {
-      debugPrint("Booking error: $e");
+      debugPrint("Booking error");
       return {"error": "Terjadi kesalahan jaringan"};
     }
   }
@@ -542,7 +542,7 @@ class ApiService {
       debugPrint("Failed to create feedback: ${response.statusCode} → ${response.body}");
       return null;
     } catch (e) {
-      debugPrint("Error creating feedback: $e");
+      debugPrint("Error creating feedback");
       return null;
     }
   }
@@ -589,7 +589,7 @@ class ApiService {
         return {"error": data["message"] ?? "Gagal membuat booking"};
       }
     } catch (e) {
-      debugPrint("Error parsing booking response: $e");
+      debugPrint("Error parsing booking response");
       return {"error": "Respon server tidak valid"};
     }
   }

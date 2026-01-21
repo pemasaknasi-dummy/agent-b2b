@@ -100,7 +100,7 @@ class _TravelCardsState extends State<TravelCards> {
             } else if (snapshot.hasError) {
               return SizedBox(
                 height: 300,
-                child: Center(child: Text("Error: ${snapshot.error}")),
+                child: Center(child: Text("Error: Koneksi bermasalah")),
               );
             } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
               return const SizedBox(

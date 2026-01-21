@@ -106,7 +106,7 @@ class _PromoPageState extends State<PromoPage> {
         });
       }
     } catch (e) {
-      debugPrint("Error fetching promos: $e");
+      debugPrint("Error fetching promos");
       setState(() {
         _allPromos = [];
         _filteredPromos = [];
@@ -154,179 +154,202 @@ class _PromoPageState extends State<PromoPage> {
       systemNavigationBarDividerColor: Colors.transparent,
     ));
 
-    return Scaffold(
-      backgroundColor: Colors.grey.shade100,
-      appBar: widget.showAppBar
-          ? AppBar(
-              scrolledUnderElevation: 0,
-              backgroundColor: Colors.white,
-              leading: IconButton(
-                icon: const Icon(Icons.arrow_back, color: Colors.black),
-                onPressed: () => Navigator.pop(context),
-              ),
-              title: const Text(
-                "Promo",
-                style: TextStyle(
-                  color: Colors.black,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
+    return GestureDetector(
+      onTap: () => FocusScope.of(context).unfocus(),
+      child: Scaffold(
+        backgroundColor: Colors.grey.shade100,
+        appBar: widget.showAppBar
+            ? AppBar(
+                scrolledUnderElevation: 0,
+                backgroundColor: Colors.white,
+                leading: IconButton(
+                  icon: const Icon(Icons.arrow_back, color: Colors.black),
+                  onPressed: () => Navigator.pop(context),
                 ),
-              ),
-              centerTitle: true,
-              systemOverlayStyle: const SystemUiOverlayStyle(
-                statusBarColor: Colors.transparent,
-                statusBarIconBrightness: Brightness.dark,
-              ),
-            )
-          : AppBar(
-              backgroundColor: Colors.white,
-              automaticallyImplyLeading: false, //* No back button when used in MainScreen
-              title: const Text(
-                "Promo",
-                style: TextStyle(
-                  color: Colors.black,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
+                title: const Text(
+                  "Promo",
+                  style: TextStyle(
+                    color: Colors.black,
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
-              ),
-              bottom: PreferredSize(
-                preferredSize: const Size.fromHeight(1.0),
-                child: Container(
-                  color: Colors.grey.shade300,
-                  height: 1,
+                centerTitle: true,
+                systemOverlayStyle: const SystemUiOverlayStyle(
+                  statusBarColor: Colors.transparent,
+                  statusBarIconBrightness: Brightness.dark,
                 ),
+              )
+            : AppBar(
+                backgroundColor: Colors.white,
+                automaticallyImplyLeading: false, //* No back button when used in MainScreen
+                title: const Text(
+                  "Promo",
+                  style: TextStyle(
+                    color: Colors.black,
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                bottom: PreferredSize(
+                  preferredSize: const Size.fromHeight(1.0),
+                  child: Container(
+                    color: Colors.grey.shade300,
+                    height: 1,
+                  ),
+                ),
+                centerTitle: true,
               ),
-              centerTitle: true,
-            ),
 
-      body: _isLoading
-          ? const SkeletonPromoPage()
-          : Padding(
-              padding: const EdgeInsets.only(
-                  left: 16, top: 20, right: 16, bottom: 56),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  //* Always Visible — Input Kode Promo
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.05),
-                          blurRadius: 6,
-                          offset: const Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          "Kode Promo",
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 16,
+        body: _isLoading
+            ? const SkeletonPromoPage()
+            : Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    //* Always Visible — Input Kode Promo
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.05),
+                            blurRadius: 6,
+                            offset: const Offset(0, 3),
                           ),
-                        ),
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: TextField(
-                                controller: _promoCodeController,
-                                decoration: InputDecoration(
-                                  hintText: "Masukan kode vouchermu",
-                                  errorText: _promoError,
-                                  hintStyle: TextStyle(color: Colors.grey.shade400),
-                                  border: OutlineInputBorder(
+                        ],
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            "Kode Promo",
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: TextField(
+                                  controller: _promoCodeController,
+                                  decoration: InputDecoration(
+                                    hintText: "Masukan kode vouchermu",
+                                    errorText: _promoError,
+                                    hintStyle: TextStyle(color: Colors.grey.shade400),
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    focusedBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(8),
+                                      borderSide: BorderSide(
+                                        color: Colors.blue,
+                                        width: 1.5,
+                                      ),
+                                    ),
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 8,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              ElevatedButton(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.blue,
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 20, vertical: 14),
+                                  shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(8),
                                   ),
-                                  contentPadding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 8,
-                                  ),
+                                ),
+                                onPressed: _applyPromo,
+                                child: const Text(
+                                  "Cari",
+                                  style: TextStyle(color: Colors.white),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.blue,
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 20, vertical: 14),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                              ),
-                              onPressed: _applyPromo,
-                              child: const Text(
-                                "Cari",
-                                style: TextStyle(color: Colors.white),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
 
-                  const SizedBox(height: 20),
+                    const SizedBox(height: 20),
 
-                  //* Content — Either Empty State or Promo list
-                  Expanded(
-                    child: _filteredPromos.isEmpty
-                        ? _buildEmptyState()
-                        : ListView.builder(
-                            itemCount: _filteredPromos.length,
-                            itemBuilder: (context, index) {
-                              final promo = _filteredPromos[index];
-                              final expiryStr = promo["expiry"]?.toString() ?? "";
-                              final expiryDate = expiryStr.isNotEmpty
-                                  ? DateTime.tryParse(expiryStr)
-                                  : null;
-                              
-                              return PromoCard(
-                                imageUrl: promo["image"]?.toString() ?? "",
-                                discountAmount: (promo["discount"] as num?)?.toInt() ?? 0,
-                                title: promo["name"]?.toString() ?? "",
-                                description: promo["description"]?.toString() ?? "",
-                                promoCode: promo["code"]?.toString() ?? "",
-                                expiryDate: expiryDate ?? DateTime.now(),
-                                onClaim: () {
-                                  //* Navigate back to OrderSummary with selected promo
-                                  debugPrint("Claiming promo: ${promo["code"]}");
-                                  Navigator.pop(context, promo);
-                                },
-                              );
-                            },
-                          )
-                  ),
-                ],
+                    //* Content — Either Empty State or Promo list
+                    Expanded(
+                      child: _filteredPromos.isEmpty
+                          ? _buildEmptyState()
+                          : ListView.builder(
+                              physics: const ClampingScrollPhysics(),
+                              itemCount: _filteredPromos.length,
+                              itemBuilder: (context, index) {
+                                final promo = _filteredPromos[index];
+                                final expiryStr = promo["expiry"]?.toString() ?? "";
+                                final expiryDate = expiryStr.isNotEmpty
+                                    ? DateTime.tryParse(expiryStr)
+                                    : null;
+                                
+                                return PromoCard(
+                                  imageUrl: promo["image"]?.toString() ?? "",
+                                  discountAmount: (promo["discount"] as num?)?.toInt() ?? 0,
+                                  title: promo["name"]?.toString() ?? "",
+                                  description: promo["description"]?.toString() ?? "",
+                                  promoCode: promo["code"]?.toString() ?? "",
+                                  expiryDate: expiryDate ?? DateTime.now(),
+                                  onClaim: () {
+                                    //* Navigate back to OrderSummary with selected promo
+                                    debugPrint("Claiming promo: ${promo["code"]}");
+                                    Navigator.pop(context, promo);
+                                  },
+                                );
+                              },
+                            )
+                    ),
+                  ],
+                ),
               ),
-            ),
+      ),
     );
   }
 
   Widget _buildEmptyState() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Image.asset("assets/icons/icon_empty_promo.webp", height: 180),
-          const SizedBox(height: 16),
-          const Text(
-            "Belum Ada Promo Seru Saat Ini",
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+    return SingleChildScrollView(
+      physics: const ClampingScrollPhysics(),
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 40),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Image.asset(
+                "assets/icons/icon_empty_promo.webp",
+                height: 180,
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                "Belum Ada Promo Seru Saat Ini",
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 24),
+                child: Text(
+                  "Tunggu sebentar, tim kami sedang menyiapkan penawaran perjalanan terbaik untukmu!",
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 8),
-          const Text(
-            "Tunggu sebentar, tim kami sedang menyiapkan penawaran perjalanan terbaik untukmu!",
-            textAlign: TextAlign.center,
-          ),
-        ],
+        ),
       ),
     );
   }

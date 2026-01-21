@@ -100,7 +100,7 @@ class _ProfilePageState extends State<ProfilePage> {
       }
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Failed to load profile: $e")),
+        SnackBar(content: Text("Failed to load profile")),
       );
     } finally {
       if (mounted) {

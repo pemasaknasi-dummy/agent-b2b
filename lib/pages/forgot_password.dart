@@ -86,7 +86,7 @@ class _ForgotPasswordPageState extends State<ForgotPassword> {
       //* Other errors
       _showMessage(data["message"] ?? "Gagal mengirim OTP");
     } catch (e) {
-      _showMessage("Terjadi kesalahan: ${e.toString()}");
+      _showMessage("Terjadi kesalahan");
     } finally {
       setState(() => isLoading = false);
     }

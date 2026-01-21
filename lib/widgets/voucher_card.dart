@@ -77,7 +77,7 @@ class _VoucherCardState extends State<VoucherCard> {
         });
       }
     } catch (e) {
-      debugPrint("Error fetching vouchers: $e");
+      debugPrint("Error fetching vouchers");
     } finally {
       setState(() => _isLoading = false);
     }

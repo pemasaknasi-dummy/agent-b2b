@@ -153,8 +153,8 @@ class _OtpState extends State<Otp> {
         }
       }
     } catch (e) {
-      print("OTP verification error: $e");
-      _showMessage("Terjadi kesalahan: ${e.toString()}");
+      print("OTP verification error");
+      _showMessage("Terjadi kesalahan");
     } finally {
       if (mounted) {
         setState(() => isLoading = false);
@@ -199,8 +199,8 @@ class _OtpState extends State<Otp> {
         _showMessage(data["message"] ?? "Gagal mengirim OTP");
       }
     } catch (e) {
-      print("OTP verification error: $e");
-      _showMessage("Terjadi kesalahan: ${e.toString()}");
+      print("OTP verification error");
+      _showMessage("Terjadi kesalahan");
     } finally {
       if (mounted) {
         setState(() => isLoading = false);

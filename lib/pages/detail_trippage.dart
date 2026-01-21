@@ -90,7 +90,7 @@ class _DetailTripPageState extends State<DetailTripPage> {
         });
       }
     } catch (e) {
-      debugPrint("Error calculating countdown: $e");
+      debugPrint("Error calculating countdown");
       setState(() {
         _remaining = Duration.zero;
       });

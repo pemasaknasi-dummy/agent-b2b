@@ -140,7 +140,7 @@ class _AddOnState extends State<AddOn> {
       _updateTotal();
 
     } catch (e) {
-      debugPrint("Error fetching add-ons: $e");
+      debugPrint("Error fetching add-ons");
       setState(() => _isLoading = false);
     }
   }

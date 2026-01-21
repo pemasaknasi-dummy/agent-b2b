@@ -101,7 +101,7 @@ class _HomePageState extends State<HomePage> {
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return const BannerSkeleton();
                 } else if (snapshot.hasError) {
-                  return Center(child: Text("Error: ${snapshot.error}"));
+                  return Center(child: Text("Error: Koneksi bermasalah"));
                 } else if (!snapshot.hasData || snapshot.data!.statusCode != 200) {
                   return const Center(child: Text("No slides available"));
                 }

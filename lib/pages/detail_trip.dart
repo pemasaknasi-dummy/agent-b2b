@@ -405,7 +405,7 @@ class _DetailTripState extends State<DetailTrip> {
                                   ),
                                   padding: const EdgeInsets.symmetric(horizontal: 2),
                                   selected: selectedDate?.date == date.date,
-                                  onSelected: isAvailable ? (_) => _onDateSelected(date) : null,
+                                  onSelected: (_) => _onDateSelected(date),
                                   backgroundColor: isAvailable
                                       ? Colors.grey.shade100
                                       : Colors.red.shade50,
@@ -424,13 +424,7 @@ class _DetailTripState extends State<DetailTrip> {
                                 color: Colors.black,
                               ),
                               onPressed: () async {
-                                final now = DateTime.now();
-                                final futureDates = trip.availableDates
-                                    .where((d) => !d.date.isBefore(DateTime(now.year, now.month, now.day)))
-                                    .toList()
-                                  ..sort((a, b) => a.date.compareTo(b.date));
-
-                                final picked = await openCalendarModal(context, futureDates);
+                                final picked = await openCalendarModal(context, trip);
 
                                 if (picked != null) {
                                   _onDateSelected(picked);
@@ -504,19 +498,19 @@ class _DetailTripState extends State<DetailTrip> {
                               statusText = "Tidak Tersedia";
                               textColor = Colors.red;
                               bgColor = Colors.red.shade100;
-                              borderColor = Colors.red.shade100;
+                              borderColor = Colors.red.shade50;
                             } else if (remaining <= 5) {
                               //* Light blue when low quota
                               statusText = "$remaining Peserta Tersisa";
                               textColor = Colors.black;
                               bgColor = const Color(0xffE0F3FF);
-                              borderColor = Colors.blue.shade200;
+                              borderColor = Colors.blue.shade50;
                             } else {
                               //* Blue tone when normal
                               statusText = "Tersedia";
                               textColor = Colors.black;
                               bgColor = const Color(0xffE0F3FF);
-                              borderColor = Colors.blue.shade100;
+                              borderColor = Colors.blue.shade50;
                             }
 
                             return Container(

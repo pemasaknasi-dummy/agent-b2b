@@ -186,7 +186,7 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text("Gagal memperbarui profil: ${e.toString()}"),
+            content: Text("Gagal memperbarui profil"),
             backgroundColor: Colors.red,
           ),
         );

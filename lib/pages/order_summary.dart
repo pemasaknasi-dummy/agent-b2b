@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -354,12 +355,19 @@ class _OrderSummaryState extends State<OrderSummary> {
         "quantity": a["quantity"],
       }).toList();
 
+      //* Detect platform automatically
+      String sourcePlatform = 'android';
+      if (Platform.isIOS) {
+        sourcePlatform = 'ios';
+      }
+
       final payload = {
         "userId": _userId,
         "tripDateId": widget.selectedDate?.id,
         "slots": participantFinal.length,
         "promoId": _selectedVoucherId,
         "sourceId": 1, //* 1 for apps
+        "sourcePlatform": sourcePlatform,
         "participants": participantForApi,
         "meetingPoint": meetingPointIds,
         "additional_order": addOns,

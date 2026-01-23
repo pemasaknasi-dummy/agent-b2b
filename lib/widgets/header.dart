@@ -1,5 +1,4 @@
 import 'dart:async';
-
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
@@ -25,10 +24,11 @@ class _HeaderSliderState extends State<HeaderSlider> {
   void _startAutoSlide() {
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 3), (timer) {
+
       if (widget.images.isNotEmpty && _controller.hasClients) {
         int nextPage = _currentPage + 1;
-        if (nextPage >= widget.images.length) nextPage = 0;
 
+        if (nextPage >= widget.images.length) nextPage = 0;
         _controller.animateToPage(
           nextPage,
           duration: const Duration(milliseconds: 400),
@@ -55,7 +55,6 @@ class _HeaderSliderState extends State<HeaderSlider> {
     }
 
     return Container(
-      padding: EdgeInsets.only(bottom: 20),
       color: Color(0xff25A6DD),
       child: Column(
         children: [
@@ -68,22 +67,18 @@ class _HeaderSliderState extends State<HeaderSlider> {
                 setState(() => _currentPage = index);
               },
               itemBuilder: (context, index) {
-                return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 0),
-                  child: ClipRRect(
-                    child: 
-                    CachedNetworkImage(
-                      imageUrl: widget.images[index],
-                      fit: BoxFit.cover,
-                      width: double.infinity,
-                      errorWidget: (context, url, error) => const Icon(Icons.error),
-                    ),
+                return ClipRRect(
+                  child: 
+                  CachedNetworkImage(
+                    imageUrl: widget.images[index],
+                    fit: BoxFit.cover,
+                    width: double.infinity,
+                    errorWidget: (context, url, error) => const Icon(Icons.error),
                   ),
                 );
               },
             ),
           ),
-          const SizedBox(height: 8),
 
           //* Dots Indicator
           Row(
@@ -93,7 +88,6 @@ class _HeaderSliderState extends State<HeaderSlider> {
                 duration: const Duration(milliseconds: 300),
                 margin: const EdgeInsets.symmetric(horizontal: 4),
                 width: _currentPage == index ? 12 : 8,
-                height: 8,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: _currentPage == index ? Colors.black : Colors.white,

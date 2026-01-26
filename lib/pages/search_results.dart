@@ -119,7 +119,16 @@ class _SearchResultsState extends State<SearchResults> {
     });
 
     try {
-      final response = await ApiService.get("/trips?q=$query");
+      final sortBy = "price_asc";
+
+      //* Build query parameters
+      final params = {
+        "q": query,
+        "sortBy": sortBy,
+      };
+
+      final queryString = params.entries.map((e) => "${e.key}=${e.value}").join("&");
+      final response = await ApiService.get("/trips?$queryString");
 
       if (response.statusCode == 200) {
         dynamic data = jsonDecode(response.body);
@@ -160,7 +169,19 @@ class _SearchResultsState extends State<SearchResults> {
     });
 
     try {
-      final response = await ApiService.get("/trips?section=$section&page=$currentPage&pageSize=$pageSize");
+      final sortBy = "price_asc";
+
+      //* Build query parameters
+      final params = {
+        "page": "$currentPage",
+        "pageSize": "$pageSize",
+        "section": section,
+        "sortBy": sortBy,
+      };
+
+      final queryString = params.entries.map((e) => "${e.key}=${e.value}").join("&");
+      final response = await ApiService.get("/trips?$queryString");
+
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         final List<Map<String, dynamic>> pageTrips =
@@ -266,6 +287,8 @@ class _SearchResultsState extends State<SearchResults> {
     });
 
     try {
+      final sortBy = "price_asc";
+
       //* Convert durations to comma string, example: "1,3,5"
       String? daysParam = selectedDurations.isNotEmpty ? selectedDurations.join(",") : null;
       int? minPrice;
@@ -280,6 +303,7 @@ class _SearchResultsState extends State<SearchResults> {
       final params = {
         "page": "$currentPage",
         "pageSize": "$pageSize",
+        "sortBy": sortBy,
         if (minPrice != null) "minPrice": "$minPrice",
         if (maxPrice != null) "maxPrice": "$maxPrice",
         if (daysParam != null) "days": daysParam,
@@ -292,13 +316,6 @@ class _SearchResultsState extends State<SearchResults> {
         final data = jsonDecode(response.body);
         final List<Map<String, dynamic>> newTrips = 
             List<Map<String, dynamic>>.from(data['items'] ?? []);
-        
-        //* Sort by days ascending
-        newTrips.sort((a, b) {
-          final da = (a["days"] ?? 0) as int;
-          final db = (b["days"] ?? 0) as int;
-          return da.compareTo(db);
-        });
 
         setState(() {
           if (loadMore) {

@@ -349,7 +349,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     const Text(
                       "Halaman Profil",
                       style: TextStyle(
-                        fontSize: 16,
+                        fontSize: 18,
                         fontWeight: FontWeight.bold,
                         color: Colors.white,
                       ),

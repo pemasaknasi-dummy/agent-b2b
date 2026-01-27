@@ -28,9 +28,6 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
   String? gender;
   String? meetingPoint;
   int? meetingPointId;
-  int? _userId;
-  bool isUpdating = false;
-  bool isLoading = true;
 
   bool get isFormValid =>
     nameController.text.isNotEmpty &&
@@ -67,10 +64,10 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
   Future<void> _fetchUserData() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      _userId = prefs.getInt("userId");
+      final userId = prefs.getInt("userId");
       final token = prefs.getString("auth_token");
 
-      if (_userId == null || token == null || token.isEmpty) {
+      if (userId == null || token == null || token.isEmpty) {
         print("No valid userId or token found");
         return;
       }
@@ -115,88 +112,6 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
       }
     } catch (e) {
       print("Failed to fetch user data");
-    }
-  }
-
-  Future<void> _updateUserProfile() async {
-    setState(() {
-      isUpdating = true;
-    });
-
-    try {
-      setState(() => isLoading = true);
-
-      //* Convert date from DD/MM/YYYY to YYYY-MM-DD for API
-      String formattedDate = dobController.text;
-      if (dobController.text.contains('/')) {
-        final parts = dobController.text.split('/');
-        if (parts.length == 3) {
-          formattedDate = "${parts[2]}-${parts[1].padLeft(2, '0')}-${parts[0].padLeft(2, '0')}";
-        }
-      }
-
-      final updateData = {
-        "name": nameController.text,
-        "noKtp": ktpController.text,
-        "dateOfBirth": formattedDate,
-        "phone": phoneController.text,
-        "email": emailController.text,
-        "gender": gender,
-      };
-
-      final response = await ApiService.put("/users/me", updateData);
-        
-        //* Prepare data for order
-        final orderData = {
-          "name": nameController.text,
-          "noKtp": ktpController.text,
-          "dateOfBirth": dobController.text,
-          "phone": phoneController.text,
-          "email": emailController.text,
-          "gender": gender,
-        };
-
-        widget.onSave(orderData);
-        
-        if (response.statusCode == 200) {
-          setState(() {
-            isUpdating = false;
-            isLoading = false;
-          });
-
-          Navigator.pop(context);
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text("Data berhasil disimpan"),
-              backgroundColor: Colors.green,
-            ),
-          );
-        } else {
-          setState(() => isLoading = false);
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              backgroundColor: Colors.red,
-              content: Text("Gagal memperbarui profil (${response.statusCode})"),
-            ),
-          );
-        }
-    } catch (e) {
-      setState(() => isLoading = false);
-      debugPrint("Failed to update user profile");
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text("Gagal memperbarui profil"),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
-    } finally {
-      if (mounted) {
-        setState(() {
-          isUpdating = false;
-        });
-      }
     }
   }
 
@@ -351,22 +266,25 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                               ),
-                              onPressed: (isFormValid && !isUpdating)
-                                ? _updateUserProfile
+                              onPressed: isFormValid
+                                ? () {
+                                    final data = {
+                                      "name": nameController.text,
+                                      "noKtp": ktpController.text,
+                                      "dateOfBirth": dobController.text,
+                                      "phone": phoneController.text,
+                                      "email": emailController.text,
+                                      "gender": gender,
+                                    };
+
+                                    widget.onSave(data);
+                                    Navigator.pop(context);
+                                  }
                                 : null,
-                              child: isUpdating
-                                ? const SizedBox(
-                                    height: 20,
-                                    width: 20,
-                                    child: CircularProgressIndicator(
-                                      color: Colors.white,
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                : const Text(
-                                    "Tambahkan",
-                                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
-                                  ),
+                              child: const Text(
+                                "Tambahkan",
+                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
+                              ),
                             ),
                           ),
                         ],

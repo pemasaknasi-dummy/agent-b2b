@@ -22,14 +22,14 @@ class _EditProfileState extends State<EditProfile> {
   bool _isSaving = false;
 
   final TextEditingController _fullNameController = TextEditingController();
-  // final TextEditingController _noKtpController = TextEditingController();
+  final TextEditingController _noKtpController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _dobController = TextEditingController();
   String? _gender;
   
   int? _userId;
-  // bool _isKtpFilled = false;
+  bool _isKtpFilled = false;
   bool _isGenderFilled = false;
 
   @override
@@ -41,7 +41,7 @@ class _EditProfileState extends State<EditProfile> {
   @override
   void dispose() {
     _fullNameController.dispose();
-    // _noKtpController.dispose();
+    _noKtpController.dispose();
     _phoneController.dispose();
     _emailController.dispose();
     _dobController.dispose();
@@ -63,12 +63,12 @@ class _EditProfileState extends State<EditProfile> {
         final data = json.decode(response.body);
         setState(() {
           _fullNameController.text = data["name"] ?? "";
-          // _noKtpController.text = data["noKtp"] ?? "";
+          _noKtpController.text = data["noKtp"] ?? "";
           _emailController.text = data["email"] ?? "";
           _phoneController.text = data["phone"] ?? "";
           
           //* Check if KTP is filled
-          // _isKtpFilled = (data["noKtp"] != null && data["noKtp"].toString().isNotEmpty);
+          _isKtpFilled = (data["noKtp"] != null && data["noKtp"].toString().isNotEmpty);
           
           if (data["dateOfBirth"] != null && data["dateOfBirth"].toString().isNotEmpty) {
             final rawDob = data["dateOfBirth"].toString();
@@ -148,7 +148,7 @@ class _EditProfileState extends State<EditProfile> {
 
       final body = {
         "name": _fullNameController.text.trim(),
-        // "noKtp": _noKtpController.text.trim(),
+        "noKtp": _noKtpController.text.trim(),
         "email": _emailController.text.trim(),
         "phone": _phoneController.text.trim(),
         "gender": _gender,
@@ -442,45 +442,45 @@ class _EditProfileState extends State<EditProfile> {
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             ),
 
-            // _buildTextField(
-            //   label: "Nomor KTP",
-            //   controller: _noKtpController,
-            //   helper: "Diperuntukkan bagi keperluan pihak asuransi perjalanan",
-            //   keyboardType: TextInputType.number,
-            //   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            //   enabled: !_isKtpFilled, // Disable if already filled
-            // ),
+            _buildTextField(
+              label: "Nomor KTP",
+              controller: _noKtpController,
+              helper: "Diperuntukkan bagi keperluan pihak asuransi perjalanan",
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              enabled: !_isKtpFilled, // Disable if already filled
+            ),
 
             //* Info box if KTP is filled
-            // if (_isKtpFilled)
-            //   Container(
-            //     margin: const EdgeInsets.only(bottom: 16),
-            //     padding: const EdgeInsets.all(12),
-            //     decoration: BoxDecoration(
-            //       color: const Color(0xFFE3F2FD),
-            //       borderRadius: BorderRadius.circular(8),
-            //     ),
-            //     child: Row(
-            //       crossAxisAlignment: CrossAxisAlignment.center,
-            //       children: [
-            //         const Icon(
-            //           Icons.info_outline,
-            //           color: Color(0xFF2F80ED),
-            //           size: 20,
-            //         ),
-            //         const SizedBox(width: 8),
-            //         Expanded(
-            //           child: Text(
-            //             "Mohon hubungi admin Travel Buddies jika ingin mengubah data KTP pada profil anda",
-            //             style: TextStyle(
-            //               fontSize: 13,
-            //               color: Colors.grey.shade800,
-            //             ),
-            //           ),
-            //         ),
-            //       ],
-            //     ),
-            //   ),
+            if (_isKtpFilled)
+              Container(
+                margin: const EdgeInsets.only(bottom: 16),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE3F2FD),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    const Icon(
+                      Icons.info_outline,
+                      color: Color(0xFF2F80ED),
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        "Mohon hubungi admin Travel Buddies jika ingin mengubah data KTP pada profil anda",
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.grey.shade800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
 
             _buildDateField(
               label: "Tanggal Lahir",
@@ -509,11 +509,11 @@ class _EditProfileState extends State<EditProfile> {
               enabled: !_isGenderFilled,
             ),
 
-            _buildTextField(
-              label: "Alamat Email",
-              controller: _emailController,
-              keyboardType: TextInputType.emailAddress,
-            ),
+            // _buildTextField(
+            //   label: "Alamat Email",
+            //   controller: _emailController,
+            //   keyboardType: TextInputType.emailAddress,
+            // ),
 
             const SizedBox(height: 15),
 

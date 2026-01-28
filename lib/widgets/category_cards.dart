@@ -112,8 +112,8 @@ class _CategoryCardsState extends State<CategoryCards> {
                     child: Column(
                       children: [
                         Container(
-                          height: 70,
-                          width: 70,
+                          height: 100,
+                          width: 100,
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(12),
                             boxShadow: [
@@ -126,7 +126,7 @@ class _CategoryCardsState extends State<CategoryCards> {
                           ),
                           child: Center(
                             child: image.isNotEmpty
-                                ? Image.asset(image, width: 65, height: 65)
+                                ? Image.asset(image, width: 80, height: 80)
                                 : const Icon(Icons.grid_view, size: 32, color: Color(0xFF2F80ED)),
                           ),
                         ),

@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:travel_buddies_apps/helpers/formatter.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/services/auth_service.dart';
+import 'package:travel_buddies_apps/widgets/modals/email_change_modal.dart';
 import 'package:travel_buddies_apps/widgets/profile_empty_state.dart';
 import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -26,8 +27,6 @@ class _ProfilePageState extends State<ProfilePage> {
 
   final TextEditingController _fullNameController =
       TextEditingController();
-  // final TextEditingController _noKtpController =
-  //     TextEditingController();
   final TextEditingController _phoneController =
       TextEditingController();
   final TextEditingController _emailController =
@@ -68,7 +67,6 @@ class _ProfilePageState extends State<ProfilePage> {
         final data = json.decode(response.body);
         setState(() {
           _fullNameController.text = data["name"] ?? "";
-          // _noKtpController.text = data["noKtp"] ?? "";
           _emailController.text = data["email"] ?? "";
           _phoneController.text = data["phone"] ?? "";
 
@@ -349,7 +347,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     const Text(
                       "Halaman Profil",
                       style: TextStyle(
-                        fontSize: 16,
+                        fontSize: 18,
                         fontWeight: FontWeight.bold,
                         color: Colors.white,
                       ),
@@ -465,13 +463,6 @@ class _ProfilePageState extends State<ProfilePage> {
                     value: _phoneController.text,
                   ),
 
-                  // _buildInfoCard(
-                  //   icon: Icons.badge_outlined,
-                  //   iconColor: const Color(0xFF2F80ED),
-                  //   label: "Nomor KTP",
-                  //   value: _noKtpController.text,
-                  // ),
-
                   _buildInfoCard(
                     icon: Icons.calendar_today,
                     iconColor: const Color(0xFF2F80ED),
@@ -479,15 +470,66 @@ class _ProfilePageState extends State<ProfilePage> {
                     value: _dobController.text,
                   ),
 
-                  _buildInfoCard(
-                    icon: Icons.email_outlined,
-                    iconColor: const Color(0xFF2F80ED),
-                    label: "Alamat Email",
-                    value: _emailController.text,
-                    isBold: true,
+                  const SizedBox(height: 10),
+
+                  //* Change Email Button
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: GestureDetector(
+                      onTap: () {
+                        showEmailChangeModal(
+                          context,
+                          _emailController.text,
+                          (newEmail) {
+                            _fetchProfile(); // Refresh profile
+                          },
+                        );
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFE3F2FD),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Icon(
+                                Icons.email_outlined,
+                                color: Color(0xFF2F80ED),
+                                size: 20,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            const Expanded(
+                              child: Text(
+                                "Ubah Email",
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFE3F2FD),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Icon(Icons.chevron_right, color: Color(0xFF2F80ED)),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   ),
 
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 15),
 
                   //* Info Aplikasi
                   Padding(
@@ -672,7 +714,6 @@ class _ProfilePageState extends State<ProfilePage> {
     required Color iconColor,
     required String label,
     required String value,
-    bool isBold = false,
   }) {
     final isEmpty = value.isEmpty;
 

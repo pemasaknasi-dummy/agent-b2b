@@ -412,6 +412,7 @@ class _LoginPageState extends State<Login> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        scrolledUnderElevation: 0,
         backgroundColor: const Color(0XFF25A6DD),
         elevation: 0,
         centerTitle: true,

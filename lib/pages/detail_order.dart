@@ -41,6 +41,7 @@ class _DetailOrderState extends State<DetailOrder> {
   String? pemesanMeetingPoint;
   String? pemesanMeetingPointTime;
   String? selectedMeetingPoint;
+  String? token;
 
   int resolveUnitPrice(Trip trip, AvailableDate? date) {
     if (date != null && date.price != null && date.price! > 0) {
@@ -456,7 +457,8 @@ class _DetailOrderState extends State<DetailOrder> {
                           ),
                         ),
 
-                        if (_userId == null)
+                        //* Login/Register card
+                        if (_userId == null || (token?.isEmpty ?? true))
                         LoginPromptCard(
                           onLoginTap: () {
                             Navigator.pushNamed(context, "login");

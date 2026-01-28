@@ -112,8 +112,8 @@ class _CategoryCardsState extends State<CategoryCards> {
                     child: Column(
                       children: [
                         Container(
-                          height: 100,
-                          width: 100,
+                          height: 80,
+                          width: 90,
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(12),
                             boxShadow: [

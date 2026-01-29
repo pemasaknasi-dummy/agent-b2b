@@ -425,6 +425,10 @@ class _InAppWebViewPageState extends State<_InAppWebViewPage> {
         title: Text(widget.title),
         backgroundColor: Colors.white,
         foregroundColor: Colors.black,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.black),
+          onPressed: () => Navigator.pop(context),
+        ),
       ),
       body: Stack(
         children: [

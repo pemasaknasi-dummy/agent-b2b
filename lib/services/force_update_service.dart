@@ -8,7 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 class ForceUpdateService {
   static const String playStoreUrl = 'https://play.google.com/store/apps/details?id=id.travelbuddies.app';
-  static const String appStoreUrl = 'https://apps.apple.com/app/id<YOUR_APP_STORE_ID>'; // Replace with your App Store ID
+  static const String appStoreUrl = 'https://apps.apple.com/id/app/travel-buddies/id6757420967';
 
   //* Add this constant for easy testing
   static const bool enableTestMode = true; //* Set to false for production

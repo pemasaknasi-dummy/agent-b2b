@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/widgets/promo_card.dart';
 import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 
 class PromoPage extends StatefulWidget {
   final bool showAppBar;
@@ -181,24 +182,24 @@ class _PromoPageState extends State<PromoPage> {
                 ),
               )
             : AppBar(
-                backgroundColor: Colors.white,
+                backgroundColor: Colors.grey.shade100,
                 automaticallyImplyLeading: false, //* No back button when used in MainScreen
-                title: const Text(
-                  "Promo",
-                  style: TextStyle(
-                    color: Colors.black,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                bottom: PreferredSize(
-                  preferredSize: const Size.fromHeight(1.0),
-                  child: Container(
-                    color: Colors.grey.shade300,
-                    height: 1,
-                  ),
-                ),
-                centerTitle: true,
+                // title: const Text(
+                //   "Promo",
+                //   style: TextStyle(
+                //     color: Colors.black,
+                //     fontSize: 18,
+                //     fontWeight: FontWeight.bold,
+                //   ),
+                // ),
+                // bottom: PreferredSize(
+                //   preferredSize: const Size.fromHeight(1.0),
+                //   child: Container(
+                //     color: Colors.grey.shade300,
+                //     height: 1,
+                //   ),
+                // ),
+                // centerTitle: true,
               ),
 
         body: _isLoading
@@ -208,10 +209,10 @@ class _PromoPageState extends State<PromoPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    //* Always Visible — Input Kode Promo
                     Container(
                       padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
+                      decoration: widget.showAppBar
+                      ? BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(12),
                         boxShadow: [
@@ -221,8 +222,10 @@ class _PromoPageState extends State<PromoPage> {
                             offset: const Offset(0, 3),
                           ),
                         ],
-                      ),
-                      child: Column(
+                      )
+                      : null,
+                      child: widget.showAppBar
+                      ? Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           const Text(
@@ -278,7 +281,8 @@ class _PromoPageState extends State<PromoPage> {
                             ],
                           ),
                         ],
-                      ),
+                      )
+                      : null,
                     ),
 
                     const SizedBox(height: 20),
@@ -286,7 +290,9 @@ class _PromoPageState extends State<PromoPage> {
                     //* Content — Either Empty State or Promo list
                     Expanded(
                       child: _filteredPromos.isEmpty
-                          ? _buildEmptyState()
+                          ? widget.showAppBar
+                              ? _buildEmptyState()
+                              : _buildMaintenanceState()
                           : ListView.builder(
                               physics: const ClampingScrollPhysics(),
                               itemCount: _filteredPromos.length,
@@ -350,6 +356,123 @@ class _PromoPageState extends State<PromoPage> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildMaintenanceState() {
+    return SingleChildScrollView(
+      physics: const ClampingScrollPhysics(),
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 40),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Image.asset(
+                "assets/icons/icon_maintenance.webp",
+                height: 150,
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                "Halaman masih dalam perbaikan",
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 24),
+                child: Text(
+                  "Untuk sementara klaim voucher bisa dilakukan di halaman checkout. atau informasi promosi bisa diakses di website travelbuddies.co.id",
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              const SizedBox(height: 8),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.blue,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.all(12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  elevation: 0,
+                ),
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const _InAppWebViewPage(
+                        title: "Promo",
+                        url: "https://travelbuddies.co.id/promo",
+                      ),
+                    ),
+                  );
+                },
+                child: const Text(
+                  "Lihat Informasi Promo",
+                  style: TextStyle(
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _InAppWebViewPage extends StatefulWidget {
+  final String title;
+  final String url;
+
+  const _InAppWebViewPage({
+    required this.title,
+    required this.url,
+  });
+
+  @override
+  State<_InAppWebViewPage> createState() => _InAppWebViewPageState();
+}
+
+class _InAppWebViewPageState extends State<_InAppWebViewPage> {
+  bool _isLoading = true;
+  late final WebViewController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setNavigationDelegate(
+        NavigationDelegate(
+          onPageStarted: (_) => setState(() => _isLoading = true),
+          onPageFinished: (_) => setState(() => _isLoading = false),
+        ),
+      )
+      ..loadRequest(Uri.parse(widget.url));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.title),
+        backgroundColor: Colors.white,
+        foregroundColor: Colors.black,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.black),
+          onPressed: () => Navigator.pop(context),
+        ),
+      ),
+      body: Stack(
+        children: [
+          WebViewWidget(controller: _controller),
+          if (_isLoading)
+            const Center(child: CircularProgressIndicator()),
+        ],
       ),
     );
   }

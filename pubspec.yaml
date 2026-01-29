@@ -137,6 +137,7 @@ flutter:
   - assets/icons/icon_google.png
   - assets/icons/icon_apple.png
   - assets/icons/icon_whatsapp.webp
+  - assets/icons/icon_maintenance.webp
   - assets/bg_family_community.png
   - assets/banner_form_family_community.png
   - assets/banner_private.webp

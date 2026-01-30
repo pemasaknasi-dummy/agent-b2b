@@ -86,16 +86,18 @@ class _DetailOrderState extends State<DetailOrder> {
 
   Future<void> _loadUserId() async {
     final prefs = await SharedPreferences.getInstance();
-    final userId = prefs.getInt("userId");
+    _userId = prefs.getInt("userId");
+    token = prefs.getString("auth_token");
 
-    if (userId == null) {
-      debugPrint("No userId found in SharedPreferences!");
-    } else {
-      debugPrint("Loaded userId: $userId");
+    if (_userId == null) {
+      setState(() {
+        _isLoading = false;
+      });
+      return;
     }
 
     setState(() {
-      _userId = userId;
+      _isLoading = false;
     });
   }
 

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter_html/flutter_html.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:travel_buddies_apps/helpers/formatter.dart';
@@ -10,6 +11,7 @@ import 'package:travel_buddies_apps/pages/promopage.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/src/payment_webview.dart';
 import 'package:travel_buddies_apps/widgets/add_on.dart';
+import 'package:travel_buddies_apps/widgets/applicable_promo_card.dart';
 import 'package:travel_buddies_apps/widgets/modals/terms_condition_modal.dart';
 import 'package:travel_buddies_apps/widgets/nav_bar.dart';
 import 'package:travel_buddies_apps/widgets/order_summary_bottom_bar.dart';
@@ -47,6 +49,8 @@ class _OrderSummaryState extends State<OrderSummary> {
   int? _selectedVoucherId;
   int _voucherDiscount = 0; //* Fixed amount discount (not percentage)
   Map<String, dynamic>? _selectedPromo;
+  // ignore: unused_field
+  Map<String, dynamic>? _selectedApplicablePromo;
 
   Map<String, String>? selectedPayment;
   List<Map<String, dynamic>> selectedAddOns = [];
@@ -153,8 +157,6 @@ class _OrderSummaryState extends State<OrderSummary> {
     final discount = (_selectedPromo?["discount"] as num?)?.toInt() ?? 0;
     final description = _selectedPromo?["description"]?.toString() ?? "";
     final code = _selectedPromo?["code"]?.toString() ?? "";
-    final quota = _selectedPromo?["quota"];
-    final quotaText = quota != null ? " ($quota)" : "";
 
     return Column(
       children: [
@@ -176,22 +178,8 @@ class _OrderSummaryState extends State<OrderSummary> {
             ),
           ),
           child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              //* Success Icon
-              Container(
-                width: 40,
-                height: 40,
-                decoration: const BoxDecoration(
-                  color: Colors.green,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.check,
-                  color: Colors.white,
-                  size: 24,
-                ),
-              ),
-              const SizedBox(width: 12),
               //* Promo Info
               Expanded(
                 child: Column(
@@ -207,14 +195,20 @@ class _OrderSummaryState extends State<OrderSummary> {
                     ),
                     if (description.isNotEmpty) ...[
                       const SizedBox(height: 4),
-                      Text(
-                        "$description$quotaText",
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: Colors.grey.shade700,
-                        ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
+                      Html(
+                        data: description,
+                        style: {
+                          "body": Style(
+                            margin: Margins.zero,
+                            padding: HtmlPaddings.zero,
+                            fontSize: FontSize(13),
+                            color: Colors.grey.shade600,
+                          ),
+                          "p": Style(
+                            margin: Margins.zero,
+                            padding: HtmlPaddings.zero,
+                          ),
+                        },
                       ),
                     ],
                     const SizedBox(height: 8),
@@ -226,6 +220,20 @@ class _OrderSummaryState extends State<OrderSummary> {
                       ),
                     ),
                   ],
+                ),
+              ),
+              //* Success Icon
+              Container(
+                width: 28,
+                height: 28,
+                decoration: const BoxDecoration(
+                  color: Colors.green,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.check,
+                  color: Colors.white,
+                  size: 18,
                 ),
               ),
             ],
@@ -259,8 +267,6 @@ class _OrderSummaryState extends State<OrderSummary> {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                const SizedBox(width: 8),
-                Icon(Icons.close, size: 18, color: Colors.red),
               ],
             ),
           ),
@@ -690,7 +696,10 @@ class _OrderSummaryState extends State<OrderSummary> {
                               final result = await Navigator.push(
                                 context,
                                 MaterialPageRoute(
-                                  builder: (_) => const PromoPage(showAppBar: true),
+                                  builder: (_) => PromoPage(
+                                    showAppBar: true,
+                                    tripId: widget.trip.id,
+                                  ),
                                 ),
                               );
 
@@ -720,6 +729,49 @@ class _OrderSummaryState extends State<OrderSummary> {
                           ),
                         )
                       : _buildAppliedPromoCard(),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 16),
+
+            //* Promo
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    "Promo Tersedia",
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 16),
+                  ApplicablePromoCard(
+                    tripId: widget.trip.id,
+                    date: widget.selectedDate != null 
+                        ? DateFormat('yyyy-MM-dd').format(widget.selectedDate!.date)
+                        : null,
+                    participantCount: widget.totalOrder,
+                    selectedPromoId: _selectedVoucherId,
+                    onPromoSelected: (promo) {
+                      setState(() {
+                        if (promo == null) {
+                          _selectedApplicablePromo = null;
+                          _selectedVoucherId = null;
+                          _voucherDiscount = 0;
+                        } else {
+                          _selectedApplicablePromo = promo;
+                          _selectedVoucherId = promo['id'] as int?;
+                          _voucherDiscount = (promo['estimatedDiscount'] as num?)?.toInt() ?? 0;
+                        }
+                      });
+                    },
+                  ),
                 ],
               ),
             ),

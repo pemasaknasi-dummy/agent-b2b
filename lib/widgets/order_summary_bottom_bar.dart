@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:travel_buddies_apps/models/discount_type.dart';
 import 'package:travel_buddies_apps/models/trip.dart';
 import 'package:travel_buddies_apps/widgets/modals/price_detail_modal.dart';
 
@@ -15,6 +16,8 @@ class OrderSummaryBottomBar extends StatelessWidget {
   final int totalOrder;
   final List<Map<String, dynamic>> selectedAddOns;
   final int voucherDiscount;
+  final DiscountType voucherDiscountType;
+  final int? maximumDiscount;
   final int? unitPrice;
   final AvailableDate? selectedDate;
 
@@ -31,6 +34,8 @@ class OrderSummaryBottomBar extends StatelessWidget {
     required this.totalOrder,
     required this.selectedAddOns,
     this.voucherDiscount = 0,
+    this.voucherDiscountType = DiscountType.fixed,
+    this.maximumDiscount,
     this.unitPrice,
     this.selectedDate,
   });
@@ -76,9 +81,25 @@ class OrderSummaryBottomBar extends StatelessWidget {
       },
     );
 
-    //* Discount and final price (fixed amount, not percentage)
+    //* Discount and final price (percentage or fixed amount)
     final int subtotal = basePriceTotal + totalAddOnPrice;
-    final int discountAmount = voucherDiscount;
+    
+    int discountAmount = 0;
+    if (voucherDiscount > 0) {
+      if (voucherDiscountType == DiscountType.percentage) {
+        discountAmount = (subtotal * voucherDiscount / 100).round();
+        //* Apply maximumDiscount cap if set
+        if (maximumDiscount != null && discountAmount > maximumDiscount!) {
+          discountAmount = maximumDiscount!;
+        }
+      } else {
+        discountAmount = voucherDiscount;
+      }
+    }
+    
+    // Safety guard: never exceed subtotal
+    discountAmount = discountAmount.clamp(0, subtotal);
+    
     final int finalPrice = subtotal - discountAmount;
 
     return Container(
@@ -133,7 +154,9 @@ class OrderSummaryBottomBar extends StatelessWidget {
                               totalPrice: totalPrice,
                               selectedAddOns: selectedAddOns,
                               totalOrder: totalOrder,
-                              voucherDiscount: voucherDiscount,
+                              voucherDiscountValue: voucherDiscount,
+                              voucherDiscountType: voucherDiscountType,
+                              maximumDiscount: maximumDiscount,
                               unitPrice: perPaxPrice,
                               selectedDate: selectedDate,
                             ),

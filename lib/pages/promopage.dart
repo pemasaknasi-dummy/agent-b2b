@@ -316,7 +316,7 @@ class _PromoPageState extends State<PromoPage> {
                         ],
                       ),
                       
-                      // Error message
+                      //* Error message
                       if (_promoError != null) ...[
                         const SizedBox(height: 12),
                         Container(
@@ -364,22 +364,36 @@ class _PromoPageState extends State<PromoPage> {
                         itemCount: _filteredPromos.length,
                         itemBuilder: (context, index) {
                           final promo = _filteredPromos[index];
-                          final usagePeriodFrom = promo["usagePeriodFrom"]?.toString() ?? "";
-                          final usageFrom = usagePeriodFrom.isNotEmpty
-                              ? DateTime.tryParse(usagePeriodFrom)
+
+                          // Parse dates safely
+                          final purchaseFromStr = promo["purchasePeriodFrom"]?.toString() ?? "";
+                          final purchaseToStr = promo["purchasePeriodTo"]?.toString() ?? "";
+                          final usageFromStr = promo["usagePeriodFrom"]?.toString() ?? "";
+                          final usageToStr = promo["usagePeriodTo"]?.toString() ?? "";
+                          
+                          final purchaseFrom = purchaseFromStr.isNotEmpty
+                              ? DateTime.tryParse(purchaseFromStr)
                               : null;
-                          final usagePeriodTo = promo["usagePeriodTo"]?.toString() ?? "";
-                          final usageTo = usagePeriodTo.isNotEmpty
-                              ? DateTime.tryParse(usagePeriodTo)
+                          final purchaseTo = purchaseToStr.isNotEmpty
+                              ? DateTime.tryParse(purchaseToStr)
+                              : null;
+                          final usageFrom = usageFromStr.isNotEmpty
+                              ? DateTime.tryParse(usageFromStr)
+                              : null;
+                          final usageTo = usageToStr.isNotEmpty
+                              ? DateTime.tryParse(usageToStr)
                               : null;
                           
                           return PromoCard(
                             imageUrl: promo["image"]?.toString() ?? "",
                             discountAmount: (promo["discount"] as num?)?.toInt() ?? 0,
+                            discountMode: promo["discountMode"]?.toString() ?? "fix-amount",
                             title: promo["name"]?.toString() ?? "",
                             description: promo["description"]?.toString() ?? "",
-                            usageFrom: usageFrom ?? DateTime.now(),
-                            usageTo: usageTo ?? DateTime.now(),
+                            purchaseFrom: purchaseFrom,
+                            purchaseTo: purchaseTo,
+                            usageFrom: usageFrom,
+                            usageTo: usageTo,
                             quotaMinimum: (promo["quotaMinimum"] as num?)?.toInt() ?? 0,
                             terms: promo["terms"]?.toString() ?? "",
                             onClaim: () {

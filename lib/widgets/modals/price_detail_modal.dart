@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:travel_buddies_apps/models/discount_type.dart';
 import 'package:travel_buddies_apps/models/trip.dart';
 
 class PriceDetailModal extends StatelessWidget {
@@ -7,7 +8,9 @@ class PriceDetailModal extends StatelessWidget {
   final int totalPrice;
   final int totalOrder;
   final List<Map<String, dynamic>> selectedAddOns;
-  final int voucherDiscount;
+  final int voucherDiscountValue;
+  final DiscountType voucherDiscountType;
+  final int? maximumDiscount;
   final int? unitPrice;
   final AvailableDate? selectedDate;
 
@@ -17,7 +20,9 @@ class PriceDetailModal extends StatelessWidget {
     required this.totalPrice,
     required this.selectedAddOns,
     required this.totalOrder,
-    this.voucherDiscount = 0,
+    this.voucherDiscountValue = 0,
+    this.voucherDiscountType = DiscountType.fixed,
+    this.maximumDiscount,
     this.unitPrice,
     this.selectedDate,
   });
@@ -63,9 +68,26 @@ class PriceDetailModal extends StatelessWidget {
       },
     );
 
-    //* Discount and final price (fixed amount, not percentage)
+    //* Discount and final price (fixed amount and percentage)
     final int subtotal = basePriceTotal + totalAddOnPrice;
-    final int discountAmount = voucherDiscount;
+
+    int discountAmount = 0;
+
+    if (voucherDiscountValue > 0) {
+      if (voucherDiscountType == DiscountType.percentage) {
+        discountAmount = (subtotal * voucherDiscountValue / 100).round();
+        //* Apply maximumDiscount cap if set
+        if (maximumDiscount != null && discountAmount > maximumDiscount!) {
+          discountAmount = maximumDiscount!;
+        }
+      } else {
+        discountAmount = voucherDiscountValue;
+      }
+    }
+
+    // Safety guard: never exceed subtotal
+    discountAmount = discountAmount.clamp(0, subtotal);
+
     final int finalPrice = subtotal - discountAmount;
 
     return DraggableScrollableSheet(
@@ -193,14 +215,14 @@ class PriceDetailModal extends StatelessWidget {
                           }).toList(),
                         ),
 
-                      if (voucherDiscount > 0)
+                      if (discountAmount > 0)
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 6),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
-                                "Diskon Voucher",
+                                "Diskon Promo",
                                 style: const TextStyle(
                                   fontSize: 14,
                                   color: Colors.green,
@@ -208,7 +230,9 @@ class PriceDetailModal extends StatelessWidget {
                                 ),
                               ),
                               Text(
-                                "- ${currencyFormatter.format(discountAmount)}",
+                                voucherDiscountType == DiscountType.percentage
+                                    ? "- $voucherDiscountValue% (${currencyFormatter.format(discountAmount)})"
+                                    : "- ${currencyFormatter.format(discountAmount)}",
                                 style: const TextStyle(
                                   fontSize: 14,
                                   color: Colors.green,

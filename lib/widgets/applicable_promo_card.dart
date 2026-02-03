@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_html/flutter_html.dart';
 import 'package:travel_buddies_apps/helpers/formatter.dart';
+import 'package:travel_buddies_apps/models/discount_type.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 
 class ApplicablePromoCard extends StatefulWidget {
@@ -29,6 +30,10 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
   List<Map<String, dynamic>> _promos = [];
   int? _selectedPromoId;
   bool _isExpanded = true;
+  // ignore: unused_field
+  int _voucherDiscount = 0;
+  // ignore: unused_field
+  DiscountType _voucherDiscountType = DiscountType.fixed;
 
   @override
   void initState() {
@@ -152,14 +157,21 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
     final name = promo['name'] ?? '';
     final description = promo['description'] ?? '';
     final imageUrl = promo['image'];
-    final discountValue = (promo['estimatedDiscount'] as num?)?.toInt() ?? 0;
-    final discountMode = promo['discountMode'] ?? 'fix-amount';
+    final discount = (promo['discountValue'] as num?)?.toInt() ?? 0;
+    final discountMode = promo['discountMode']?.toString();
 
-    String discountText = '';
-    if (discountMode == 'fix-amount') {
-      discountText = 'Hemat ${Formatter.formatPrice(discountValue)}';
-    } else if (discountMode == 'percentage') {
-      discountText = 'Diskon $discountValue%';
+    _voucherDiscount = discount;
+    _voucherDiscountType =
+        discountMode == 'percentage'
+            ? DiscountType.percentage
+            : DiscountType.fixed;
+
+
+    String discountText;
+    if (discountMode == 'percentage') {
+      discountText = "Diskon $discount%";
+    } else {
+      discountText = "Diskon ${Formatter.formatPrice(discount)}";
     }
 
     return InkWell(

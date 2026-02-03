@@ -5,6 +5,7 @@ import 'package:flutter_html/flutter_html.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:travel_buddies_apps/helpers/formatter.dart';
+import 'package:travel_buddies_apps/models/discount_type.dart';
 import 'package:travel_buddies_apps/models/trip.dart';
 import 'package:travel_buddies_apps/pages/payment_method.dart';
 import 'package:travel_buddies_apps/pages/promopage.dart';
@@ -47,10 +48,13 @@ class _OrderSummaryState extends State<OrderSummary> {
   int _addOnTotal = 0;
   int totalOrder = 4;
   int? _selectedVoucherId;
-  int _voucherDiscount = 0; //* Fixed amount discount (not percentage)
+  int _voucherDiscount = 0;
+  int? _maximumDiscount; //* Maximum discount cap for percentage discounts
   Map<String, dynamic>? _selectedPromo;
   // ignore: unused_field
   Map<String, dynamic>? _selectedApplicablePromo;
+  // ignore: unused_field
+  DiscountType _voucherDiscountType = DiscountType.fixed;
 
   Map<String, String>? selectedPayment;
   List<Map<String, dynamic>> selectedAddOns = [];
@@ -150,18 +154,28 @@ class _OrderSummaryState extends State<OrderSummary> {
       _selectedPromo = null;
       _selectedVoucherId = null;
       _voucherDiscount = 0;
+      _maximumDiscount = null;
     });
   }
 
   Widget _buildAppliedPromoCard() {
-    final discount = (_selectedPromo?["discount"] as num?)?.toInt() ?? 0;
+    final discount = (_selectedPromo?["discountValue"] as num?)?.toInt() ?? 0;
+    final discountMode = _selectedPromo?["discountMode"]?.toString() ?? "fix-amount";
     final description = _selectedPromo?["description"]?.toString() ?? "";
     final code = _selectedPromo?["code"]?.toString() ?? "";
+
+    //* Format discount text based on mode
+    String discountText;
+    if (discountMode == 'percentage') {
+      discountText = "Diskon $discount%";
+    } else {
+      discountText = "Diskon ${Formatter.formatPrice(discount)}";
+    }
 
     return Column(
       children: [
         Container(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: [
@@ -178,6 +192,7 @@ class _OrderSummaryState extends State<OrderSummary> {
             ),
           ),
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               //* Promo Info
@@ -186,7 +201,7 @@ class _OrderSummaryState extends State<OrderSummary> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      "Diskon ${Formatter.formatPrice(discount)}",
+                      discountText,
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
@@ -451,9 +466,26 @@ class _OrderSummaryState extends State<OrderSummary> {
     //* Use calculated trip price instead of widget.totalTripPrice
     final int baseTripPrice = calculatedTripPrice;
 
-    //* Total after discount (fixed amount, not percentage)
-    final int discountAmount = _voucherDiscount;
-    final int discountedTotal = (baseTripPrice + _addOnTotal) - discountAmount;
+    //* Calculate discount amount based on type (percentage or fixed)
+    final int subtotal = baseTripPrice + _addOnTotal;
+    int discountAmount = 0;
+    
+    if (_voucherDiscount > 0) {
+      if (_voucherDiscountType == DiscountType.percentage) {
+        discountAmount = (subtotal * _voucherDiscount / 100).round();
+        //* Apply maximumDiscount cap if set
+        if (_maximumDiscount != null && discountAmount > _maximumDiscount!) {
+          discountAmount = _maximumDiscount!;
+        }
+      } else {
+        discountAmount = _voucherDiscount;
+      }
+    }
+    
+    // Safety guard: never exceed subtotal
+    discountAmount = discountAmount.clamp(0, subtotal);
+    
+    final int discountedTotal = subtotal - discountAmount;
 
     final String formattedDate = widget.selectedDate != null
         ? DateFormat('dd/MM/yyyy', 'id_ID').format(widget.selectedDate!.date)
@@ -705,11 +737,31 @@ class _OrderSummaryState extends State<OrderSummary> {
 
                               if (result != null && result is Map<String, dynamic>) {
                                 setState(() {
-                                  //* Store the selected promo data
                                   _selectedPromo = result;
-                                  //* Apply the selected promo (fixed amount discount)
-                                  _voucherDiscount = (result["discount"] as num?)?.toInt() ?? 0;
                                   _selectedVoucherId = result["id"] as int?;
+
+                                  final discount = (result["discountValue"] as num?)?.toInt() ?? 0;
+                                  final discountMode = result["discountMode"]?.toString();
+                                  final maxDiscount = result["maximumDiscount"];
+                                  
+                                  _voucherDiscount = discount;
+                                  _voucherDiscountType =
+                                      discountMode == 'percentage'
+                                          ? DiscountType.percentage
+                                          : DiscountType.fixed;
+                                  
+                                  //* Parse maximumDiscount (can be null, string, or number)
+                                  if (maxDiscount != null) {
+                                    if (maxDiscount is num) {
+                                      _maximumDiscount = maxDiscount.toInt();
+                                    } else if (maxDiscount is String && maxDiscount.isNotEmpty) {
+                                      _maximumDiscount = int.tryParse(maxDiscount);
+                                    } else {
+                                      _maximumDiscount = null;
+                                    }
+                                  } else {
+                                    _maximumDiscount = null;
+                                  }
                                 });
                               }
                             },
@@ -764,10 +816,30 @@ class _OrderSummaryState extends State<OrderSummary> {
                           _selectedApplicablePromo = null;
                           _selectedVoucherId = null;
                           _voucherDiscount = 0;
+                          _maximumDiscount = null;
+                          _voucherDiscountType = DiscountType.fixed;
                         } else {
                           _selectedApplicablePromo = promo;
                           _selectedVoucherId = promo['id'] as int?;
-                          _voucherDiscount = (promo['estimatedDiscount'] as num?)?.toInt() ?? 0;
+                          final discountMode = promo['discountMode']?.toString();
+                          _voucherDiscountType = discountMode == 'percentage'
+                              ? DiscountType.percentage
+                              : DiscountType.fixed;
+                          _voucherDiscount = (promo['discountValue'] as num?)?.toInt() ?? 0;
+                          
+                          //* Parse maximumDiscount (can be null, string, or number)
+                          final maxDiscount = promo['maximumDiscount'];
+                          if (maxDiscount != null) {
+                            if (maxDiscount is num) {
+                              _maximumDiscount = maxDiscount.toInt();
+                            } else if (maxDiscount is String && maxDiscount.isNotEmpty) {
+                              _maximumDiscount = int.tryParse(maxDiscount);
+                            } else {
+                              _maximumDiscount = null;
+                            }
+                          } else {
+                            _maximumDiscount = null;
+                          }
                         }
                       });
                     },
@@ -836,6 +908,8 @@ class _OrderSummaryState extends State<OrderSummary> {
             selectedAddOns: selectedAddOns,
             totalOrder: widget.totalOrder,
             voucherDiscount: _voucherDiscount,
+            voucherDiscountType: _voucherDiscountType,
+            maximumDiscount: _maximumDiscount,
             unitPrice: unitPrice,
             selectedDate: widget.selectedDate,
           ),

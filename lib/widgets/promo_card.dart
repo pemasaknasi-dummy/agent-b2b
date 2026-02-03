@@ -8,8 +8,11 @@ class PromoCard extends StatelessWidget {
   final String title;
   final String description;
   final int discountAmount;
-  final DateTime usageFrom;
-  final DateTime usageTo;
+  final String discountMode;
+  final DateTime? purchaseFrom;
+  final DateTime? purchaseTo;
+  final DateTime? usageFrom;
+  final DateTime? usageTo;
   final int quotaMinimum;
   final String terms;
   final VoidCallback onClaim;
@@ -20,12 +23,23 @@ class PromoCard extends StatelessWidget {
     required this.title,
     required this.description,
     required this.discountAmount,
-    required this.usageFrom,
-    required this.usageTo,
+    required this.discountMode,
+    this.purchaseFrom,
+    this.purchaseTo,
+    this.usageFrom,
+    this.usageTo,
     required this.quotaMinimum,
     required this.terms,
     required this.onClaim,
   });
+
+  String get _discountText {
+    if (discountMode == 'percentage') {
+      return "Diskon up to $discountAmount%";
+    } else {
+      return "Diskon up to ${Formatter.formatPrice(discountAmount)}";
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -47,19 +61,25 @@ class PromoCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          //* Banner
-          ClipRRect(
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-            child: Image.network(
-              imageUrl,
-              height: 180,
-              width: double.infinity,
-              fit: BoxFit.cover,
-            ),
-          ),
+          //* Banner Image
+          if (imageUrl.isNotEmpty)
+            ClipRRect(
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+              child: Image.network(
+                imageUrl,
+                height: 180,
+                width: double.infinity,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) {
+                  return _buildPlaceholderImage();
+                },
+              ),
+            )
+          else
+            _buildPlaceholderImage(),
 
           Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -67,22 +87,35 @@ class PromoCard extends StatelessWidget {
                 Text(
                   title,
                   style: const TextStyle(
-                    fontSize: 18,
+                    fontSize: 20,
                     fontWeight: FontWeight.bold,
+                    color: Colors.black87,
                   ),
                 ),
 
-                const SizedBox(height: 12),
+                const SizedBox(height: 16),
 
-                //* Description
+                //* Description Section Header
+                const Text(
+                  "Deskripsi Promo",
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black87,
+                  ),
+                ),
+                const SizedBox(height: 8),
+
+                //* Description Content
                 Html(
-                  data: description,
+                  data: description.isEmpty ? "<p>Tidak ada deskripsi</p>" : description,
                   style: {
                     "body": Style(
                       margin: Margins.zero,
                       padding: HtmlPaddings.zero,
-                      fontSize: FontSize(13),
-                      color: Colors.grey.shade600,
+                      fontSize: FontSize(14),
+                      color: Colors.black87,
+                      lineHeight: const LineHeight(1.5),
                     ),
                     "p": Style(
                       margin: Margins.zero,
@@ -91,92 +124,193 @@ class PromoCard extends StatelessWidget {
                   },
                 ),
 
-                const SizedBox(height: 20),
+                const SizedBox(height: 24),
 
                 //* Info Box
                 Container(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
+                    color: Colors.grey.shade50,
                     border: Border.all(color: Colors.grey.shade300),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _infoRow(
-                        "Diskon",
-                        "Up to ${Formatter.formatPrice(discountAmount)}",
-                        bold: true,
+                      //* Discount
+                      Text(
+                        _discountText,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black87,
+                        ),
                       ),
-                      const SizedBox(height: 12),
-                      _infoRow(
-                        "Periode Promo",
-                        "${dateFmt.format(usageFrom)} – ${dateFmt.format(usageTo)}",
-                      ),
-                      const SizedBox(height: 8),
-                      _infoRow(
-                        "Periode Pemakaian",
-                        "${dateFmt.format(usageFrom)} – ${dateFmt.format(usageTo)}",
-                      ),
-                      const SizedBox(height: 8),
-                      _infoRow("Platform", "Mobile"),
-                      const SizedBox(height: 8),
-                      _infoRow(
-                        "Peserta Minimum",
-                        "$quotaMinimum Peserta",
+                      
+                      const SizedBox(height: 20),
+                      
+                      //* Two Column Layout
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          //* Left Column
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  "Periode Pembelian",
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: Colors.grey.shade700,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  _formatDateRange(purchaseFrom, purchaseTo, dateFmt),
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.black87,
+                                  ),
+                                ),
+                                const SizedBox(height: 16),
+                                Text(
+                                  "Platform",
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: Colors.grey.shade700,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                const Text(
+                                  "Mobile",
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.black87,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          
+                          const SizedBox(width: 20),
+                          
+                          //* Right Column
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  "Periode Pemakaian",
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: Colors.grey.shade700,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  _formatDateRange(usageFrom, usageTo, dateFmt),
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.black87,
+                                  ),
+                                ),
+                                const SizedBox(height: 16),
+                                Text(
+                                  "Peserta Minimum",
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: Colors.grey.shade700,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  "$quotaMinimum Peserta",
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.black87,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
                 ),
 
-                const SizedBox(height: 20),
+                const SizedBox(height: 24),
 
-                //* Terms
+                //* Terms & Conditions
                 const Text(
                   "Syarat & Ketentuan",
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
+                    color: Colors.black87,
                   ),
                 ),
                 const SizedBox(height: 8),
                 Html(
-                  data: terms,
+                  data: terms.isEmpty ? "<p>Tidak ada syarat dan ketentuan</p>" : terms,
                   style: {
                     "body": Style(
                       margin: Margins.zero,
                       padding: HtmlPaddings.zero,
-                      fontSize: FontSize(13),
-                      color: Colors.grey.shade600,
+                      fontSize: FontSize(14),
+                      color: Colors.black87,
+                      lineHeight: const LineHeight(1.6),
                     ),
                     "p": Style(
                       margin: Margins.zero,
                       padding: HtmlPaddings.zero,
                     ),
+                    "ol": Style(
+                      margin: Margins.zero,
+                      padding: HtmlPaddings.only(left: 20),
+                    ),
+                    "ul": Style(
+                      margin: Margins.zero,
+                      padding: HtmlPaddings.only(left: 20),
+                    ),
+                    "li": Style(
+                      margin: Margins.only(bottom: 8),
+                    ),
                   },
                 ),
+
+                const SizedBox(height: 24),
+
                 //* Claim Button
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFFBD101), // Yellow color from image
-                        foregroundColor: Colors.black,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 32,
-                          vertical: 14,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        elevation: 0,
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFFBD101),
+                      foregroundColor: Colors.black,
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 16,
                       ),
-                      onPressed: onClaim,
-                      child: const Text(
-                        "Klaim",
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                        ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      elevation: 0,
+                    ),
+                    onPressed: onClaim,
+                    child: const Text(
+                      "Klaim",
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -185,22 +319,30 @@ class PromoCard extends StatelessWidget {
     );
   }
 
-  Widget _infoRow(String label, String value, {bool bold = false}) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(fontSize: 13),
+  Widget _buildPlaceholderImage() {
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+      child: Container(
+        height: 180,
+        width: double.infinity,
+        color: Colors.grey.shade200,
+        child: Icon(
+          Icons.local_offer,
+          size: 64,
+          color: Colors.grey.shade400,
         ),
-        Text(
-          value,
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: bold ? FontWeight.bold : FontWeight.w500,
-          ),
-        ),
-      ],
+      ),
     );
+  }
+
+  String _formatDateRange(DateTime? from, DateTime? to, DateFormat format) {
+    if (from == null || to == null) {
+      return "Tidak terbatas";
+    }
+    
+    final fromStr = format.format(from).replaceAll(' ', ' ');
+    final toStr = format.format(to).replaceAll(' ', ' ');
+    
+    return "$fromStr–$toStr";
   }
 }

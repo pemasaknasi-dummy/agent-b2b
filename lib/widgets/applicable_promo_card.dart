@@ -11,6 +11,7 @@ class ApplicablePromoCard extends StatefulWidget {
   final int participantCount;
   final Function(Map<String, dynamic>? promo)? onPromoSelected;
   final int? selectedPromoId;
+  final bool isDisabled;
 
   const ApplicablePromoCard({
     super.key,
@@ -18,7 +19,8 @@ class ApplicablePromoCard extends StatefulWidget {
     this.date,
     required this.participantCount,
     this.onPromoSelected,
-    this.selectedPromoId,
+    this.selectedPromoId, 
+    required  this.isDisabled,
   });
 
   @override
@@ -155,7 +157,6 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
     }
 
     final name = promo['name'] ?? '';
-    final description = promo['description'] ?? '';
     final imageUrl = promo['image'];
     final discount = (promo['discountValue'] as num?)?.toInt() ?? 0;
     final discountMode = promo['discountMode']?.toString();
@@ -230,25 +231,6 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  
-                  // Description (HTML)
-                  if (description.isNotEmpty)
-                    Html(
-                      data: description,
-                      style: {
-                        "body": Style(
-                          margin: Margins.zero,
-                          padding: HtmlPaddings.zero,
-                          fontSize: FontSize(13),
-                          color: Colors.grey.shade600,
-                        ),
-                        "p": Style(
-                          margin: Margins.zero,
-                          padding: HtmlPaddings.zero,
-                        ),
-                      },
-                    ),
                   
                   const SizedBox(height: 8),
                   
@@ -460,6 +442,16 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
 
   @override
   Widget build(BuildContext context) {
+    return IgnorePointer(
+      ignoring: widget.isDisabled,
+      child: Opacity(
+        opacity: widget.isDisabled ? 0.5 : 1.0,
+        child: _buildBody(context),
+      ),
+    );
+  }
+
+  Widget _buildBody(BuildContext context) {
     if (_isLoading) {
       return Container(
         width: double.infinity,
@@ -468,23 +460,19 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
           color: Colors.white,
           borderRadius: BorderRadius.circular(12),
         ),
-        child: Column(
+        child: Row(
           children: [
-            Row(
-              children: [
-                const Icon(Icons.local_offer, color: Color(0xFFFF6B35)),
-                const SizedBox(width: 8),
-                const Text(
-                  'Promo Tersedia',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
-                const Spacer(),
-                const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-              ],
+            const Icon(Icons.local_offer, color: Color(0xFFFF6B35)),
+            const SizedBox(width: 8),
+            const Text(
+              'Promo Tersedia',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            ),
+            const Spacer(),
+            const SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
             ),
           ],
         ),
@@ -498,9 +486,7 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: Colors.grey.shade300,
-        ),
+        border: Border.all(color: Colors.grey.shade300),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -524,22 +510,23 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
                 ),
                 const Spacer(),
                 Icon(
-                  _isExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+                  _isExpanded
+                      ? Icons.keyboard_arrow_up
+                      : Icons.keyboard_arrow_down,
                   color: Colors.grey.shade600,
                 ),
               ],
             ),
           ),
-          
+
           if (_isExpanded) ...[
             const SizedBox(height: 16),
-            
-            // "Tanpa Promo" option
+
+            // Tanpa Promo
             _buildPromoItem({}, isNoneOption: true),
-            
+
             const SizedBox(height: 12),
-            
-            // List of applicable promos
+
             if (_promos.isEmpty)
               Container(
                 padding: const EdgeInsets.all(16),

@@ -386,7 +386,7 @@ class _PromoPageState extends State<PromoPage> {
                           
                           return PromoCard(
                             imageUrl: promo["image"]?.toString() ?? "",
-                            discountAmount: (promo["discount"] as num?)?.toInt() ?? 0,
+                            discountValue: (promo["discountValue"] as num?)?.toInt() ?? 0,
                             discountMode: promo["discountMode"]?.toString() ?? "fix-amount",
                             title: promo["name"]?.toString() ?? "",
                             description: promo["description"]?.toString() ?? "",

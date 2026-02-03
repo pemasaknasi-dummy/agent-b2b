@@ -41,7 +41,10 @@ class OrderSummary extends StatefulWidget {
   State<OrderSummary> createState() => _OrderSummaryState();
 }
 
+enum PromoSource { code, applicable }
+
 class _OrderSummaryState extends State<OrderSummary> {
+  PromoSource? _activePromoSource;
   bool _showError = false;
   bool _isLoading = true;
   int? _userId;
@@ -53,7 +56,6 @@ class _OrderSummaryState extends State<OrderSummary> {
   Map<String, dynamic>? _selectedPromo;
   // ignore: unused_field
   Map<String, dynamic>? _selectedApplicablePromo;
-  // ignore: unused_field
   DiscountType _voucherDiscountType = DiscountType.fixed;
 
   Map<String, String>? selectedPayment;
@@ -724,52 +726,60 @@ class _OrderSummaryState extends State<OrderSummary> {
                       ? Padding(
                           padding: const EdgeInsets.all(5),
                           child: GestureDetector(
-                            onTap: () async {
-                              final result = await Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => PromoPage(
-                                    showAppBar: true,
-                                    tripId: widget.trip.id,
-                                  ),
-                                ),
-                              );
+                            onTap: _activePromoSource == PromoSource.applicable
+                                ? null
+                                : () async {
+                                    final result = await Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => PromoPage(
+                                          showAppBar: true,
+                                          tripId: widget.trip.id,
+                                        ),
+                                      ),
+                                    );
 
-                              if (result != null && result is Map<String, dynamic>) {
-                                setState(() {
-                                  _selectedPromo = result;
-                                  _selectedVoucherId = result["id"] as int?;
+                                    if (result != null && result is Map<String, dynamic>) {
+                                      setState(() {
+                                        //* Clear applicable promo first
+                                        _selectedApplicablePromo = null;
 
-                                  final discount = (result["discountValue"] as num?)?.toInt() ?? 0;
-                                  final discountMode = result["discountMode"]?.toString();
-                                  final maxDiscount = result["maximumDiscount"];
-                                  
-                                  _voucherDiscount = discount;
-                                  _voucherDiscountType =
-                                      discountMode == 'percentage'
-                                          ? DiscountType.percentage
-                                          : DiscountType.fixed;
-                                  
-                                  //* Parse maximumDiscount (can be null, string, or number)
-                                  if (maxDiscount != null) {
-                                    if (maxDiscount is num) {
-                                      _maximumDiscount = maxDiscount.toInt();
-                                    } else if (maxDiscount is String && maxDiscount.isNotEmpty) {
-                                      _maximumDiscount = int.tryParse(maxDiscount);
-                                    } else {
-                                      _maximumDiscount = null;
+                                        _activePromoSource = PromoSource.code;
+                                        _selectedPromo = result;
+                                        _selectedVoucherId = result["id"] as int?;
+
+                                        final discount = (result["discountValue"] as num?)?.toInt() ?? 0;
+                                        final discountMode = result["discountMode"]?.toString();
+                                        final maxDiscount = result["maximumDiscount"];
+                                        
+                                        _voucherDiscount = discount;
+                                        _voucherDiscountType =
+                                            discountMode == 'percentage'
+                                                ? DiscountType.percentage
+                                                : DiscountType.fixed;
+                                        
+                                        //* Parse maximumDiscount (can be null, string, or number)
+                                        if (maxDiscount != null) {
+                                          if (maxDiscount is num) {
+                                            _maximumDiscount = maxDiscount.toInt();
+                                          } else if (maxDiscount is String && maxDiscount.isNotEmpty) {
+                                            _maximumDiscount = int.tryParse(maxDiscount);
+                                          } else {
+                                            _maximumDiscount = null;
+                                          }
+                                        } else {
+                                          _maximumDiscount = null;
+                                        }
+                                      });
                                     }
-                                  } else {
-                                    _maximumDiscount = null;
-                                  }
-                                });
-                              }
-                            },
+                                  },
                             child: Container(
                               width: double.infinity,
                               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                               decoration: BoxDecoration(
-                                color: Colors.white,
+                                color: _activePromoSource == PromoSource.applicable
+                                    ? Colors.grey.shade100
+                                    : Colors.white,
                                 border: Border.all(color: Colors.grey.shade300),
                                 borderRadius: BorderRadius.circular(10),
                               ),
@@ -787,7 +797,7 @@ class _OrderSummaryState extends State<OrderSummary> {
 
             const SizedBox(height: 16),
 
-            //* Promo
+            //* Applicable Promo
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(16),
@@ -804,6 +814,7 @@ class _OrderSummaryState extends State<OrderSummary> {
                   ),
                   const SizedBox(height: 16),
                   ApplicablePromoCard(
+                    isDisabled: _activePromoSource == PromoSource.code && _selectedPromo != null,
                     tripId: widget.trip.id,
                     date: widget.selectedDate != null 
                         ? DateFormat('yyyy-MM-dd').format(widget.selectedDate!.date)
@@ -814,32 +825,40 @@ class _OrderSummaryState extends State<OrderSummary> {
                       setState(() {
                         if (promo == null) {
                           _selectedApplicablePromo = null;
+                          _activePromoSource = null;
+
                           _selectedVoucherId = null;
                           _voucherDiscount = 0;
                           _maximumDiscount = null;
                           _voucherDiscountType = DiscountType.fixed;
-                        } else {
-                          _selectedApplicablePromo = promo;
-                          _selectedVoucherId = promo['id'] as int?;
-                          final discountMode = promo['discountMode']?.toString();
-                          _voucherDiscountType = discountMode == 'percentage'
-                              ? DiscountType.percentage
-                              : DiscountType.fixed;
-                          _voucherDiscount = (promo['discountValue'] as num?)?.toInt() ?? 0;
-                          
-                          //* Parse maximumDiscount (can be null, string, or number)
-                          final maxDiscount = promo['maximumDiscount'];
-                          if (maxDiscount != null) {
-                            if (maxDiscount is num) {
-                              _maximumDiscount = maxDiscount.toInt();
-                            } else if (maxDiscount is String && maxDiscount.isNotEmpty) {
-                              _maximumDiscount = int.tryParse(maxDiscount);
-                            } else {
-                              _maximumDiscount = null;
-                            }
+                          return;
+                        }
+
+                        //* Clear code promo first
+                        _selectedPromo = null;
+                        _activePromoSource = PromoSource.applicable;
+
+                        _selectedApplicablePromo = promo;
+                        _selectedVoucherId = promo['id'] as int?;
+
+                        final discountMode = promo['discountMode']?.toString();
+                        _voucherDiscountType = discountMode == 'percentage'
+                            ? DiscountType.percentage
+                            : DiscountType.fixed;
+                        _voucherDiscount = (promo['discountValue'] as num?)?.toInt() ?? 0;
+                        
+                        //* Parse maximumDiscount (can be null, string, or number)
+                        final maxDiscount = promo['maximumDiscount'];
+                        if (maxDiscount != null) {
+                          if (maxDiscount is num) {
+                            _maximumDiscount = maxDiscount.toInt();
+                          } else if (maxDiscount is String && maxDiscount.isNotEmpty) {
+                            _maximumDiscount = int.tryParse(maxDiscount);
                           } else {
                             _maximumDiscount = null;
                           }
+                        } else {
+                          _maximumDiscount = null;
                         }
                       });
                     },

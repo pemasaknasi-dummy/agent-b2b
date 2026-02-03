@@ -36,10 +36,10 @@ class ResponsiveHelper {
   static double getChildAspectRatio(BuildContext context) {
     final width = MediaQuery.of(context).size.width;
     
-    if (width >= desktopBreakpoint) return 0.75;  // iPad Pro
-    if (width >= tabletBreakpoint) return 0.70;   // iPad
-    if (width >= mobileBreakpoint) return 0.65;   // Large phones
-    return 0.62;                                   // iPhone
+    if (width >= desktopBreakpoint) return 0.68;  // iPad Pro
+    if (width >= tabletBreakpoint) return 0.63;   // iPad
+    if (width >= mobileBreakpoint) return 0.58;   // Large phones
+    return 0.55;                                   // iPhone
   }
 
   static double getChildAspectRatioPrivate(BuildContext context) {

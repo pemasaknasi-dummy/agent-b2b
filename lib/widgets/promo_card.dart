@@ -7,7 +7,7 @@ class PromoCard extends StatelessWidget {
   final String imageUrl;
   final String title;
   final String description;
-  final int discountAmount;
+  final int discountValue;
   final String discountMode;
   final DateTime? purchaseFrom;
   final DateTime? purchaseTo;
@@ -22,7 +22,7 @@ class PromoCard extends StatelessWidget {
     required this.imageUrl,
     required this.title,
     required this.description,
-    required this.discountAmount,
+    required this.discountValue,
     required this.discountMode,
     this.purchaseFrom,
     this.purchaseTo,
@@ -35,9 +35,9 @@ class PromoCard extends StatelessWidget {
 
   String get _discountText {
     if (discountMode == 'percentage') {
-      return "Diskon up to $discountAmount%";
+      return "Diskon up to $discountValue%";
     } else {
-      return "Diskon up to ${Formatter.formatPrice(discountAmount)}";
+      return "Diskon up to ${Formatter.formatPrice(discountValue)}";
     }
   }
 

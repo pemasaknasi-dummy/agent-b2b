@@ -32,6 +32,20 @@ class _TravelCardsState extends State<TravelCards> {
 
   late Future<List<dynamic>>? _tripsFuture;
 
+  String? buildPromoLabel(List<dynamic>? promos) {
+    if (promos == null || promos.isEmpty) return null;
+
+    final firstName = promos.first['name'] as String?;
+    if (firstName == null || firstName.isEmpty) return null;
+
+    final extraCount = promos.length - 1;
+
+    return extraCount > 0
+        ? '$firstName ($extraCount+)'
+        : firstName;
+  }
+
+
   Future<List<dynamic>> fetchTrips() async {
     final apiUrl = dotenv.env['API_BASE_URL'];
 
@@ -54,6 +68,11 @@ class _TravelCardsState extends State<TravelCards> {
     } else {
       throw Exception("Failed to load trips: ${response.reasonPhrase}");
     }
+  }
+
+  String truncate(String text, int maxChars) {
+    if (text.length <= maxChars) return text;
+    return '${text.substring(0, maxChars)}...';
   }
 
   @override
@@ -142,6 +161,9 @@ class _TravelCardsState extends State<TravelCards> {
                 final int? promoPrice = promoPriceStr != null ? int.tryParse(promoPriceStr) : null;
                 final int? price = priceStr != null ? int.tryParse(priceStr) : null;
 
+                final promos = trip['promos'] as List<dynamic>?;
+                final promoLabel = buildPromoLabel(promos);
+
                 return GestureDetector(
                   onTap: () {
                     final tripId = int.tryParse(trip["id"].toString()) ?? 0;
@@ -176,7 +198,7 @@ class _TravelCardsState extends State<TravelCards> {
                                 top: Radius.circular(12),
                               ),
                               child: AspectRatio(
-                                aspectRatio: 16 / 9,
+                                aspectRatio: 4 / 4,
                                 child: imageUrl != null && imageUrl.isNotEmpty
                                   ? Image.network(
                                       imageUrl,
@@ -195,6 +217,14 @@ class _TravelCardsState extends State<TravelCards> {
                                     ),
                               ),
                             ),
+
+                            //* Promo red badge
+                            if (promoLabel != null)
+                              Positioned(
+                                top: 8,
+                                left: 8,
+                                child: _buildPromoBadge(promoLabel),
+                              ),
 
                             //* Duration orange badge
                             Positioned(
@@ -233,7 +263,7 @@ class _TravelCardsState extends State<TravelCards> {
                                 if (categories.isNotEmpty)
                                   categories.length >= 2
                                       ? SizedBox(
-                                          height: 28,
+                                          height: 22,
                                           child: ListView.separated(
                                             scrollDirection: Axis.horizontal,
                                             itemCount: categories.length,
@@ -281,8 +311,8 @@ class _TravelCardsState extends State<TravelCards> {
 
                                 //* Title
                                 Text(
-                                  title,
-                                  maxLines: 2,
+                                  truncate(title, 20),
+                                  maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                     fontSize: 14,
@@ -322,6 +352,7 @@ class _TravelCardsState extends State<TravelCards> {
                                               fontSize: 11,
                                               color: Colors.grey,
                                               decoration: TextDecoration.lineThrough,
+                                              decorationColor: Colors.redAccent,
                                             ),
                                           ),
                                           Text(
@@ -422,5 +453,36 @@ class _TravelCardsState extends State<TravelCards> {
     } else {
       return number.toString();
     }
+  }
+
+  Widget _buildPromoBadge(String text) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFF3B5C),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.local_offer,
+            size: 14,
+            color: Colors.white,
+          ),
+          const SizedBox(width: 4),
+          Text(
+            text,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
   }
 }

@@ -11,6 +11,7 @@ class Trip {
   final List<String> exclusions;
   final List<ImageItem> images;
   final List<Destination> destinations;
+  final List<Destination> promos;
   final List<Itinerary> itineraries;
   final List<AvailableDate> availableDates;
   final int remainingQuota;
@@ -29,6 +30,7 @@ class Trip {
     required this.exclusions,
     required this.images,
     required this.destinations,
+    required this.promos,
     required this.itineraries,
     required this.availableDates,
     required this.remainingQuota,
@@ -86,6 +88,10 @@ class Trip {
               .toList() ??
           [],
       destinations: (json['destinations'] as List<dynamic>?)
+              ?.map((d) => Destination.fromJson(d))
+              .toList() ??
+          [],
+      promos: (json['promos'] as List<dynamic>?)
               ?.map((d) => Destination.fromJson(d))
               .toList() ??
           [],

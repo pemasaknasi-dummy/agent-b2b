@@ -340,6 +340,11 @@ class _SearchResultsState extends State<SearchResults> {
     }
   }
 
+  String truncate(String text, int maxChars) {
+    if (text.length <= maxChars) return text;
+    return '${text.substring(0, maxChars)}...';
+  }
+
   void _openFilterModal() {
     List<int> tempDurations = List.from(selectedDurations);
     int? tempPriceRanges = selectedPriceRanges;
@@ -785,7 +790,7 @@ class _SearchResultsState extends State<SearchResults> {
                 ClipRRect(
                   borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
                   child: AspectRatio(
-                    aspectRatio: 16 / 9,
+                    aspectRatio: 4 / 4,
                     child: imageUrl != null && imageUrl.isNotEmpty
                       ? Image.network(
                           imageUrl,
@@ -838,7 +843,7 @@ class _SearchResultsState extends State<SearchResults> {
                     if (categories.isNotEmpty)
                       categories.length >= 2
                           ? SizedBox(
-                              height: 28,
+                              height: 22,
                               child: ListView.separated(
                                 scrollDirection: Axis.horizontal,
                                 itemCount: categories.length,
@@ -883,8 +888,8 @@ class _SearchResultsState extends State<SearchResults> {
                             ),
                     const SizedBox(height: 4),
                     Text(
-                      title,
-                      maxLines: 2,
+                      truncate(title, 20),
+                      maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 13,
@@ -924,6 +929,7 @@ class _SearchResultsState extends State<SearchResults> {
                                   fontSize: 11,
                                   color: Colors.grey,
                                   decoration: TextDecoration.lineThrough,
+                                  decorationColor: Colors.redAccent,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,

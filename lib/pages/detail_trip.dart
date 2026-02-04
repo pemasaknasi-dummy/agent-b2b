@@ -131,6 +131,16 @@ class _DetailTripState extends State<DetailTrip> {
     return months[date.month - 1];
   }
 
+  void _showMessage(String message, {bool success = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: success ? Colors.green : Colors.red,
+        duration: const Duration(seconds: 3),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -645,16 +655,9 @@ class _DetailTripState extends State<DetailTrip> {
                     );
                   }
                   : () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(selectedDate == null
-                            ? "Silahkan pilih tanggal terlebih dahulu"
-                            : "Kuota habis untuk tanggal ini"),
-                        backgroundColor: Colors.red,
-                        behavior: SnackBarBehavior.fixed,
-                        duration: const Duration(seconds: 2),
-                      ),
-                    );
+                    selectedDate == null
+                        ? _showMessage("Silahkan pilih tanggal terlebih dahulu")
+                        : _showMessage("Kuota habis untuk tanggal ini");
                   },
             ),
           );

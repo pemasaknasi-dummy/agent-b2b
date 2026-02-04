@@ -240,7 +240,7 @@ class _CalendarModalState extends State<CalendarModal> {
                   ),
                 ),
               ],
-              const SizedBox(height: 24),
+              const SizedBox(height: 30),
             ],
           ),
         );

@@ -45,6 +45,7 @@ enum PromoSource { code, applicable }
 
 class _OrderSummaryState extends State<OrderSummary> {
   PromoSource? _activePromoSource;
+  // ignore: unused_field
   bool _showError = false;
   bool _isLoading = true;
   int? _userId;
@@ -452,7 +453,7 @@ class _OrderSummaryState extends State<OrderSummary> {
       SnackBar(
         content: Text(message),
         backgroundColor: success ? Colors.green : Colors.red,
-        duration: const Duration(seconds: 2),
+        duration: const Duration(seconds: 3),
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -691,15 +692,6 @@ class _OrderSummaryState extends State<OrderSummary> {
                       ),
                     ),
                   ),
-
-                  if (_showError && (selectedPayment == null || selectedPayment!.isEmpty))
-                  const Padding(
-                    padding: EdgeInsets.only(top: 6, left: 4),
-                    child: Text(
-                      "Silahkan pilih metode pembayaran terlebih dahulu",
-                      style: TextStyle(color: Colors.red, fontSize: 13),
-                    ),
-                  ),
                 ],
               ),
             ),
@@ -911,6 +903,9 @@ class _OrderSummaryState extends State<OrderSummary> {
             onNext: () async {
               //* Continue validation for payment
               bool hasError = false;
+
+              if (_showError && (selectedPayment == null || selectedPayment!.isEmpty))
+                _showMessage("Silahkan pilih metode pembayaran terlebih dahulu");
 
               if (selectedPayment == null || selectedPayment!.isEmpty) {
                 setState(() => _showError = true);

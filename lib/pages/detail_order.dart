@@ -206,11 +206,25 @@ class _DetailOrderState extends State<DetailOrder> {
     });
   }
 
+  //* Add this method to clean up participants when totalOrder decreases
+  void _cleanupExcessParticipants() {
+    setState(() {
+      // Remove excess participants beyond totalOrder count
+      if (participants.length > totalOrder) {
+        participants.removeRange(totalOrder, participants.length);
+      }
+    });
+  }
+
+  //* Update the _recalculatePrice method to include cleanup
   void _recalculatePrice() {
     final unitPrice = resolveUnitPrice(widget.trip, widget.selectedDate);
 
     setState(() {
       calculatedPrice = unitPrice * totalOrder;
+
+      //* Clean up excess participants when order count decreases
+      _cleanupExcessParticipants();
     });
   }
 
@@ -230,6 +244,17 @@ class _DetailOrderState extends State<DetailOrder> {
 
   final List<TextEditingController> pesertaControllers =
       List.generate(8, (_) => TextEditingController());
+  
+  void _showMessage(String message, {bool success = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: success ? Colors.green : Colors.red,
+        duration: const Duration(seconds: 3),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -692,17 +717,6 @@ class _DetailOrderState extends State<DetailOrder> {
                       );
                     }),
                   ),
-
-                  if (_showError &&
-                    participants.every((p) =>
-                        p.isEmpty || (p["name"] == null || p["name"].toString().trim().isEmpty)))
-                  const Padding(
-                    padding: EdgeInsets.only(left: 4),
-                    child: Text(
-                      "Data peserta tidak boleh kosong",
-                      style: TextStyle(color: Colors.red, fontSize: 13),
-                    ),
-                  ),
                 ],
               ),
             ),
@@ -719,8 +733,6 @@ class _DetailOrderState extends State<DetailOrder> {
         paxText: "/Pax",
         buttonText: "Selanjutnya",
         onNext: () async {
-          bool hasError = false;
-
           //* Check if user is not logged in
           if (_userId == null) {
             //* Save order data before redirecting to login
@@ -734,12 +746,7 @@ class _DetailOrderState extends State<DetailOrder> {
             );
 
             if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text("Silakan masuk terlebih dahulu untuk memesan"),
-                  duration: Duration(seconds: 2),
-                ),
-              );
+              _showMessage("Silakan masuk terlebih dahulu untuk memesan");
 
               //* Navigate to login page
               Navigator.pushNamed(context, "login");
@@ -747,54 +754,87 @@ class _DetailOrderState extends State<DetailOrder> {
             return;
           }
 
-          if (pemesanData == null || pemesanData!.isEmpty || participants.every((p) => p.isEmpty || (p["name"] == null || p["name"].toString().trim().isEmpty))) {
+          // todo: VALIDATION 1: Check if pemesan data is empty
+          if (pemesanData == null || pemesanData!.isEmpty) {
             setState(() => _showError = true);
-            hasError = true;
-          } else {
-            setState(() => _showError = false);
-          }
-          
-          if (hasError) return;
-
-          //* Check if pemesan is participant but hasn't selected meeting point
-          if (pemesanData?["isParticipant"] == true && 
-              (pemesanMeetingPointId == null || pemesanMeetingPoint == null)) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text("Silahkan pilih meeting point untuk pemesan"),
-                backgroundColor: Colors.red,
-                behavior: SnackBarBehavior.fixed,
-                duration: Duration(seconds: 2),
-              ),
-            );
+            _showMessage("Data pemesan tidak boleh kosong");
             return;
           }
 
-          //* Check if all participants have selected meeting points
-          final participantsWithData = participants
-              .where((p) =>
-                  p["name"] != null &&
-                  p["name"].toString().trim().isNotEmpty)
-              .toList();
-
-          for (var participant in participantsWithData) {
-            if (participant["meetingPointId"] == null || 
-                participant["meetingPoint"] == null || 
-                participant["meetingPoint"].toString().trim().isEmpty) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text("Silahkan pilih meeting point terlebih dahulu"),
-                  backgroundColor: Colors.red,
-                  behavior: SnackBarBehavior.fixed,
-                  duration: Duration(seconds: 2),
-                ),
-              );
-              return;
+          //* VALIDATION 2: Check if pemesan is participant but hasn't selected meeting point
+          if (pemesanData?["isParticipant"] == true && (pemesanMeetingPointId == null || pemesanMeetingPoint == null)) {
+            _showMessage("Meeting point tidak boleh kosong");
+            return;
+          }
+          
+          // todo: VALIDATION 2: Check if all participant slots are filled
+          int emptyParticipantCount = 0;
+          List<int> emptySlots = [];
+          
+          for (int i = 0; i < totalOrder; i++) {
+            if (i >= participants.length || 
+                participants[i].isEmpty || 
+                participants[i]["name"] == null || 
+                participants[i]["name"].toString().trim().isEmpty) {
+              emptyParticipantCount++;
+              emptySlots.add(i + 1); // Human-readable index (1-based)
             }
           }
 
-          //* Normalize participants data
+          if (emptyParticipantCount > 0) {
+            setState(() => _showError = true);
+            
+            String errorMessage;
+            if (emptyParticipantCount == 1) {
+              errorMessage = "Data peserta tidak boleh kosong";
+            } else if (emptyParticipantCount == totalOrder) {
+              errorMessage = "Semua data peserta harus diisi";
+            } else {
+              errorMessage = "Data peserta tidak boleh kosong";
+            }
+            
+            _showMessage("$errorMessage");
+            return;
+          }
+
+          //* If we reach here, no errors
+          setState(() => _showError = false);
+
+          // todo: VALIDATION 3: Check if pemesan is participant but hasn't selected meeting point
+          if (pemesanData?["isParticipant"] == true && (pemesanMeetingPointId == null || pemesanMeetingPoint == null)) {
+            _showMessage("Silahkan pilih meeting point untuk pemesan");
+            return;
+          }
+
+          // todo: VALIDATION 4: Check if all participants have selected meeting points
+          List<String> participantsMissingMeetingPoint = [];
+          
+          for (int i = 0; i < totalOrder; i++) {
+            final participant = participants[i];
+            if (participant["name"] != null && participant["name"].toString().trim().isNotEmpty) {
+              if (participant["meetingPointId"] == null || 
+                  participant["meetingPoint"] == null || 
+                  participant["meetingPoint"].toString().trim().isEmpty) {
+                participantsMissingMeetingPoint.add(participant["name"]);
+              }
+            }
+          }
+
+          if (participantsMissingMeetingPoint.isNotEmpty) {
+            String errorMessage;
+            if (participantsMissingMeetingPoint.length == 1) {
+              errorMessage = "${participantsMissingMeetingPoint.first} belum memilih meeting point";
+            } else {
+              errorMessage = "Beberapa peserta belum memilih meeting point";
+            }
+            
+            _showMessage("$errorMessage");
+            return;
+          }
+
+          //* Clean up participants - only take first totalOrder participants
           final cleanedParticipants = participants
+              .take(totalOrder)
               .where((p) =>
                   p["name"] != null &&
                   p["name"].toString().trim().isNotEmpty)

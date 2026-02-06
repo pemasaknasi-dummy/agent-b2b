@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:travel_buddies_apps/helpers/formatter.dart';
 import 'package:travel_buddies_apps/models/discount_type.dart';
 import 'package:travel_buddies_apps/models/trip.dart';
 
@@ -29,12 +29,6 @@ class PriceDetailModal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final NumberFormat currencyFormatter = NumberFormat.currency(
-      locale: 'id_ID',
-      symbol: 'Rp ',
-      decimalDigits: 0,
-    );
-
     //* Calculate base price with special price logic
     int perPaxPrice;
 
@@ -71,30 +65,50 @@ class PriceDetailModal extends StatelessWidget {
     //* Discount and final price (fixed amount and percentage)
     final int subtotal = basePriceTotal + totalAddOnPrice;
 
-    int discountAmount = 0;
+    //* Calculate discount per participant, then multiply by totalOrder
+    int discountPerPax = 0;
+    int totalDiscountAmount = 0;
 
     if (voucherDiscountValue > 0) {
+      //* Calculate discount per participant (same logic for both promo codes and applicable promos)
       if (voucherDiscountType == DiscountType.percentage) {
-        discountAmount = (subtotal * voucherDiscountValue / 100).round();
-        //* Apply maximumDiscount cap if set
-        if (maximumDiscount != null && discountAmount > maximumDiscount!) {
-          discountAmount = maximumDiscount!;
+        //* Calculate percentage discount per participant
+        discountPerPax = (perPaxPrice * voucherDiscountValue / 100).round();
+        
+        //* Apply maximumDiscount cap per participant if set
+        if (maximumDiscount != null && discountPerPax > maximumDiscount!) {
+          discountPerPax = maximumDiscount!;
         }
+        
+        //* Total discount = discount per pax × number of participants
+        totalDiscountAmount = discountPerPax * totalOrder;
       } else {
-        discountAmount = voucherDiscountValue;
+        //* Fixed amount discount per participant (for both promo codes and applicable promos)
+        discountPerPax = voucherDiscountValue;
+        totalDiscountAmount = discountPerPax * totalOrder;
       }
     }
 
-    // Safety guard: never exceed subtotal
-    discountAmount = discountAmount.clamp(0, subtotal);
+    // Safety guard: never exceed subtotal (but keep original discountPerPax for display)
+    final int originalTotalDiscount = totalDiscountAmount;
+    totalDiscountAmount = totalDiscountAmount.clamp(0, subtotal);
 
-    final int finalPrice = subtotal - discountAmount;
+    //* Only recalculate per pax discount if total was clamped AND it's a percentage discount
+    //* For fixed amount discounts, keep the original per-pax value for display
+    if (totalDiscountAmount < originalTotalDiscount && totalOrder > 0) {
+      if (voucherDiscountType == DiscountType.percentage) {
+        discountPerPax = (totalDiscountAmount / totalOrder).floor();
+      }
+      //* For fixed amount, keep discountPerPax as is (original value)
+    }
+
+    final int finalPrice = subtotal - totalDiscountAmount;
 
     return DraggableScrollableSheet(
       expand: false,
-      initialChildSize: 0.5,
+      initialChildSize: 0.47,
       minChildSize: 0.4,
-      maxChildSize: 0.9,
+      maxChildSize: 0.5,
       builder: (context, scrollController) {
         return Container(
           decoration: const BoxDecoration(
@@ -159,7 +173,7 @@ class PriceDetailModal extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            currencyFormatter.format(basePriceTotal),
+                            Formatter.formatPrice(basePriceTotal),
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.bold,
@@ -204,7 +218,7 @@ class PriceDetailModal extends StatelessWidget {
                                   Text("• ${item['name']} (x$qty)",
                                       style: const TextStyle(fontSize: 14)),
                                   Text(
-                                    currencyFormatter.format(price * qty),
+                                    Formatter.formatPrice(price * qty),
                                     style: const TextStyle(
                                         fontSize: 14,
                                         fontWeight: FontWeight.bold),
@@ -215,33 +229,66 @@ class PriceDetailModal extends StatelessWidget {
                           }).toList(),
                         ),
 
-                      if (discountAmount > 0)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 6),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      if (totalDiscountAmount > 0) ...[
+                        const SizedBox(height: 8),
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: Colors.green.shade50,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: Colors.green.shade200),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                "Diskon Promo",
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  color: Colors.green,
-                                  fontWeight: FontWeight.w600,
-                                ),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    "Diskon Promo",
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      color: Colors.green.shade800,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  Text(
+                                    voucherDiscountType == DiscountType.percentage
+                                        ? "$voucherDiscountValue%"
+                                        : "/Pax",
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Colors.green.shade700,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
                               ),
-                              Text(
-                                voucherDiscountType == DiscountType.percentage
-                                    ? "- $voucherDiscountValue% (${currencyFormatter.format(discountAmount)})"
-                                    : "- ${currencyFormatter.format(discountAmount)}",
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  color: Colors.green,
-                                  fontWeight: FontWeight.bold,
-                                ),
+                              const SizedBox(height: 6),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    "${Formatter.formatPrice(discountPerPax)} (x$totalOrder) peserta",
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: Colors.green.shade700,
+                                    ),
+                                  ),
+                                  Text(
+                                    "- ${Formatter.formatPrice(totalDiscountAmount)}",
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      color: Colors.green.shade800,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
                         ),
+                      ],
 
                       const Divider(height: 24, thickness: 1),
 
@@ -257,7 +304,7 @@ class PriceDetailModal extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            currencyFormatter.format(finalPrice),
+                            Formatter.formatPrice(finalPrice),
                             style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.bold,

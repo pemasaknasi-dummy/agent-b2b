@@ -294,7 +294,7 @@ class PromoCard extends StatelessWidget {
                       backgroundColor: const Color(0xFFFBD101),
                       foregroundColor: Colors.black,
                       padding: const EdgeInsets.symmetric(
-                        vertical: 16,
+                        vertical: 12,
                       ),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),

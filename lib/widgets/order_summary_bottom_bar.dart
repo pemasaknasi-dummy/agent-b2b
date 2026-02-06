@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:travel_buddies_apps/helpers/formatter.dart';
 import 'package:travel_buddies_apps/models/discount_type.dart';
 import 'package:travel_buddies_apps/models/trip.dart';
 import 'package:travel_buddies_apps/widgets/modals/price_detail_modal.dart';
@@ -42,12 +42,6 @@ class OrderSummaryBottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final NumberFormat currencyFormatter = NumberFormat.currency(
-      locale: 'id_ID',
-      symbol: 'Rp ',
-      decimalDigits: 0,
-    );
-
     //* Calculate base price with special price logic
     int perPaxPrice;
 
@@ -84,23 +78,43 @@ class OrderSummaryBottomBar extends StatelessWidget {
     //* Discount and final price (percentage or fixed amount)
     final int subtotal = basePriceTotal + totalAddOnPrice;
     
-    int discountAmount = 0;
+    int discountPerPax = 0;
+    int totalDiscountAmount = 0;
+
     if (voucherDiscount > 0) {
+      //* Calculate discount per participant (same logic for both promo codes and applicable promos)
       if (voucherDiscountType == DiscountType.percentage) {
-        discountAmount = (subtotal * voucherDiscount / 100).round();
-        //* Apply maximumDiscount cap if set
-        if (maximumDiscount != null && discountAmount > maximumDiscount!) {
-          discountAmount = maximumDiscount!;
+        // Calculate per participant
+        discountPerPax = (perPaxPrice * voucherDiscount / 100).round();
+        
+        // Apply maximum cap per participant
+        if (maximumDiscount != null && discountPerPax > maximumDiscount!) {
+          discountPerPax = maximumDiscount!;
         }
+        
+        // Total = per pax × participants
+        totalDiscountAmount = discountPerPax * totalOrder;
       } else {
-        discountAmount = voucherDiscount;
+        //* Fixed amount discount per participant (for both promo codes and applicable promos)
+        discountPerPax = voucherDiscount;
+        totalDiscountAmount = discountPerPax * totalOrder;
       }
     }
-    
-    // Safety guard: never exceed subtotal
-    discountAmount = discountAmount.clamp(0, subtotal);
-    
-    final int finalPrice = subtotal - discountAmount;
+
+    // Safety guard: never exceed subtotal (but keep original discountPerPax for display)
+    final int originalTotalDiscount = totalDiscountAmount;
+    totalDiscountAmount = totalDiscountAmount.clamp(0, subtotal);
+
+    //* Only recalculate per pax discount if total was clamped AND it's a percentage discount
+    //* For fixed amount discounts, keep the original per-pax value for display
+    if (totalDiscountAmount < originalTotalDiscount && totalOrder > 0) {
+      if (voucherDiscountType == DiscountType.percentage) {
+        discountPerPax = (totalDiscountAmount / totalOrder).floor();
+      }
+      //* For fixed amount, keep discountPerPax as is (original value)
+    }
+
+    final int finalPrice = subtotal - totalDiscountAmount;
 
     return Container(
       decoration: BoxDecoration(
@@ -170,7 +184,7 @@ class OrderSummaryBottomBar extends StatelessWidget {
                 Row(
                   children: [
                     Text(
-                      currencyFormatter.format(finalPrice),
+                      Formatter.formatPrice(finalPrice),
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 18,

@@ -471,24 +471,44 @@ class _OrderSummaryState extends State<OrderSummary> {
 
     //* Calculate discount amount based on type (percentage or fixed)
     final int subtotal = baseTripPrice + _addOnTotal;
-    int discountAmount = 0;
-    
+
+    int discountPerPax = 0;
+    int totalDiscountAmount = 0;
+
     if (_voucherDiscount > 0) {
+      //* Calculate discount per participant (same logic for both promo codes and applicable promos)
       if (_voucherDiscountType == DiscountType.percentage) {
-        discountAmount = (subtotal * _voucherDiscount / 100).round();
-        //* Apply maximumDiscount cap if set
-        if (_maximumDiscount != null && discountAmount > _maximumDiscount!) {
-          discountAmount = _maximumDiscount!;
+        //* Calculate percentage discount per participant (based on unitPrice only)
+        discountPerPax = (unitPrice * _voucherDiscount / 100).round();
+        
+        //* Apply maximumDiscount cap per participant if set
+        if (_maximumDiscount != null && discountPerPax > _maximumDiscount!) {
+          discountPerPax = _maximumDiscount!;
         }
+        
+        //* Total discount = discount per pax × number of participants
+        totalDiscountAmount = discountPerPax * widget.totalOrder;
       } else {
-        discountAmount = _voucherDiscount;
+        //* Fixed amount discount per participant (for both promo codes and applicable promos)
+        discountPerPax = _voucherDiscount;
+        totalDiscountAmount = discountPerPax * widget.totalOrder;
       }
     }
     
-    // Safety guard: never exceed subtotal
-    discountAmount = discountAmount.clamp(0, subtotal);
+    // Safety guard: never exceed subtotal (but keep original discountPerPax for display)
+    final int originalTotalDiscount = totalDiscountAmount;
+    totalDiscountAmount = totalDiscountAmount.clamp(0, subtotal);
+
+    //* Only recalculate per pax discount if total was clamped AND it's a percentage discount
+    //* For fixed amount discounts, keep the original per-pax value for display
+    if (totalDiscountAmount < originalTotalDiscount && widget.totalOrder > 0) {
+      if (_voucherDiscountType == DiscountType.percentage) {
+        discountPerPax = (totalDiscountAmount / widget.totalOrder).floor();
+      }
+      //* For fixed amount, keep discountPerPax as is (original value)
+    }
     
-    final int discountedTotal = subtotal - discountAmount;
+    final int discountedTotal = subtotal - totalDiscountAmount;
 
     final String formattedDate = widget.selectedDate != null
         ? DateFormat('dd/MM/yyyy', 'id_ID').format(widget.selectedDate!.date)
@@ -743,6 +763,7 @@ class _OrderSummaryState extends State<OrderSummary> {
                                         final discount = (result["discountValue"] as num?)?.toInt() ?? 0;
                                         final discountMode = result["discountMode"]?.toString();
                                         final maxDiscount = result["maximumDiscount"];
+                                        final estimatedDiscount = (result["estimatedDiscount"] as num?)?.toInt();
                                         
                                         _voucherDiscount = discount;
                                         _voucherDiscountType =
@@ -761,6 +782,11 @@ class _OrderSummaryState extends State<OrderSummary> {
                                           }
                                         } else {
                                           _maximumDiscount = null;
+                                        }
+                                        
+                                        //* Store estimatedDiscount if available (for promo codes, this might be the total discount)
+                                        if (estimatedDiscount != null) {
+                                          _selectedPromo?["estimatedDiscount"] = estimatedDiscount;
                                         }
                                       });
                                     }

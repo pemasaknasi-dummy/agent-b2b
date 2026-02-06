@@ -9,6 +9,7 @@ import 'package:travel_buddies_apps/models/trip.dart';
 import 'package:travel_buddies_apps/pages/detail_order.dart';
 import 'package:travel_buddies_apps/pages/gallery.dart';
 import 'package:travel_buddies_apps/widgets/detail_bottom_bar.dart';
+import 'package:travel_buddies_apps/widgets/flash_promo_card.dart';
 import 'package:travel_buddies_apps/widgets/itinerary.dart';
 import 'package:travel_buddies_apps/widgets/modals/calendar_modal.dart';
 import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
@@ -323,10 +324,10 @@ class _DetailTripState extends State<DetailTrip> {
                   ),
 
                   //* Promo Card
-                  // FlashPromoCard(
-                  //   title: "Promo PDKT",
-                  //   description: "Kuota promo tersisa untuk 2 peserta, Up to 50%"
-                  // ),
+                  FlashPromoCard(
+                    title: "Promo PDKT",
+                    description: "Kuota promo tersisa untuk 2 peserta, Up to 50%"
+                  ),
 
                   const SizedBox(height: 16),
 

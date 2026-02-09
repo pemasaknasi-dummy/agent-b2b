@@ -99,6 +99,11 @@ class TripCard extends StatelessWidget {
                             imageUrl,
                             fit: BoxFit.cover,
                             width: double.infinity,
+                            errorBuilder: (_, __, ___) => Image.asset(
+                              "assets/empty_image.webp",
+                              width: double.infinity,
+                              fit: BoxFit.cover,
+                            ),
                           )
                         : Image.asset(
                             "assets/empty_image.webp",

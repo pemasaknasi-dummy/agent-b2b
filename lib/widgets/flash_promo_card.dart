@@ -2,21 +2,25 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 class FlashPromoCard extends StatefulWidget {
-  final String title;
-  final String description;
+  final String promoName;
+  final Widget title;
+  final Widget description;
   final int initialHours;
   final int initialMinutes;
   final int initialSeconds;
   final VoidCallback? onTap;
+  final bool isDisabled;
 
   const FlashPromoCard({
     super.key,
+    required this.promoName,
     required this.title,
     required this.description,
     this.initialHours = 11,
     this.initialMinutes = 59,
     this.initialSeconds = 0,
     this.onTap,
+    this.isDisabled = false,
   });
 
 @override
@@ -30,11 +34,16 @@ class _FlashPromoCardState extends State<FlashPromoCard> {
   @override
   void initState() {
     super.initState();
+
     // Reset countdown to initial values every time widget is created
     _remainingSeconds = (widget.initialHours * 3600) +
         (widget.initialMinutes * 60) +
         widget.initialSeconds;
-    _startCountdown();
+
+    // Only start countdown if promo is active
+    if (!widget.isDisabled) {
+      _startCountdown();
+    }
   }
 
   @override
@@ -44,18 +53,15 @@ class _FlashPromoCardState extends State<FlashPromoCard> {
   }
 
   void _startCountdown() {
+    if (widget.isDisabled) return;
+
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (_remainingSeconds > 0) {
         setState(() {
           _remainingSeconds--;
         });
       } else {
-        // When countdown reaches 0, reset it
-        setState(() {
-          _remainingSeconds = (widget.initialHours * 3600) +
-              (widget.initialMinutes * 60) +
-              widget.initialSeconds;
-        });
+        _timer?.cancel();
       }
     });
   }
@@ -77,32 +83,37 @@ class _FlashPromoCardState extends State<FlashPromoCard> {
 
   @override
   Widget build(BuildContext context) {
+    final bgGradient = widget.isDisabled
+        ? const LinearGradient(
+            colors: [Color(0xFFE0E0E0), Color(0xFFF5F5F5)],
+          )
+        : const LinearGradient(
+            colors: [Color(0xFFFFD6E0), Color(0xFFFFE5EC)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          );
+
+    final borderColor =
+        widget.isDisabled ? Colors.grey : const Color(0xFFFF6B9D);
+
+    final badgeColor =
+        widget.isDisabled ? Colors.grey : const Color(0xFFFF1744);
+
+    final iconColor =
+        widget.isDisabled ? Colors.grey : const Color(0xFFFF1744);
+
     return GestureDetector(
       onTap: widget.onTap,
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 16),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              const Color(0xFFFFD6E0),
-              const Color(0xFFFFE5EC),
-            ],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
+          gradient: bgGradient,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: const Color(0xFFFF6B9D),
+            color: borderColor,
             width: 2,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFFFF6B9D).withOpacity(0.2),
-              blurRadius: 8,
-              offset: const Offset(0, 4),
-            ),
-          ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -112,36 +123,35 @@ class _FlashPromoCardState extends State<FlashPromoCard> {
               children: [
                 // Heart Icon
                 Container(
-                  width: 40,
-                  height: 40,
+                  width: 30,
+                  height: 30,
                   decoration: const BoxDecoration(
                     color: Colors.white,
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.favorite,
-                    color: Color(0xFFFF1744),
-                    size: 27,
+                    color: iconColor,
+                    size: 23,
                   ),
                 ),
                 
-                const SizedBox(width: 12),
+                const SizedBox(width: 6),
                 
                 // Badge
                 Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
+                    horizontal: 12,
+                    vertical: 8,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFF1744),
+                    color: badgeColor,
                     borderRadius: BorderRadius.circular(30),
                   ),
                   child: Text(
-                    widget.title,
+                    widget.promoName,
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 14,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -150,59 +160,58 @@ class _FlashPromoCardState extends State<FlashPromoCard> {
                 const Spacer(),
                 
                 // Countdown Timer
-                Row(
-                  children: [
-                    _buildTimeBox(_hours),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 4),
-                      child: Text(
-                        ':',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black,
+                if (!widget.isDisabled)
+                  Row(
+                    children: [
+                      _buildTimeBox(_hours),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 4),
+                        child: Text(
+                          ':',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black,
+                          ),
                         ),
                       ),
-                    ),
-                    _buildTimeBox(_minutes),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 4),
-                      child: Text(
-                        ':',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black,
+                      _buildTimeBox(_minutes),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 4),
+                        child: Text(
+                          ':',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black,
+                          ),
                         ),
                       ),
-                    ),
-                    _buildTimeBox(_seconds),
-                  ],
-                ),
+                      _buildTimeBox(_seconds),
+                    ],
+                  ),
               ],
             ),
             
             const SizedBox(height: 16),
             
-            // "Yuk buruan!" text
-            const Text(
-              'Yuk buruan!',
+            // Title
+            DefaultTextStyle(
               style: TextStyle(
-                fontSize: 18,
+                fontSize: 16,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFFFF1744),
+                color: widget.isDisabled ? Colors.black54 : const Color(0xFFFF1744),
               ),
+              child: widget.title,
             ),
             
-            const SizedBox(height: 8),
-            
             // Description
-            Text(
-              widget.description,
+            DefaultTextStyle(
               style: const TextStyle(
                 color: Colors.black87,
                 height: 1.4,
               ),
+              child: widget.description,
             ),
           ],
         ),

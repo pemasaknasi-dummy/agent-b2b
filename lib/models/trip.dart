@@ -11,7 +11,7 @@ class Trip {
   final List<String> exclusions;
   final List<ImageItem> images;
   final List<Destination> destinations;
-  final List<Destination> promos;
+  final List<PromoTrip> promoTrips;
   final List<Itinerary> itineraries;
   final List<AvailableDate> availableDates;
   final int remainingQuota;
@@ -30,7 +30,7 @@ class Trip {
     required this.exclusions,
     required this.images,
     required this.destinations,
-    required this.promos,
+    required this.promoTrips,
     required this.itineraries,
     required this.availableDates,
     required this.remainingQuota,
@@ -91,8 +91,8 @@ class Trip {
               ?.map((d) => Destination.fromJson(d))
               .toList() ??
           [],
-      promos: (json['promos'] as List<dynamic>?)
-              ?.map((d) => Destination.fromJson(d))
+      promoTrips: (json['promoTrips'] as List<dynamic>?)
+              ?.map((p) => PromoTrip.fromJson(p))
               .toList() ??
           [],
       availableDates: dates,
@@ -272,6 +272,88 @@ class AvailableDate {
       quota: int.tryParse(json['quota']?.toString() ?? "0") ?? 0,
       remaining: int.tryParse(json['remaining']?.toString() ?? "0") ?? 0,
       price: int.tryParse(json['price']?.toString() ?? "0") ?? 0,
+    );
+  }
+}
+
+class PromoTrip {
+  final int id;
+  final int promoId;
+  final int tripId;
+  final int? quotaMaximum;
+  final String discountMode;
+  final String discountValue;
+  final Promo promo;
+  final List<PromoDailyUsage> dailyUsages;
+
+  PromoTrip({
+    required this.id,
+    required this.promoId,
+    required this.tripId,
+    required this.quotaMaximum,
+    required this.discountMode,
+    required this.discountValue,
+    required this.promo,
+    required this.dailyUsages,
+  });
+
+  factory PromoTrip.fromJson(Map<String, dynamic> json) {
+    return PromoTrip(
+      id: json['id'] ?? 0,
+      promoId: json['promoId'] ?? 0,
+      tripId: json['tripId'] ?? 0,
+      quotaMaximum: json['quotaMaximum'],
+      discountMode: json['discountMode']?.toString() ?? "",
+      discountValue: json['discountValue']?.toString() ?? "0",
+      promo: Promo.fromJson(json['promo'] ?? {}),
+      dailyUsages: (json['dailyUsages'] as List?)
+              ?.map((e) => PromoDailyUsage.fromJson(e))
+              .toList() ??
+          [],
+    );
+  }
+}
+
+class Promo {
+  final int id;
+  final String name;
+
+  Promo({
+    required this.id,
+    required this.name,
+  });
+
+  factory Promo.fromJson(Map<String, dynamic> json) {
+    return Promo(
+      id: json['id'] ?? 0,
+      name: json['name']?.toString() ?? "",
+    );
+  }
+}
+
+class PromoDailyUsage {
+  final int id;
+  final int promoTripId;
+  final int tripDateId;
+  final int usage;
+  final int remaining;
+
+  PromoDailyUsage({
+    required this.id,
+    required this.promoTripId,
+    required this.tripDateId,
+    required this.usage,
+    required this.remaining,
+  });
+
+  factory PromoDailyUsage.fromJson(Map<String, dynamic> json) {
+    return PromoDailyUsage(
+      id: json['id'] ?? 0,
+      promoTripId: json['promoTripId'] ?? 0,
+      tripDateId: json['tripDateId'] ?? 0,
+      usage: int.tryParse(json['usage']?.toString() ?? "0") ?? 0,
+      remaining:
+          int.tryParse(json['remaining']?.toString() ?? "0") ?? 0,
     );
   }
 }

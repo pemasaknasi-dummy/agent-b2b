@@ -4,11 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:readmore/readmore.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:travel_buddies_apps/helpers/formatter.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/models/trip.dart';
 import 'package:travel_buddies_apps/pages/detail_order.dart';
 import 'package:travel_buddies_apps/pages/gallery.dart';
 import 'package:travel_buddies_apps/widgets/detail_bottom_bar.dart';
+import 'package:travel_buddies_apps/widgets/flash_promo_card.dart';
 import 'package:travel_buddies_apps/widgets/itinerary.dart';
 import 'package:travel_buddies_apps/widgets/modals/calendar_modal.dart';
 import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
@@ -27,6 +29,38 @@ class _DetailTripState extends State<DetailTrip> {
   late int tripId;
   late Future<Trip> _tripFuture;
 
+  PromoTrip? getPromoName(Trip trip) {
+    if (trip.promoTrips.isEmpty) return null;
+
+    for (final promoTrip in trip.promoTrips) {
+      if (promoTrip.promo.name == "Promo PDKT") {
+        return promoTrip;
+      }
+    }
+    return null;
+  }
+
+  int? getPromoRemaining(Trip trip, AvailableDate? selectedDate) {
+    if (selectedDate == null) return null;
+
+    for (final promoTrip in trip.promoTrips) {
+      if (promoTrip.promo.name == "Promo PDKT") {
+        if (promoTrip.dailyUsages.isEmpty) {
+          // Promo exists but no usage yet
+          return null;
+        }
+
+        for (final usage in promoTrip.dailyUsages) {
+          if (usage.tripDateId == selectedDate.id) {
+            return usage.remaining;
+          }
+        }
+      }
+    }
+
+    return null;
+  }
+
   AvailableDate? selectedDate; //* store selected AvailableDate directly
 
   void _onDateSelected(AvailableDate date) {
@@ -41,9 +75,6 @@ class _DetailTripState extends State<DetailTrip> {
     //* Initialize once using the tripId
     _tripFuture = fetchTrip(widget.tripId);
   }
-
-  final NumberFormat _currencyFormatter =
-    NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
   
   String formatIndoDate(DateTime date) {
     return DateFormat("d MMM", "id_ID").format(date);
@@ -157,6 +188,16 @@ class _DetailTripState extends State<DetailTrip> {
           }
 
           final trip = snapshot.data!;
+          final promoTrip = getPromoName(trip);
+          final hasPromo = promoTrip != null;
+          final discountLabel = promoTrip != null ? Formatter.formatDiscountLabel(promoTrip) : null;
+          final promoRemaining = promoTrip != null ? getPromoRemaining(trip, selectedDate) : null;
+          print("Selected date: ${selectedDate?.id}");
+          print("Daily usages count: ${promoTrip?.dailyUsages.length}");
+          print("Remaining: $promoRemaining");
+          final isExhausted = selectedDate != null && promoRemaining != null && promoRemaining <= 0;
+          final isDefaultState = selectedDate == null || promoRemaining == null;
+          final promoName = promoTrip?.promo.name;
 
           //* Calculate price based on selected date
           int displayPrice = trip.price;
@@ -322,11 +363,81 @@ class _DetailTripState extends State<DetailTrip> {
                     ),
                   ),
 
-                  //* Promo Card
-                  // FlashPromoCard(
-                  //   title: "Promo PDKT",
-                  //   description: "Kuota promo tersisa untuk 2 peserta, Up to 50%"
-                  // ),
+                  //* Promo Card (only after date selected)
+                  if (hasPromo)
+                    FlashPromoCard(
+                      promoName: promoName!,
+                      isDisabled: isExhausted,
+                      title: isDefaultState
+                          ? RichText(
+                              text: TextSpan(
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                  color: const Color(0xFFFF1744),
+                                ),
+                                children: [
+                                  const TextSpan(
+                                    text: "Jadilah peserta pertama"),
+                                ]
+                              )
+                            )
+                          : isExhausted
+                              ? const Text("Kuota promo sudah habis")
+                              : RichText(
+                                  text: TextSpan(
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                      color: const Color(0xFFFF1744),
+                                    ),
+                                    children: [
+                                      const TextSpan(
+                                        text: "Yuk Buruan!"),
+                                    ]
+                                  )
+                                ),
+                      description: isDefaultState
+                          ? RichText(
+                              text: TextSpan(
+                                style: const TextStyle(
+                                  color: Colors.black87,
+                                  height: 1.4,
+                                ),
+                                children: [
+                                  const TextSpan(
+                                      text: "Kuota promo terbatas up to "),
+                                  TextSpan(
+                                    text: discountLabel,
+                                    style: TextStyle(fontWeight: FontWeight.bold),
+                                  ),
+                                ]
+                              )
+                            )
+                          : isExhausted
+                              ? const Text("Untuk destinasi ini kuota promo sudah habis")
+                              : RichText(
+                                  text: TextSpan(
+                                    style: const TextStyle(
+                                      color: Colors.black87,
+                                      height: 1.4,
+                                    ),
+                                    children: [
+                                      const TextSpan(
+                                          text: "Kuota promo terbatas hanya untuk "),
+                                      TextSpan(
+                                        text: "${promoRemaining} ",
+                                        style: const TextStyle(fontWeight: FontWeight.bold),
+                                      ),
+                                      const TextSpan(text: "peserta pertama up to "),
+                                      TextSpan(
+                                        text: discountLabel,
+                                        style: TextStyle(fontWeight: FontWeight.bold),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                    ),
 
                   const SizedBox(height: 16),
 
@@ -645,9 +756,9 @@ class _DetailTripState extends State<DetailTrip> {
 
             bottomNavigationBar: DetailBottomBar(
               title: "Harga",
-              price: _currencyFormatter.format(displayPrice),
+              price: Formatter.formatPrice(displayPrice),
               promoPrice: displayPromoPrice != null && displayPromoPrice != displayPrice
-                  ? _currencyFormatter.format(displayPromoPrice)
+                  ? Formatter.formatPrice(displayPromoPrice)
                   : null,
               paxText: "/Pax",
               buttonText: "Selanjutnya",

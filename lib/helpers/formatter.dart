@@ -1,4 +1,5 @@
 import 'package:intl/intl.dart';
+import 'package:travel_buddies_apps/models/trip.dart';
 
 class Formatter {
   static String formatPrice(dynamic number) {
@@ -16,6 +17,25 @@ class Formatter {
       decimalDigits: 0,
     );
     return formatter.format(value);
+  }
+
+  static String formatDiscountLabel(PromoTrip promoTrip) {
+    final value = int.tryParse(promoTrip.discountValue) ?? 0;
+
+    if (promoTrip.discountMode == "percentage") {
+      return "$value%";
+    }
+
+    if (promoTrip.discountMode == "fix-amount") {
+      final formatter = NumberFormat.currency(
+        locale: 'id_ID',
+        symbol: 'Rp',
+        decimalDigits: 0,
+      );
+      return formatter.format(value);
+    }
+
+    return "";
   }
 
   static String formatDateOfBirth(dynamic value) {

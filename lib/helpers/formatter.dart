@@ -19,6 +19,16 @@ class Formatter {
     return formatter.format(value);
   }
 
+  static String formatPriceShort(dynamic price) {
+    final priceValue = price is int ? price.toDouble() : (price as double);
+    if (priceValue >= 1000000) {
+      return "${(priceValue / 1000000).toStringAsFixed(priceValue % 1000000 == 0 ? 0 : 1)}jt";
+    } else if (priceValue >= 1000) {
+      return "${(priceValue / 1000).toStringAsFixed(0)}rb";
+    }
+    return priceValue.toStringAsFixed(0);
+  }
+
   static String formatDiscountLabel(PromoTrip promoTrip) {
     final value = int.tryParse(promoTrip.discountValue) ?? 0;
 

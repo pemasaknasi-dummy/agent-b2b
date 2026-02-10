@@ -192,9 +192,6 @@ class _DetailTripState extends State<DetailTrip> {
           final hasPromo = promoTrip != null;
           final discountLabel = promoTrip != null ? Formatter.formatDiscountLabel(promoTrip) : null;
           final promoRemaining = promoTrip != null ? getPromoRemaining(trip, selectedDate) : null;
-          print("Selected date: ${selectedDate?.id}");
-          print("Daily usages count: ${promoTrip?.dailyUsages.length}");
-          print("Remaining: $promoRemaining");
           final isExhausted = selectedDate != null && promoRemaining != null && promoRemaining <= 0;
           final isDefaultState = selectedDate == null || promoRemaining == null;
           final promoName = promoTrip?.promo.name;

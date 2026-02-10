@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
+import 'package:travel_buddies_apps/helpers/formatter.dart';
 import 'package:travel_buddies_apps/models/trip.dart';
 
 class CalendarModal extends StatefulWidget {
@@ -144,7 +145,7 @@ class _CalendarModalState extends State<CalendarModal> {
                     children: [
                       if (hasPromo) ...[
                         Text(
-                          "Rp ${_formatPrice(originalPrice!)}",
+                          Formatter.formatPrice(originalPrice!),
                           style: const TextStyle(
                             fontSize: 14,
                             decoration: TextDecoration.lineThrough,
@@ -156,7 +157,7 @@ class _CalendarModalState extends State<CalendarModal> {
                       Row(
                         children: [
                           Text(
-                            "Rp ${_formatPrice(displayPrice)}",
+                            Formatter.formatPrice(displayPrice),
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w600,
@@ -188,7 +189,7 @@ class _CalendarModalState extends State<CalendarModal> {
                     children: [
                       if (hasSpecialPrice || hasPromo) ...[
                         Text(
-                          "Rp ${_formatPrice(originalPrice!)}",
+                          Formatter.formatPrice(originalPrice!),
                           style: const TextStyle(
                             fontSize: 14,
                             decoration: TextDecoration.lineThrough,
@@ -198,7 +199,7 @@ class _CalendarModalState extends State<CalendarModal> {
                         const SizedBox(height: 4),
                       ],
                       Text(
-                        "Rp ${_formatPrice(displayPrice)}",
+                        Formatter.formatPrice(displayPrice),
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
@@ -388,9 +389,11 @@ class _CalendarModalState extends State<CalendarModal> {
                   decoration: BoxDecoration(
                     color: isPast
                         ? Colors.grey.withOpacity(0.05)
-                        : (isSunday || isHoliday)
-                            ? Colors.red.withOpacity(0.05)
-                            : Colors.transparent,
+                        : availableDate == null
+                            ? Colors.grey.shade50
+                            : (isSunday || isHoliday)
+                                ? Colors.red.withOpacity(0.05)
+                                : Colors.transparent,
                     border: Border.all(color: Colors.grey.shade200),
                     borderRadius: BorderRadius.circular(4),
                   ),
@@ -405,9 +408,11 @@ class _CalendarModalState extends State<CalendarModal> {
                           fontWeight: FontWeight.bold,
                           color: isPast
                               ? Colors.grey.shade400
-                              : (isSunday || isHoliday)
-                                  ? Colors.red
-                                  : Colors.black87,
+                              : availableDate == null
+                                  ? Colors.black26
+                                  : (isSunday || isHoliday)
+                                      ? Colors.red
+                                      : Colors.black87,
                         ),
                       ),
                       if (isHoliday && !isPast)
@@ -431,27 +436,17 @@ class _CalendarModalState extends State<CalendarModal> {
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Text(
-                              _formatPriceShort(_getDisplayPrice(availableDate)),
+                              Formatter.formatPriceShort(_getDisplayPrice(availableDate)),
                               style: TextStyle(
                                 color: _hasSpecialPrice(availableDate) 
                                     ? Colors.orange 
                                     : _hasPromoPrice(availableDate)
-                                    ? Colors.red
-                                    : Colors.green,
-                                fontSize: 7,
+                                        ? Colors.red
+                                        : Colors.green,
+                                fontSize: 10,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
-                            if (_hasSpecialPrice(availableDate) || _hasPromoPrice(availableDate)) ...[
-                              const SizedBox(width: 2),
-                              Icon(
-                                Icons.local_offer,
-                                size: 6,
-                                color: _hasSpecialPrice(availableDate) 
-                                    ? Colors.orange 
-                                    : Colors.red,
-                              ),
-                            ],
                           ],
                         ),
                         Container(
@@ -464,7 +459,7 @@ class _CalendarModalState extends State<CalendarModal> {
                             "Tersedia",
                             style: const TextStyle(
                               color: Colors.white,
-                              fontSize: 5,
+                              fontSize: 8,
                               fontWeight: FontWeight.bold,
                             ),
                             textAlign: TextAlign.center,
@@ -477,7 +472,7 @@ class _CalendarModalState extends State<CalendarModal> {
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Text(
-                              _formatPriceShort(_getDisplayPrice(availableDate)),
+                              Formatter.formatPriceShort(_getDisplayPrice(availableDate)),
                               style: TextStyle(
                                 color: _hasSpecialPrice(availableDate) 
                                     ? Colors.orange.shade300
@@ -566,24 +561,6 @@ class _CalendarModalState extends State<CalendarModal> {
     return !_hasSpecialPrice(availableDate) && 
            widget.trip.promoPrice != null && 
            widget.trip.promoPrice! > 0;
-  }
-
-  String _formatPrice(dynamic price) {
-    final priceValue = price is int ? price.toDouble() : (price as double);
-    return priceValue.toStringAsFixed(0).replaceAllMapped(
-      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
-      (Match m) => '${m[1]}.',
-    );
-  }
-
-  String _formatPriceShort(dynamic price) {
-    final priceValue = price is int ? price.toDouble() : (price as double);
-    if (priceValue >= 1000000) {
-      return "${(priceValue / 1000000).toStringAsFixed(priceValue % 1000000 == 0 ? 0 : 1)}jt";
-    } else if (priceValue >= 1000) {
-      return "${(priceValue / 1000).toStringAsFixed(0)}rb";
-    }
-    return priceValue.toStringAsFixed(0);
   }
 }
 

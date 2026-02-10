@@ -74,7 +74,9 @@ void main() async {
     
     runApp(const TravelBuddiesApp());
     
-    _setupDynamicLinks();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _setupDynamicLinks();
+    });
   }, (error, stack) {
     debugPrint('Uncaught error: $error');
     debugPrint('Stack trace: $stack');

@@ -62,8 +62,11 @@
 	</array>
 	<key>FlutterDeepLinkingEnabled</key>
 	<false/>
-	<key>LSRequiresIPhoneOS</key>
-	<true/>
+	<key>UIDeviceFamily</key>
+	<array>
+		<integer>1</integer> <!-- iPhone -->
+		<integer>2</integer> <!-- iPad -->
+	</array>
 	<key>NSAppTransportSecurity</key>
 	<dict/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>

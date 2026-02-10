@@ -2,9 +2,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:travel_buddies_apps/helpers/responsive_helper.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
-import 'package:travel_buddies_apps/helpers/formatter.dart';
-import 'package:travel_buddies_apps/pages/detail_trip.dart';
 import 'package:travel_buddies_apps/widgets/nav_bar.dart';
+import 'package:travel_buddies_apps/widgets/trip_card.dart';
 
 class SearchResults extends StatefulWidget {
   final String? query;
@@ -340,11 +339,6 @@ class _SearchResultsState extends State<SearchResults> {
     }
   }
 
-  String truncate(String text, int maxChars) {
-    if (text.length <= maxChars) return text;
-    return '${text.substring(0, maxChars)}...';
-  }
-
   void _openFilterModal() {
     List<int> tempDurations = List.from(selectedDurations);
     int? tempPriceRanges = selectedPriceRanges;
@@ -633,7 +627,7 @@ class _SearchResultsState extends State<SearchResults> {
                                   itemCount: searchResults.length,
                                   itemBuilder: (context, index) {
                                     final trip = searchResults[index];
-                                    return _buildTripCard(trip);
+                                    return TripCard(trip: trip);
                                   },
                                 ),
                               )
@@ -685,7 +679,7 @@ class _SearchResultsState extends State<SearchResults> {
                                                   );
                                                 }
                                                 final trip = trips[index];
-                                                return _buildTripCard(trip);
+                                                return TripCard(trip: trip);
                                               },
                                             ),
                                           ),
@@ -724,243 +718,6 @@ class _SearchResultsState extends State<SearchResults> {
           borderRadius: BorderRadius.circular(8),
         ),
       ),
-    );
-  }
-
-  String formatViews(dynamic views) {
-    int number = (views is int) ? views : int.tryParse(views.toString()) ?? 0;
-
-    String formatNumber(double number, String suffix) {
-      String str = number.toStringAsFixed(1);
-      if (str.endsWith('.0')) {
-        str = str.substring(0, str.length - 2);
-      }
-      return "$str$suffix";
-    }
-
-    if (number >= 1000000) {
-      return formatNumber(number / 1000000, "M");
-    } else if (number >= 1000) {
-      return formatNumber(number / 1000, "K");
-    } else {
-      return number.toString();
-    }
-  }
-
-  Widget _buildTripCard(dynamic trip) {
-    final title = trip["title"] ?? "Untitled Trip";
-    final imageUrl = trip['image'] is Map ? trip['image'] : trip['image'];
-    final categories = (trip["categories"] as List?)
-                    ?.map((cat) => cat?["name"]?.toString() ?? "")
-                    .where((name) => name.isNotEmpty)
-                    .toList() ?? [];
-    // final rating = trip["rating"]?.toString() ?? "0";
-    final views = trip["views"]?.toString() ?? "0";
-    final promoPriceStr = trip["promoPrice"]?.toString();
-    final priceStr = trip["price"]?.toString();
-
-    //* Convert safely to int
-    final int? promoPrice = promoPriceStr != null ? int.tryParse(promoPriceStr) : null;
-    final int? price = priceStr != null ? int.tryParse(priceStr) : null;
-
-    return GestureDetector(
-      onTap: () {
-        final tripId = int.tryParse(trip["id"].toString()) ?? 0;
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => DetailTrip(tripId: tripId),
-          ),
-        );
-      },
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          border: Border.all(
-            color: Colors.black26,
-            width: 1,
-          ),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Stack(
-              children: [
-                ClipRRect(
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
-                  child: AspectRatio(
-                    aspectRatio: 4 / 4,
-                    child: imageUrl != null && imageUrl.isNotEmpty
-                      ? Image.network(
-                          imageUrl,
-                          width: double.infinity,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => Image.asset(
-                            "assets/empty_image.webp",
-                            width: double.infinity,
-                            fit: BoxFit.cover,
-                          ),
-                        )
-                      : Image.asset(
-                          "assets/empty_image.webp",
-                          width: double.infinity,
-                          fit: BoxFit.cover,
-                        ),
-                  ),
-                ),
-
-                //* Duration orange badge
-                Positioned(
-                  bottom: 8,
-                  right: 8,
-                  child: Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      color: Color(0XFFFE5E00),
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                    child: Text(
-                      "${trip['days'] ?? 0} Hari",
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (categories.isNotEmpty)
-                      categories.length >= 2
-                          ? SizedBox(
-                              height: 22,
-                              child: ListView.separated(
-                                scrollDirection: Axis.horizontal,
-                                itemCount: categories.length,
-                                separatorBuilder: (context, index) => const SizedBox(width: 4),
-                                itemBuilder: (context, catIndex) {
-                                  return Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 4,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: Colors.grey.shade200,
-                                      borderRadius: BorderRadius.circular(6),
-                                    ),
-                                    child: Text(
-                                      categories[catIndex],
-                                      style: const TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                    ),
-                                  );
-                                },
-                              ),
-                            )
-                          : Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.grey.shade200,
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                categories[0],
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ),
-                    const SizedBox(height: 4),
-                    Text(
-                      truncate(title, 20),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        height: 1.2,
-                      ),
-                    ),
-
-                    const SizedBox(height: 4),
-
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            "${formatViews(views)} kali dilihat",
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Colors.grey.shade600,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-                    
-                    const Spacer(),
-                    
-                    //* Price (with promo handling)
-                    (promoPrice != null && price != null && promoPrice < price)
-                        ? Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                Formatter.formatPrice(price),
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  color: Colors.grey,
-                                  decoration: TextDecoration.lineThrough,
-                                  decorationColor: Colors.redAccent,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              Text(
-                                Formatter.formatPrice(promoPrice),
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ],
-                          )
-                        : Text(
-                            Formatter.formatPrice(price ?? 0),
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      )
     );
   }
 }

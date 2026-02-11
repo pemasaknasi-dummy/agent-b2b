@@ -8,7 +8,6 @@ import 'package:travel_buddies_apps/helpers/formatter.dart';
 import 'package:travel_buddies_apps/models/discount_type.dart';
 import 'package:travel_buddies_apps/models/trip.dart';
 import 'package:travel_buddies_apps/pages/payment_method.dart';
-import 'package:travel_buddies_apps/pages/promopage.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/src/payment_webview.dart';
 import 'package:travel_buddies_apps/widgets/add_on.dart';
@@ -718,201 +717,107 @@ class _OrderSummaryState extends State<OrderSummary> {
 
             const SizedBox(height: 16),
 
-            //* Code Promo
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    "Kode Promo",
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 16),
-                  _selectedPromo == null
-                      ? Padding(
-                          padding: const EdgeInsets.all(5),
-                          child: GestureDetector(
-                            onTap: _activePromoSource == PromoSource.applicable
-                                ? null
-                                : () async {
-                                    final result = await Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (_) => PromoPage(
-                                          showAppBar: true,
-                                          tripId: widget.trip.id,
-                                        ),
-                                      ),
-                                    );
-
-                                    if (result != null && result is Map<String, dynamic>) {
-                                      setState(() {
-                                        //* Clear applicable promo first
-                                        _selectedApplicablePromo = null;
-
-                                        _activePromoSource = PromoSource.code;
-                                        _selectedPromo = result;
-                                        _selectedVoucherId = result["id"] as int?;
-
-                                        final discount = (result["discountValue"] as num?)?.toInt() ?? 0;
-                                        final discountMode = result["discountMode"]?.toString();
-                                        final maxDiscount = result["maximumDiscount"];
-                                        final estimatedDiscount = (result["estimatedDiscount"] as num?)?.toInt();
-                                        
-                                        _voucherDiscount = discount;
-                                        _voucherDiscountType =
-                                            discountMode == 'percentage'
-                                                ? DiscountType.percentage
-                                                : DiscountType.fixed;
-                                        
-                                        //* Parse maximumDiscount (can be null, string, or number)
-                                        if (maxDiscount != null) {
-                                          if (maxDiscount is num) {
-                                            _maximumDiscount = maxDiscount.toInt();
-                                          } else if (maxDiscount is String && maxDiscount.isNotEmpty) {
-                                            _maximumDiscount = int.tryParse(maxDiscount);
-                                          } else {
-                                            _maximumDiscount = null;
-                                          }
-                                        } else {
-                                          _maximumDiscount = null;
-                                        }
-                                        
-                                        //* Store estimatedDiscount if available (for promo codes, this might be the total discount)
-                                        if (estimatedDiscount != null) {
-                                          _selectedPromo?["estimatedDiscount"] = estimatedDiscount;
-                                        }
-                                      });
-                                    }
-                                  },
-                            child: Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                              decoration: BoxDecoration(
-                                color: _activePromoSource == PromoSource.applicable
-                                    ? Colors.grey.shade100
-                                    : Colors.white,
-                                border: Border.all(color: Colors.grey.shade300),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Text(
-                                "Temukan tempat liburanmu",
-                                style: TextStyle(color: Color(0xff828282), fontSize: 16),
-                              ),
-                            ),
-                          ),
-                        )
-                      : _buildAppliedPromoCard(),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 16),
+            //* Applied Promo Card (when code promo is selected)
+            if (_selectedPromo != null && _activePromoSource == PromoSource.code) ...[
+              _buildAppliedPromoCard(),
+              const SizedBox(height: 16),
+            ],
 
             //* Applicable Promo
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    "Promo Tersedia",
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 16),
-                  ApplicablePromoCard(
-                    isDisabled: _activePromoSource == PromoSource.code && _selectedPromo != null,
-                    tripId: widget.trip.id,
-                    date: widget.selectedDate != null 
-                        ? DateFormat('yyyy-MM-dd').format(widget.selectedDate!.date)
-                        : null,
-                    participantCount: widget.totalOrder,
-                    selectedPromoId: _selectedVoucherId,
-                    onPromoSelected: (promo) {
-                      setState(() {
-                        if (promo == null) {
-                          _selectedApplicablePromo = null;
-                          _activePromoSource = null;
+            ApplicablePromoCard(
+              isDisabled: _activePromoSource == PromoSource.code && _selectedPromo != null,
+              isCodePromoDisabled: _activePromoSource == PromoSource.applicable &&
+                  _selectedApplicablePromo != null,
+              tripId: widget.trip.id,
+              date: widget.selectedDate != null 
+                  ? DateFormat('yyyy-MM-dd').format(widget.selectedDate!.date)
+                  : null,
+              participantCount: widget.totalOrder,
+              selectedPromoId: _selectedVoucherId,
+              onCodePromoSelected: (promo) {
+                setState(() {
+                  if (promo == null) {
+                    _selectedPromo = null;
+                    _activePromoSource = null;
+                    _selectedVoucherId = null;
+                    _voucherDiscount = 0;
+                    _maximumDiscount = null;
+                    _voucherDiscountType = DiscountType.fixed;
+                    return;
+                  }
 
-                          _selectedVoucherId = null;
-                          _voucherDiscount = 0;
-                          _maximumDiscount = null;
-                          _voucherDiscountType = DiscountType.fixed;
-                          return;
-                        }
+                  //* Clear applicable promo first
+                  _selectedApplicablePromo = null;
+                  _activePromoSource = PromoSource.code;
 
-                        //* Clear code promo first
-                        _selectedPromo = null;
-                        _activePromoSource = PromoSource.applicable;
+                  _selectedPromo = promo;
+                  _selectedVoucherId = promo['id'] as int?;
 
-                        _selectedApplicablePromo = promo;
-                        _selectedVoucherId = promo['id'] as int?;
+                  final discountMode = promo['discountMode']?.toString();
+                  _voucherDiscountType = discountMode == 'percentage'
+                      ? DiscountType.percentage
+                      : DiscountType.fixed;
+                  _voucherDiscount = (promo['discountValue'] as num?)?.toInt() ?? 0;
+                  
+                  //* Parse maximumDiscount (can be null, string, or number)
+                  final maxDiscount = promo['maximumDiscount'];
+                  if (maxDiscount != null) {
+                    if (maxDiscount is num) {
+                      _maximumDiscount = maxDiscount.toInt();
+                    } else if (maxDiscount is String && maxDiscount.isNotEmpty) {
+                      _maximumDiscount = int.tryParse(maxDiscount);
+                    } else {
+                      _maximumDiscount = null;
+                    }
+                  } else {
+                    _maximumDiscount = null;
+                  }
+                });
+              },
+              onPromoSelected: (promo) {
+                setState(() {
+                  if (promo == null) {
+                    _selectedApplicablePromo = null;
+                    _activePromoSource = null;
 
-                        final discountMode = promo['discountMode']?.toString();
-                        _voucherDiscountType = discountMode == 'percentage'
-                            ? DiscountType.percentage
-                            : DiscountType.fixed;
-                        _voucherDiscount = (promo['discountValue'] as num?)?.toInt() ?? 0;
-                        
-                        //* Parse maximumDiscount (can be null, string, or number)
-                        final maxDiscount = promo['maximumDiscount'];
-                        if (maxDiscount != null) {
-                          if (maxDiscount is num) {
-                            _maximumDiscount = maxDiscount.toInt();
-                          } else if (maxDiscount is String && maxDiscount.isNotEmpty) {
-                            _maximumDiscount = int.tryParse(maxDiscount);
-                          } else {
-                            _maximumDiscount = null;
-                          }
-                        } else {
-                          _maximumDiscount = null;
-                        }
-                      });
-                    },
-                  ),
-                ],
-              ),
+                    _selectedVoucherId = null;
+                    _voucherDiscount = 0;
+                    _maximumDiscount = null;
+                    _voucherDiscountType = DiscountType.fixed;
+                    return;
+                  }
+
+                  //* Clear code promo first
+                  _selectedPromo = null;
+                  _activePromoSource = PromoSource.applicable;
+
+                  _selectedApplicablePromo = promo;
+                  _selectedVoucherId = promo['id'] as int?;
+
+                  final discountMode = promo['discountMode']?.toString();
+                  _voucherDiscountType = discountMode == 'percentage'
+                      ? DiscountType.percentage
+                      : DiscountType.fixed;
+                  _voucherDiscount = (promo['discountValue'] as num?)?.toInt() ?? 0;
+                  
+                  //* Parse maximumDiscount (can be null, string, or number)
+                  final maxDiscount = promo['maximumDiscount'];
+                  if (maxDiscount != null) {
+                    if (maxDiscount is num) {
+                      _maximumDiscount = maxDiscount.toInt();
+                    } else if (maxDiscount is String && maxDiscount.isNotEmpty) {
+                      _maximumDiscount = int.tryParse(maxDiscount);
+                    } else {
+                      _maximumDiscount = null;
+                    }
+                  } else {
+                    _maximumDiscount = null;
+                  }
+                });
+              },
             ),
 
             const SizedBox(height: 16),
-
-            //* Voucher
-            // Container(
-            //   padding: const EdgeInsets.all(16),
-            //   decoration: BoxDecoration(
-            //     color: Colors.white,
-            //     borderRadius: BorderRadius.circular(12),
-            //   ),
-            //   child: Column(
-            //     crossAxisAlignment: CrossAxisAlignment.start,
-            //     children: [
-            //       const Text(
-            //         "Voucher yang pas untukmu",
-            //         style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-            //       ),
-            //       const SizedBox(height: 16),
-            //       VoucherCard(
-            //         onClaimSuccess: (voucher) {
-            //           setState(() {
-            //             _voucherDiscount = (voucher["discount"] ?? 0) / 100.0;
-            //             _selectedVoucherId = voucher["id"];
-            //           });
-            //         },
-            //       ),
-            //     ],
-            //   ),
-            // ),
           ],
         ),
       ),

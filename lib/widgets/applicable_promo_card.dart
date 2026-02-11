@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_html/flutter_html.dart';
 import 'package:travel_buddies_apps/helpers/formatter.dart';
 import 'package:travel_buddies_apps/models/discount_type.dart';
+import 'package:travel_buddies_apps/pages/promopage.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 
 class ApplicablePromoCard extends StatefulWidget {
@@ -10,8 +11,10 @@ class ApplicablePromoCard extends StatefulWidget {
   final String? date;
   final int participantCount;
   final Function(Map<String, dynamic>? promo)? onPromoSelected;
+  final Function(Map<String, dynamic>? promo)? onCodePromoSelected;
   final int? selectedPromoId;
   final bool isDisabled;
+  final bool isCodePromoDisabled;
 
   const ApplicablePromoCard({
     super.key,
@@ -19,8 +22,10 @@ class ApplicablePromoCard extends StatefulWidget {
     this.date,
     required this.participantCount,
     this.onPromoSelected,
+    this.onCodePromoSelected,
     this.selectedPromoId, 
-    required  this.isDisabled,
+    required this.isDisabled,
+    this.isCodePromoDisabled = false,
   });
 
   @override
@@ -31,7 +36,6 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
   bool _isLoading = true;
   List<Map<String, dynamic>> _promos = [];
   int? _selectedPromoId;
-  bool _isExpanded = true;
   // ignore: unused_field
   int _voucherDiscount = 0;
   // ignore: unused_field
@@ -42,6 +46,16 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
     super.initState();
     _selectedPromoId = widget.selectedPromoId;
     _fetchApplicablePromos();
+  }
+
+  @override
+  void didUpdateWidget(covariant ApplicablePromoCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selectedPromoId != widget.selectedPromoId) {
+      setState(() {
+        _selectedPromoId = widget.selectedPromoId;
+      });
+    }
   }
 
   Future<void> _fetchApplicablePromos() async {
@@ -93,80 +107,23 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
     widget.onPromoSelected?.call(promo);
   }
 
-  Widget _buildPromoItem(Map<String, dynamic> promo, {bool isNoneOption = false}) {
-    final isSelected = isNoneOption 
-        ? _selectedPromoId == null 
-        : _selectedPromoId == promo['id'];
-    
-    if (isNoneOption) {
-      return InkWell(
-        onTap: () => _selectPromo(null),
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: isSelected ? const Color(0xFFFF6B35) : Colors.grey.shade300,
-              width: isSelected ? 2 : 1,
-            ),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Tanpa Promo',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Lanjutkan tanpa menggunakan promo',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: Colors.grey.shade600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (isSelected)
-                Container(
-                  width: 23,
-                  height: 23,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFFF6B35),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.check,
-                    color: Colors.white,
-                    size: 18,
-                  ),
-                ),
-            ],
-          ),
-        ),
-      );
-    }
+  bool get _selectedIsApplicable {
+    final selectedId = _selectedPromoId;
+    if (selectedId == null) return false;
+    return _promos.any((p) => p['id'] == selectedId);
+  }
 
+  Widget _buildPromoItem(Map<String, dynamic> promo) {
+    final isSelected = _selectedPromoId == promo['id'];
     final name = promo['name'] ?? '';
     final imageUrl = promo['image'];
     final discount = (promo['discountValue'] as num?)?.toInt() ?? 0;
     final discountMode = promo['discountMode']?.toString();
 
     _voucherDiscount = discount;
-    _voucherDiscountType =
-        discountMode == 'percentage'
-            ? DiscountType.percentage
-            : DiscountType.fixed;
-
+    _voucherDiscountType = discountMode == 'percentage'
+        ? DiscountType.percentage
+        : DiscountType.fixed;
 
     String discountText;
     if (discountMode == 'percentage') {
@@ -175,126 +132,141 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
       discountText = "Diskon ${Formatter.formatPrice(discount)}";
     }
 
-    return InkWell(
-      onTap: () => _selectPromo(promo),
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isSelected ? const Color(0xFFFF6B35) : Colors.grey.shade300,
-            width: isSelected ? 2 : 1,
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey.shade200, width: 1),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
           ),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            //* Promo Image
-            if (imageUrl != null)
-              ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: Image.network(
-                  imageUrl,
-                  width: 70,
-                  height: 70,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) {
-                    return Container(
-                      width: 70,
-                      height: 70,
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade200,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Icon(
-                        Icons.local_offer,
-                        color: Colors.grey.shade400,
-                        size: 32,
-                      ),
-                    );
-                  },
-                ),
-              ),
-            const SizedBox(width: 12),
-
-            //* Promo Details
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    name,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  
-                  const SizedBox(height: 8),
-                  
-                  // Discount Amount
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        ],
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          //* Promo Image
+          if (imageUrl != null)
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Image.network(
+                imageUrl,
+                width: 70,
+                height: 70,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) {
+                  return Container(
+                    width: 70,
+                    height: 70,
                     decoration: BoxDecoration(
-                      color: Colors.green.shade50,
-                      borderRadius: BorderRadius.circular(6),
+                      color: Colors.grey.shade200,
+                      borderRadius: BorderRadius.circular(8),
                     ),
-                    child: Text(
-                      discountText,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.green.shade700,
-                      ),
+                    child: Icon(
+                      Icons.local_offer,
+                      color: Colors.grey.shade400,
+                      size: 40,
                     ),
-                  ),
-                  
-                  // Lihat detail button
-                  const SizedBox(height: 8),
-                  GestureDetector(
-                    onTap: () => _showPromoDetailModal(promo),
-                    child: Row(
-                      children: [
-                        Text(
-                          'Lihat detail',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: const Color(0xFFFF6B35),
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        Icon(
-                          Icons.arrow_drop_down,
-                          color: const Color(0xFFFF6B35),
-                          size: 18,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+                  );
+                },
               ),
             ),
+          
+          const SizedBox(width: 8),
 
-            //* Selection Indicator
-            if (isSelected)
-              Container(
-                width: 28,
-                height: 28,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFFF6B35),
-                  shape: BoxShape.circle,
+          //* Promo Details
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black87,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                 ),
-                child: const Icon(
-                  Icons.check,
-                  color: Colors.white,
-                  size: 18,
+                
+                const SizedBox(height: 8),
+                
+                // Discount Badge
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: Colors.green.shade50,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.green.shade200),
+                  ),
+                  child: Text(
+                    discountText,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.green.shade700,
+                    ),
+                  ),
                 ),
+                
+                const SizedBox(height: 8),
+                
+                // Lihat Detail button
+                GestureDetector(
+                  onTap: () => _showPromoDetailModal(promo),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Lihat Detail',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: const Color(0XFFFE5E00),
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Icon(
+                        Icons.keyboard_arrow_down,
+                        color: const Color(0XFFFE5E00),
+                        size: 18,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(width: 8),
+
+          //* Klaim Button
+          ElevatedButton(
+            onPressed: isSelected ? null : () => _selectPromo(promo),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: isSelected ? Colors.grey : const Color(0XFFFE5E00),
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
               ),
-          ],
-        ),
+              elevation: 0,
+            ),
+            child: Text(
+              isSelected ? 'Terpilih' : 'Klaim',
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -354,7 +326,7 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
                     // Promo Image
                     if (promo['image'] != null)
                       ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(8),
                         child: Image.network(
                           promo['image'],
                           width: double.infinity,
@@ -455,18 +427,33 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
     if (_isLoading) {
       return Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.grey.shade200),
         ),
         child: Row(
           children: [
-            const Icon(Icons.local_offer, color: Color(0xFFFF6B35)),
-            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: Colors.red.shade50,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.discount,
+                color: const Color(0XFFFE5E00),
+                size: 24,
+              ),
+            ),
+            const SizedBox(width: 12),
             const Text(
               'Promo Tersedia',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
             ),
             const Spacer(),
             const SizedBox(
@@ -479,90 +466,181 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
       );
     }
 
-    final totalPromos = _promos.length;
-
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade300),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey.shade200),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          InkWell(
-            onTap: () {
-              setState(() {
-                _isExpanded = !_isExpanded;
-              });
-            },
-            child: Row(
-              children: [
-                const Icon(Icons.local_offer, color: Color(0xFFFF6B35)),
-                const SizedBox(width: 8),
-                Text(
-                  'Promo Tersedia ($totalPromos)',
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
+          //* Header
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.red.shade50,
+                  shape: BoxShape.circle,
                 ),
-                const Spacer(),
-                Icon(
-                  _isExpanded
-                      ? Icons.keyboard_arrow_up
-                      : Icons.keyboard_arrow_down,
-                  color: Colors.grey.shade600,
+                child: Icon(
+                  Icons.discount,
+                  color: const Color(0XFFFE5E00),
+                  size: 20,
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(width: 12),
+              const Text(
+                'Promo Tersedia',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
           ),
 
-          if (_isExpanded) ...[
-            const SizedBox(height: 16),
+          const SizedBox(height: 10),
 
-            // Tanpa Promo
-            _buildPromoItem({}, isNoneOption: true),
-
-            const SizedBox(height: 12),
-
-            if (_promos.isEmpty)
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Center(
-                  child: Column(
-                    children: [
-                      Icon(
-                        Icons.local_offer_outlined,
-                        size: 48,
-                        color: Colors.grey.shade400,
+          //* Promo List
+          if (_promos.isEmpty)
+            Container(
+              padding: const EdgeInsets.all(32),
+              decoration: BoxDecoration(
+                color: Colors.grey.shade50,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Center(
+                child: Column(
+                  children: [
+                    Icon(
+                      Icons.local_offer_outlined,
+                      size: 48,
+                      color: Colors.grey.shade400,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Tidak ada promo tersedia',
+                      style: TextStyle(
+                        color: Colors.grey.shade600,
+                        fontSize: 14,
                       ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Tidak ada promo tersedia',
-                        style: TextStyle(
-                          color: Colors.grey.shade600,
-                          fontSize: 14,
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else
+            Column(
+              children: _promos.map((promo) => _buildPromoItem(promo)).toList(),
+            ),
+
+          //* Cancel Selected Applicable Promo
+          if (_selectedIsApplicable) ...[
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                onPressed: () => _selectPromo(null),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Colors.red,
+                  side: BorderSide(color: Colors.red.shade200),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: const Text(
+                  'Batalkan Promo',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+          ],
+
+          //* Cek Promo Lainnya Button
+          if (_promos.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            IgnorePointer(
+              ignoring: widget.isCodePromoDisabled,
+              child: Opacity(
+                opacity: widget.isCodePromoDisabled ? 0.5 : 1.0,
+                child: InkWell(
+                  onTap: () async {
+                    final result = await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => PromoPage(
+                          showAppBar: true,
+                          tripId: widget.tripId,
                         ),
                       ),
-                    ],
+                    );
+                    
+                    //* Handle result from PromoPage (code promo)
+                    if (result != null && result is Map<String, dynamic>) {
+                      widget.onCodePromoSelected?.call(result);
+                    }
+                  },
+                  child: Container(
+                    width: double.infinity,
+                    height: 56,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.orange.withOpacity(0.3),
+                          blurRadius: 8,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: Stack(
+                        children: [
+                          // Background Image
+                          Positioned.fill(
+                            child: Image.asset(
+                              'assets/bg_btn_promo.webp',
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                          // Content
+                          Center(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: const [
+                                  Text(
+                                    'Cek Promo Lainnya',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  Icon(
+                                    Icons.chevron_right,
+                                    color: Colors.white,
+                                    size: 30,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
-              )
-            else
-              ...List.generate(_promos.length, (index) {
-                return Padding(
-                  padding: EdgeInsets.only(
-                    bottom: index < _promos.length - 1 ? 12 : 0,
-                  ),
-                  child: _buildPromoItem(_promos[index]),
-                );
-              }),
+              ),
+            ),
           ],
         ],
       ),

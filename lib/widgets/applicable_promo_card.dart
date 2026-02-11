@@ -564,7 +564,7 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
           ],
 
           //* Cek Promo Lainnya Button
-          if (_promos.isNotEmpty) ...[
+          if (_promos.isNotEmpty || _promos.isEmpty) ...[
             const SizedBox(height: 8),
             IgnorePointer(
               ignoring: widget.isCodePromoDisabled,

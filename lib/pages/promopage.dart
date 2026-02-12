@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_html/flutter_html.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:travel_buddies_apps/helpers/formatter.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 
 class PromoPage extends StatefulWidget {
@@ -34,13 +33,35 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
   // ignore: unused_field
   List<Map<String, dynamic>> _myVouchers = [];
 
+  List<Map<String, dynamic>> get _voucherPromos {
+    return _allPromos
+        .where((promo) => promo['rewardType'] == 'cashback_voucher')
+        .toList();
+  }
+
+  List<Map<String, dynamic>> get _directDiscountPromos {
+    return _allPromos
+        .where((promo) => promo['rewardType'] == 'direct_discount')
+        .toList();
+  }
+
   final TextEditingController _promoCodeController = TextEditingController();
+
+  late TabController _tabController;
   // ignore: unused_field
   int _currentTabIndex = 0;
 
   @override
   void initState() {
     super.initState();
+
+    _tabController = TabController(length: 2, vsync: this);
+    _tabController.addListener(() {
+      setState(() {
+        _currentTabIndex = _tabController.index;
+      });
+    });
+
     _loadUserId();
     if (!widget.showAppBar) {
       _loadAllPromos();
@@ -50,6 +71,7 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
   @override
   void dispose() {
     _promoCodeController.dispose();
+    _tabController.dispose();
     super.dispose();
   }
 
@@ -79,7 +101,7 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
     });
 
     try {
-      final response = await ApiService.get('/promos/applicable?tripId=37&date=2026-02-17&participantCount=2');
+      final response = await ApiService.get('/promos/applicable');
 
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
@@ -466,170 +488,166 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
   }
 
   Widget _buildMainView() {
-    return SafeArea(
-      child: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            //* Main Container
-            Column(
-              children: [
-                Container(
-                  margin: EdgeInsets.only(top: 10),
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Voucher Section
-                      const Text(
-                        "Voucher Kamu",
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-
-                      const SizedBox(height: 16),
-
-                      _buildVoucherEmptyState(),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 16),
-
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Promo Section
-                      const Text(
-                        "Promo Saat ini",
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-
-                      const SizedBox(height: 16),
-
-                      _buildPromoEmptyState(),
-                    ],
-                  ),
-                ),
-              ],
+    return Column(
+      children: [
+        // Tab Bar
+        Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            border: Border(
+              bottom: BorderSide(color: Colors.grey.shade300, width: 1),
             ),
-
-            const SizedBox(height: 32),
-          ],
+          ),
+          child: TabBar(
+            controller: _tabController,
+            labelColor: Colors.blue,
+            unselectedLabelColor: Colors.grey,
+            indicatorColor: Colors.blue,
+            indicatorWeight: 3,
+            labelStyle: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+            ),
+            unselectedLabelStyle: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.normal,
+            ),
+            tabs: const [
+              Tab(text: "Voucherku"),
+              Tab(text: "Daftar Promo"),
+            ],
+          ),
         ),
-      ),
+
+        // Tab Content
+        Expanded(
+          child: TabBarView(
+            controller: _tabController,
+            children: [
+              // Voucherku Tab
+              _buildMyVouchersTab(),
+              
+              // Daftar Promo Tab
+              _buildPromoListTab(),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
-  // Widget _buildVoucherCard() {
-  //   return Container(
-  //     padding: const EdgeInsets.all(12),
-  //     decoration: BoxDecoration(
-  //       color: Colors.white,
-  //       borderRadius: BorderRadius.circular(16),
-  //       border: Border.all(color: Colors.grey.shade300),
-  //     ),
-  //     child: Row(
-  //       children: [
-  //         ClipRRect(
-  //           borderRadius: BorderRadius.circular(12),
-  //           child: Image.asset(
-  //             'assets/sample_voucher.png',
-  //             width: 60,
-  //             height: 60,
-  //             fit: BoxFit.cover,
-  //           ),
-  //         ),
-  //         const SizedBox(width: 12),
-  //         Expanded(
-  //           child: Column(
-  //             crossAxisAlignment: CrossAxisAlignment.start,
-  //             children: const [
-  //               Text(
-  //                 "Cashback Rp 70.000 untuk se...",
-  //                 style: TextStyle(
-  //                   fontWeight: FontWeight.w600,
-  //                 ),
-  //               ),
-  //               SizedBox(height: 4),
-  //               Text(
-  //                 "Valid sampai 10 Maret 2026",
-  //                 style: TextStyle(
-  //                   color: Colors.grey,
-  //                 ),
-  //               ),
-  //             ],
-  //           ),
-  //         )
-  //       ],
-  //     ),
-  //   );
-  // }
+  Widget _buildMyVouchersTab() {
+    if (_userId == null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.login, size: 80, color: Colors.grey.shade400),
+              const SizedBox(height: 16),
+              const Text(
+                "Silakan login untuk melihat voucher Anda",
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 16),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
 
-  Widget _buildPromoList(List<Map<String, dynamic>> promos) {
+    if (_voucherPromos.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                "Belum ada voucher",
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                "Klaim voucher dari daftar promo untuk mendapatkan diskon menarik!",
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.grey),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return _buildPromoList(_voucherPromos, simpleView: true);
+  }
+
+  Widget _buildPromoListTab() {
+    if (_isLoadingPromos) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (_directDiscountPromos.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                "Belum ada promo tersedia",
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                "Tunggu promo menarik dari kami!",
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.grey),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return _buildPromoList(_directDiscountPromos, simpleView: true,);
+  }
+
+  Widget _buildPromoList(
+    List<Map<String, dynamic>> promos, {
+    bool simpleView = false,
+  }) {
     return ListView.builder(
       physics: const ClampingScrollPhysics(),
       itemCount: promos.length,
       itemBuilder: (context, index) {
         final promo = promos[index];
         return Container(
-          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(12),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Promo Section
-              const Text(
-                "Promo Saat ini",
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-
-              const SizedBox(height: 16),
-
-              _buildPromoItem(promo),
-            ],
-          ),
+          child: _buildPromoItem(promo, simpleView: simpleView,),
         );
       },
     );
   }
 
-  Widget _buildPromoItem(Map<String, dynamic> promo) {
+  Widget _buildPromoItem(
+    Map<String, dynamic> promo, {
+    bool simpleView = false,
+  }) {
     final name = promo['name'] ?? '';
     final imageUrl = promo['image'];
-    final discount = (promo['discountValue'] as num?)?.toInt() ?? 0;
-    final discountMode = promo['discountMode']?.toString();
-
-    String discountText;
-    if (discountMode == 'percentage') {
-      discountText = "Diskon $discount%";
-    } else {
-      discountText = "Diskon ${Formatter.formatPrice(discount)}";
-    }
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
         color: Colors.white,
@@ -693,44 +711,23 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
                 
                 const SizedBox(height: 8),
                 
-                // Discount Badge
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: Colors.green.shade50,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.green.shade200),
-                  ),
-                  child: Text(
-                    discountText,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.green.shade700,
-                    ),
-                  ),
-                ),
-                
-                const SizedBox(height: 8),
-                
-                // Lihat Detail button
                 GestureDetector(
                   onTap: () => _showPromoDetailModal(promo),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
-                    children: [
+                    children: const [
                       Text(
                         'Lihat Detail',
                         style: TextStyle(
-                          fontSize: 12,
-                          color: const Color(0XFFFE5E00),
+                          fontSize: 13,
+                          color: Color(0XFFFE5E00),
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      const SizedBox(width: 4),
+                      SizedBox(width: 4),
                       Icon(
                         Icons.keyboard_arrow_down,
-                        color: const Color(0XFFFE5E00),
+                        color: Color(0XFFFE5E00),
                         size: 18,
                       ),
                     ],
@@ -743,31 +740,34 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
           const SizedBox(width: 8),
 
           //* Klaim Button
-          ElevatedButton(
-            onPressed: () {
-            if (widget.showAppBar) {
-              Navigator.pop(context, promo);
-            } else {
-              _showPromoClaimDialog(promo);
-            }
-          },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0XFFFE5E00),
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
+          if (!simpleView) ...[
+            const SizedBox(width: 8),
+            ElevatedButton(
+              onPressed: () {
+                if (widget.showAppBar) {
+                  Navigator.pop(context, promo);
+                } else {
+                  _showPromoClaimDialog(promo);
+                }
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0XFFFE5E00),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                elevation: 0,
               ),
-              elevation: 0,
-            ),
-            child: const Text(
-              'Klaim',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
+              child: const Text(
+                'Klaim',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
-          ),
+          ]
         ],
       ),
     );
@@ -908,53 +908,6 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
                 ),
               ),
             ),
-            
-            //* Klaim Button (Fixed at bottom)
-            Container(
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                border: Border(
-                  top: BorderSide(color: Colors.grey.shade200, width: 1),
-                ),
-              ),
-              child: SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () {
-                    Navigator.pop(context);
-                    if (widget.showAppBar) {
-                      Navigator.pop(context, promo);
-                    } else {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text("Voucher berhasil diklaim!"),
-                          backgroundColor: Colors.green,
-                        ),
-                      );
-                    }
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFFBD101),
-                    foregroundColor: Colors.black,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    elevation: 0,
-                  ),
-                  child: const Text(
-                    "Klaim",
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-
-            const SizedBox(height: 30),
           ],
         ),
       ),
@@ -986,64 +939,6 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
             child: const Text("Klaim"),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildVoucherEmptyState() {
-    return SingleChildScrollView(
-      physics: const ClampingScrollPhysics(),
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 40),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text(
-                "Belum Ada Voucher Seru Saat Ini",
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 8),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 24),
-                child: Text(
-                  "Tunggu sebentar, tim kami sedang menyiapkan penawaran perjalanan terbaik untukmu!",
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPromoEmptyState() {
-    return SingleChildScrollView(
-      physics: const ClampingScrollPhysics(),
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 40),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text(
-                "Belum Ada Promo Seru Saat Ini",
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 8),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 24),
-                child: Text(
-                  "Tunggu sebentar, tim kami sedang menyiapkan penawaran perjalanan terbaik untukmu!",
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

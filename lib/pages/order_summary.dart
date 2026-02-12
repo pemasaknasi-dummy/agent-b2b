@@ -12,6 +12,7 @@ import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/src/payment_webview.dart';
 import 'package:travel_buddies_apps/widgets/add_on.dart';
 import 'package:travel_buddies_apps/widgets/applicable_promo_card.dart';
+import 'package:travel_buddies_apps/widgets/cashback_card.dart';
 import 'package:travel_buddies_apps/widgets/modals/terms_condition_modal.dart';
 import 'package:travel_buddies_apps/widgets/nav_bar.dart';
 import 'package:travel_buddies_apps/widgets/order_summary_bottom_bar.dart';
@@ -40,11 +41,10 @@ class OrderSummary extends StatefulWidget {
   State<OrderSummary> createState() => _OrderSummaryState();
 }
 
-enum PromoSource { code, applicable }
+enum PromoSource { code, applicable, cashback }
 
 class _OrderSummaryState extends State<OrderSummary> {
   PromoSource? _activePromoSource;
-  // ignore: unused_field
   bool _showError = false;
   bool _isLoading = true;
   int? _userId;
@@ -54,10 +54,10 @@ class _OrderSummaryState extends State<OrderSummary> {
   int _voucherDiscount = 0;
   int? _maximumDiscount; //* Maximum discount cap for percentage discounts
   Map<String, dynamic>? _selectedPromo;
-  // ignore: unused_field
   Map<String, dynamic>? _selectedApplicablePromo;
+  // ignore: unused_field
+  Map<String, dynamic>? _selectedCashback;
   DiscountType _voucherDiscountType = DiscountType.fixed;
-
   Map<String, String>? selectedPayment;
   List<Map<String, dynamic>> selectedAddOns = [];
   List<Map<String, dynamic>> participantList = [];
@@ -713,6 +713,65 @@ class _OrderSummaryState extends State<OrderSummary> {
                   ),
                 ],
               ),
+            ),
+
+            const SizedBox(height: 16),
+
+            CashBackCard(
+              tripId: widget.trip.id,
+              date: widget.selectedDate != null 
+                  ? DateFormat('yyyy-MM-dd').format(widget.selectedDate!.date)
+                  : null,
+              participantCount: widget.totalOrder,
+              selectedCashbackId: _activePromoSource == PromoSource.cashback 
+                  ? _selectedVoucherId 
+                  : null,
+              onCashbackSelected: (cashback) {
+                setState(() {
+                  if (cashback == null) {
+                    // Clear cashback selection
+                    _selectedCashback = null;
+                    _activePromoSource = null;
+                    _selectedVoucherId = null;
+                    _voucherDiscount = 0;
+                    _maximumDiscount = null;
+                    _voucherDiscountType = DiscountType.fixed;
+                    return;
+                  }
+
+                  //* Clear other promo types first
+                  _selectedPromo = null;
+                  _selectedApplicablePromo = null;
+                  
+                  //* Set cashback as active source
+                  _activePromoSource = PromoSource.cashback;
+                  _selectedCashback = cashback;
+                  _selectedVoucherId = cashback['id'] as int?;
+
+                  //* Parse discount details
+                  final discountMode = cashback['discountMode']?.toString();
+                  _voucherDiscountType = discountMode == 'percentage'
+                      ? DiscountType.percentage
+                      : DiscountType.fixed;
+                  
+                  //* For cashback, use discountValue (not estimatedDiscount)
+                  _voucherDiscount = (cashback['discountValue'] as num?)?.toInt() ?? 0;
+                  
+                  //* Parse maximumDiscount (can be null, string, or number)
+                  final maxDiscount = cashback['maximumDiscount'];
+                  if (maxDiscount != null) {
+                    if (maxDiscount is num) {
+                      _maximumDiscount = maxDiscount.toInt();
+                    } else if (maxDiscount is String && maxDiscount.isNotEmpty) {
+                      _maximumDiscount = int.tryParse(maxDiscount);
+                    } else {
+                      _maximumDiscount = null;
+                    }
+                  } else {
+                    _maximumDiscount = null;
+                  }
+                });
+              },
             ),
 
             const SizedBox(height: 16),

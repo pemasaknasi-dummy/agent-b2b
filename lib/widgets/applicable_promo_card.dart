@@ -78,11 +78,14 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
 
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
-        final promos = data['applicablePromos'] as List<dynamic>?;
+        final promos = data['promos'] as List<dynamic>?;
 
         if (promos != null) {
           setState(() {
-            _promos = promos.map((p) => Map<String, dynamic>.from(p)).toList();
+            _promos = promos
+                .where((p) => p['rewardType'] == 'direct_discount')
+                .map((p) => Map<String, dynamic>.from(p))
+                .toList();
           });
         }
       } else {
@@ -427,7 +430,7 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
     if (_isLoading) {
       return Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
@@ -468,7 +471,7 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),

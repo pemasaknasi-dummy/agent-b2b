@@ -17,7 +17,8 @@ import 'package:travel_buddies_apps/widgets/modals/terms_condition_modal.dart';
 import 'package:travel_buddies_apps/widgets/nav_bar.dart';
 import 'package:travel_buddies_apps/widgets/order_summary_bottom_bar.dart';
 import 'package:travel_buddies_apps/widgets/participant_data.dart';
-import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
+import 'package:travel_buddies_apps/widgets/skeleton_loader.dart'
+    show SkeletonOrderSummary, SkeletonOrderSummaryBottomBar;
 
 class OrderSummary extends StatefulWidget {
   final Trip trip;
@@ -58,6 +59,8 @@ class _OrderSummaryState extends State<OrderSummary> {
   // ignore: unused_field
   Map<String, dynamic>? _selectedCashback;
   DiscountType _voucherDiscountType = DiscountType.fixed;
+  Map<String, dynamic>? _summaryPriceData;
+  bool _isLoadingSummaryPrice = false;
   Map<String, String>? selectedPayment;
   List<Map<String, dynamic>> selectedAddOns = [];
   List<Map<String, dynamic>> participantList = [];
@@ -149,6 +152,32 @@ class _OrderSummaryState extends State<OrderSummary> {
     //* Simulate loading from API (1.5s delay)
     await Future.delayed(const Duration(seconds: 1));
     setState(() => _isLoading = false);
+    //* Initial summary price fetch (no skeleton) so bottom bar and modal can use API data
+    if (widget.selectedDate != null) _fetchSummaryPrice(showSkeleton: false);
+  }
+
+  Future<void> _fetchSummaryPrice({bool showSkeleton = true}) async {
+    if (widget.selectedDate == null) return;
+    if (showSkeleton && mounted) setState(() => _isLoadingSummaryPrice = true);
+    final body = {
+      "tripId": widget.trip.id,
+      "tripDateId": widget.selectedDate!.id,
+      "promoId": _selectedVoucherId,
+      "slots": widget.totalOrder,
+      "sourceId": 1,
+      "additional_order": selectedAddOns.map((a) => {
+        "name": a["name"] as String,
+        "additionalId": a["id"] as int,
+        "quantity": (a["quantity"] ?? 0) as int,
+      }).toList(),
+    };
+    final result = await ApiService.getSummaryPrice(body);
+    if (mounted) {
+      setState(() {
+        _isLoadingSummaryPrice = false;
+        _summaryPriceData = result;
+      });
+    }
   }
 
   void _removePromo() {
@@ -615,11 +644,31 @@ class _OrderSummaryState extends State<OrderSummary> {
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text(
-                                  pemesan["name"] ?? "-",
-                                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                                Row(
+                                  children: [
+                                    Container(
+                                      width: 30,
+                                      height: 30,
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFE9EFF6),
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: Icon(
+                                        Icons.person,
+                                        size: 22,
+                                        color: Color(0XFF1B75BC),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(pemesan["name"] ?? "-",
+                                      style: TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.black87,
+                                      ),
+                                    )
+                                  ],
                                 ),
-                                Icon(Icons.check_circle_outline, color: Colors.green),
                               ],
                             ),
                           ),
@@ -652,6 +701,7 @@ class _OrderSummaryState extends State<OrderSummary> {
                 setState(() {
                   selectedAddOns = selected;
                 });
+                _fetchSummaryPrice();
               },
             ),
 
@@ -771,6 +821,7 @@ class _OrderSummaryState extends State<OrderSummary> {
                     _maximumDiscount = null;
                   }
                 });
+                _fetchSummaryPrice();
               },
             ),
 
@@ -832,6 +883,7 @@ class _OrderSummaryState extends State<OrderSummary> {
                     _maximumDiscount = null;
                   }
                 });
+                _fetchSummaryPrice();
               },
               onPromoSelected: (promo) {
                 setState(() {
@@ -873,6 +925,7 @@ class _OrderSummaryState extends State<OrderSummary> {
                     _maximumDiscount = null;
                   }
                 });
+                _fetchSummaryPrice();
               },
             ),
 
@@ -881,7 +934,9 @@ class _OrderSummaryState extends State<OrderSummary> {
         ),
       ),
 
-      bottomNavigationBar: Column(
+      bottomNavigationBar: _isLoadingSummaryPrice
+          ? const SkeletonOrderSummaryBottomBar()
+          : Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           OrderSummaryBottomBar(
@@ -890,6 +945,8 @@ class _OrderSummaryState extends State<OrderSummary> {
             promoPrice: null,
             paxText: "/Pax",
             buttonText: "Bayar Sekarang",
+            isLoadingSummaryPrice: _isLoadingSummaryPrice,
+            summaryPriceData: _summaryPriceData,
             onNext: () async {
               //* Continue validation for payment
               bool hasError = false;

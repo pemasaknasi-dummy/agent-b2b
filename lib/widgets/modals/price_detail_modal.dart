@@ -13,6 +13,7 @@ class PriceDetailModal extends StatelessWidget {
   final int? maximumDiscount;
   final int? unitPrice;
   final AvailableDate? selectedDate;
+  final Map<String, dynamic>? summaryPriceData;
 
   const PriceDetailModal({
     super.key,
@@ -25,6 +26,7 @@ class PriceDetailModal extends StatelessWidget {
     this.maximumDiscount,
     this.unitPrice,
     this.selectedDate,
+    this.summaryPriceData,
   });
 
   @override
@@ -104,6 +106,9 @@ class PriceDetailModal extends StatelessWidget {
 
     final int finalPrice = subtotal - totalDiscountAmount;
 
+    final bool useApiData = summaryPriceData != null &&
+        summaryPriceData!["item_details"] is List;
+
     return DraggableScrollableSheet(
       expand: false,
       initialChildSize: 0.47,
@@ -121,7 +126,6 @@ class PriceDetailModal extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-
                 //* Header row with close button + title
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -142,7 +146,7 @@ class PriceDetailModal extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
 
-                //* Main price box
+                //* Main price box (from API or calculated)
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
@@ -150,176 +154,270 @@ class PriceDetailModal extends StatelessWidget {
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: Colors.grey.shade300),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-
-                      //* Harga Open Trip
-                      const Text(
-                        "Harga Open Trip",
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 15,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              trip.title,
-                              style: TextStyle(fontSize: 14),
-                            ),
-                          ),
-                          Text(
-                            Formatter.formatPrice(basePriceTotal),
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 16),
-
-                      //* Harga Additional
-                      const Text(
-                        "Harga Additional",
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 15,
-                        ),
-                      ),
-
-                      const SizedBox(height: 4),
-
-                      if (selectedAddOns.isEmpty)
-                        const Text("Tidak ada aktivitas tambahan yang dipilih.")
-                      else
-                        Column(
-                          children: selectedAddOns.map((item) {
-                            final qty = (item['quantity'] ?? 0) as int;
-                            final rawPromo = item['promoPrice'];
-                            final rawPrice = item['price'];
-                            final promoPrice =
-                                (rawPromo is num) ? rawPromo : 0;
-                            final basePrice =
-                                (rawPrice is num) ? rawPrice : 0;
-                            final price =
-                                promoPrice > 0 ? promoPrice : basePrice;
-                            return Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 2),
-                              child: Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text("• ${item['name']} (x$qty)",
-                                      style: const TextStyle(fontSize: 14)),
-                                  Text(
-                                    Formatter.formatPrice(price * qty),
-                                    style: const TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.bold),
-                                  ),
-                                ],
+                  child: useApiData
+                      ? _buildContentFromSummaryApi(summaryPriceData!)
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              "Harga Open Trip",
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 15,
                               ),
-                            );
-                          }).toList(),
-                        ),
-
-                      if (totalDiscountAmount > 0) ...[
-                        const SizedBox(height: 8),
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: Colors.green.shade50,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: Colors.green.shade200),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    "Diskon Promo",
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      color: Colors.green.shade800,
-                                      fontWeight: FontWeight.bold,
-                                    ),
+                            ),
+                            const SizedBox(height: 4),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    trip.title,
+                                    style: TextStyle(fontSize: 14),
                                   ),
-                                  Text(
-                                    voucherDiscountType == DiscountType.percentage
-                                        ? "$voucherDiscountValue%"
-                                        : "/Pax",
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: Colors.green.shade700,
-                                      fontWeight: FontWeight.w600,
-                                    ),
+                                ),
+                                Text(
+                                  Formatter.formatPrice(basePriceTotal),
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
                                   ),
-                                ],
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 16),
+                            const Text(
+                              "Harga Additional",
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 15,
                               ),
-                              const SizedBox(height: 6),
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    "${Formatter.formatPrice(discountPerPax)} (x$totalOrder) peserta",
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      color: Colors.green.shade700,
+                            ),
+                            const SizedBox(height: 4),
+                            if (selectedAddOns.isEmpty)
+                              const Text(
+                                  "Tidak ada aktivitas tambahan yang dipilih.")
+                            else
+                              Column(
+                                children: selectedAddOns.map((item) {
+                                  final qty = (item['quantity'] ?? 0) as int;
+                                  final rawPromo = item['promoPrice'];
+                                  final rawPrice = item['price'];
+                                  final promoPrice =
+                                      (rawPromo is num) ? rawPromo : 0;
+                                  final basePrice =
+                                      (rawPrice is num) ? rawPrice : 0;
+                                  final price =
+                                      promoPrice > 0 ? promoPrice : basePrice;
+                                  return Padding(
+                                    padding:
+                                        const EdgeInsets.symmetric(vertical: 2),
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Text("• ${item['name']} (x$qty)",
+                                            style:
+                                                const TextStyle(fontSize: 14)),
+                                        Text(
+                                          Formatter.formatPrice(price * qty),
+                                          style: const TextStyle(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.bold),
+                                        ),
+                                      ],
                                     ),
-                                  ),
-                                  Text(
-                                    "- ${Formatter.formatPrice(totalDiscountAmount)}",
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      color: Colors.green.shade800,
-                                      fontWeight: FontWeight.bold,
+                                  );
+                                }).toList(),
+                              ),
+                            if (totalDiscountAmount > 0) ...[
+                              const SizedBox(height: 8),
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: Colors.green.shade50,
+                                  borderRadius: BorderRadius.circular(8),
+                                  border:
+                                      Border.all(color: Colors.green.shade200),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Text(
+                                          "Diskon Promo",
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            color: Colors.green.shade800,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                        Text(
+                                          voucherDiscountType ==
+                                                  DiscountType.percentage
+                                              ? "$voucherDiscountValue%"
+                                              : "/Pax",
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: Colors.green.shade700,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                  ),
-                                ],
+                                    const SizedBox(height: 6),
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Text(
+                                          "${Formatter.formatPrice(discountPerPax)} (x$totalOrder) peserta",
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            color: Colors.green.shade700,
+                                          ),
+                                        ),
+                                        Text(
+                                          "- ${Formatter.formatPrice(totalDiscountAmount)}",
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            color: Colors.green.shade800,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
                               ),
                             ],
-                          ),
+                            const Divider(height: 24, thickness: 1),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  "Total Harga",
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                Text(
+                                  Formatter.formatPrice(finalPrice),
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
-                      ],
-
-                      const Divider(height: 24, thickness: 1),
-
-                      //* Total Harga
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            "Total Harga",
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          Text(
-                            Formatter.formatPrice(finalPrice),
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
                 ),
               ],
             ),
           ),
         );
       },
+    );
+  }
+
+  Widget _buildContentFromSummaryApi(Map<String, dynamic> data) {
+    final items = data["item_details"] as List<dynamic>? ?? [];
+    final totalAmount = (data["totalAmount"] as num?)?.toInt() ?? 0;
+    final discountValue = (data["discountValue"] as num?)?.toInt() ?? 0;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ...items.map<Widget>((e) {
+          final map = Map<String, dynamic>.from(e as Map);
+          final name = map["name"]?.toString() ?? "-";
+          final price = (map["price"] as num?)?.toInt() ?? 0;
+          final quantity = (map["quantity"] as num?)?.toInt() ?? 1;
+          final lineTotal = price * quantity;
+          final isDiscount = price < 0;
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    quantity > 1 ? "• $name (x$quantity)" : "• $name",
+                    style: const TextStyle(fontSize: 14),
+                  ),
+                ),
+                Text(
+                  isDiscount
+                      ? "- ${Formatter.formatPrice(lineTotal.abs())}"
+                      : Formatter.formatPrice(lineTotal),
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: isDiscount ? Colors.green.shade700 : null,
+                  ),
+                ),
+              ],
+            ),
+          );
+        }),
+        if (discountValue > 0) ...[
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.green.shade50,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: Colors.green.shade200),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  "Total Diskon",
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: Colors.green.shade800,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                Text(
+                  "- ${Formatter.formatPrice(discountValue)}",
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: Colors.green.shade800,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+        const Divider(height: 24, thickness: 1),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text(
+              "Total Harga",
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            Text(
+              Formatter.formatPrice(totalAmount),
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

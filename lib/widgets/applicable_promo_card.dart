@@ -78,11 +78,14 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
 
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
-        final promos = data['applicablePromos'] as List<dynamic>?;
+        final promos = data['promos'] as List<dynamic>?;
 
         if (promos != null) {
           setState(() {
-            _promos = promos.map((p) => Map<String, dynamic>.from(p)).toList();
+            _promos = promos
+                .where((p) => p['rewardType'] == 'direct_discount')
+                .map((p) => Map<String, dynamic>.from(p))
+                .toList();
           });
         }
       } else {
@@ -115,6 +118,7 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
 
   Widget _buildPromoItem(Map<String, dynamic> promo) {
     final isSelected = _selectedPromoId == promo['id'];
+    final bool isApplicable = (promo['isApplicable'] ?? false) == true;
     final name = promo['name'] ?? '';
     final imageUrl = promo['image'];
     final discount = (promo['discountValue'] as num?)?.toInt() ?? 0;
@@ -136,7 +140,7 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: isApplicable ? Colors.white : Colors.grey.shade100,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: Colors.grey.shade200, width: 1),
         boxShadow: [
@@ -248,10 +252,14 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
 
           //* Klaim Button
           ElevatedButton(
-            onPressed: isSelected ? null : () => _selectPromo(promo),
+            onPressed: (!isApplicable || isSelected)
+                ? null
+                : () => _selectPromo(promo),
             style: ElevatedButton.styleFrom(
-              backgroundColor: isSelected ? Colors.grey : const Color(0XFFFE5E00),
+              backgroundColor: const Color(0XFFFE5E00),
               foregroundColor: Colors.white,
+              disabledBackgroundColor: Colors.grey.shade300,
+              disabledForegroundColor: Colors.grey.shade600,
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(8),
@@ -259,7 +267,11 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
               elevation: 0,
             ),
             child: Text(
-              isSelected ? 'Terpilih' : 'Klaim',
+              isSelected
+                  ? 'Terpilih'
+                  : isApplicable
+                      ? 'Klaim'
+                      : 'Tidak Berlaku',
               style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
@@ -427,7 +439,7 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
     if (_isLoading) {
       return Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
@@ -468,7 +480,7 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),

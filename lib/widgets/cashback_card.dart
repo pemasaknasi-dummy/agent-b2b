@@ -3,76 +3,206 @@ import 'package:flutter/material.dart';
 import 'package:travel_buddies_apps/helpers/formatter.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 
-enum CashbackStatus { available, unavailable }
+enum VoucherStatus { available, used, expired }
 
 class CashbackItem {
   final int id;
   final String title;
   final String description;
   final String? image;
-  final CashbackStatus status;
-  final String discountMode;
-  final int discountValue;
-  final int? maximumDiscount;
+  final int voucherAmount;
+  final VoucherStatus status;
 
   CashbackItem({
     required this.id,
     required this.title,
     required this.description,
-    this.image,
+    required this.voucherAmount,
     required this.status,
-    required this.discountMode,
-    required this.discountValue,
-    this.maximumDiscount,
+    this.image,
   });
 
   factory CashbackItem.fromJson(Map<String, dynamic> json) {
+    final statusString = json['status']?.toString() ?? 'expired';
+
     return CashbackItem(
-      id: json['id'] as int,
-      title: json['name'] ?? 'Cashback',
-      description: json['description'] ?? '',
-      image: json['image']?.toString(),
-      status: _parseStatus(json),
-      discountMode: json['discountMode']?.toString() ?? 'fix-amount',
-      discountValue: (json['discountValue'] as num?)?.toInt() ?? 0,
-      maximumDiscount: _parseMaxDiscount(json['maximumDiscount']),
+      id: json['id'],
+      title: json['promo']?['name'] ?? 'Cashback',
+      description: json['promo']?['description'] ?? '',
+      image: json['promo']?['image'],
+      voucherAmount: json['voucherAmount'] ?? 0,
+      status: _mapStatus(statusString, json['isExpired']),
     );
   }
 
-  static CashbackStatus _parseStatus(Map<String, dynamic> json) {
-    final isApplicable = json['isApplicable'] ?? false;
-    
-    if (isApplicable) {
-      return CashbackStatus.available;
-    } else {
-      return CashbackStatus.unavailable;
+  static VoucherStatus _mapStatus(String status, bool? isExpired) {
+    if (isExpired == true) return VoucherStatus.expired;
+
+    switch (status) {
+      case 'available':
+        return VoucherStatus.available;
+      case 'used':
+        return VoucherStatus.used;
+      default:
+        return VoucherStatus.expired;
     }
   }
+}
 
-  static int? _parseMaxDiscount(dynamic maxDiscount) {
-    if (maxDiscount == null) return null;
-    if (maxDiscount is num) return maxDiscount.toInt();
-    if (maxDiscount is String && maxDiscount.isNotEmpty) {
-      return int.tryParse(maxDiscount);
-    }
-    return null;
+class _VoucherCard extends StatelessWidget {
+  final CashbackItem voucher;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _VoucherCard({
+    required this.voucher,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isAvailable =
+        voucher.status == VoucherStatus.available;
+
+    return GestureDetector(
+      onTap: isAvailable ? onTap : null,
+      child: Opacity(
+        opacity: isAvailable ? 1.0 : 0.4,
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 16),
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: isAvailable
+                  ? Colors.green
+                  : Colors.grey.shade300,
+              width: 2,
+            ),
+            color: Colors.white,
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: voucher.image != null && voucher.image!.isNotEmpty
+                        ? Image.network(
+                            voucher.image!,
+                            width: 70,
+                            height: 70,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) {
+                              return Container(
+                                width: 70,
+                                height: 70,
+                                decoration: BoxDecoration(
+                                  color: Colors.grey.shade200,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Icon(
+                                  Icons.local_offer,
+                                  color: Colors.grey.shade400,
+                                  size: 40,
+                                ),
+                              );
+                            },
+                          )
+                        : Container(
+                            width: 70,
+                            height: 70,
+                            decoration: BoxDecoration(
+                              color: Colors.grey.shade200,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Icon(
+                              Icons.local_offer,
+                              color: Colors.grey.shade400,
+                              size: 40,
+                            ),
+                          ),
+                  ),
+
+              const SizedBox(width: 20),
+
+              Expanded(
+                child: Column(
+                  crossAxisAlignment:
+                      CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      voucher.title,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    const Text(
+                      "Potongan menggunakan cashback sebesar",
+                      style: TextStyle(
+                        fontSize: 12,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      Formatter.formatPrice(
+                          voucher.voucherAmount),
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(width: 16),
+
+              Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: isAvailable
+                        ? Colors.green
+                        : Colors.grey,
+                    width: 2,
+                  ),
+                ),
+                child: isSelected
+                    ? Center(
+                        child: Container(
+                          width: 18,
+                          height: 18,
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.green,
+                          ),
+                        ),
+                      )
+                    : null,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 
 class CashBackCard extends StatefulWidget {
-  final int tripId;
-  final String? date;
-  final int participantCount;
-  final Function(Map<String, dynamic>? cashback)? onCashbackSelected;
-  final int? selectedCashbackId;
+  final int userId;
+  final Function(CashbackItem?)? onSelected;
+  final int? selectedId;
 
   const CashBackCard({
     super.key,
-    required this.tripId,
-    this.date,
-    required this.participantCount,
-    this.onCashbackSelected,
-    this.selectedCashbackId,
+    required this.userId,
+    this.onSelected,
+    this.selectedId,
   });
 
   @override
@@ -80,118 +210,76 @@ class CashBackCard extends StatefulWidget {
 }
 
 class _CashBackCardState extends State<CashBackCard> {
-  bool useCashback = false;
-  int? selectedCashbackId;
-  bool _isLoading = true;
-  List<CashbackItem> cashbacks = [];
+  bool _loading = true;
+  bool _useCashback = false;
+
+  List<CashbackItem> vouchers = [];
+  int? selectedId;
 
   @override
   void initState() {
     super.initState();
-    selectedCashbackId = widget.selectedCashbackId;
-    if (selectedCashbackId != null) {
-      useCashback = true;
-    }
-    _fetchCashbackVouchers();
+    selectedId = widget.selectedId;
+    _useCashback = selectedId != null;
+    _fetchVouchers();
   }
 
   @override
   void didUpdateWidget(covariant CashBackCard oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.selectedCashbackId != widget.selectedCashbackId) {
+    if (oldWidget.selectedId != widget.selectedId) {
       setState(() {
-        selectedCashbackId = widget.selectedCashbackId;
-        useCashback = selectedCashbackId != null;
+        selectedId = widget.selectedId;
+        _useCashback = selectedId != null;
       });
     }
   }
 
-  Future<void> _fetchCashbackVouchers() async {
-    if (widget.date == null) {
-      setState(() => _isLoading = false);
-      return;
-    }
-
+  Future<void> _fetchVouchers() async {
     try {
-      setState(() => _isLoading = true);
+      setState(() => _loading = true);
 
-      final params = {
-        'tripId': widget.tripId.toString(),
-        'date': widget.date!,
-        'participantCount': widget.participantCount.toString(),
-      };
-
-      final queryString = params.entries.map((e) => "${e.key}=${e.value}").join("&");
-      final response = await ApiService.get('/promos/applicable?$queryString');
+      final response =
+          await ApiService.get('/promos/vouchers/${widget.userId}');
 
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
-        final promos = data['promos'] as List<dynamic>?;
+        final list = data['vouchers'] as List<dynamic>?;
 
-        if (promos != null) {
-          setState(() {
-            //* Filter only cashback_voucher promos
-            cashbacks = promos
-                .where((p) => p['rewardType'] == 'cashback_voucher')
-                .map((p) => CashbackItem.fromJson(p))
-                .toList();
-          });
+        if (list != null) {
+          vouchers =
+              list.map((e) => CashbackItem.fromJson(e)).toList();
         }
-      } else {
-        debugPrint('Failed to fetch cashback vouchers: ${response.statusCode}');
       }
     } catch (e) {
-      debugPrint('Error fetching cashback vouchers: $e');
+      debugPrint("Voucher fetch error: $e");
     } finally {
-      setState(() => _isLoading = false);
+      setState(() => _loading = false);
     }
   }
 
-  void _selectCashback(CashbackItem? cashback) {
+  void _select(CashbackItem item) {
+    if (item.status != VoucherStatus.available) return;
+
     setState(() {
-      if (cashback == null) {
-        selectedCashbackId = null;
-        useCashback = false;
-      } else {
-        selectedCashbackId = cashback.id;
-      }
+      selectedId = item.id;
     });
 
-    if (cashback != null) {
-      widget.onCashbackSelected?.call({
-        'id': cashback.id,
-        'name': cashback.title,
-        'description': cashback.description,
-        'discountValue': cashback.discountValue,
-        'discountMode': cashback.discountMode,
-        'rewardType': 'cashback_voucher',
-      });
-    } else {
-      widget.onCashbackSelected?.call(null);
-    }
+    widget.onSelected?.call(item);
   }
 
-  Color _getStatusColor(CashbackStatus status) {
-    switch (status) {
-      case CashbackStatus.available:
-        return Colors.green;
-      case CashbackStatus.unavailable:
-        return Colors.red;
-    }
-  }
+  void _clearSelection() {
+    setState(() {
+      selectedId = null;
+      _useCashback = false;
+    });
 
-  String _getStatusText(CashbackStatus status) {
-    switch (status) {
-      case CashbackStatus.available:
-        return 'Tersedia';
-      case CashbackStatus.unavailable:
-        return 'Tidak Berlaku';
-    }
+    widget.onSelected?.call(null);
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_isLoading) {
+    if (_loading) {
       return Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
@@ -199,16 +287,17 @@ class _CashBackCardState extends State<CashBackCard> {
           borderRadius: BorderRadius.circular(12),
         ),
         child: Row(
-          children: [
-            Icon(Icons.card_giftcard, color: const Color(0XFFFE5E00)),
-            const SizedBox(width: 12),
-            const Expanded(
+          children: const [
+            Icon(Icons.card_giftcard, color: Color(0XFFE42A41)),
+            SizedBox(width: 12),
+            Expanded(
               child: Text(
                 'Gunakan Cashback',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                    fontSize: 16, fontWeight: FontWeight.bold),
               ),
             ),
-            const SizedBox(
+            SizedBox(
               width: 20,
               height: 20,
               child: CircularProgressIndicator(strokeWidth: 2),
@@ -218,8 +307,7 @@ class _CashBackCardState extends State<CashBackCard> {
       );
     }
 
-    //* Don't show the card if there are no cashback vouchers
-    if (cashbacks.isEmpty) {
+    if (vouchers.isEmpty) {
       return const SizedBox.shrink();
     }
 
@@ -233,167 +321,66 @@ class _CashBackCardState extends State<CashBackCard> {
         children: [
           Row(
             children: [
-              Icon(Icons.card_giftcard, color: const Color(0XFFFE5E00)),
+              const Icon(Icons.card_giftcard,
+                  color: Color(0XFFE42A41)),
               const SizedBox(width: 12),
               const Expanded(
-                child: Text('Gunakan Cashback',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                child: Text(
+                  'Gunakan Cashback',
+                  style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold),
+                ),
               ),
               Switch(
-                value: useCashback,
+                value: _useCashback,
                 onChanged: (v) {
                   setState(() {
-                    useCashback = v;
+                    _useCashback = v;
                     if (!v) {
-                      selectedCashbackId = null;
-                      _selectCashback(null);
+                      _clearSelection();
                     }
                   });
                 },
                 activeColor: Colors.white,
-                activeTrackColor: Color(0XFF1B75BC),
+                activeTrackColor: const Color(0XFF1B75BC),
                 inactiveThumbColor: Colors.white,
                 inactiveTrackColor: Colors.grey,
               )
             ],
           ),
-          if (useCashback) ...[
-            const Divider(),
-            ...cashbacks.map((cb) {
-              final isSelected = selectedCashbackId == cb.id;
-              final isAvailable = cb.status == CashbackStatus.available;
 
-              return GestureDetector(
-                onTap: isAvailable ? () => _selectCashback(cb) : null,
-                child: Opacity(
-                  opacity: isAvailable ? 1.0 : 0.4,
-                  child: Container(
-                    margin: const EdgeInsets.only(bottom: 12),
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: isSelected
-                            ? const Color(0XFFFE5E00)
-                            : Colors.grey.shade300,
-                        width: isSelected ? 2 : 1,
-                      ),
-                      color: isSelected
-                          ? const Color(0XFFFE5E00).withOpacity(0.05)
-                          : Colors.white,
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          isSelected
-                              ? Icons.radio_button_checked
-                              : Icons.radio_button_off,
-                          color: const Color(0XFFFE5E00),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                cb.title,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 14,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: _getStatusColor(cb.status).withOpacity(0.1),
-                                  borderRadius: BorderRadius.circular(4),
-                                  border: Border.all(
-                                    color: _getStatusColor(cb.status),
-                                  ),
-                                ),
-                                child: Text(
-                                  _getStatusText(cb.status),
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: _getStatusColor(cb.status),
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
+          const SizedBox(height: 16),
 
-                            // Show price ONLY if NOT percentage
-                            if (cb.discountMode != 'percentage')
-                              Text(
-                                Formatter.formatPrice(cb.discountValue),
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
+          if (_useCashback) ...[
+            ...vouchers.map(
+              (v) => _VoucherCard(
+                voucher: v,
+                isSelected: selectedId == v.id,
+                onTap: () => _select(v),
+              ),
+            ),
 
-                            // Show percentage ONLY if percentage mode
-                            if (cb.discountMode == 'percentage')
-                              Text(
-                                '${cb.discountValue}%',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-
-                            // Show max discount if percentage and has cap
-                            if (cb.discountMode == 'percentage' && cb.maximumDiscount != null)
-                              Text(
-                                'Maks ${Formatter.formatPrice(cb.maximumDiscount!)}',
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  color: Colors.grey.shade600,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            }),
-
-            //* Cancel button if cashback is selected
-            if (selectedCashbackId != null) ...[
+            if (selectedId != null) ...[
               const SizedBox(height: 8),
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton(
-                  onPressed: () {
-                    setState(() {
-                      selectedCashbackId = null;
-                      useCashback = false;
-                    });
-                    _selectCashback(null);
-                  },
+                  onPressed: _clearSelection,
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Colors.red,
                     side: BorderSide(color: Colors.red.shade200),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    padding: const EdgeInsets.symmetric(
+                        vertical: 12),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius:
+                          BorderRadius.circular(8),
                     ),
                   ),
                   child: const Text(
                     'Batalkan Cashback',
-                    style: TextStyle(fontWeight: FontWeight.w600),
+                    style: TextStyle(
+                        fontWeight: FontWeight.w600),
                   ),
                 ),
               ),

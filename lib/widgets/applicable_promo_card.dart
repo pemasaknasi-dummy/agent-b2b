@@ -36,6 +36,7 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
   bool _isLoading = true;
   List<Map<String, dynamic>> _promos = [];
   int? _selectedPromoId;
+  bool _showAllPromos = false;
   // ignore: unused_field
   int _voucherDiscount = 0;
   // ignore: unused_field
@@ -83,7 +84,6 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
         if (promos != null) {
           setState(() {
             _promos = promos
-                .where((p) => p['rewardType'] == 'direct_discount')
                 .map((p) => Map<String, dynamic>.from(p))
                 .toList();
           });
@@ -118,11 +118,15 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
 
   Widget _buildPromoItem(Map<String, dynamic> promo) {
     final isSelected = _selectedPromoId == promo['id'];
-    final bool isApplicable = (promo['isApplicable'] ?? false) == true;
+    // final bool isApplicable = (promo['isApplicable'] ?? false) == true;
     final name = promo['name'] ?? '';
     final imageUrl = promo['image'];
     final discount = (promo['discountValue'] as num?)?.toInt() ?? 0;
     final discountMode = promo['discountMode']?.toString();
+
+    //* Check if any promo is selected (to gray out others)
+    final bool hasSelection = _selectedPromoId != null;
+    final bool shouldGrayOut = hasSelection && !isSelected;
 
     _voucherDiscount = discount;
     _voucherDiscountType = discountMode == 'percentage'
@@ -136,159 +140,190 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
       discountText = "Diskon ${Formatter.formatPrice(discount)}";
     }
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: isApplicable ? Colors.white : Colors.grey.shade100,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade200, width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          //* Promo Image
-          if (imageUrl != null)
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: Image.network(
-                imageUrl,
-                width: 70,
-                height: 70,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return Container(
-                    width: 70,
-                    height: 70,
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade200,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Icon(
-                      Icons.local_offer,
-                      color: Colors.grey.shade400,
-                      size: 40,
-                    ),
-                  );
-                },
-              ),
+    return Opacity(
+      opacity: shouldGrayOut ? 0.4 : 1.0,
+      child: GestureDetector(
+        onTap: shouldGrayOut ? null : () {
+          _showPromoDetailModal(promo);
+        },
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 16),
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: isSelected 
+                  ? Colors.green 
+                  : (shouldGrayOut ? Colors.grey.shade300 : Colors.grey.shade300),
+              width: isSelected ? 3 : 1,
             ),
-          
-          const SizedBox(width: 8),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.04),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Stack(
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  //* Promo Image
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: imageUrl != null && imageUrl.isNotEmpty
+                        ? Image.network(
+                            imageUrl,
+                            width: 70,
+                            height: 70,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) {
+                              return Container(
+                                width: 70,
+                                height: 70,
+                                decoration: BoxDecoration(
+                                  color: Colors.grey.shade200,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Icon(
+                                  Icons.local_offer,
+                                  color: Colors.grey.shade400,
+                                  size: 40,
+                                ),
+                              );
+                            },
+                          )
+                        : Container(
+                            width: 70,
+                            height: 70,
+                            decoration: BoxDecoration(
+                              color: Colors.grey.shade200,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Icon(
+                              Icons.local_offer,
+                              color: Colors.grey.shade400,
+                              size: 40,
+                            ),
+                          ),
+                  ),
+                  
+                  const SizedBox(width: 8),
 
-          //* Promo Details
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black87,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                
-                const SizedBox(height: 8),
-                
-                // Discount Badge
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: Colors.green.shade50,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.green.shade200),
-                  ),
-                  child: Text(
-                    discountText,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.green.shade700,
-                    ),
-                  ),
-                ),
-                
-                const SizedBox(height: 8),
-                
-                // Lihat Detail button
-                GestureDetector(
-                  onTap: () => _showPromoDetailModal(promo),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'Lihat Detail',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: const Color(0XFFFE5E00),
-                          fontWeight: FontWeight.w600,
+                  //* Promo Details
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          name,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: isSelected ? Colors.green : Colors.black87,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                         ),
+                        
+                        const SizedBox(height: 8),
+                        
+                        // Discount Badge
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: isSelected 
+                                ? Colors.green.shade50 
+                                : (shouldGrayOut ? Colors.grey.shade100 : Colors.green.shade50),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: isSelected 
+                                  ? Colors.green 
+                                  : (shouldGrayOut ? Colors.grey.shade300 : Colors.green.shade200),
+                            ),
+                          ),
+                          child: Text(
+                            discountText,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: isSelected 
+                                  ? Colors.green.shade700 
+                                  : (shouldGrayOut ? Colors.grey.shade600 : Colors.green.shade700),
+                            ),
+                          ),
+                        ),
+                        
+                        const SizedBox(height: 8),
+                        
+                        // Lihat Detail button
+                        GestureDetector(
+                          onTap: () => _showPromoDetailModal(promo),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'Lihat Detail',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: const Color(0XFFFE5E00),
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Icon(
+                                Icons.keyboard_arrow_down,
+                                color: const Color(0XFFFE5E00),
+                                size: 18,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              
+              //* Close button for selected card (top right)
+              if (isSelected)
+                Positioned(
+                  top: 2,
+                  right: 2,
+                  child: GestureDetector(
+                    onTap: () => _selectPromo(null),
+                    child: Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        color: Colors.black,
+                        shape: BoxShape.circle,
                       ),
-                      const SizedBox(width: 4),
-                      Icon(
-                        Icons.keyboard_arrow_down,
-                        color: const Color(0XFFFE5E00),
-                        size: 18,
+                      child: Icon(
+                        Icons.close,
+                        color: Colors.white,
+                        size: 20,
                       ),
-                    ],
+                    ),
                   ),
                 ),
-              ],
-            ),
+            ],
           ),
-
-          const SizedBox(width: 8),
-
-          //* Klaim Button
-          ElevatedButton(
-            onPressed: (!isApplicable || isSelected)
-                ? null
-                : () => _selectPromo(promo),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0XFFFE5E00),
-              foregroundColor: Colors.white,
-              disabledBackgroundColor: Colors.grey.shade300,
-              disabledForegroundColor: Colors.grey.shade600,
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-              elevation: 0,
-            ),
-            child: Text(
-              isSelected
-                  ? 'Terpilih'
-                  : isApplicable
-                      ? 'Klaim'
-                      : 'Tidak Berlaku',
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
 
   void _showPromoDetailModal(Map<String, dynamic> promo) {
+    final bool isApplicable = (promo['isApplicable'] ?? false) == true;
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => Container(
+      builder: (modalContext) => Container(
         constraints: BoxConstraints(
           maxHeight: MediaQuery.of(context).size.height * 0.85, // Max 85% of screen height
         ),
@@ -373,9 +408,147 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
                     ),
                     
                     const SizedBox(height: 12),
+
+                    //* Promo Info Box (Cashback up to 10%)
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        border: Border.all(color: Colors.grey.shade300),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Column(
+                        children: [
+                          //* Discount header
+                          Text(
+                            promo['discountMode'] == 'percentage'
+                                ? 'Cashback up to ${promo['discountValue']}%'
+                                : 'Cashback ${Formatter.formatPrice((promo['discountValue'] as num?)?.toInt() ?? 0)}',
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          
+                          //* Period info
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Periode Pembelian',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.grey.shade600,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      _formatPeriod(
+                                        promo['purchasePeriodFrom'],
+                                        promo['purchasePeriodTo'],
+                                      ),
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Periode Pemakaian',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.grey.shade600,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      _formatPeriod(
+                                        promo['usagePeriodFrom'],
+                                        promo['usagePeriodTo'],
+                                      ),
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          
+                          const SizedBox(height: 12),
+                          
+                          //* Additional info
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Platform',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.grey.shade600,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    const Text(
+                                      'Mobile',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Peserta Minimum',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.grey.shade600,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      promo['quotaMinimum'] != null
+                                          ? '${promo['quotaMinimum']} Peserta'
+                                          : '1 Peserta',
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 12),
                     
                     const Text(
-                      'Deskripsi:',
+                      'Deskripsi Promo',
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
@@ -411,17 +584,150 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
                         ),
                       },
                     ),
-                    
-                    // Extra bottom padding for better scrolling
-                    const SizedBox(height: 24),
                   ],
                 ),
               ),
             ),
+
+            //* Fixed Bottom Section
+            Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.05),
+                    blurRadius: 10,
+                    offset: const Offset(0, -2),
+                  ),
+                ],
+              ),
+              child: Column(
+                children: [
+                  //* Error message if not applicable
+                  if (!isApplicable)
+                    Container(
+                      margin: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.red,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              Icons.error_outline,
+                              color: Colors.red,
+                              size: 24,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: const [
+                                Text(
+                                  'Waduh, sedikit lagi!',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                SizedBox(height: 2),
+                                Text(
+                                  'Transaksimu belum memenuhi syarat.\nCek detail S&K dulu, yuk!',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  
+                  //* Klaim Button
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: SizedBox(
+                      width: double.infinity,
+                      height: 50,
+                      child: ElevatedButton(
+                        onPressed: () {
+                          if (isApplicable) {
+                            Navigator.pop(modalContext);
+                            _selectPromo(promo);
+                          } else {
+                            Navigator.pop(modalContext);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: const Text(
+                                  'Transaksimu belum memenuhi syarat. Cek detail S&K dulu, yuk!',
+                                ),
+                                backgroundColor: Colors.red,
+                                behavior: SnackBarBehavior.floating,
+                                duration: const Duration(seconds: 4),
+                              ),
+                            );
+                          }
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFFFC107),
+                          foregroundColor: Colors.black87,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          elevation: 0,
+                        ),
+                        child: const Text(
+                          'Klaim',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 30),
           ],
         ),
       ),
     );
+  }
+
+  //* Helper function to format period dates
+  String _formatPeriod(dynamic from, dynamic to) {
+    if (from == null || to == null) return '-';
+    
+    try {
+      final fromDate = DateTime.parse(from.toString());
+      final toDate = DateTime.parse(to.toString());
+      
+      final fromFormatted = '${fromDate.day}';
+      final toFormatted = '${toDate.day}';
+      
+      final months = [
+        '', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+        'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'
+      ];
+      
+      return '$fromFormatted–$toFormatted ${months[toDate.month]} ${toDate.year}';
+    } catch (e) {
+      return '-';
+    }
   }
 
   @override
@@ -450,13 +756,13 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: Colors.red.shade50,
+                color: const Color(0XFFE42A41),
                 shape: BoxShape.circle,
               ),
               child: Icon(
-                Icons.discount,
-                color: const Color(0XFFFE5E00),
-                size: 24,
+                Icons.percent,
+                color: Colors.white,
+                size: 18,
               ),
             ),
             const SizedBox(width: 12),
@@ -478,6 +784,9 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
       );
     }
 
+    //* Determine which promos to show
+    final promosToShow = _showAllPromos ? _promos : _promos.take(2).toList();
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
@@ -495,13 +804,13 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: Colors.red.shade50,
+                  color: const Color(0XFFE42A41),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
-                  Icons.discount,
-                  color: const Color(0XFFFE5E00),
-                  size: 20,
+                  Icons.percent,
+                  color: Colors.white,
+                  size: 18,
                 ),
               ),
               const SizedBox(width: 12),
@@ -515,7 +824,7 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
             ],
           ),
 
-          const SizedBox(height: 10),
+          const SizedBox(height: 20),
 
           //* Promo List
           if (_promos.isEmpty)
@@ -529,7 +838,7 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
                 child: Column(
                   children: [
                     Icon(
-                      Icons.local_offer_outlined,
+                      Icons.percent,
                       size: 48,
                       color: Colors.grey.shade400,
                     ),
@@ -547,7 +856,7 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
             )
           else
             Column(
-              children: _promos.map((promo) => _buildPromoItem(promo)).toList(),
+              children: promosToShow.map((promo) => _buildPromoItem(promo)).toList(),
             ),
 
           //* Cancel Selected Applicable Promo

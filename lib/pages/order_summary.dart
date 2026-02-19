@@ -57,7 +57,7 @@ class _OrderSummaryState extends State<OrderSummary> {
   Map<String, dynamic>? _selectedPromo;
   Map<String, dynamic>? _selectedApplicablePromo;
   // ignore: unused_field
-  Map<String, dynamic>? _selectedCashback;
+  CashbackItem? _selectedCashback;
   DiscountType _voucherDiscountType = DiscountType.fixed;
   Map<String, dynamic>? _summaryPriceData;
   bool _isLoadingSummaryPrice = false;
@@ -188,6 +188,16 @@ class _OrderSummaryState extends State<OrderSummary> {
       _maximumDiscount = null;
     });
   }
+
+  void _clearCashback() {
+    _selectedCashback = null;
+    _activePromoSource = null;
+    _selectedVoucherId = null;
+    _voucherDiscount = 0;
+    _maximumDiscount = null;
+    _voucherDiscountType = DiscountType.fixed;
+  }
+
 
   Widget _buildAppliedPromoCard() {
     final discount = (_selectedPromo?["discountValue"] as num?)?.toInt() ?? 0;
@@ -767,63 +777,65 @@ class _OrderSummaryState extends State<OrderSummary> {
 
             const SizedBox(height: 16),
 
-            CashBackCard(
-              tripId: widget.trip.id,
-              date: widget.selectedDate != null 
-                  ? DateFormat('yyyy-MM-dd').format(widget.selectedDate!.date)
-                  : null,
-              participantCount: widget.totalOrder,
-              selectedCashbackId: _activePromoSource == PromoSource.cashback 
-                  ? _selectedVoucherId 
-                  : null,
-              onCashbackSelected: (cashback) {
-                setState(() {
-                  if (cashback == null) {
-                    // Clear cashback selection
-                    _selectedCashback = null;
-                    _activePromoSource = null;
-                    _selectedVoucherId = null;
-                    _voucherDiscount = 0;
-                    _maximumDiscount = null;
-                    _voucherDiscountType = DiscountType.fixed;
-                    return;
-                  }
-
-                  //* Clear other promo types first
-                  _selectedPromo = null;
-                  _selectedApplicablePromo = null;
-                  
-                  //* Set cashback as active source
-                  _activePromoSource = PromoSource.cashback;
-                  _selectedCashback = cashback;
-                  _selectedVoucherId = cashback['id'] as int?;
-
-                  //* Parse discount details
-                  final discountMode = cashback['discountMode']?.toString();
-                  _voucherDiscountType = discountMode == 'percentage'
-                      ? DiscountType.percentage
-                      : DiscountType.fixed;
-                  
-                  //* For cashback, use discountValue (not estimatedDiscount)
-                  _voucherDiscount = (cashback['discountValue'] as num?)?.toInt() ?? 0;
-                  
-                  //* Parse maximumDiscount (can be null, string, or number)
-                  final maxDiscount = cashback['maximumDiscount'];
-                  if (maxDiscount != null) {
-                    if (maxDiscount is num) {
-                      _maximumDiscount = maxDiscount.toInt();
-                    } else if (maxDiscount is String && maxDiscount.isNotEmpty) {
-                      _maximumDiscount = int.tryParse(maxDiscount);
-                    } else {
-                      _maximumDiscount = null;
-                    }
-                  } else {
-                    _maximumDiscount = null;
-                  }
-                });
-                _fetchSummaryPrice();
-              },
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFE3F2FD),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  const Icon(
+                    Icons.info_outline,
+                    color: Color(0xFF2F80ED),
+                    size: 20,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      "Gunakan promo atau cashback di setiap transaksi. Pilih keuntungan terbaikmu karena keduanya tidak dapat digabungkan dalam satu pembelian.",
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey.shade800,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
+
+            const SizedBox(height: 16),
+
+            if (_userId != null)
+              CashBackCard(
+                userId: _userId!,
+                selectedId: _activePromoSource == PromoSource.cashback
+                    ? _selectedVoucherId
+                    : null,
+                onSelected: (CashbackItem? voucher) {
+                  setState(() {
+                    if (voucher == null) {
+                      _clearCashback();
+                      return;
+                    }
+
+                    // Clear other promo sources
+                    _selectedPromo = null;
+                    _selectedApplicablePromo = null;
+
+                    _activePromoSource = PromoSource.cashback;
+                    _selectedVoucherId = voucher.id;
+                    _selectedCashback = voucher;
+
+                    // Cashback is ALWAYS fixed amount
+                    _voucherDiscountType = DiscountType.fixed;
+                    _voucherDiscount = voucher.voucherAmount;
+                  });
+
+                  _fetchSummaryPrice();
+                },
+              ),
 
             const SizedBox(height: 16),
 
@@ -939,6 +951,65 @@ class _OrderSummaryState extends State<OrderSummary> {
           : Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          //* Floating Promo Message (appears when promo selected)
+          if (_selectedApplicablePromo != null && _activePromoSource == PromoSource.applicable)
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    Colors.green.shade400,
+                    Colors.blue.shade500,
+                  ],
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                ),
+                borderRadius: BorderRadius.only(
+                  topLeft: Radius.circular(10),
+                  topRight: Radius.circular(10),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.2),
+                    blurRadius: 8,
+                    offset: const Offset(0, -2),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  //* Icon
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.2),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.percent,
+                      color: Colors.white,
+                      size: 24,
+                    ),
+                  ),
+                  
+                  const SizedBox(width: 12),
+                  
+                  //* Message
+                  Expanded(
+                    child: Text(
+                      'Kamu akan berpotensi mendapatkan cashback sebesar ${Formatter.formatPrice(totalDiscountAmount)}',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+          //* Bottom Bar
           OrderSummaryBottomBar(
             title: "Total Harga",
             buttonPriceDetail: "Detail Harga",

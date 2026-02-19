@@ -3,27 +3,27 @@ import 'package:flutter/material.dart';
 import 'package:travel_buddies_apps/helpers/formatter.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 
-enum CashbackStatus { tersedia, terpakai, kadaluwarsa }
+enum CashbackStatus { available, unavailable }
 
 class CashbackItem {
   final int id;
   final String title;
   final String description;
-  final int amount;
   final String? image;
   final CashbackStatus status;
   final String discountMode;
   final int discountValue;
+  final int? maximumDiscount;
 
   CashbackItem({
     required this.id,
     required this.title,
     required this.description,
-    required this.amount,
     this.image,
     required this.status,
     required this.discountMode,
     required this.discountValue,
+    this.maximumDiscount,
   });
 
   factory CashbackItem.fromJson(Map<String, dynamic> json) {
@@ -31,21 +31,31 @@ class CashbackItem {
       id: json['id'] as int,
       title: json['name'] ?? 'Cashback',
       description: json['description'] ?? '',
-      amount: (json['estimatedDiscount'] as num?)?.toInt() ?? 0,
       image: json['image']?.toString(),
       status: _parseStatus(json),
       discountMode: json['discountMode']?.toString() ?? 'fix-amount',
       discountValue: (json['discountValue'] as num?)?.toInt() ?? 0,
+      maximumDiscount: _parseMaxDiscount(json['maximumDiscount']),
     );
   }
 
   static CashbackStatus _parseStatus(Map<String, dynamic> json) {
     final isApplicable = json['isApplicable'] ?? false;
-    final isUsed = json['isUsed'] ?? false;
     
-    if (isUsed) return CashbackStatus.terpakai;
-    if (!isApplicable) return CashbackStatus.kadaluwarsa;
-    return CashbackStatus.tersedia;
+    if (isApplicable) {
+      return CashbackStatus.available;
+    } else {
+      return CashbackStatus.unavailable;
+    }
+  }
+
+  static int? _parseMaxDiscount(dynamic maxDiscount) {
+    if (maxDiscount == null) return null;
+    if (maxDiscount is num) return maxDiscount.toInt();
+    if (maxDiscount is String && maxDiscount.isNotEmpty) {
+      return int.tryParse(maxDiscount);
+    }
+    return null;
   }
 }
 
@@ -154,7 +164,6 @@ class _CashBackCardState extends State<CashBackCard> {
         'description': cashback.description,
         'discountValue': cashback.discountValue,
         'discountMode': cashback.discountMode,
-        'estimatedDiscount': cashback.amount,
         'rewardType': 'cashback_voucher',
       });
     } else {
@@ -164,23 +173,19 @@ class _CashBackCardState extends State<CashBackCard> {
 
   Color _getStatusColor(CashbackStatus status) {
     switch (status) {
-      case CashbackStatus.tersedia:
+      case CashbackStatus.available:
         return Colors.green;
-      case CashbackStatus.terpakai:
-        return Colors.orange;
-      case CashbackStatus.kadaluwarsa:
+      case CashbackStatus.unavailable:
         return Colors.red;
     }
   }
 
   String _getStatusText(CashbackStatus status) {
     switch (status) {
-      case CashbackStatus.tersedia:
+      case CashbackStatus.available:
         return 'Tersedia';
-      case CashbackStatus.terpakai:
-        return 'Terpakai';
-      case CashbackStatus.kadaluwarsa:
-        return 'Kadaluwarsa';
+      case CashbackStatus.unavailable:
+        return 'Tidak Berlaku';
     }
   }
 
@@ -255,13 +260,13 @@ class _CashBackCardState extends State<CashBackCard> {
           if (useCashback) ...[
             const Divider(),
             ...cashbacks.map((cb) {
-              final disabled = cb.status != CashbackStatus.tersedia;
               final isSelected = selectedCashbackId == cb.id;
+              final isAvailable = cb.status == CashbackStatus.available;
 
               return GestureDetector(
-                onTap: disabled ? null : () => _selectCashback(cb),
+                onTap: isAvailable ? () => _selectCashback(cb) : null,
                 child: Opacity(
-                  opacity: disabled ? 0.4 : 1,
+                  opacity: isAvailable ? 1.0 : 0.4,
                   child: Container(
                     margin: const EdgeInsets.only(bottom: 12),
                     padding: const EdgeInsets.all(10),
@@ -326,18 +331,33 @@ class _CashBackCardState extends State<CashBackCard> {
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            Text(
-                              Formatter.formatPrice(cb.amount),
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 14,
+
+                            // Show price ONLY if NOT percentage
+                            if (cb.discountMode != 'percentage')
+                              Text(
+                                Formatter.formatPrice(cb.discountValue),
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
-                            ),
+
+                            // Show percentage ONLY if percentage mode
                             if (cb.discountMode == 'percentage')
                               Text(
                                 '${cb.discountValue}%',
                                 style: TextStyle(
-                                  fontSize: 11,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+
+                            // Show max discount if percentage and has cap
+                            if (cb.discountMode == 'percentage' && cb.maximumDiscount != null)
+                              Text(
+                                'Maks ${Formatter.formatPrice(cb.maximumDiscount!)}',
+                                style: TextStyle(
+                                  fontSize: 10,
                                   color: Colors.grey.shade600,
                                 ),
                               ),

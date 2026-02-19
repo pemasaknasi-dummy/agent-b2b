@@ -2,7 +2,9 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_html/flutter_html.dart';
+import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:travel_buddies_apps/helpers/formatter.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 
 class PromoPage extends StatefulWidget {
@@ -20,33 +22,18 @@ class PromoPage extends StatefulWidget {
 }
 
 class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMixin {
-  // ignore: unused_field
   bool _isSearching = false;
-  // ignore: unused_field
   bool _isLoadingPromos = false;
+  // ignore: unused_field
+  bool _isLoadingVouchers = false;
   int? _userId;
   String? _promoError;
   
   List<Map<String, dynamic>> _filteredPromos = [];
-  // ignore: unused_field
   List<Map<String, dynamic>> _allPromos = [];
-  // ignore: unused_field
   List<Map<String, dynamic>> _myVouchers = [];
 
-  List<Map<String, dynamic>> get _voucherPromos {
-    return _allPromos
-        .where((promo) => promo['rewardType'] == 'cashback_voucher')
-        .toList();
-  }
-
-  List<Map<String, dynamic>> get _directDiscountPromos {
-    return _allPromos
-        .where((promo) => promo['rewardType'] == 'direct_discount')
-        .toList();
-  }
-
   final TextEditingController _promoCodeController = TextEditingController();
-
   late TabController _tabController;
   // ignore: unused_field
   int _currentTabIndex = 0;
@@ -65,6 +52,7 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
     _loadUserId();
     if (!widget.showAppBar) {
       _loadAllPromos();
+      _loadMyVouchers();
     }
   }
 
@@ -73,6 +61,11 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
     _promoCodeController.dispose();
     _tabController.dispose();
     super.dispose();
+  }
+
+  String formatIndoDate(String dateString) {
+    final dateTime = DateTime.parse(dateString);
+    return DateFormat('dd MMM yyyy', 'id_ID').format(dateTime);
   }
 
   Future<void> _loadUserId() async {
@@ -139,10 +132,14 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
   }
 
   Future<void> _loadMyVouchers() async {
+    setState(() {
+      _isLoadingVouchers = true;
+    });
+
     if (_userId == null) return;
 
     try {
-      final response = await ApiService.get('/promos/by-users/$_userId');
+      final response = await ApiService.get('/promos/vouchers/$_userId');
 
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
@@ -162,10 +159,20 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
           _myVouchers = vouchersList
               .map((v) => Map<String, dynamic>.from(v))
               .toList();
+          _isLoadingVouchers = false;
+        });
+      } else {
+        setState(() {
+          _myVouchers = [];
+          _isLoadingVouchers = false;
         });
       }
     } catch (e) {
       debugPrint("Error loading my vouchers: $e");
+      setState(() {
+        _myVouchers = [];
+        _isLoadingVouchers = false;
+      });
     }
   }
 
@@ -557,7 +564,7 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
       );
     }
 
-    if (_voucherPromos.isEmpty) {
+    if (_myVouchers.isEmpty) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(32),
@@ -583,7 +590,7 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
       );
     }
 
-    return _buildPromoList(_voucherPromos, simpleView: true);
+    return _buildVoucherList(_myVouchers, simpleView: true);
   }
 
   Widget _buildPromoListTab() {
@@ -591,7 +598,7 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
       return const Center(child: CircularProgressIndicator());
     }
 
-    if (_directDiscountPromos.isEmpty) {
+    if (_allPromos.isEmpty) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(32),
@@ -617,7 +624,7 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
       );
     }
 
-    return _buildPromoList(_directDiscountPromos, simpleView: true,);
+    return _buildPromoList(_allPromos, simpleView: true,);
   }
 
   Widget _buildPromoList(
@@ -773,6 +780,188 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
     );
   }
 
+  Widget _buildVoucherList(
+    List<Map<String, dynamic>> vouchers, {
+    bool simpleView = false,
+  }) {
+    return ListView.builder(
+      physics: const ClampingScrollPhysics(),
+      itemCount: vouchers.length,
+      itemBuilder: (context, index) {
+        final promo = vouchers[index];
+        return Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: _buildVoucherItem(promo, simpleView: simpleView,),
+        );
+      },
+    );
+  }
+
+  Widget _buildVoucherItem(
+    Map<String, dynamic> voucher, {
+    bool simpleView = false,
+  }) {
+    final name = voucher['promo']['name'] ?? '';
+    final imageUrl = voucher['promo']['image'];
+
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey.shade200, width: 1),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          //* Promo Image
+          if (imageUrl != null)
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Image.network(
+                imageUrl,
+                width: 70,
+                height: 70,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) {
+                  return Container(
+                    width: 70,
+                    height: 70,
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade200,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Icon(
+                      Icons.local_offer,
+                      color: Colors.grey.shade400,
+                      size: 40,
+                    ),
+                  );
+                },
+              ),
+            ),
+          
+          const SizedBox(width: 8),
+
+          //* Promo Details
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black87,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                
+                const SizedBox(height: 8),
+                
+                GestureDetector(
+                  onTap: () => _showVoucherDetailModal(voucher),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: const [
+                      Text(
+                        'Lihat Detail',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: Color(0XFFFE5E00),
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      SizedBox(width: 4),
+                      Icon(
+                        Icons.keyboard_arrow_down,
+                        color: Color(0XFFFE5E00),
+                        size: 18,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(width: 8),
+
+          //* Klaim Button
+          if (!simpleView) ...[
+            const SizedBox(width: 8),
+            ElevatedButton(
+              onPressed: () {
+                if (widget.showAppBar) {
+                  Navigator.pop(context, voucher);
+                } else {
+                  _showVoucherClaimDialog(voucher);
+                }
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0XFFFE5E00),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                elevation: 0,
+              ),
+              child: const Text(
+                'Klaim',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ]
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDetailItem({
+    required String title,
+    required String value,
+    bool alignEnd = false,
+  }) {
+    return Expanded(
+      child: Column(
+        crossAxisAlignment:
+            alignEnd ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: TextStyle(
+              fontSize: 13,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            value,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _showPromoDetailModal(Map<String, dynamic> promo) {
     showModalBottomSheet(
       context: context,
@@ -857,6 +1046,206 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
                     Text(
                       promo['name'] ?? '',
                       style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    
+                    const SizedBox(height: 12),
+                    
+                    const Text(
+                      'Deskripsi Promo',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    Html(
+                      data: promo['description'] ?? '',
+                      style: {
+                        "body": Style(
+                          margin: Margins.zero,
+                          padding: HtmlPaddings.zero,
+                        ),
+                      },
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade50,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: Colors.grey.shade300,
+                          width: 1,
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+
+                          //* Title
+                          if (promo['discountMode'] == 'percentage')
+                            Text(
+                              "Diskon up to ${promo['discountValue']}%",
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          
+                          if (promo['discountMode'] == 'fixed')
+                            Text(
+                              "Diskon up to ${Formatter.formatPrice(promo['discountValue'])}",
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+
+                          const SizedBox(height: 16),
+
+                          //* First Row
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              _buildDetailItem(
+                                title: "Periode Pembelian",
+                                value: 
+                                "${formatIndoDate(promo['purchasePeriodFrom'])} - "
+                                "${formatIndoDate(promo['purchasePeriodTo'])}",
+                              ),
+                              _buildDetailItem(
+                                title: "Periode Pemakaian",
+                                value: 
+                                "${formatIndoDate(promo['usagePeriodFrom'])} - "
+                                "${formatIndoDate(promo['usagePeriodTo'])}",
+                                alignEnd: true,
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    
+                    const SizedBox(height: 12),
+                    
+                    const Text(
+                      'Syarat & Ketentuan',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    Html(
+                      data: promo['terms'] ?? '',
+                      style: {
+                        "body": Style(
+                          margin: Margins.zero,
+                          padding: HtmlPaddings.zero,
+                        ),
+                      },
+                    ),
+                    
+                    // Extra bottom padding for better scrolling
+                    const SizedBox(height: 24),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showVoucherDetailModal(Map<String, dynamic> voucher) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => Container(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * 0.85,
+        ),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            //* Fixed Header
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 20, 16, 16),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Detail Promo',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close),
+                    splashRadius: 20,
+                  ),
+                ],
+              ),
+            ),
+            
+            //* Divider
+            Divider(
+              height: 1,
+              thickness: 1,
+              color: Colors.grey.shade200,
+            ),
+            
+            //* Scrollable Content
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Promo Image
+                    if (voucher['promo']['image'] != null)
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: Image.network(
+                          voucher['promo']['image'],
+                          width: double.infinity,
+                          height: 150,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            return Container(
+                              width: double.infinity,
+                              height: 150,
+                              decoration: BoxDecoration(
+                                color: Colors.grey.shade200,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Icon(
+                                Icons.local_offer,
+                                size: 48,
+                                color: Colors.grey.shade400,
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    
+                    const SizedBox(height: 16),
+                    
+                    Text(
+                      voucher['promo']['name'] ?? '',
+                      style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                       ),
@@ -873,27 +1262,7 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
                     ),
                     const SizedBox(height: 4),
                     Html(
-                      data: promo['description'] ?? '',
-                      style: {
-                        "body": Style(
-                          margin: Margins.zero,
-                          padding: HtmlPaddings.zero,
-                        ),
-                      },
-                    ),
-                    
-                    const SizedBox(height: 12),
-                    
-                    const Text(
-                      'Syarat & Ketentuan:',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Html(
-                      data: promo['terms'] ?? '',
+                      data: voucher['promo']['description'] ?? '',
                       style: {
                         "body": Style(
                           margin: Margins.zero,
@@ -920,6 +1289,35 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
       builder: (context) => AlertDialog(
         title: const Text("Klaim Voucher"),
         content: Text("Apakah Anda ingin mengklaim voucher ${promo['name']}?"),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text("Batal"),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(context);
+              // TODO: Implement claim voucher API call
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text("Voucher berhasil diklaim!"),
+                  backgroundColor: Colors.green,
+                ),
+              );
+            },
+            child: const Text("Klaim"),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showVoucherClaimDialog(Map<String, dynamic> voucher) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text("Klaim Voucher"),
+        content: Text("Apakah Anda ingin mengklaim voucher ${voucher['promo']['name']}?"),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),

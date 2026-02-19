@@ -577,6 +577,44 @@ class ApiService {
     return response;
   }
 
+  //* Get summary price for order (add-ons, promo, slots)
+  static Future<Map<String, dynamic>?> getSummaryPrice(Map<String, dynamic> body) async {
+    try {
+      await _ensureTokenValid();
+      final token = await _getAccessToken();
+      final url = Uri.parse("$baseUrl/bookings/summary-price");
+
+      var response = await http.post(
+        url,
+        headers: _headers(token),
+        body: jsonEncode(body),
+      );
+
+      if (response.statusCode == 401 || response.statusCode == 403) {
+        final refreshed = await refreshTokenFlow();
+        if (refreshed) {
+          final newToken = await _getAccessToken();
+          response = await http.post(
+            url,
+            headers: _headers(newToken),
+            body: jsonEncode(body),
+          );
+        }
+      }
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = jsonDecode(response.body);
+        return data is Map<String, dynamic> ? data : null;
+      }
+
+      debugPrint("Failed to get summary price: ${response.statusCode} → ${response.body}");
+      return null;
+    } catch (e) {
+      debugPrint("Error fetching summary price: $e");
+      return null;
+    }
+  }
+
   //* Helper to handle booking response
   static Map<String, dynamic>? _handleBookingResponse(http.Response response) {
     try {

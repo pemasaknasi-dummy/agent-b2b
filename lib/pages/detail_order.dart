@@ -88,6 +88,7 @@ class _DetailOrderState extends State<DetailOrder> {
     final prefs = await SharedPreferences.getInstance();
     _userId = prefs.getInt("userId");
     token = prefs.getString("auth_token");
+    print("Token: $token");
 
     if (_userId == null) {
       setState(() {

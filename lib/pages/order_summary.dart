@@ -46,21 +46,24 @@ enum PromoSource { code, applicable, cashback }
 
 class _OrderSummaryState extends State<OrderSummary> {
   PromoSource? _activePromoSource;
+  // ignore: unused_field
+  CashbackItem? _selectedCashback;
+  DiscountType _voucherDiscountType = DiscountType.fixed;
+
   bool _showError = false;
   bool _isLoading = true;
   int? _userId;
+  bool _isLoadingSummaryPrice = false;
+
   int _addOnTotal = 0;
   int totalOrder = 4;
   int? _selectedVoucherId;
   int _voucherDiscount = 0;
   int? _maximumDiscount; //* Maximum discount cap for percentage discounts
+
+  Map<String, dynamic>? _summaryPriceData;
   Map<String, dynamic>? _selectedPromo;
   Map<String, dynamic>? _selectedApplicablePromo;
-  // ignore: unused_field
-  CashbackItem? _selectedCashback;
-  DiscountType _voucherDiscountType = DiscountType.fixed;
-  Map<String, dynamic>? _summaryPriceData;
-  bool _isLoadingSummaryPrice = false;
   Map<String, String>? selectedPayment;
   List<Map<String, dynamic>> selectedAddOns = [];
   List<Map<String, dynamic>> participantList = [];
@@ -84,9 +87,15 @@ class _OrderSummaryState extends State<OrderSummary> {
     return widget.trip.price;
   }
 
-  int get calculatedTripPrice {
-    return unitPrice * widget.totalOrder;
+  int get serverDiscount {
+    return (_summaryPriceData?['discountValue'] as num?)?.toInt() ?? 0;
   }
+
+  int get serverTotalAmount {
+    return (_summaryPriceData?['totalAmount'] as num?)?.toInt() ?? 0;
+  }
+
+  bool get hasServerData => _summaryPriceData != null;
 
   final List<TextEditingController> pesertaControllers =
     List.generate(4, (_) => TextEditingController());
@@ -505,48 +514,11 @@ class _OrderSummaryState extends State<OrderSummary> {
     final pemesan = widget.pemesanData;
 
     //* Use calculated trip price instead of widget.totalTripPrice
-    final int baseTripPrice = calculatedTripPrice;
+    final int baseTripPrice = serverTotalAmount;
 
     //* Calculate discount amount based on type (percentage or fixed)
     final int subtotal = baseTripPrice + _addOnTotal;
-
-    int discountPerPax = 0;
-    int totalDiscountAmount = 0;
-
-    if (_voucherDiscount > 0) {
-      //* Calculate discount per participant (same logic for both promo codes and applicable promos)
-      if (_voucherDiscountType == DiscountType.percentage) {
-        //* Calculate percentage discount per participant (based on unitPrice only)
-        discountPerPax = (unitPrice * _voucherDiscount / 100).round();
-        
-        //* Apply maximumDiscount cap per participant if set
-        if (_maximumDiscount != null && discountPerPax > _maximumDiscount!) {
-          discountPerPax = _maximumDiscount!;
-        }
-        
-        //* Total discount = discount per pax × number of participants
-        totalDiscountAmount = discountPerPax * widget.totalOrder;
-      } else {
-        //* Fixed amount discount per participant (for both promo codes and applicable promos)
-        discountPerPax = _voucherDiscount;
-        totalDiscountAmount = discountPerPax * widget.totalOrder;
-      }
-    }
-    
-    // Safety guard: never exceed subtotal (but keep original discountPerPax for display)
-    final int originalTotalDiscount = totalDiscountAmount;
-    totalDiscountAmount = totalDiscountAmount.clamp(0, subtotal);
-
-    //* Only recalculate per pax discount if total was clamped AND it's a percentage discount
-    //* For fixed amount discounts, keep the original per-pax value for display
-    if (totalDiscountAmount < originalTotalDiscount && widget.totalOrder > 0) {
-      if (_voucherDiscountType == DiscountType.percentage) {
-        discountPerPax = (totalDiscountAmount / widget.totalOrder).floor();
-      }
-      //* For fixed amount, keep discountPerPax as is (original value)
-    }
-    
-    final int discountedTotal = subtotal - totalDiscountAmount;
+    final int discountedTotal = subtotal - serverDiscount;
 
     final String formattedDate = widget.selectedDate != null
         ? DateFormat('dd/MM/yyyy', 'id_ID').format(widget.selectedDate!.date)
@@ -847,19 +819,26 @@ class _OrderSummaryState extends State<OrderSummary> {
 
             //* Applicable Promo
             ApplicablePromoCard(
-              isDisabled: _activePromoSource == PromoSource.code && _selectedPromo != null,
-              isCodePromoDisabled: _activePromoSource == PromoSource.applicable &&
-                  _selectedApplicablePromo != null,
               tripId: widget.trip.id,
               date: widget.selectedDate != null 
                   ? DateFormat('yyyy-MM-dd').format(widget.selectedDate!.date)
                   : null,
               participantCount: widget.totalOrder,
-              selectedPromoId: _selectedVoucherId,
+              selectedPromoId: _activePromoSource == PromoSource.applicable 
+                  ? _selectedVoucherId 
+                  : null,
+              isDisabled: _activePromoSource == PromoSource.code && _selectedPromo != null ||
+                          _activePromoSource == PromoSource.cashback && _selectedCashback != null,
+              isCodePromoDisabled: _activePromoSource == PromoSource.applicable && _selectedApplicablePromo != null ||
+                                   _activePromoSource == PromoSource.cashback && _selectedCashback != null,
+
+              //* Handle promo from PromoPage
               onCodePromoSelected: (promo) {
                 setState(() {
                   if (promo == null) {
+                    //* Clear all promos
                     _selectedPromo = null;
+                    _selectedApplicablePromo = null;
                     _activePromoSource = null;
                     _selectedVoucherId = null;
                     _voucherDiscount = 0;
@@ -868,13 +847,29 @@ class _OrderSummaryState extends State<OrderSummary> {
                     return;
                   }
 
-                  //* Clear applicable promo first
-                  _selectedApplicablePromo = null;
-                  _activePromoSource = PromoSource.code;
+                  //* CRITICAL: Check if this is a CODE promo or APPLICABLE promo
+                  final isCodePromo = promo['_isCodePromo'] == true;
 
-                  _selectedPromo = promo;
-                  _selectedVoucherId = promo['id'] as int?;
+                  if (isCodePromo) {
+                    // Code Promo Flow
+                    _selectedApplicablePromo = null;
+                    _selectedCashback = null;
+                    
+                    _activePromoSource = PromoSource.code;
+                    _selectedPromo = promo;
+                    _selectedVoucherId = promo['id'] as int?;
+                    
+                  } else {
+                    // Applicable Promo Flow
+                    _selectedPromo = null;
+                    _selectedCashback = null;
+                    
+                    _activePromoSource = PromoSource.applicable;
+                    _selectedApplicablePromo = promo;
+                    _selectedVoucherId = promo['id'] as int?;
+                  }
 
+                  // Parse discount details (same for both types)
                   final discountMode = promo['discountMode']?.toString();
                   _voucherDiscountType = discountMode == 'percentage'
                       ? DiscountType.percentage
@@ -897,12 +892,13 @@ class _OrderSummaryState extends State<OrderSummary> {
                 });
                 _fetchSummaryPrice();
               },
+
+              //* Handle promo selected directly from ApplicablePromoCard list
               onPromoSelected: (promo) {
                 setState(() {
                   if (promo == null) {
                     _selectedApplicablePromo = null;
                     _activePromoSource = null;
-
                     _selectedVoucherId = null;
                     _voucherDiscount = 0;
                     _maximumDiscount = null;
@@ -912,6 +908,7 @@ class _OrderSummaryState extends State<OrderSummary> {
 
                   //* Clear code promo first
                   _selectedPromo = null;
+                  _selectedCashback = null;
                   _activePromoSource = PromoSource.applicable;
 
                   _selectedApplicablePromo = promo;
@@ -954,19 +951,19 @@ class _OrderSummaryState extends State<OrderSummary> {
           //* Floating Promo Message (appears when promo selected)
           if (_selectedApplicablePromo != null && _activePromoSource == PromoSource.applicable)
             Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
-                    Colors.green.shade400,
-                    Colors.blue.shade500,
+                    Color(0XFF009F0B),
+                    Color(0XFF026FFE),
                   ],
                   begin: Alignment.centerLeft,
                   end: Alignment.centerRight,
                 ),
                 borderRadius: BorderRadius.only(
-                  topLeft: Radius.circular(10),
-                  topRight: Radius.circular(10),
+                  topLeft: Radius.circular(16),
+                  topRight: Radius.circular(16),
                 ),
                 boxShadow: [
                   BoxShadow(
@@ -979,29 +976,18 @@ class _OrderSummaryState extends State<OrderSummary> {
               child: Row(
                 children: [
                   //* Icon
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.2),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.percent,
-                      color: Colors.white,
-                      size: 24,
-                    ),
-                  ),
-                  
-                  const SizedBox(width: 12),
+                  Image.asset("assets/icons/icon_banner_promo.png", height: 30),
+
+                  const SizedBox(width: 5),
                   
                   //* Message
                   Expanded(
                     child: Text(
-                      'Kamu akan berpotensi mendapatkan cashback sebesar ${Formatter.formatPrice(totalDiscountAmount)}',
+                      'Kamu akan berpotensi mendapatkan cashback sebesar ${Formatter.formatPrice(serverDiscount)}',
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
                   ),

@@ -50,10 +50,8 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
     });
 
     _loadUserId();
-    if (!widget.showAppBar) {
-      _loadAllPromos();
-      _loadMyVouchers();
-    }
+    _loadAllPromos();
+    _loadMyVouchers();
   }
 
   @override
@@ -485,19 +483,54 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
           ),
         ),
 
-        const SizedBox(height: 10),
-
         Expanded(
-          child: _buildPromoList(_filteredPromos),
+          child: _buildSearchResultsContent(),
         ),
       ],
     );
   }
 
+  Widget _buildSearchResultsContent() {
+    //* If user has searched and we have results
+    if (_filteredPromos.isNotEmpty) {
+      return _buildPromoList(_filteredPromos, simpleView: false);
+    }
+    
+    //* If user has searched but no results (and there's an error)
+    if (_promoError != null && _promoCodeController.text.isNotEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.search_off,
+                size: 80,
+                color: Colors.grey.shade400,
+              ),
+              const SizedBox(height: 16),
+              Text(
+                _promoError!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 16,
+                  color: Colors.grey,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    
+    return _buildPromoList(_allPromos, simpleView: false);
+  }
+
   Widget _buildMainView() {
     return Column(
       children: [
-        // Tab Bar
+        //* Tab Bar
         Container(
           decoration: BoxDecoration(
             color: Colors.white,
@@ -526,7 +559,7 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
           ),
         ),
 
-        // Tab Content
+        //* Tab Content
         Expanded(
           child: TabBarView(
             controller: _tabController,
@@ -624,13 +657,15 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
       );
     }
 
-    return _buildPromoList(_allPromos, simpleView: true,);
+    return _buildPromoList(_allPromos, simpleView: true);
   }
 
   Widget _buildPromoList(
     List<Map<String, dynamic>> promos, {
     bool simpleView = false,
   }) {
+    final bool isFromSearch = (promos == _filteredPromos && _filteredPromos.isNotEmpty);
+
     return ListView.builder(
       physics: const ClampingScrollPhysics(),
       itemCount: promos.length,
@@ -641,7 +676,11 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
             color: Colors.white,
             borderRadius: BorderRadius.circular(12),
           ),
-          child: _buildPromoItem(promo, simpleView: simpleView,),
+          child: _buildPromoItem(
+            promo,
+            simpleView: simpleView,
+            isFromSearch: isFromSearch,
+          ),
         );
       },
     );
@@ -650,11 +689,13 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
   Widget _buildPromoItem(
     Map<String, dynamic> promo, {
     bool simpleView = false,
+    bool isFromSearch = false,
   }) {
     final name = promo['name'] ?? '';
     final imageUrl = promo['image'];
 
     return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
         color: Colors.white,
@@ -698,7 +739,7 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
               ),
             ),
           
-          const SizedBox(width: 8),
+          const SizedBox(width: 12),
 
           //* Promo Details
           Expanded(
@@ -708,7 +749,7 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
                 Text(
                   name,
                   style: const TextStyle(
-                    fontSize: 12,
+                    fontSize: 14,
                     fontWeight: FontWeight.bold,
                     color: Colors.black87,
                   ),
@@ -747,20 +788,19 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
           const SizedBox(width: 8),
 
           //* Klaim Button
-          if (!simpleView) ...[
-            const SizedBox(width: 8),
+          if (!simpleView)
             ElevatedButton(
               onPressed: () {
-                if (widget.showAppBar) {
-                  Navigator.pop(context, promo);
-                } else {
-                  _showPromoClaimDialog(promo);
-                }
+                // Add flag to distinguish code promo from applicable promo
+                final promoWithFlag = Map<String, dynamic>.from(promo);
+                promoWithFlag['_isCodePromo'] = isFromSearch;
+
+                Navigator.pop(context, promoWithFlag);
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0XFFFE5E00),
                 foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
@@ -769,12 +809,11 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
               child: const Text(
                 'Klaim',
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: 13,
                   fontWeight: FontWeight.bold,
                 ),
               ),
             ),
-          ]
         ],
       ),
     );
@@ -1246,7 +1285,7 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
                     Text(
                       voucher['promo']['name'] ?? '',
                       style: const TextStyle(
-                        fontSize: 18,
+                        fontSize: 20,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -1254,10 +1293,10 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
                     const SizedBox(height: 12),
                     
                     const Text(
-                      'Deskripsi:',
+                      'Deskripsi Voucher',
                       style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -1279,35 +1318,6 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  void _showPromoClaimDialog(Map<String, dynamic> promo) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text("Klaim Voucher"),
-        content: Text("Apakah Anda ingin mengklaim voucher ${promo['name']}?"),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text("Batal"),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pop(context);
-              // TODO: Implement claim voucher API call
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text("Voucher berhasil diklaim!"),
-                  backgroundColor: Colors.green,
-                ),
-              );
-            },
-            child: const Text("Klaim"),
-          ),
-        ],
       ),
     );
   }

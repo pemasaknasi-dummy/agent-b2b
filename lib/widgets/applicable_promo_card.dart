@@ -118,7 +118,6 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
 
   Widget _buildPromoItem(Map<String, dynamic> promo) {
     final isSelected = _selectedPromoId == promo['id'];
-    // final bool isApplicable = (promo['isApplicable'] ?? false) == true;
     final name = promo['name'] ?? '';
     final imageUrl = promo['image'];
     final discount = (promo['discountValue'] as num?)?.toInt() ?? 0;
@@ -156,7 +155,7 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
               color: isSelected 
                   ? Colors.green 
                   : (shouldGrayOut ? Colors.grey.shade300 : Colors.grey.shade300),
-              width: isSelected ? 3 : 1,
+              width: isSelected ? 2 : 1,
             ),
             boxShadow: [
               BoxShadow(
@@ -603,57 +602,6 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
               ),
               child: Column(
                 children: [
-                  //* Error message if not applicable
-                  if (!isApplicable)
-                    Container(
-                      margin: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Colors.red,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(
-                              Icons.error_outline,
-                              color: Colors.red,
-                              size: 24,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: const [
-                                Text(
-                                  'Waduh, sedikit lagi!',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                SizedBox(height: 2),
-                                Text(
-                                  'Transaksimu belum memenuhi syarat.\nCek detail S&K dulu, yuk!',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  
                   //* Klaim Button
                   Padding(
                     padding: const EdgeInsets.all(16),
@@ -753,18 +701,7 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
         ),
         child: Row(
           children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: const Color(0XFFE42A41),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.percent,
-                color: Colors.white,
-                size: 18,
-              ),
-            ),
+            Image.asset("assets/icons/icon_promo.png", height: 30),
             const SizedBox(width: 12),
             const Text(
               'Promo Tersedia',
@@ -801,18 +738,7 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
           //* Header
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: const Color(0XFFE42A41),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.percent,
-                  color: Colors.white,
-                  size: 18,
-                ),
-              ),
+              Image.asset("assets/icons/icon_promo.png", height: 30),
               const SizedBox(width: 12),
               const Text(
                 'Promo Tersedia',

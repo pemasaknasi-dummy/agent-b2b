@@ -147,8 +147,7 @@ class _VoucherCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      Formatter.formatPrice(
-                          voucher.voucherAmount),
+                      Formatter.formatPrice(voucher.voucherAmount),
                       style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
@@ -370,17 +369,14 @@ class _CashBackCardState extends State<CashBackCard> {
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Colors.red,
                     side: BorderSide(color: Colors.red.shade200),
-                    padding: const EdgeInsets.symmetric(
-                        vertical: 12),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(
-                      borderRadius:
-                          BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(8),
                     ),
                   ),
                   child: const Text(
                     'Batalkan Cashback',
-                    style: TextStyle(
-                        fontWeight: FontWeight.w600),
+                    style: TextStyle(fontWeight: FontWeight.w600),
                   ),
                 ),
               ),

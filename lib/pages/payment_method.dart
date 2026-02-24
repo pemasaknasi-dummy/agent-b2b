@@ -86,11 +86,11 @@ class _PaymentMethodState extends State<PaymentMethod> {
             subtitle: "Proses cepat, Verifikasi otomatis",
             color: Colors.blue.shade50,
             children: [
-              // paymentOption(
-              //   id: "BCA",
-              //   label: "BCA Virtual Account",
-              //   assetPath: "assets/bca.webp",
-              // ),
+              paymentOption(
+                id: "BCA",
+                label: "BCA Virtual Account",
+                assetPath: "assets/bca.webp",
+              ),
               paymentOption(
                 id: "BRI",
                 label: "BRI Virtual Account",

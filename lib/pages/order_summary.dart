@@ -168,6 +168,7 @@ class _OrderSummaryState extends State<OrderSummary> {
   Future<void> _fetchSummaryPrice({bool showSkeleton = true}) async {
     if (widget.selectedDate == null) return;
     if (showSkeleton && mounted) setState(() => _isLoadingSummaryPrice = true);
+
     final body = {
       "tripId": widget.trip.id,
       "tripDateId": widget.selectedDate!.id,
@@ -180,7 +181,36 @@ class _OrderSummaryState extends State<OrderSummary> {
         "quantity": (a["quantity"] ?? 0) as int,
       }).toList(),
     };
+
     final result = await ApiService.getSummaryPrice(body);
+
+    if (result != null && _selectedCashback != null && _activePromoSource == PromoSource.cashback) {
+      final items = result['item_details'] as List?;
+      
+      if (items != null) {
+        for (var item in items) {
+          final id = item['id']?.toString().toLowerCase() ?? '';
+          final price = (item['price'] as num?)?.toInt() ?? 0;
+          final quantity = (item['quantity'] as num?)?.toInt() ?? widget.totalOrder;
+          
+          // Check if this is ANY discount item
+          if (id.contains('promo') || id.contains('voucher') || id.contains('cashback') || price < 0) {
+            // Backend convention: voucher is negative (discount). Keep negative so totalAmount math is correct.
+            final voucherLineAmount = -_selectedCashback!.voucherAmount * quantity;
+            item['name'] = 'Cashback: ${_selectedCashback!.title}';
+            item['id'] = 'voucher-${_selectedCashback!.id}';
+            item['price'] = -_selectedCashback!.voucherAmount;
+            item['quantity'] = quantity;
+            // Recompute totalAmount: replace old voucher line contribution with new one (both negative)
+            final oldTotal = (result['totalAmount'] as num?)?.toInt() ?? 0;
+            final oldLineTotal = price * quantity;
+            result['totalAmount'] = oldTotal - oldLineTotal + voucherLineAmount;
+            break;
+          }
+        }
+      }
+    }
+
     if (mounted) {
       setState(() {
         _isLoadingSummaryPrice = false;
@@ -199,12 +229,14 @@ class _OrderSummaryState extends State<OrderSummary> {
   }
 
   void _clearCashback() {
-    _selectedCashback = null;
-    _activePromoSource = null;
-    _selectedVoucherId = null;
-    _voucherDiscount = 0;
-    _maximumDiscount = null;
-    _voucherDiscountType = DiscountType.fixed;
+    setState(() {
+      _selectedCashback = null;
+      _activePromoSource = null;
+      _selectedVoucherId = null;
+      _voucherDiscount = 0;
+      _maximumDiscount = null;
+      _voucherDiscountType = DiscountType.fixed;
+    });
   }
 
 
@@ -803,6 +835,8 @@ class _OrderSummaryState extends State<OrderSummary> {
                     // Cashback is ALWAYS fixed amount
                     _voucherDiscountType = DiscountType.fixed;
                     _voucherDiscount = voucher.voucherAmount;
+
+                    debugPrint('✅ Selected cashback: ${voucher.title} Price: ${voucher.voucherAmount} (ID: ${voucher.id})');
                   });
 
                   _fetchSummaryPrice();

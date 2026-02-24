@@ -174,15 +174,6 @@ class OrderSummaryBottomBar extends StatelessWidget {
                             isScrollControlled: true,
                             backgroundColor: Colors.transparent,
                             builder: (_) => PriceDetailModal(
-                              trip: trip,
-                              totalPrice: totalPrice,
-                              selectedAddOns: selectedAddOns,
-                              totalOrder: totalOrder,
-                              voucherDiscountValue: voucherDiscount,
-                              voucherDiscountType: voucherDiscountType,
-                              maximumDiscount: maximumDiscount,
-                              unitPrice: perPaxPrice,
-                              selectedDate: selectedDate,
                               summaryPriceData: summaryPriceData,
                             ),
                           );

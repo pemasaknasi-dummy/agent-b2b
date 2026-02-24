@@ -194,13 +194,13 @@ class _VoucherCard extends StatelessWidget {
 class CashBackCard extends StatefulWidget {
   final int userId;
   final Function(CashbackItem?)? onSelected;
-  final int? selectedId;
+  final int? selectedVoucherId;
 
   const CashBackCard({
     super.key,
     required this.userId,
     this.onSelected,
-    this.selectedId,
+    this.selectedVoucherId,
   });
 
   @override
@@ -212,23 +212,23 @@ class _CashBackCardState extends State<CashBackCard> {
   bool _useCashback = false;
 
   List<CashbackItem> vouchers = [];
-  int? selectedId;
+  int? selectedVoucherId;
 
   @override
   void initState() {
     super.initState();
-    selectedId = widget.selectedId;
-    _useCashback = selectedId != null;
+    selectedVoucherId = widget.selectedVoucherId;
+    _useCashback = selectedVoucherId != null;
     _fetchVouchers();
   }
 
   @override
   void didUpdateWidget(covariant CashBackCard oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.selectedId != widget.selectedId) {
+    if (oldWidget.selectedVoucherId != widget.selectedVoucherId) {
       setState(() {
-        selectedId = widget.selectedId;
-        _useCashback = selectedId != null;
+        selectedVoucherId = widget.selectedVoucherId;
+        _useCashback = selectedVoucherId != null;
       });
     }
   }
@@ -260,7 +260,7 @@ class _CashBackCardState extends State<CashBackCard> {
     if (item.status != VoucherStatus.available) return;
 
     setState(() {
-      selectedId = item.id;
+      selectedVoucherId = item.id;
     });
 
     widget.onSelected?.call(item);
@@ -268,7 +268,7 @@ class _CashBackCardState extends State<CashBackCard> {
 
   void _clearSelection() {
     setState(() {
-      selectedId = null;
+      selectedVoucherId = null;
       _useCashback = false;
     });
 
@@ -354,12 +354,12 @@ class _CashBackCardState extends State<CashBackCard> {
             ...vouchers.map(
               (v) => _VoucherCard(
                 voucher: v,
-                isSelected: selectedId == v.id,
+                isSelected: selectedVoucherId == v.id,
                 onTap: () => _select(v),
               ),
             ),
 
-            if (selectedId != null) ...[
+            if (selectedVoucherId != null) ...[
               const SizedBox(height: 8),
               SizedBox(
                 width: double.infinity,

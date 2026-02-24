@@ -416,6 +416,7 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           //* Discount header
                           Text(

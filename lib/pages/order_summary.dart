@@ -57,7 +57,7 @@ class _OrderSummaryState extends State<OrderSummary> {
 
   int _addOnTotal = 0;
   int totalOrder = 4;
-  int? _selectedVoucherId;
+  int? _selectedPromoId;
   int _voucherDiscount = 0;
   int? _maximumDiscount; //* Maximum discount cap for percentage discounts
 
@@ -169,10 +169,14 @@ class _OrderSummaryState extends State<OrderSummary> {
     if (widget.selectedDate == null) return;
     if (showSkeleton && mounted) setState(() => _isLoadingSummaryPrice = true);
 
-    final body = {
+    final body = <String, dynamic>{
+      if (_userId != null) "userId": _userId,
       "tripId": widget.trip.id,
       "tripDateId": widget.selectedDate!.id,
-      "promoId": _selectedVoucherId,
+      if (_activePromoSource == PromoSource.cashback && _selectedPromoId != null)
+        "voucherId": _selectedPromoId
+      else if (_selectedPromoId != null)
+        "promoId": _selectedPromoId,
       "slots": widget.totalOrder,
       "sourceId": 1,
       "additional_order": selectedAddOns.map((a) => {
@@ -222,7 +226,7 @@ class _OrderSummaryState extends State<OrderSummary> {
   void _removePromo() {
     setState(() {
       _selectedPromo = null;
-      _selectedVoucherId = null;
+      _selectedPromoId = null;
       _voucherDiscount = 0;
       _maximumDiscount = null;
     });
@@ -232,7 +236,7 @@ class _OrderSummaryState extends State<OrderSummary> {
     setState(() {
       _selectedCashback = null;
       _activePromoSource = null;
-      _selectedVoucherId = null;
+      _selectedPromoId = null;
       _voucherDiscount = 0;
       _maximumDiscount = null;
       _voucherDiscountType = DiscountType.fixed;
@@ -468,7 +472,10 @@ class _OrderSummaryState extends State<OrderSummary> {
         "userId": _userId,
         "tripDateId": widget.selectedDate?.id,
         "slots": participantFinal.length,
-        "promoId": _selectedVoucherId,
+        if (_activePromoSource == PromoSource.cashback && _selectedCashback != null)
+          "voucherId": _selectedCashback!.id
+        else
+          "promoId": _selectedPromoId,
         "sourceId": 1, //* 1 for apps
         "sourcePlatform": sourcePlatform,
         "participants": participantForApi,
@@ -814,8 +821,8 @@ class _OrderSummaryState extends State<OrderSummary> {
             if (_userId != null)
               CashBackCard(
                 userId: _userId!,
-                selectedId: _activePromoSource == PromoSource.cashback
-                    ? _selectedVoucherId
+                selectedVoucherId: _activePromoSource == PromoSource.cashback
+                    ? _selectedPromoId
                     : null,
                 onSelected: (CashbackItem? voucher) {
                   setState(() {
@@ -829,14 +836,12 @@ class _OrderSummaryState extends State<OrderSummary> {
                     _selectedApplicablePromo = null;
 
                     _activePromoSource = PromoSource.cashback;
-                    _selectedVoucherId = voucher.id;
+                    _selectedPromoId = voucher.id;
                     _selectedCashback = voucher;
 
                     // Cashback is ALWAYS fixed amount
                     _voucherDiscountType = DiscountType.fixed;
                     _voucherDiscount = voucher.voucherAmount;
-
-                    debugPrint('✅ Selected cashback: ${voucher.title} Price: ${voucher.voucherAmount} (ID: ${voucher.id})');
                   });
 
                   _fetchSummaryPrice();
@@ -859,7 +864,7 @@ class _OrderSummaryState extends State<OrderSummary> {
                   : null,
               participantCount: widget.totalOrder,
               selectedPromoId: _activePromoSource == PromoSource.applicable 
-                  ? _selectedVoucherId 
+                  ? _selectedPromoId 
                   : null,
               isDisabled: _activePromoSource == PromoSource.code && _selectedPromo != null ||
                           _activePromoSource == PromoSource.cashback && _selectedCashback != null,
@@ -874,7 +879,7 @@ class _OrderSummaryState extends State<OrderSummary> {
                     _selectedPromo = null;
                     _selectedApplicablePromo = null;
                     _activePromoSource = null;
-                    _selectedVoucherId = null;
+                    _selectedPromoId = null;
                     _voucherDiscount = 0;
                     _maximumDiscount = null;
                     _voucherDiscountType = DiscountType.fixed;
@@ -891,7 +896,7 @@ class _OrderSummaryState extends State<OrderSummary> {
                     
                     _activePromoSource = PromoSource.code;
                     _selectedPromo = promo;
-                    _selectedVoucherId = promo['id'] as int?;
+                    _selectedPromoId = promo['id'] as int?;
                     
                   } else {
                     // Applicable Promo Flow
@@ -900,7 +905,7 @@ class _OrderSummaryState extends State<OrderSummary> {
                     
                     _activePromoSource = PromoSource.applicable;
                     _selectedApplicablePromo = promo;
-                    _selectedVoucherId = promo['id'] as int?;
+                    _selectedPromoId = promo['id'] as int?;
                   }
 
                   // Parse discount details (same for both types)
@@ -933,7 +938,7 @@ class _OrderSummaryState extends State<OrderSummary> {
                   if (promo == null) {
                     _selectedApplicablePromo = null;
                     _activePromoSource = null;
-                    _selectedVoucherId = null;
+                    _selectedPromoId = null;
                     _voucherDiscount = 0;
                     _maximumDiscount = null;
                     _voucherDiscountType = DiscountType.fixed;
@@ -946,7 +951,7 @@ class _OrderSummaryState extends State<OrderSummary> {
                   _activePromoSource = PromoSource.applicable;
 
                   _selectedApplicablePromo = promo;
-                  _selectedVoucherId = promo['id'] as int?;
+                  _selectedPromoId = promo['id'] as int?;
 
                   final discountMode = promo['discountMode']?.toString();
                   _voucherDiscountType = discountMode == 'percentage'

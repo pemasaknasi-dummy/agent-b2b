@@ -62,8 +62,7 @@ class _VoucherCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isAvailable =
-        voucher.status == VoucherStatus.available;
+    final isAvailable = voucher.status == VoucherStatus.available;
 
     return GestureDetector(
       onTap: isAvailable ? onTap : null,

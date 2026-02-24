@@ -295,8 +295,8 @@ class PriceDetailModal extends StatelessWidget {
                         ),
                       ],
 
-                      //* Diskon Cashback Section
-                      if (cashbackDiscountItems.isNotEmpty) ...[
+                      //* Diskon Voucher Section
+                      if (voucherCashbackItems.isNotEmpty) ...[
                         const SizedBox(height: 16),
                         Container(
                           padding: const EdgeInsets.all(12),
@@ -316,7 +316,7 @@ class PriceDetailModal extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(height: 8),
-                              ...cashbackDiscountItems.map((item) {
+                              ...voucherCashbackItems.map((item) {
                                 final name = item["name"]?.toString() ?? "-";
                                 final price = (item["price"] as num?)?.toInt() ?? 0;
                                 final quantity = (item["quantity"] as num?)?.toInt() ?? 1;
@@ -367,8 +367,8 @@ class PriceDetailModal extends StatelessWidget {
                         ),
                       ],
 
-                      //* Diskon Voucher Section
-                      if (voucherCashbackItems.isNotEmpty) ...[
+                      //* Diskon Cashback Section
+                      if (cashbackDiscountItems.isNotEmpty) ...[
                         const SizedBox(height: 16),
                         Container(
                           padding: const EdgeInsets.all(12),
@@ -388,7 +388,7 @@ class PriceDetailModal extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(height: 8),
-                              ...voucherCashbackItems.map((item) {
+                              ...cashbackDiscountItems.map((item) {
                                 final name = item["name"]?.toString() ?? "-";
                                 final price = (item["price"] as num?)?.toInt() ?? 0;
                                 final quantity = (item["quantity"] as num?)?.toInt() ?? 1;

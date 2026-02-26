@@ -29,6 +29,25 @@ class _DetailTripState extends State<DetailTrip> {
   late int tripId;
   late Future<Trip> _tripFuture;
 
+  bool isExceptionDate(PromoTrip promoTrip, AvailableDate? selectedDate) {
+    if (selectedDate == null) return false;
+
+    final exceptions = promoTrip.promo.exceptionDates;
+    if (exceptions.isEmpty) return false;
+
+    for (final ex in exceptions) {
+      final exDate = DateTime.parse(ex).toLocal();
+
+      if (exDate.year == selectedDate.date.year &&
+          exDate.month == selectedDate.date.month &&
+          exDate.day == selectedDate.date.day) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
   PromoTrip? getPromoName(Trip trip) {
     if (trip.promoTrips.isEmpty) return null;
 
@@ -189,6 +208,7 @@ class _DetailTripState extends State<DetailTrip> {
 
           final trip = snapshot.data!;
           final promoTrip = getPromoName(trip);
+          final isException = promoTrip != null && isExceptionDate(promoTrip, selectedDate);
           final hasPromo = promoTrip != null;
           final discountLabel = promoTrip != null ? Formatter.formatDiscountLabel(promoTrip) : null;
           final promoRemaining = promoTrip != null ? getPromoRemaining(trip, selectedDate) : null;
@@ -361,7 +381,7 @@ class _DetailTripState extends State<DetailTrip> {
                   ),
 
                   //* Promo Card (only after date selected)
-                  if (hasPromo)
+                  if (hasPromo && !isException)
                     FlashPromoCard(
                       promoName: promoName!,
                       isDisabled: isExhausted,

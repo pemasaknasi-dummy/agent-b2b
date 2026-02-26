@@ -116,6 +116,22 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
     return _promos.any((p) => p['id'] == selectedId);
   }
 
+  String buildPromoText(Map<String, dynamic> promo) {
+    final value = (promo['discountValue'] as num?)?.toInt() ?? 0;
+    final isPercentage = promo['discountMode'] == 'percentage';
+    final isCashback = promo['rewardType'] == 'cashback_voucher';
+
+    if (isCashback) {
+      return isPercentage
+          ? 'Cashback up to $value%'
+          : 'Cashback up to ${Formatter.formatPrice(value)}';
+    }
+
+    return isPercentage
+        ? 'Diskon up to $value%'
+        : 'Diskon up to ${Formatter.formatPrice(value)}';
+  }
+
   Widget _buildPromoItem(Map<String, dynamic> promo) {
     final isSelected = _selectedPromoId == promo['id'];
     final name = promo['name'] ?? '';
@@ -420,9 +436,7 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
                         children: [
                           //* Discount header
                           Text(
-                            promo['discountMode'] == 'percentage'
-                                ? 'Cashback up to ${promo['discountValue']}%'
-                                : 'Cashback ${Formatter.formatPrice((promo['discountValue'] as num?)?.toInt() ?? 0)}',
+                            buildPromoText(promo),
                             style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
@@ -623,7 +637,7 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
                                 ),
                                 backgroundColor: Colors.red,
                                 behavior: SnackBarBehavior.floating,
-                                duration: const Duration(seconds: 4),
+                                duration: const Duration(seconds: 5),
                               ),
                             );
                           }
@@ -826,6 +840,8 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
                         builder: (_) => PromoPage(
                           showAppBar: true,
                           tripId: widget.tripId,
+                          date: widget.date,
+                          participantCount: widget.participantCount,
                         ),
                       ),
                     );

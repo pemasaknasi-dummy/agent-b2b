@@ -5,16 +5,21 @@ import 'package:flutter_html/flutter_html.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:travel_buddies_apps/helpers/formatter.dart';
+import 'package:travel_buddies_apps/models/discount_type.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 
 class PromoPage extends StatefulWidget {
   final bool showAppBar;
   final int? tripId;
+  final int? participantCount;
+  final String? date;
 
   const PromoPage({
     super.key,
     this.showAppBar = false, //* Default to false (no back button) for MainScreen navigation
     this.tripId,
+    this.date,
+    this.participantCount,
   });
 
   @override
@@ -26,8 +31,12 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
   bool _isLoadingPromos = false;
   // ignore: unused_field
   bool _isLoadingVouchers = false;
-  int? _userId;
   String? _promoError;
+  int? _userId;
+  // ignore: unused_field
+  int _voucherDiscount = 0;
+  // ignore: unused_field
+  DiscountType _voucherDiscountType = DiscountType.fixed;
   
   List<Map<String, dynamic>> _filteredPromos = [];
   List<Map<String, dynamic>> _allPromos = [];
@@ -50,7 +59,13 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
     });
 
     _loadUserId();
-    _loadAllPromos();
+
+    if (widget.showAppBar && widget.tripId != null && widget.date != null) {
+      _loadAllPromosWithParams(); // For search view
+    } else {
+      _loadAllPromosWithoutParams(); // For main view
+    }
+
     _loadMyVouchers();
   }
 
@@ -86,13 +101,63 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
     }
   }
 
-  Future<void> _loadAllPromos() async {
+  Future<void> _loadAllPromosWithoutParams() async {
     setState(() {
       _isLoadingPromos = true;
     });
 
     try {
       final response = await ApiService.get('/promos/applicable');
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        
+        List<dynamic> promosList = [];
+        if (data is List) {
+          promosList = data;
+        } else if (data is Map) {
+          if (data['promos'] != null) {
+            promosList = data['promos'];
+          } else if (data['data'] != null) {
+            promosList = data['data'] is List ? data['data'] : [data['data']];
+          }
+        }
+
+        setState(() {
+          _allPromos = promosList
+              .map((p) => Map<String, dynamic>.from(p))
+              .toList();
+          _isLoadingPromos = false;
+        });
+      } else {
+        setState(() {
+          _allPromos = [];
+          _isLoadingPromos = false;
+        });
+      }
+    } catch (e) {
+      debugPrint("Error loading promos: $e");
+      setState(() {
+        _allPromos = [];
+        _isLoadingPromos = false;
+      });
+    }
+  }
+
+  Future<void> _loadAllPromosWithParams() async {
+    setState(() {
+      _isLoadingPromos = true;
+    });
+
+    try {
+      final params = {
+        'tripId': widget.tripId.toString(),
+        'date': widget.date!,
+        'participantCount': widget.participantCount.toString(),
+      };
+
+      final queryString = params.entries.map((e) => "${e.key}=${e.value}").join("&");
+      final response = await ApiService.get('/promos/applicable?$queryString');
 
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
@@ -172,6 +237,22 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
         _isLoadingVouchers = false;
       });
     }
+  }
+
+  String buildPromoText(Map<String, dynamic> promo) {
+    final value = (promo['discountValue'] as num?)?.toInt() ?? 0;
+    final isPercentage = promo['discountMode'] == 'percentage';
+    final isCashback = promo['rewardType'] == 'cashback_voucher';
+
+    if (isCashback) {
+      return isPercentage
+          ? 'Cashback up to $value%'
+          : 'Cashback up to ${Formatter.formatPrice(value)}';
+    }
+
+    return isPercentage
+        ? 'Diskon up to $value%'
+        : 'Diskon up to ${Formatter.formatPrice(value)}';
   }
 
   void _applyPromo() async {
@@ -693,128 +774,154 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
   }) {
     final name = promo['name'] ?? '';
     final imageUrl = promo['image'];
+    final discountValue = promo['discountValue'] ?? promo['estimatedDiscount'];
+    final discount = (discountValue as num?)?.toInt() ?? 0;
+    final discountMode = promo['discountMode']?.toString();
 
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade200, width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          //* Promo Image
-          if (imageUrl != null)
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: Image.network(
-                imageUrl,
-                width: 70,
-                height: 70,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return Container(
-                    width: 70,
-                    height: 70,
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade200,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Icon(
-                      Icons.local_offer,
-                      color: Colors.grey.shade400,
-                      size: 40,
-                    ),
-                  );
-                },
-              ),
+    _voucherDiscount = discount;
+    _voucherDiscountType = discountMode == 'percentage'
+        ? DiscountType.percentage
+        : DiscountType.fixed;
+
+    String discountText;
+    if (discountMode == 'percentage') {
+      discountText = "Diskon $discount%";
+    } else {
+      discountText = "Diskon ${Formatter.formatPrice(discount)}";
+    }
+
+    return GestureDetector(
+      onTap: () => _showPromoDetailModal(promo, isFromSearch: isFromSearch, simpleView: simpleView),
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.grey.shade300, width: 1),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.04),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
             ),
-          
-          const SizedBox(width: 12),
+          ],
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            //* Promo Image
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: imageUrl != null && imageUrl.isNotEmpty
+                  ? Image.network(
+                      imageUrl,
+                      width: 70,
+                      height: 70,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Container(
+                          width: 70,
+                          height: 70,
+                          decoration: BoxDecoration(
+                            color: Colors.grey.shade200,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(
+                            Icons.local_offer,
+                            color: Colors.grey.shade400,
+                            size: 40,
+                          ),
+                        );
+                      },
+                    )
+                  : Container(
+                      width: 70,
+                      height: 70,
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade200,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(
+                        Icons.local_offer,
+                        color: Colors.grey.shade400,
+                        size: 40,
+                      ),
+                    ),
+            ),
+            
+            const SizedBox(width: 8),
 
-          //* Promo Details
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black87,
+            //* Promo Details
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black87,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                
-                const SizedBox(height: 8),
-                
-                GestureDetector(
-                  onTap: () => _showPromoDetailModal(promo),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: const [
-                      Text(
-                        'Lihat Detail',
+                  
+                  const SizedBox(height: 8),
+                  
+                  // Discount Badge
+                  if (!simpleView)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: Colors.green.shade50,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.green.shade200),
+                      ),
+                      child: Text(
+                        discountText,
                         style: TextStyle(
-                          fontSize: 13,
-                          color: Color(0XFFFE5E00),
-                          fontWeight: FontWeight.w600,
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.green.shade700,
                         ),
                       ),
-                      SizedBox(width: 4),
-                      Icon(
-                        Icons.keyboard_arrow_down,
-                        color: Color(0XFFFE5E00),
-                        size: 18,
-                      ),
-                    ],
+                    ),
+                    
+                    const SizedBox(height: 8),
+                  
+                  // Lihat Detail button
+                  GestureDetector(
+                    onTap: () => _showPromoDetailModal(promo, isFromSearch: isFromSearch, simpleView: simpleView),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: const [
+                        Text(
+                          'Lihat Detail',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Color(0XFFFE5E00),
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        SizedBox(width: 4),
+                        Icon(
+                          Icons.keyboard_arrow_down,
+                          color: Color(0XFFFE5E00),
+                          size: 18,
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(width: 8),
-
-          //* Klaim Button
-          if (!simpleView)
-            ElevatedButton(
-              onPressed: () {
-                // Add flag to distinguish code promo from applicable promo
-                final promoWithFlag = Map<String, dynamic>.from(promo);
-                promoWithFlag['_isCodePromo'] = isFromSearch;
-
-                Navigator.pop(context, promoWithFlag);
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0XFFFE5E00),
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                elevation: 0,
-              ),
-              child: const Text(
-                'Klaim',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.bold,
-                ),
+                ],
               ),
             ),
-        ],
+
+            const SizedBox(width: 8),
+
+          ],
+        ),
       ),
     );
   }
@@ -935,78 +1042,26 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
               ],
             ),
           ),
-
-          const SizedBox(width: 8),
-
-          //* Klaim Button
-          if (!simpleView) ...[
-            const SizedBox(width: 8),
-            ElevatedButton(
-              onPressed: () {
-                if (widget.showAppBar) {
-                  Navigator.pop(context, voucher);
-                } else {
-                  _showVoucherClaimDialog(voucher);
-                }
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0XFFFE5E00),
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                elevation: 0,
-              ),
-              child: const Text(
-                'Klaim',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ]
         ],
       ),
     );
   }
 
-  Widget _buildDetailItem({
-    required String title,
-    required String value,
-    bool alignEnd = false,
+  void _showPromoDetailModal(Map<String, dynamic> promo, {
+    bool simpleView = false,
+    bool isFromSearch = false,
   }) {
-    return Expanded(
-      child: Column(
-        crossAxisAlignment:
-            alignEnd ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: TextStyle(
-              fontSize: 13,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+    final bool isApplicable = promo['isApplicable'] == true;
+    // final dynamic applicableRaw = promo['isApplicable'];
+    // final bool isApplicable = isFromSearch
+    //     ? ((applicableRaw ?? true) == false)
+    //     : true;
 
-  void _showPromoDetailModal(Map<String, dynamic> promo) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => Container(
+      builder: (modalContext) => Container(
         constraints: BoxConstraints(
           maxHeight: MediaQuery.of(context).size.height * 0.85,
         ),
@@ -1031,7 +1086,7 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
                     ),
                   ),
                   IconButton(
-                    onPressed: () => Navigator.pop(context),
+                    onPressed: () => Navigator.pop(modalContext),
                     icon: const Icon(Icons.close),
                     splashRadius: 20,
                   ),
@@ -1085,20 +1140,159 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
                     Text(
                       promo['name'] ?? '',
                       style: const TextStyle(
-                        fontSize: 20,
+                        fontSize: 18,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     
                     const SizedBox(height: 12),
+
+                    //* Promo Info Box
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        border: Border.all(color: Colors.grey.shade300),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          //* Discount header
+                          if (!simpleView)
+                            Text(
+                              buildPromoText(promo),
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          const SizedBox(height: 12),
+                          
+                          //* Period info
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Periode Pembelian',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.grey.shade600,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      _formatPeriod(
+                                        promo['purchasePeriodFrom'],
+                                        promo['purchasePeriodTo'],
+                                      ),
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Periode Pemakaian',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.grey.shade600,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      _formatPeriod(
+                                        promo['usagePeriodFrom'],
+                                        promo['usagePeriodTo'],
+                                      ),
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          
+                          const SizedBox(height: 12),
+                          
+                          //* Additional info
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Platform',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.grey.shade600,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    const Text(
+                                      'Mobile',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Peserta Minimum',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.grey.shade600,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      promo['quotaMinimum'] != null
+                                          ? '${promo['quotaMinimum']} Peserta'
+                                          : '1 Peserta',
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 12),
                     
                     const Text(
                       'Deskripsi Promo',
                       style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
+                    const SizedBox(height: 4),
                     Html(
                       data: promo['description'] ?? '',
                       style: {
@@ -1108,77 +1302,17 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
                         ),
                       },
                     ),
-
-                    const SizedBox(height: 12),
-
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade50,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: Colors.grey.shade300,
-                          width: 1,
-                        ),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-
-                          //* Title
-                          if (promo['discountMode'] == 'percentage')
-                            Text(
-                              "Diskon up to ${promo['discountValue']}%",
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          
-                          if (promo['discountMode'] == 'fixed')
-                            Text(
-                              "Diskon up to ${Formatter.formatPrice(promo['discountValue'])}",
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-
-                          const SizedBox(height: 16),
-
-                          //* First Row
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              _buildDetailItem(
-                                title: "Periode Pembelian",
-                                value: 
-                                "${formatIndoDate(promo['purchasePeriodFrom'])} - "
-                                "${formatIndoDate(promo['purchasePeriodTo'])}",
-                              ),
-                              _buildDetailItem(
-                                title: "Periode Pemakaian",
-                                value: 
-                                "${formatIndoDate(promo['usagePeriodFrom'])} - "
-                                "${formatIndoDate(promo['usagePeriodTo'])}",
-                                alignEnd: true,
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-
                     
                     const SizedBox(height: 12),
                     
                     const Text(
-                      'Syarat & Ketentuan',
+                      'Syarat & Ketentuan:',
                       style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
+                    const SizedBox(height: 4),
                     Html(
                       data: promo['terms'] ?? '',
                       style: {
@@ -1188,17 +1322,104 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
                         ),
                       },
                     ),
-                    
-                    // Extra bottom padding for better scrolling
-                    const SizedBox(height: 24),
                   ],
                 ),
               ),
             ),
+
+            //* Fixed Bottom Section with Klaim Button
+            if (!simpleView)
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.05),
+                      blurRadius: 10,
+                      offset: const Offset(0, -2),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  children: [
+                    //* Klaim Button
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: SizedBox(
+                        width: double.infinity,
+                        height: 50,
+                        child: ElevatedButton(
+                          onPressed: () {
+                            if (isApplicable) {
+                              // Add flag to distinguish code promo from applicable promo
+                              final promoWithFlag = Map<String, dynamic>.from(promo);
+                              promoWithFlag['_isCodePromo'] = isFromSearch;
+                              
+                              Navigator.pop(modalContext); // Close modal
+                              Navigator.pop(context, promoWithFlag); // Return to OrderSummary with result
+                            } else {
+                              Navigator.pop(modalContext); // Close modal
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: const Text(
+                                    'Transaksimu belum memenuhi syarat. Cek detail S&K dulu, yuk!',
+                                  ),
+                                  backgroundColor: Colors.red,
+                                  behavior: SnackBarBehavior.floating,
+                                  duration: const Duration(seconds: 5),
+                                ),
+                              );
+                            }
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFFFFC107),
+                            foregroundColor: Colors.black87,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            elevation: 0,
+                          ),
+                          child: const Text(
+                            'Klaim',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 30),
           ],
         ),
       ),
     );
+  }
+
+  // Helper function to format period dates (if not already present)
+  String _formatPeriod(dynamic from, dynamic to) {
+    if (from == null || to == null) return '-';
+    
+    try {
+      final fromDate = DateTime.parse(from.toString());
+      final toDate = DateTime.parse(to.toString());
+      
+      final fromFormatted = '${fromDate.day}';
+      final toFormatted = '${toDate.day}';
+      
+      final months = [
+        '', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+        'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'
+      ];
+      
+      return '$fromFormatted–$toFormatted ${months[toDate.month]} ${toDate.year}';
+    } catch (e) {
+      return '-';
+    }
   }
 
   void _showVoucherDetailModal(Map<String, dynamic> voucher) {
@@ -1318,35 +1539,6 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  void _showVoucherClaimDialog(Map<String, dynamic> voucher) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text("Klaim Voucher"),
-        content: Text("Apakah Anda ingin mengklaim voucher ${voucher['promo']['name']}?"),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text("Batal"),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pop(context);
-              // TODO: Implement claim voucher API call
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text("Voucher berhasil diklaim!"),
-                  backgroundColor: Colors.green,
-                ),
-              );
-            },
-            child: const Text("Klaim"),
-          ),
-        ],
       ),
     );
   }

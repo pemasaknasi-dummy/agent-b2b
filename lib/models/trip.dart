@@ -317,16 +317,19 @@ class PromoTrip {
 class Promo {
   final int id;
   final String name;
+  final List<String> exceptionDates;
 
   Promo({
     required this.id,
     required this.name,
+    required this.exceptionDates,
   });
 
   factory Promo.fromJson(Map<String, dynamic> json) {
     return Promo(
       id: json['id'] ?? 0,
       name: json['name']?.toString() ?? "",
+      exceptionDates: (json['exceptionDates'] as List?)?.map((f) => f.toString()).toList() ?? [],
     );
   }
 }

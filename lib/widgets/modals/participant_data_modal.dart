@@ -25,9 +25,16 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
   int? meetingPointId;
   String? selectedDateIso;
 
+  bool _isValidNik(String nik) {
+    // Must be exactly 16 digits
+    if (!RegExp(r'^\d{16}$').hasMatch(nik)) return false;
+
+    return true;
+  }
+
   bool get isFormValid =>
     nameController.text.isNotEmpty &&
-    ktpController.text.isNotEmpty &&
+    _isValidNik(ktpController.text) &&
     dobController.text.isNotEmpty &&
     phoneController.text.isNotEmpty &&
     emailController.text.isNotEmpty &&
@@ -213,7 +220,13 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
 
             //* Form fields
             _buildTextField(context, "Nama Lengkap", nameController, helper: "Pastikan sesuai dengan KTP"),
-            _buildNumberField(context, "Nomor KTP", ktpController, helper: "Diperuntukkan bagi keperluan pihak asuransi perjalanan"),
+            _buildNumberField(
+              context,
+              "Nomor KTP",
+              ktpController,
+              isKtp: true,
+              helper: "Diperuntukkan bagi keperluan pihak asuransi perjalanan"
+            ),
             _buildDateField(),
             _buildDropdown(
               "Jenis Kelamin",
@@ -351,7 +364,12 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
     String? helper,
     IconData? icon,
     bool isNumber = true,
+    bool isKtp = false,
   }) {
+    final isInvalid = isKtp &&
+      controller.text.isNotEmpty &&
+      !RegExp(r'^\d{16}$').hasMatch(controller.text);
+
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
       child: Padding(
@@ -364,12 +382,18 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
               keyboardType: isNumber
                   ? const TextInputType.numberWithOptions(decimal: false)
                   : TextInputType.text,
-              inputFormatters: isNumber
-                  ? [FilteringTextInputFormatter.digitsOnly]
-                  : [],
+              inputFormatters: isKtp
+                  ? [
+                      FilteringTextInputFormatter.digitsOnly,
+                      LengthLimitingTextInputFormatter(16),
+                    ]
+                  : [
+                      FilteringTextInputFormatter.digitsOnly,
+                    ],
               decoration: InputDecoration(
                 labelText: label,
                 labelStyle: TextStyle(fontSize: 15, color: Colors.grey),
+                errorText: isInvalid ? "Nomor KTP harus 16 digit" : null,
                 prefixIcon:
                     icon != null ? Icon(icon, color: Colors.grey.shade300) : null,
                 enabledBorder: OutlineInputBorder(

@@ -30,18 +30,28 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
   int? meetingPointId;
 
   bool _isValidNik(String nik) {
-    // Must be exactly 16 digits
     if (!RegExp(r'^\d{16}$').hasMatch(nik)) return false;
-
     return true;
+  }
+
+  bool _isValidPhone(String phone) {
+    return RegExp(r'^\d{10,13}$').hasMatch(phone);
+  }
+
+  bool _isValidEmail(String email) {
+    final emailRegex = RegExp(
+      r'^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$',
+    );
+
+    return emailRegex.hasMatch(email);
   }
 
   bool get isFormValid =>
     nameController.text.isNotEmpty &&
     _isValidNik(ktpController.text) &&
     dobController.text.isNotEmpty &&
-    phoneController.text.isNotEmpty &&
-    emailController.text.isNotEmpty &&
+    _isValidPhone(phoneController.text) &&
+    _isValidEmail(emailController.text) &&
     gender != null;
 
   @override
@@ -265,8 +275,18 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
                 });
               },
             ),
-            _buildNumberField(context, "Nomor Ponsel", phoneController),
-            _buildTextField(context, "Alamat Email", emailController),
+            _buildNumberField(
+              context,
+              "Nomor Ponsel",
+              phoneController,
+              isPhone: true,
+            ),
+            _buildTextField(
+              context,
+              "Alamat Email",
+              emailController,
+              isEmail: true,
+            ),
 
             const SizedBox(height: 15),
 
@@ -322,8 +342,13 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
     String label,
     TextEditingController controller,{
     String? helper,
-    IconData? icon
+    IconData? icon,
+    bool isEmail = false,
   }) {
+    final isInvalidEmail = isEmail && controller.text.isNotEmpty &&
+        !RegExp(r'^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$')
+            .hasMatch(controller.text);
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Column(
@@ -334,6 +359,7 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
             decoration: InputDecoration(
               labelText: label,
               labelStyle: TextStyle(fontSize: 15, color: Colors.grey),
+              errorText: isInvalidEmail ? "Format email tidak valid" : null,
               prefixIcon: icon != null ? Icon(icon, color: Colors.grey.shade300) : null,
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
@@ -365,12 +391,11 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
     TextEditingController controller, {
     String? helper,
     IconData? icon,
-    bool isNumber = true,
     bool isKtp = false,
+    bool isPhone = false,
   }) {
-    final isInvalid = isKtp &&
-      controller.text.isNotEmpty &&
-      !RegExp(r'^\d{16}$').hasMatch(controller.text);
+    final isInvalid = isKtp && controller.text.isNotEmpty && !RegExp(r'^\d{16}$').hasMatch(controller.text);
+    final isInvalidPhone = isPhone && controller.text.isNotEmpty && !RegExp(r'^\d{10,13}$').hasMatch(controller.text);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -379,22 +404,29 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
         children: [
           TextField(
             controller: controller,
-            keyboardType: isNumber
-                ? TextInputType.number
-                : TextInputType.text,
+            keyboardType: const TextInputType.numberWithOptions(decimal: false),
             textInputAction: TextInputAction.done,
             inputFormatters: isKtp
                 ? [
                     FilteringTextInputFormatter.digitsOnly,
                     LengthLimitingTextInputFormatter(16),
                   ]
-                : [
-                    FilteringTextInputFormatter.digitsOnly,
-                  ],
+                : isPhone
+                    ? [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(13),
+                      ]
+                    : [
+                        FilteringTextInputFormatter.digitsOnly,
+                      ],
             decoration: InputDecoration(
               labelText: label,
               labelStyle: TextStyle(fontSize: 15, color: Colors.grey),
-              errorText: isInvalid ? "Nomor KTP harus 16 digit" : null,
+              errorText: isInvalid
+                  ? "Nomor KTP harus 16 digit" 
+                  : isInvalidPhone
+                      ? "Nomor handphone harus 10-13 digit"
+                      : null,
               prefixIcon:
                   icon != null ? Icon(icon, color: Colors.grey.shade300) : null,
               enabledBorder: OutlineInputBorder(

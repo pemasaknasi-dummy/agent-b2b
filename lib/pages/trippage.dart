@@ -26,7 +26,6 @@ class _TripPageState extends State<TripPage> {
   int _currentPage = 1;
   final int _pageSize = 10;
 
-
   @override
   void initState() {
     super.initState();
@@ -47,7 +46,6 @@ class _TripPageState extends State<TripPage> {
     _scrollController.dispose();
     super.dispose();
   }
-
 
   Future<void> _fetchInitial() async {
     if (_userId == null) return;
@@ -78,6 +76,7 @@ class _TripPageState extends State<TripPage> {
       trips.addAll(items.map((b) {
         final trip = b["trip"] ?? {};
         final payment = b["payment"] ?? {};
+        final tripDate = b["tripDate"] ?? {};
 
         return {
           "bookingId": b["bookingId"],
@@ -87,6 +86,12 @@ class _TripPageState extends State<TripPage> {
           "price": payment["amount"] ?? 0,
           "status": (payment["status"] ?? "pending").toLowerCase(),
           "statusText": payment["status"] ?? "PENDING",
+          "image": trip["image"] ?? "",
+          "location": trip["location"] ?? "",
+          "date": tripDate["date"] ?? "",
+          "tripDateStatus": (tripDate["status"] ?? "pending").toLowerCase(),
+          "quota": b["quota"] ?? 0,
+          "booked": b["booked"] ?? 0,
         };
       }));
 
@@ -117,6 +122,7 @@ class _TripPageState extends State<TripPage> {
         trips.addAll(items.map((b) {
           final trip = b["trip"] ?? {};
           final payment = b["payment"] ?? {};
+          final tripDate = b["tripDate"] ?? {};
 
           return {
             "bookingId": b["bookingId"],
@@ -126,6 +132,12 @@ class _TripPageState extends State<TripPage> {
             "price": payment["amount"] ?? 0,
             "status": (payment["status"] ?? "pending").toLowerCase(),
             "statusText": payment["status"] ?? "PENDING",
+            "image": trip["image"] ?? "",
+            "location": trip["location"] ?? "",
+            "date": tripDate["date"] ?? "",
+            "tripDateStatus": (tripDate["status"] ?? "pending").toLowerCase(),
+            "quota": b["quota"] ?? 0,
+            "booked": b["booked"] ?? 0,
           };
         }));
 
@@ -212,30 +224,9 @@ class _TripPageState extends State<TripPage> {
 
                     final trip = trips[index];
 
-                    return GestureDetector(
-                      onTap: () async {
-                        final bookingId = trip["bookingId"];
-                        if (bookingId == null) return;
-
-                        final detail = await ApiService.getBookingById(bookingId);
-                        if (detail != null && context.mounted) {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => DetailTripPage(trip: detail),
-                            ),
-                          );
-                        }
-                      },
-                      child: _buildTripCard(
-                        context: context,
-                        id: trip["id"] as String,
-                        title: trip["title"] as String,
-                        desc: trip["desc"] as String,
-                        price: trip["price"],
-                        status: trip["status"] as String,
-                        statusText: trip["statusText"] as String,
-                      ),
+                    return _buildTripCard(
+                      context: context,
+                      trip: trip,
                     );
                   },
                 ),
@@ -268,131 +259,400 @@ class _TripPageState extends State<TripPage> {
 
   Widget _buildTripCard({
     required BuildContext context,
-    required String id,
-    required String title,
-    required String desc,
-    required dynamic price,
-    required String status,
-    required String statusText,
+    required Map<String, dynamic> trip,
   }) {
-    Color statusColor;
-    switch (status) {
-      case "paid":
-        statusText = "Berhasil";
-        statusColor = Colors.green;
+    final String title = trip["title"] as String;
+    final String location = trip["location"] as String? ?? trip["desc"] as String;
+    final String dateStr = trip["date"] as String? ?? "";
+    final int booked = trip["booked"] as int? ?? 0;
+    final int quota = trip["quota"] as int? ?? 100;
+    final dynamic price = trip["price"];
+    final String status = trip["status"] as String;
+    final String tripDateStatus = trip["tripDateStatus"] as String? ?? "pending";
+    final String imageUrl = trip["image"] as String? ?? "";
+
+    //* Format date from ISO string to readable format
+    String formattedDate = "Maret 15, 2026";
+    if (dateStr.isNotEmpty) {
+      try {
+        final DateTime parsedDate = DateTime.parse(dateStr);
+        final List<String> months = [
+          '', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+          'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+        ];
+        formattedDate = '${months[parsedDate.month]} ${parsedDate.day}, ${parsedDate.year}';
+      } catch (e) {
+        // Keep default if parsing fails
+      }
+    }
+
+    //* Determine status badge
+    String statusBadgeText;
+    Color statusBadgeColor;
+    Color statusBadgeTextColor;
+
+    switch (tripDateStatus) {
+      case "depart":
+        statusBadgeText = "Trip Dikonfirmasi Berangkat";
+        statusBadgeColor = const Color(0xFFDAFFDC);
+        statusBadgeTextColor = Colors.green;
         break;
       case "pending":
-        statusText = "Menunggu";
-        statusColor = Colors.blue;
-        break;
-      case "expired":
-        statusText = "Expired";
-        statusColor = Colors.grey;
-        break;
-      case "settled":
-        statusText = "Selesai";
-        statusColor = Colors.black;
+        statusBadgeText = "Menunggu Kuota";
+        statusBadgeColor = const Color(0xFFFFF6BC); 
+        statusBadgeTextColor = const Color(0xFFB29B02);
         break;
       default:
-        statusText = "Gagal";
-        statusColor = Colors.red;
+        statusBadgeText = "Trip Selesai";
+        statusBadgeColor = Colors.white;
+        statusBadgeTextColor = Colors.black;
+    }
+
+    // Determine payment status badge
+    String paymentStatusText;
+    Color paymentStatusColor;
+    Color paymentStatusBgColor;
+
+    switch (status) {
+      case "paid":
+        paymentStatusText = "Lunas";
+        paymentStatusColor = Colors.green;
+        paymentStatusBgColor = Colors.green.shade50;
+        break;
+      case "pending":
+        paymentStatusText = "Menunggu Pembayaran";
+        paymentStatusColor = Colors.blue;
+        paymentStatusBgColor = Colors.blue.shade50;
+        break;
+      default:
+        paymentStatusText = "Expired";
+        paymentStatusColor = const Color(0xFFFE5E00);
+        paymentStatusBgColor = Colors.red.shade50;
     }
 
     return Container(
-      margin: const EdgeInsets.only(top: 16),
-      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black12,
-            blurRadius: 4,
-            offset: const Offset(0, 2),
+            color: Colors.black.withOpacity(0.08),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          //* Image Header with Status Badge
+          Stack(
             children: [
-              Text(
-                "ID Transaksi : ",
-                style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13),
-              ),
-              Text(
-                id,
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-              ),
-              const SizedBox(width: 5),
-              GestureDetector(
-                onTap: () {
-                  Clipboard.setData(ClipboardData(text: id));
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        "ID Transaksi disalin",
-                        style: TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      backgroundColor: Colors.grey,
-                    ),
-                  );
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.blue.shade50,
-                    borderRadius: BorderRadius.circular(6),
+              // Background Image
+              Container(
+                height: 130,
+                decoration: BoxDecoration(
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(16),
                   ),
-                  child: const Row(
-                    children: [
-                      Icon(Icons.copy, size: 14, color: Colors.black54),
-                      SizedBox(width: 4),
-                      Text("Salin", style: TextStyle(fontSize: 12)),
+                  image: imageUrl.isNotEmpty
+                      ? DecorationImage(
+                          image: NetworkImage(imageUrl),
+                          fit: BoxFit.cover,
+                        )
+                      : null,
+                  color: imageUrl.isEmpty ? Colors.grey.shade300 : null,
+                ),
+                child: imageUrl.isEmpty
+                    ? Center(
+                        child: Icon(
+                          Icons.image,
+                          size: 64,
+                          color: Colors.grey.shade400,
+                        ),
+                      )
+                    : null,
+              ),
+
+              // Dark overlay gradient
+              Container(
+                height: 130,
+                decoration: BoxDecoration(
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(16),
+                  ),
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.black.withOpacity(0.3),
+                      Colors.black.withOpacity(0.6),
                     ],
                   ),
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
+
+              // Content overlay
+              Positioned(
+                top: 16,
+                left: 16,
+                right: 16,
+
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title,
-                        style: const TextStyle(
-                            fontSize: 15, fontWeight: FontWeight.bold)),
-                    Text(desc,
-                        style: const TextStyle(
-                            fontSize: 13, color: Colors.black54)),
+                    // Status Badge
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: statusBadgeColor,
+                        border: Border.all(color: statusBadgeTextColor),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                              color: statusBadgeTextColor,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              statusBadgeText,
+                              style: TextStyle(
+                                color: statusBadgeTextColor,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               ),
-              Text(
-                Formatter.formatPrice(price),
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+
+              // Title and Location at bottom
+              Positioned(
+                bottom: 16,
+                left: 16,
+                right: 16,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        shadows: [
+                          Shadow(
+                            color: Colors.black45,
+                            offset: Offset(0, 1),
+                            blurRadius: 4,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.location_on,
+                          color: Colors.white,
+                          size: 16,
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            location,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 13,
+                              shadows: [
+                                Shadow(
+                                  color: Colors.black45,
+                                  offset: Offset(0, 1),
+                                  blurRadius: 4,
+                                ),
+                              ],
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
-          const Divider(height: 22),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: statusColor.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Text(
-              statusText,
-              style: TextStyle(
-                color: statusColor,
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-              ),
+
+          //* Card Content
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                // Date and Participants Row
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Tanggal Trip',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          formattedDate,
+                          style: const TextStyle(
+                            color: Colors.black54,
+                          ),
+                        ),
+                      ],
+                    ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        const Text(
+                          'Peserta Trip',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '$booked/$quota',
+                          style: const TextStyle(
+                            color: Colors.black54,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 16),
+
+                // Payment Status and Price Row
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade100,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    children: [
+                      // Status icon and text
+                      Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          color: paymentStatusBgColor,
+                          borderRadius: BorderRadius.circular(10),
+                          shape: BoxShape.rectangle,
+                        ),
+                        child: Icon(
+                          status == "paid"
+                              ? Icons.check_circle
+                              : status == "pending"
+                                  ? Icons.access_time
+                                  : Icons.cancel,
+                          color: paymentStatusColor,
+                          size: 30,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Status Pembayaran',
+                              style: TextStyle(
+                                color: Colors.black,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              paymentStatusText,
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: paymentStatusColor,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      // Price
+                      Text(
+                        Formatter.formatPrice(price),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 12),
+
+                // Lihat Detail Button
+                InkWell(
+                  onTap: () async {
+                    final bookingId = trip["bookingId"];
+                    if (bookingId == null) return;
+
+                    final detail = await ApiService.getBookingById(bookingId);
+                    if (detail != null && context.mounted) {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => DetailTripPage(trip: detail),
+                        ),
+                      );
+                    }
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: const [
+                        Text(
+                          'Lihat Detail',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w400,
+                            color: Colors.blue,
+                          ),
+                        ),
+                        SizedBox(width: 4),
+                        Icon(
+                          Icons.arrow_forward_ios,
+                          size: 14,
+                          color: Colors.black,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],

@@ -29,9 +29,16 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
   String? meetingPoint;
   int? meetingPointId;
 
+  bool _isValidNik(String nik) {
+    // Must be exactly 16 digits
+    if (!RegExp(r'^\d{16}$').hasMatch(nik)) return false;
+
+    return true;
+  }
+
   bool get isFormValid =>
     nameController.text.isNotEmpty &&
-    ktpController.text.isNotEmpty &&
+    _isValidNik(ktpController.text) &&
     dobController.text.isNotEmpty &&
     phoneController.text.isNotEmpty &&
     emailController.text.isNotEmpty &&
@@ -236,6 +243,7 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
               context,
               "Nomor KTP",
               ktpController,
+              isKtp: true,
               helper: "Diperuntukkan bagi keperluan pihak asuransi perjalanan",
             ),
             _buildDateField(),
@@ -358,7 +366,12 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
     String? helper,
     IconData? icon,
     bool isNumber = true,
+    bool isKtp = false,
   }) {
+    final isInvalid = isKtp &&
+      controller.text.isNotEmpty &&
+      !RegExp(r'^\d{16}$').hasMatch(controller.text);
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Column(
@@ -370,12 +383,18 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
                 ? TextInputType.number
                 : TextInputType.text,
             textInputAction: TextInputAction.done,
-            inputFormatters: isNumber
-                ? [FilteringTextInputFormatter.digitsOnly]
-                : [],
+            inputFormatters: isKtp
+                ? [
+                    FilteringTextInputFormatter.digitsOnly,
+                    LengthLimitingTextInputFormatter(16),
+                  ]
+                : [
+                    FilteringTextInputFormatter.digitsOnly,
+                  ],
             decoration: InputDecoration(
               labelText: label,
               labelStyle: TextStyle(fontSize: 15, color: Colors.grey),
+              errorText: isInvalid ? "Nomor KTP harus 16 digit" : null,
               prefixIcon:
                   icon != null ? Icon(icon, color: Colors.grey.shade300) : null,
               enabledBorder: OutlineInputBorder(

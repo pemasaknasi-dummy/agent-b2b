@@ -95,6 +95,20 @@ class _OrderSummaryState extends State<OrderSummary> {
     return (_summaryPriceData?['totalAmount'] as num?)?.toInt() ?? 0;
   }
 
+  String get rewardBannerMessage {
+    final rewardType = _selectedApplicablePromo?['rewardType']?.toString();
+
+    if (rewardType == 'cashback_voucher') {
+      return 'Kamu akan mendapatkan cashback sebesar ${Formatter.formatPrice(serverDiscount)}';
+    }
+
+    if (rewardType == 'direct_discount') {
+      return 'Kamu akan mendapatkan potongan sebesar ${Formatter.formatPrice(serverDiscount)}';
+    }
+
+    return '';
+  }
+
   bool get hasServerData => _summaryPriceData != null;
 
   final List<TextEditingController> pesertaControllers =
@@ -242,7 +256,6 @@ class _OrderSummaryState extends State<OrderSummary> {
       _voucherDiscountType = DiscountType.fixed;
     });
   }
-
 
   Widget _buildAppliedPromoCard() {
     final discount = (_selectedPromo?["discountValue"] as num?)?.toInt() ?? 0;
@@ -562,6 +575,8 @@ class _OrderSummaryState extends State<OrderSummary> {
     final String formattedDate = widget.selectedDate != null
         ? DateFormat('dd/MM/yyyy', 'id_ID').format(widget.selectedDate!.date)
         : '-';
+
+    
 
     return Scaffold(
       backgroundColor: Colors.grey.shade200,
@@ -1022,10 +1037,10 @@ class _OrderSummaryState extends State<OrderSummary> {
                   //* Message
                   Expanded(
                     child: Text(
-                      'Kamu akan berpotensi mendapatkan cashback sebesar ${Formatter.formatPrice(serverDiscount)}',
+                      rewardBannerMessage,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 10,
+                        fontSize: 11,
                         fontWeight: FontWeight.bold,
                       ),
                     ),

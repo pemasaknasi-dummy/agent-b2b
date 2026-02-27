@@ -33,10 +33,11 @@ class ApplicablePromoCard extends StatefulWidget {
 }
 
 class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
-  bool _isLoading = true;
   List<Map<String, dynamic>> _promos = [];
-  int? _selectedPromoId;
+  Map<String, dynamic>? _selectedCodePromo;
+  bool _isLoading = true;
   bool _showAllPromos = false;
+  int? _selectedPromoId;
   // ignore: unused_field
   int _voucherDiscount = 0;
   // ignore: unused_field
@@ -133,14 +134,18 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
   }
 
   Widget _buildPromoItem(Map<String, dynamic> promo) {
+    // Check if this is the selected promo (either from list or from code)
     final isSelected = _selectedPromoId == promo['id'];
+    final isCodePromo = _selectedCodePromo != null && _selectedCodePromo!['id'] == promo['id'];
+    final isSelectedAny = isSelected || isCodePromo;
+
     final name = promo['name'] ?? '';
     final imageUrl = promo['image'];
     final discount = (promo['discountValue'] as num?)?.toInt() ?? 0;
     final discountMode = promo['discountMode']?.toString();
 
     //* Check if any promo is selected (to gray out others)
-    final bool hasSelection = _selectedPromoId != null;
+    final bool hasSelection = _selectedPromoId != null || _selectedCodePromo != null;
     final bool shouldGrayOut = hasSelection && !isSelected;
 
     _voucherDiscount = discount;
@@ -304,12 +309,21 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
               ),
               
               //* Close button for selected card (top right)
-              if (isSelected)
+              if (isSelectedAny)
                 Positioned(
                   top: 2,
                   right: 2,
                   child: GestureDetector(
-                    onTap: () => _selectPromo(null),
+                    onTap: () {
+                      if (isCodePromo) {
+                        // Clear code promo
+                        setState(() => _selectedCodePromo = null);
+                        widget.onCodePromoSelected?.call(null);
+                      } else {
+                        // Clear list promo
+                        _selectPromo(null);
+                      }
+                    },
                     child: Container(
                       padding: const EdgeInsets.all(4),
                       decoration: BoxDecoration(
@@ -333,6 +347,7 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
 
   void _showPromoDetailModal(Map<String, dynamic> promo) {
     final bool isApplicable = (promo['isApplicable'] ?? false) == true;
+    final bool isSelected = _selectedPromoId == promo['id'];
 
     showModalBottomSheet(
       context: context,
@@ -625,19 +640,24 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
                       height: 50,
                       child: ElevatedButton(
                         onPressed: () {
+                          Navigator.pop(modalContext);
+
+                          if (isSelected) {
+                            _selectPromo(null); // cancel
+                            return;
+                          }
+
                           if (isApplicable) {
-                            Navigator.pop(modalContext);
-                            _selectPromo(promo);
+                            _selectPromo(promo); // claim
                           } else {
-                            Navigator.pop(modalContext);
                             ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: const Text(
+                              const SnackBar(
+                                content: Text(
                                   'Transaksimu belum memenuhi syarat. Cek detail S&K dulu, yuk!',
                                 ),
                                 backgroundColor: Colors.red,
                                 behavior: SnackBarBehavior.floating,
-                                duration: const Duration(seconds: 5),
+                                duration: Duration(seconds: 5),
                               ),
                             );
                           }
@@ -650,9 +670,9 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
                           ),
                           elevation: 0,
                         ),
-                        child: const Text(
-                          'Klaim',
-                          style: TextStyle(
+                        child: Text(
+                          isSelected ? 'Batal Klaim' : 'Klaim',
+                          style: const TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
                           ),
@@ -676,18 +696,20 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
     if (from == null || to == null) return '-';
     
     try {
-      final fromDate = DateTime.parse(from.toString());
-      final toDate = DateTime.parse(to.toString());
-      
-      final fromFormatted = '${fromDate.day}';
-      final toFormatted = '${toDate.day}';
+      final fromUtc = DateTime.parse(from.toString());
+      final toUtc = DateTime.parse(to.toString());
+
+      // Force Indonesia WIB (UTC+7)
+      final fromDate = fromUtc.add(const Duration(hours: 7));
+      final toDate = toUtc.add(const Duration(hours: 7));
       
       final months = [
         '', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
         'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'
       ];
       
-      return '$fromFormatted–$toFormatted ${months[toDate.month]} ${toDate.year}';
+      return '${fromDate.day} ${months[fromDate.month]} – ${toDate.day} '
+        '${months[toDate.month]} ${toDate.year}';
     } catch (e) {
       return '-';
     }
@@ -767,8 +789,12 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
 
           const SizedBox(height: 20),
 
+          if (_selectedCodePromo != null) ...[
+            _buildPromoItem(_selectedCodePromo!),
+          ],
+
           //* Promo List
-          if (_promos.isEmpty)
+          if (_promos.isEmpty && _selectedCodePromo == null)
             Container(
               padding: const EdgeInsets.all(32),
               decoration: BoxDecoration(
@@ -801,12 +827,20 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
             ),
 
           //* Cancel Selected Applicable Promo
-          if (_selectedIsApplicable) ...[
+          if (_selectedIsApplicable || _selectedCodePromo != null) ...[
             const SizedBox(height: 8),
             SizedBox(
               width: double.infinity,
               child: OutlinedButton(
-                onPressed: () => _selectPromo(null),
+                onPressed: () {
+                  // Clear both types of selection
+                  if (_selectedCodePromo != null) {
+                    setState(() => _selectedCodePromo = null);
+                    widget.onCodePromoSelected?.call(null);
+                  } else {
+                    _selectPromo(null);
+                  }
+                },
                 style: OutlinedButton.styleFrom(
                   foregroundColor: Colors.red,
                   side: BorderSide(color: Colors.red.shade200),
@@ -848,6 +882,13 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
                     
                     //* Handle result from PromoPage (code promo)
                     if (result != null && result is Map<String, dynamic>) {
+                      // Store the selected code promo
+                      setState(() {
+                        _selectedCodePromo = result;
+                        _selectedPromoId = result['id'] as int?;
+                      });
+                      
+                      // Notify parent
                       widget.onCodePromoSelected?.call(result);
                     }
                   },

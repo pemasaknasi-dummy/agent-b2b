@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:flutter_html/flutter_html.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:travel_buddies_apps/helpers/formatter.dart';
@@ -62,6 +61,7 @@ class _OrderSummaryState extends State<OrderSummary> {
   int? _maximumDiscount; //* Maximum discount cap for percentage discounts
 
   Map<String, dynamic>? _summaryPriceData;
+  // ignore: unused_field
   Map<String, dynamic>? _selectedPromo;
   Map<String, dynamic>? _selectedApplicablePromo;
   Map<String, String>? selectedPayment;
@@ -213,13 +213,12 @@ class _OrderSummaryState extends State<OrderSummary> {
           
           // Check if this is ANY discount item
           if (id.contains('promo') || id.contains('voucher') || id.contains('cashback') || price < 0) {
-            // Backend convention: voucher is negative (discount). Keep negative so totalAmount math is correct.
             final voucherLineAmount = -_selectedCashback!.voucherAmount * quantity;
             item['name'] = 'Cashback: ${_selectedCashback!.title}';
             item['id'] = 'voucher-${_selectedCashback!.id}';
             item['price'] = -_selectedCashback!.voucherAmount;
             item['quantity'] = quantity;
-            // Recompute totalAmount: replace old voucher line contribution with new one (both negative)
+            
             final oldTotal = (result['totalAmount'] as num?)?.toInt() ?? 0;
             final oldLineTotal = price * quantity;
             result['totalAmount'] = oldTotal - oldLineTotal + voucherLineAmount;
@@ -237,15 +236,6 @@ class _OrderSummaryState extends State<OrderSummary> {
     }
   }
 
-  void _removePromo() {
-    setState(() {
-      _selectedPromo = null;
-      _selectedPromoId = null;
-      _voucherDiscount = 0;
-      _maximumDiscount = null;
-    });
-  }
-
   void _clearCashback() {
     setState(() {
       _selectedCashback = null;
@@ -255,138 +245,6 @@ class _OrderSummaryState extends State<OrderSummary> {
       _maximumDiscount = null;
       _voucherDiscountType = DiscountType.fixed;
     });
-  }
-
-  Widget _buildAppliedPromoCard() {
-    final discount = (_selectedPromo?["discountValue"] as num?)?.toInt() ?? 0;
-    final discountMode = _selectedPromo?["discountMode"]?.toString() ?? "fix-amount";
-    final description = _selectedPromo?["description"]?.toString() ?? "";
-    final code = _selectedPromo?["code"]?.toString() ?? "";
-
-    //* Format discount text based on mode
-    String discountText;
-    if (discountMode == 'percentage') {
-      discountText = "Diskon $discount%";
-    } else {
-      discountText = "Diskon ${Formatter.formatPrice(discount)}";
-    }
-
-    return Column(
-      children: [
-        Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                const Color(0xFFE3F2FD),
-                const Color(0xFFBBDEFB),
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: const Color(0xFF90CAF9),
-              width: 1,
-            ),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              //* Promo Info
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      discountText,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black87,
-                      ),
-                    ),
-                    if (description.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Html(
-                        data: description,
-                        style: {
-                          "body": Style(
-                            margin: Margins.zero,
-                            padding: HtmlPaddings.zero,
-                            fontSize: FontSize(13),
-                            color: Colors.grey.shade600,
-                          ),
-                          "p": Style(
-                            margin: Margins.zero,
-                            padding: HtmlPaddings.zero,
-                          ),
-                        },
-                      ),
-                    ],
-                    const SizedBox(height: 8),
-                    Text(
-                      code,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              //* Success Icon
-              Container(
-                width: 28,
-                height: 28,
-                decoration: const BoxDecoration(
-                  color: Colors.green,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.check,
-                  color: Colors.white,
-                  size: 18,
-                ),
-              ),
-            ],
-          ),
-        ),
-
-        const SizedBox(height: 12),
-
-        //* Hapus Promo Button
-        SizedBox(
-          width: double.infinity,
-          child: ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red.shade50,
-              foregroundColor: Colors.red,
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-                side: BorderSide(color: Colors.red.shade200),
-              ),
-              elevation: 0,
-            ),
-            onPressed: _removePromo,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Text(
-                  "Hapus Promo",
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
   }
 
   Future<void> _processPayment() async {
@@ -571,12 +429,9 @@ class _OrderSummaryState extends State<OrderSummary> {
     //* Calculate discount amount based on type (percentage or fixed)
     final int subtotal = baseTripPrice + _addOnTotal;
     final int discountedTotal = subtotal - serverDiscount;
-
     final String formattedDate = widget.selectedDate != null
         ? DateFormat('dd/MM/yyyy', 'id_ID').format(widget.selectedDate!.date)
         : '-';
-
-    
 
     return Scaffold(
       backgroundColor: Colors.grey.shade200,
@@ -865,12 +720,6 @@ class _OrderSummaryState extends State<OrderSummary> {
 
             const SizedBox(height: 16),
 
-            //* Applied Promo Card (when code promo is selected)
-            if (_selectedPromo != null && _activePromoSource == PromoSource.code) ...[
-              _buildAppliedPromoCard(),
-              const SizedBox(height: 16),
-            ],
-
             //* Applicable Promo
             ApplicablePromoCard(
               tripId: widget.trip.id,
@@ -878,11 +727,12 @@ class _OrderSummaryState extends State<OrderSummary> {
                   ? DateFormat('yyyy-MM-dd').format(widget.selectedDate!.date)
                   : null,
               participantCount: widget.totalOrder,
-              selectedPromoId: _activePromoSource == PromoSource.applicable 
+              selectedPromoId: _activePromoSource == PromoSource.code 
                   ? _selectedPromoId 
-                  : null,
-              isDisabled: _activePromoSource == PromoSource.code && _selectedPromo != null ||
-                          _activePromoSource == PromoSource.cashback && _selectedCashback != null,
+                  : (_activePromoSource == PromoSource.applicable 
+                      ? _selectedPromoId 
+                      : null),
+              isDisabled: _activePromoSource == PromoSource.cashback && _selectedCashback != null,
               isCodePromoDisabled: _activePromoSource == PromoSource.applicable && _selectedApplicablePromo != null ||
                                    _activePromoSource == PromoSource.cashback && _selectedCashback != null,
 

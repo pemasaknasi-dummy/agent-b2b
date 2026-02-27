@@ -333,6 +333,7 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
 
   void _showPromoDetailModal(Map<String, dynamic> promo) {
     final bool isApplicable = (promo['isApplicable'] ?? false) == true;
+    final bool isSelected = _selectedPromoId == promo['id'];
 
     showModalBottomSheet(
       context: context,
@@ -624,40 +625,45 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
                       width: double.infinity,
                       height: 50,
                       child: ElevatedButton(
-                        onPressed: () {
-                          if (isApplicable) {
-                            Navigator.pop(modalContext);
-                            _selectPromo(promo);
-                          } else {
-                            Navigator.pop(modalContext);
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: const Text(
-                                  'Transaksimu belum memenuhi syarat. Cek detail S&K dulu, yuk!',
-                                ),
-                                backgroundColor: Colors.red,
-                                behavior: SnackBarBehavior.floating,
-                                duration: const Duration(seconds: 5),
-                              ),
-                            );
-                          }
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFFFC107),
-                          foregroundColor: Colors.black87,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          elevation: 0,
-                        ),
-                        child: const Text(
-                          'Klaim',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
+  onPressed: () {
+    Navigator.pop(modalContext);
+
+    if (isSelected) {
+      _selectPromo(null); // cancel
+      return;
+    }
+
+    if (isApplicable) {
+      _selectPromo(promo); // claim
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Transaksimu belum memenuhi syarat. Cek detail S&K dulu, yuk!',
+          ),
+          backgroundColor: Colors.red,
+          behavior: SnackBarBehavior.floating,
+          duration: Duration(seconds: 5),
+        ),
+      );
+    }
+  },
+  style: ElevatedButton.styleFrom(
+    backgroundColor: const Color(0xFFFFC107),
+    foregroundColor: Colors.black87,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(12),
+    ),
+    elevation: 0,
+  ),
+  child: Text(
+    isSelected ? 'Batal Klaim' : 'Klaim',
+    style: const TextStyle(
+      fontSize: 14,
+      fontWeight: FontWeight.bold,
+    ),
+  ),
+),
                     ),
                   ),
                 ],

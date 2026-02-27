@@ -676,18 +676,20 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
     if (from == null || to == null) return '-';
     
     try {
-      final fromDate = DateTime.parse(from.toString());
-      final toDate = DateTime.parse(to.toString());
-      
-      final fromFormatted = '${fromDate.day}';
-      final toFormatted = '${toDate.day}';
+      final fromUtc = DateTime.parse(from.toString());
+      final toUtc = DateTime.parse(to.toString());
+
+      // Force Indonesia WIB (UTC+7)
+      final fromDate = fromUtc.add(const Duration(hours: 7));
+      final toDate = toUtc.add(const Duration(hours: 7));
       
       final months = [
         '', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
         'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'
       ];
       
-      return '$fromFormatted–$toFormatted ${months[toDate.month]} ${toDate.year}';
+      return '${fromDate.day} ${months[fromDate.month]} – ${toDate.day} '
+        '${months[toDate.month]} ${toDate.year}';
     } catch (e) {
       return '-';
     }

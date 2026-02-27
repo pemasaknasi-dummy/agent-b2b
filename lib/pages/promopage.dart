@@ -329,9 +329,12 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
           // Filter only usable promos
           final usablePromos = promosList.where((promo) {
             final isUsable = promo["isUsable"];
-            if (isUsable is bool) return isUsable;
-            if (isUsable is num) return isUsable != 0;
-            return true;
+
+            // Accept ONLY explicit true values
+            if (isUsable == true) return true;
+            if (isUsable is num && isUsable == 1) return true;
+
+            return false;
           }).toList();
 
           setState(() {
@@ -811,44 +814,45 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             //* Promo Image
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: imageUrl != null && imageUrl.isNotEmpty
-                  ? Image.network(
-                      imageUrl,
-                      width: 70,
-                      height: 70,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
-                        return Container(
-                          width: 70,
-                          height: 70,
-                          decoration: BoxDecoration(
-                            color: Colors.grey.shade200,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Icon(
-                            Icons.local_offer,
-                            color: Colors.grey.shade400,
-                            size: 40,
-                          ),
-                        );
-                      },
-                    )
-                  : Container(
-                      width: 70,
-                      height: 70,
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade200,
-                        borderRadius: BorderRadius.circular(12),
+            if (imageUrl != null)
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: imageUrl != null && imageUrl.isNotEmpty
+                    ? Image.network(
+                        imageUrl,
+                        width: 70,
+                        height: 70,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) {
+                          return Container(
+                            width: 70,
+                            height: 70,
+                            decoration: BoxDecoration(
+                              color: Colors.grey.shade200,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Icon(
+                              Icons.local_offer,
+                              color: Colors.grey.shade400,
+                              size: 40,
+                            ),
+                          );
+                        },
+                      )
+                    : Container(
+                        width: 70,
+                        height: 70,
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade200,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(
+                          Icons.local_offer,
+                          color: Colors.grey.shade400,
+                          size: 40,
+                        ),
                       ),
-                      child: Icon(
-                        Icons.local_offer,
-                        color: Colors.grey.shade400,
-                        size: 40,
-                      ),
-                    ),
-            ),
+              ),
             
             const SizedBox(width: 8),
 
@@ -953,96 +957,117 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
     final name = voucher['promo']['name'] ?? '';
     final imageUrl = voucher['promo']['image'];
 
-    return Container(
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade200, width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          //* Promo Image
-          if (imageUrl != null)
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: Image.network(
-                imageUrl,
-                width: 70,
-                height: 70,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return Container(
-                    width: 70,
-                    height: 70,
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade200,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Icon(
-                      Icons.local_offer,
-                      color: Colors.grey.shade400,
-                      size: 40,
-                    ),
-                  );
-                },
-              ),
+    return GestureDetector(
+      onTap: () => _showVoucherDetailModal(voucher),
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.grey.shade200, width: 1),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.04),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
             ),
-          
-          const SizedBox(width: 8),
-
-          //* Promo Details
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black87,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                
-                const SizedBox(height: 8),
-                
-                GestureDetector(
-                  onTap: () => _showVoucherDetailModal(voucher),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: const [
-                      Text(
-                        'Lihat Detail',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: Color(0XFFFE5E00),
-                          fontWeight: FontWeight.w600,
+          ],
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            //* Promo Image
+            if (imageUrl != null)
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: imageUrl != null && imageUrl.isNotEmpty
+                    ? Image.network(
+                      imageUrl,
+                      width: 70,
+                      height: 70,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Container(
+                          width: 70,
+                          height: 70,
+                          decoration: BoxDecoration(
+                            color: Colors.grey.shade200,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Icon(
+                            Icons.local_offer,
+                            color: Colors.grey.shade400,
+                            size: 40,
+                          ),
+                        );
+                      },
+                    )
+                    : Container(
+                        width: 70,
+                        height: 70,
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade200,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(
+                          Icons.local_offer,
+                          color: Colors.grey.shade400,
+                          size: 40,
                         ),
                       ),
-                      SizedBox(width: 4),
-                      Icon(
-                        Icons.keyboard_arrow_down,
-                        color: Color(0XFFFE5E00),
-                        size: 18,
-                      ),
-                    ],
+              ),
+            
+            const SizedBox(width: 8),
+
+            //* Promo Details
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black87,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                ),
-              ],
+                  
+                  const SizedBox(height: 8),
+                  
+                  GestureDetector(
+                    onTap: () => _showVoucherDetailModal(voucher),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: const [
+                        Text(
+                          'Lihat Detail',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: Color(0XFFFE5E00),
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        SizedBox(width: 4),
+                        Icon(
+                          Icons.keyboard_arrow_down,
+                          color: Color(0XFFFE5E00),
+                          size: 18,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+
+            const SizedBox(width: 8),
+
+          ],
+        ),
       ),
     );
   }
@@ -1052,10 +1077,7 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
     bool isFromSearch = false,
   }) {
     final bool isApplicable = promo['isApplicable'] == true;
-    // final dynamic applicableRaw = promo['isApplicable'];
-    // final bool isApplicable = isFromSearch
-    //     ? ((applicableRaw ?? true) == false)
-    //     : true;
+    final bool isUsable = promo['isUsable'] == true;
 
     showModalBottomSheet(
       context: context,
@@ -1350,7 +1372,7 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
                         height: 50,
                         child: ElevatedButton(
                           onPressed: () {
-                            if (isApplicable) {
+                            if (isApplicable || isUsable) {
                               // Add flag to distinguish code promo from applicable promo
                               final promoWithFlag = Map<String, dynamic>.from(promo);
                               promoWithFlag['_isCodePromo'] = isFromSearch;
@@ -1405,18 +1427,20 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
     if (from == null || to == null) return '-';
     
     try {
-      final fromDate = DateTime.parse(from.toString());
-      final toDate = DateTime.parse(to.toString());
-      
-      final fromFormatted = '${fromDate.day}';
-      final toFormatted = '${toDate.day}';
+      final fromUtc = DateTime.parse(from.toString());
+      final toUtc = DateTime.parse(to.toString());
+
+      // Force Indonesia WIB (UTC+7)
+      final fromDate = fromUtc.add(const Duration(hours: 7));
+      final toDate = toUtc.add(const Duration(hours: 7));
       
       final months = [
         '', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
         'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'
       ];
       
-      return '$fromFormatted–$toFormatted ${months[toDate.month]} ${toDate.year}';
+      return '${fromDate.day} ${months[fromDate.month]} – ${toDate.day} '
+        '${months[toDate.month]} ${toDate.year}';
     } catch (e) {
       return '-';
     }

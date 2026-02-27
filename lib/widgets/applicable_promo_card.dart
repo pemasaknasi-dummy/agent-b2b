@@ -33,10 +33,11 @@ class ApplicablePromoCard extends StatefulWidget {
 }
 
 class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
-  bool _isLoading = true;
   List<Map<String, dynamic>> _promos = [];
-  int? _selectedPromoId;
+  Map<String, dynamic>? _selectedCodePromo;
+  bool _isLoading = true;
   bool _showAllPromos = false;
+  int? _selectedPromoId;
   // ignore: unused_field
   int _voucherDiscount = 0;
   // ignore: unused_field
@@ -133,14 +134,18 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
   }
 
   Widget _buildPromoItem(Map<String, dynamic> promo) {
+    // Check if this is the selected promo (either from list or from code)
     final isSelected = _selectedPromoId == promo['id'];
+    final isCodePromo = _selectedCodePromo != null && _selectedCodePromo!['id'] == promo['id'];
+    final isSelectedAny = isSelected || isCodePromo;
+
     final name = promo['name'] ?? '';
     final imageUrl = promo['image'];
     final discount = (promo['discountValue'] as num?)?.toInt() ?? 0;
     final discountMode = promo['discountMode']?.toString();
 
     //* Check if any promo is selected (to gray out others)
-    final bool hasSelection = _selectedPromoId != null;
+    final bool hasSelection = _selectedPromoId != null || _selectedCodePromo != null;
     final bool shouldGrayOut = hasSelection && !isSelected;
 
     _voucherDiscount = discount;
@@ -304,12 +309,21 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
               ),
               
               //* Close button for selected card (top right)
-              if (isSelected)
+              if (isSelectedAny)
                 Positioned(
                   top: 2,
                   right: 2,
                   child: GestureDetector(
-                    onTap: () => _selectPromo(null),
+                    onTap: () {
+                      if (isCodePromo) {
+                        // Clear code promo
+                        setState(() => _selectedCodePromo = null);
+                        widget.onCodePromoSelected?.call(null);
+                      } else {
+                        // Clear list promo
+                        _selectPromo(null);
+                      }
+                    },
                     child: Container(
                       padding: const EdgeInsets.all(4),
                       decoration: BoxDecoration(
@@ -625,45 +639,45 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
                       width: double.infinity,
                       height: 50,
                       child: ElevatedButton(
-  onPressed: () {
-    Navigator.pop(modalContext);
+                        onPressed: () {
+                          Navigator.pop(modalContext);
 
-    if (isSelected) {
-      _selectPromo(null); // cancel
-      return;
-    }
+                          if (isSelected) {
+                            _selectPromo(null); // cancel
+                            return;
+                          }
 
-    if (isApplicable) {
-      _selectPromo(promo); // claim
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Transaksimu belum memenuhi syarat. Cek detail S&K dulu, yuk!',
-          ),
-          backgroundColor: Colors.red,
-          behavior: SnackBarBehavior.floating,
-          duration: Duration(seconds: 5),
-        ),
-      );
-    }
-  },
-  style: ElevatedButton.styleFrom(
-    backgroundColor: const Color(0xFFFFC107),
-    foregroundColor: Colors.black87,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(12),
-    ),
-    elevation: 0,
-  ),
-  child: Text(
-    isSelected ? 'Batal Klaim' : 'Klaim',
-    style: const TextStyle(
-      fontSize: 14,
-      fontWeight: FontWeight.bold,
-    ),
-  ),
-),
+                          if (isApplicable) {
+                            _selectPromo(promo); // claim
+                          } else {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Transaksimu belum memenuhi syarat. Cek detail S&K dulu, yuk!',
+                                ),
+                                backgroundColor: Colors.red,
+                                behavior: SnackBarBehavior.floating,
+                                duration: Duration(seconds: 5),
+                              ),
+                            );
+                          }
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFFFC107),
+                          foregroundColor: Colors.black87,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          elevation: 0,
+                        ),
+                        child: Text(
+                          isSelected ? 'Batal Klaim' : 'Klaim',
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -775,8 +789,12 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
 
           const SizedBox(height: 20),
 
+          if (_selectedCodePromo != null) ...[
+            _buildPromoItem(_selectedCodePromo!),
+          ],
+
           //* Promo List
-          if (_promos.isEmpty)
+          if (_promos.isEmpty && _selectedCodePromo == null)
             Container(
               padding: const EdgeInsets.all(32),
               decoration: BoxDecoration(
@@ -809,12 +827,20 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
             ),
 
           //* Cancel Selected Applicable Promo
-          if (_selectedIsApplicable) ...[
+          if (_selectedIsApplicable || _selectedCodePromo != null) ...[
             const SizedBox(height: 8),
             SizedBox(
               width: double.infinity,
               child: OutlinedButton(
-                onPressed: () => _selectPromo(null),
+                onPressed: () {
+                  // Clear both types of selection
+                  if (_selectedCodePromo != null) {
+                    setState(() => _selectedCodePromo = null);
+                    widget.onCodePromoSelected?.call(null);
+                  } else {
+                    _selectPromo(null);
+                  }
+                },
                 style: OutlinedButton.styleFrom(
                   foregroundColor: Colors.red,
                   side: BorderSide(color: Colors.red.shade200),
@@ -856,6 +882,13 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
                     
                     //* Handle result from PromoPage (code promo)
                     if (result != null && result is Map<String, dynamic>) {
+                      // Store the selected code promo
+                      setState(() {
+                        _selectedCodePromo = result;
+                        _selectedPromoId = result['id'] as int?;
+                      });
+                      
+                      // Notify parent
                       widget.onCodePromoSelected?.call(result);
                     }
                   },

@@ -329,9 +329,12 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
           // Filter only usable promos
           final usablePromos = promosList.where((promo) {
             final isUsable = promo["isUsable"];
-            if (isUsable is bool) return isUsable;
-            if (isUsable is num) return isUsable != 0;
-            return true;
+
+            // Accept ONLY explicit true values
+            if (isUsable == true) return true;
+            if (isUsable is num && isUsable == 1) return true;
+
+            return false;
           }).toList();
 
           setState(() {
@@ -1052,10 +1055,6 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
     bool isFromSearch = false,
   }) {
     final bool isApplicable = promo['isApplicable'] == true;
-    // final dynamic applicableRaw = promo['isApplicable'];
-    // final bool isApplicable = isFromSearch
-    //     ? ((applicableRaw ?? true) == false)
-    //     : true;
 
     showModalBottomSheet(
       context: context,
@@ -1405,18 +1404,20 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
     if (from == null || to == null) return '-';
     
     try {
-      final fromDate = DateTime.parse(from.toString());
-      final toDate = DateTime.parse(to.toString());
-      
-      final fromFormatted = '${fromDate.day}';
-      final toFormatted = '${toDate.day}';
+      final fromUtc = DateTime.parse(from.toString());
+      final toUtc = DateTime.parse(to.toString());
+
+      // Force Indonesia WIB (UTC+7)
+      final fromDate = fromUtc.add(const Duration(hours: 7));
+      final toDate = toUtc.add(const Duration(hours: 7));
       
       final months = [
         '', 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
         'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'
       ];
       
-      return '$fromFormatted–$toFormatted ${months[toDate.month]} ${toDate.year}';
+      return '${fromDate.day} ${months[fromDate.month]} – ${toDate.day} '
+        '${months[toDate.month]} ${toDate.year}';
     } catch (e) {
       return '-';
     }

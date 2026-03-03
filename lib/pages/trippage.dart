@@ -90,7 +90,7 @@ class _TripPageState extends State<TripPage> {
           "location": trip["location"] ?? "",
           "date": tripDate["date"] ?? "",
           "tripDateStatus": (tripDate["status"] ?? "pending").toLowerCase(),
-          "quota": b["quota"] ?? 0,
+          "quota": b["quota"] ?? 17,
           "booked": b["booked"] ?? 0,
         };
       }));
@@ -265,7 +265,7 @@ class _TripPageState extends State<TripPage> {
     final String location = trip["location"] as String? ?? trip["desc"] as String;
     final String dateStr = trip["date"] as String? ?? "";
     final int booked = trip["booked"] as int? ?? 0;
-    final int quota = trip["quota"] as int? ?? 100;
+    final int quota = trip["quota"] as int? ?? 17;
     final dynamic price = trip["price"];
     final String status = trip["status"] as String;
     final String tripDateStatus = trip["tripDateStatus"] as String? ?? "pending";
@@ -286,48 +286,79 @@ class _TripPageState extends State<TripPage> {
       }
     }
 
-    //* Determine status badge
-    String statusBadgeText;
-    Color statusBadgeColor;
-    Color statusBadgeTextColor;
+    final paymentStatus = (status).toString().toLowerCase();
+    final tripStatus = (tripDateStatus).toString();
 
-    switch (tripDateStatus) {
-      case "depart":
-        statusBadgeText = "Trip Dikonfirmasi Berangkat";
-        statusBadgeColor = const Color(0xFFDAFFDC);
-        statusBadgeTextColor = Colors.green;
+    late String headerBadgeText;
+    late Color headerBadgeBgColor;
+    late Color headerBadgeTextColor;
+
+    switch (paymentStatus) {
+      case "expired":
+        headerBadgeText = "Waktu Habis";
+        headerBadgeBgColor = const Color(0xFFFFD3CE);
+        headerBadgeTextColor = Colors.red;
         break;
+
       case "pending":
-        statusBadgeText = "Menunggu Kuota";
-        statusBadgeColor = const Color(0xFFFFF6BC); 
-        statusBadgeTextColor = const Color(0xFFB29B02);
+        headerBadgeText = "Menunggu Pembayaran";
+        headerBadgeBgColor = const Color(0xFFBCECFF);
+        headerBadgeTextColor = Colors.blue;
         break;
+
+      case "paid":
+        switch (tripStatus) {
+          case "pending":
+            headerBadgeText = "Menunggu Kuota";
+            headerBadgeBgColor = const Color(0xFFFFF6BC);
+            headerBadgeTextColor = const Color(0xFFB29B02);
+            break;
+
+          case "depart":
+            headerBadgeText = "Trip Dikonfirmasi Berangkat";
+            headerBadgeBgColor = const Color(0xFFDAFFDC);
+            headerBadgeTextColor = Colors.green;
+            break;
+
+          default:
+            headerBadgeText = "Trip Selesai";
+            headerBadgeBgColor = Colors.grey.shade200;
+            headerBadgeTextColor = Colors.black;
+        }
+        break;
+
       default:
-        statusBadgeText = "Trip Selesai";
-        statusBadgeColor = Colors.white;
-        statusBadgeTextColor = Colors.black;
+        headerBadgeText = "Trip Selesai";
+        headerBadgeBgColor = Colors.grey.shade200;
+        headerBadgeTextColor = Colors.black;
     }
 
-    // Determine payment status badge
-    String paymentStatusText;
-    Color paymentStatusColor;
-    Color paymentStatusBgColor;
+    late String paymentStatusText;
+    late Color paymentStatusColor;
+    late Color paymentStatusBgColor;
 
-    switch (status) {
-      case "paid":
-        paymentStatusText = "Lunas";
-        paymentStatusColor = Colors.green;
-        paymentStatusBgColor = Colors.green.shade50;
+    switch (paymentStatus) {
+      case "expired":
+        paymentStatusText = "Expired";
+        paymentStatusColor = const Color(0xFFFE5E00);
+        paymentStatusBgColor = const Color(0xFFFFE6D7);
         break;
+
       case "pending":
         paymentStatusText = "Menunggu Pembayaran";
         paymentStatusColor = Colors.blue;
         paymentStatusBgColor = Colors.blue.shade50;
         break;
+
+      case "paid":
+        paymentStatusText = "Lunas";
+        paymentStatusColor = Colors.green;
+        paymentStatusBgColor = Colors.green.shade50;
+        break;
+
       default:
-        paymentStatusText = "Expired";
-        paymentStatusColor = const Color(0xFFFE5E00);
-        paymentStatusBgColor = Colors.red.shade50;
+        paymentStatusText = "-";
+        paymentStatusColor = Colors.black;
     }
 
     return Container(
@@ -409,8 +440,8 @@ class _TripPageState extends State<TripPage> {
                         vertical: 8,
                       ),
                       decoration: BoxDecoration(
-                        color: statusBadgeColor,
-                        border: Border.all(color: statusBadgeTextColor),
+                        color: headerBadgeBgColor,
+                        border: Border.all(color: headerBadgeTextColor),
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Row(
@@ -420,16 +451,16 @@ class _TripPageState extends State<TripPage> {
                             width: 8,
                             height: 8,
                             decoration: BoxDecoration(
-                              color: statusBadgeTextColor,
+                              color: headerBadgeTextColor,
                               shape: BoxShape.circle,
                             ),
                           ),
                           const SizedBox(width: 6),
                           Flexible(
                             child: Text(
-                              statusBadgeText,
+                              headerBadgeText,
                               style: TextStyle(
-                                color: statusBadgeTextColor,
+                                color: headerBadgeTextColor,
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -585,6 +616,7 @@ class _TripPageState extends State<TripPage> {
                             const Text(
                               'Status Pembayaran',
                               style: TextStyle(
+                                fontSize: 12,
                                 color: Colors.black,
                               ),
                             ),
@@ -592,6 +624,7 @@ class _TripPageState extends State<TripPage> {
                             Text(
                               paymentStatusText,
                               style: TextStyle(
+                                fontSize: 12,
                                 fontWeight: FontWeight.bold,
                                 color: paymentStatusColor,
                               ),
@@ -601,9 +634,14 @@ class _TripPageState extends State<TripPage> {
                       ),
                       // Price
                       Text(
-                        Formatter.formatPrice(price),
-                        style: const TextStyle(
+                        status.toLowerCase() != "pending" && status.toLowerCase() != "paid"
+                            ? "Rp -"
+                            : Formatter.formatPrice(price),
+                        style: TextStyle(
                           fontWeight: FontWeight.bold,
+                          color: status.toLowerCase() != "pending" && status.toLowerCase() != "paid"
+                              ? const Color(0xFFFE5E00)
+                              : Colors.black,
                         ),
                       ),
                     ],

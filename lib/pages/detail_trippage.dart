@@ -44,6 +44,7 @@ class DetailTripPage extends StatefulWidget implements PreferredSizeWidget {
 }
 
 class _DetailTripPageState extends State<DetailTripPage> {
+  int? _selectedRating;
   Timer? _timer;
   Duration _remaining = Duration.zero;
 
@@ -52,6 +53,7 @@ class _DetailTripPageState extends State<DetailTripPage> {
   bool _isInfoExpanded = false;
   bool _isShareExpanded = false;
   bool _isGroupReadyExpanded = false;
+  bool _isFeedbackExpanded = false;
 
   @override
   void initState() {
@@ -213,6 +215,8 @@ class _DetailTripPageState extends State<DetailTripPage> {
 
     final paymentStatus = (status).toString().toLowerCase();
     final tripStatus = (tripDate['status'] ?? '').toString().toLowerCase();
+    final DateTime tripDateParsed = DateTime.parse(tripDate["date"]);
+    final DateTime decisionDate = tripDateParsed.subtract(const Duration(days: 2));
 
     late String headerBadgeText;
     late Color headerBadgeBgColor;
@@ -704,6 +708,17 @@ class _DetailTripPageState extends State<DetailTripPage> {
                   ),
 
                   //* Expandable Section: Grup Perjalanan Sudah Siap
+                  if (tripStatus == "done")
+                    _buildExpandableSection(
+                      title: "Bantu Kami Jadi Lebih Baik",
+                      isExpanded: _isFeedbackExpanded,
+                      onTap: () => setState(
+                        () => _isFeedbackExpanded = !_isFeedbackExpanded,
+                      ),
+                      child: _buildFeedbackContent(),
+                    ),
+
+                  //* Expandable Section: Grup Perjalanan Sudah Siap
                   if (tripStatus == "depart")
                     _buildExpandableSection(
                       title: "Grup Perjalanan Sudah Siap! 🎊",
@@ -729,7 +744,7 @@ class _DetailTripPageState extends State<DetailTripPage> {
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        "$quota Peserta",
+                                        "$booked Peserta",
                                         style: const TextStyle(
                                           fontWeight: FontWeight.bold,
                                         ),
@@ -986,7 +1001,7 @@ class _DetailTripPageState extends State<DetailTripPage> {
                     ),
                   ),
 
-                  if (paymentStatus != "expired" && tripStatus != "depart")
+                  if (paymentStatus != "expired" && tripStatus != "depart" && tripStatus != "done")
                     //* Expandable Section: Informasi Trip
                     _buildExpandableSection(
                       title: "Informasi Trip",
@@ -999,7 +1014,25 @@ class _DetailTripPageState extends State<DetailTripPage> {
                             iconColor: Colors.blue,
                             iconBgColor: Colors.blue.shade50,
                             title: "Pemberitahuan Keputusan Trip",
-                            description: "Kami akan menginformasikan keputusan trip ini di tanggal 22 Februari 2026",
+                            description: Text.rich(
+                              TextSpan(
+                                text: "Kami akan menginformasikan keputusan trip ini di tanggal ",
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.grey.shade700,
+                                  height: 1.4,
+                                ),
+                                children: [
+                                  TextSpan(
+                                    text: Formatter.formatDateOfBirth(decisionDate),
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.black
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
                           const SizedBox(height: 12),
                           _buildInfoItem(
@@ -1007,13 +1040,20 @@ class _DetailTripPageState extends State<DetailTripPage> {
                             iconColor: Colors.green,
                             iconBgColor: Colors.green.shade50,
                             title: "Garansi Refund",
-                            description: "Tenang! Kalau kuota trip tidak terpenuhi, 100% uang kamu akan kami refund sepenuhnya maksimal dalam H+3 hari kerja dari pengajuan refund.",
+                            description: Text(
+                              "Tenang! Kalau kuota trip tidak terpenuhi, 100% uang kamu akan kami refund sepenuhnya maksimal dalam H+3 hari kerja dari pengajuan refund.",
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.grey.shade700,
+                                height: 1.4,
+                              ),
+                            ),
                           ),
                         ],
                       ),
                     ),
 
-                  if (paymentStatus != "expired" && tripStatus != "depart")
+                  if (paymentStatus != "expired" && tripStatus != "depart" && tripStatus != "done")
                     //* Expandable Section: Bantu agar trip ini berjalan
                     _buildExpandableSection(
                       title: "Bantu Agar Trip Ini Berjalan",
@@ -1237,6 +1277,66 @@ class _DetailTripPageState extends State<DetailTripPage> {
     );
   }
 
+  Widget _buildFeedbackContent() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          "Gimana pengalaman kamu trip bersama travel buddies?",
+          style: TextStyle(fontSize: 12),
+        ),
+        const SizedBox(height: 26),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: List.generate(5, (index) {
+            return _buildEmojiItem(index);
+          }),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildEmojiItem(int index) {
+    final isSelected = _selectedRating == index;
+
+    final List<IconData> icons = [
+      Icons.sentiment_very_dissatisfied,
+      Icons.sentiment_dissatisfied,
+      Icons.sentiment_neutral,
+      Icons.sentiment_satisfied,
+      Icons.sentiment_very_satisfied,
+    ];
+
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          _selectedRating = index;
+        });
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        width: 60,
+        height: 60,
+        decoration: BoxDecoration(
+          color: isSelected
+              ? const Color(0xFFFFF7CE)
+              : Colors.grey.shade200,
+          borderRadius: BorderRadius.circular(16),
+          border: isSelected
+              ? Border.all(color: const Color(0xFFFFD604), width: 2)
+              : null,
+        ),
+        child: Icon(
+          icons[index],
+          size: 30,
+          color: isSelected
+              ? const Color(0xFF25A6DD)
+              : Colors.grey.shade600,
+        ),
+      ),
+    );
+  }
+
   Widget _buildParticipantCard({
     required String name,
     required String email,
@@ -1320,7 +1420,7 @@ class _DetailTripPageState extends State<DetailTripPage> {
     required Color iconColor,
     required Color iconBgColor,
     required String title,
-    required String description,
+    required Widget description,
   }) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -1348,14 +1448,7 @@ class _DetailTripPageState extends State<DetailTripPage> {
                 ),
               ),
               const SizedBox(height: 4),
-              Text(
-                description,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Colors.grey.shade700,
-                  height: 1.4,
-                ),
-              ),
+              description
             ],
           ),
         ),

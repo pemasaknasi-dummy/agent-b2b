@@ -167,17 +167,50 @@ class _DetailTripPageState extends State<DetailTripPage> {
         ? (trip["destinations"][0]["additional_prices"] as List<dynamic>? ?? [])
         : <dynamic>[];
 
-    //* Extract discount items and unique number from items array
+    //* Extract unique number from items array
     final items = booking["items"] as List<dynamic>? ?? [];
-    final discountItems = items.where((item) {
-      final name = item["name"]?.toString().toLowerCase() ?? "";
-      final price = parseIntSafe(item["price"]);
-      return name.contains("promo") || price < 0;
-    }).toList();
     final uniqueNumberItem = items.firstWhere(
       (item) => item["name"]?.toString().toLowerCase() == "unique number",
       orElse: () => null,
     );
+
+    //* Categorize items
+    final List<Map<String, dynamic>> tripItems = [];
+    final List<Map<String, dynamic>> additionalItems = [];
+    final List<Map<String, dynamic>> promoDiscountItems = [];
+    final List<Map<String, dynamic>> cashbackDiscountItems = [];
+    final List<Map<String, dynamic>> voucherCashbackItems = [];
+
+    for (var item in items) {
+      final map = Map<String, dynamic>.from(item as Map);
+      final id = (map["id"]?.toString() ?? "").toLowerCase();
+      final rawName = (map["name"]?.toString() ?? "").toLowerCase();
+      final name = rawName.trim().split(RegExp(r"\s+")).first.toLowerCase();
+      final price = (map["price"] as num?)?.toInt() ?? 0;
+
+      // Check id field first for discount categorization
+      if (name.contains("cashback")) {
+        // Cashback items (immediate discount - show as "Cashback Potongan")
+        cashbackDiscountItems.add(map);
+      } else if (name.contains("voucher")) {
+        // Voucher items (future reward - show as "Cashback yang akan didapatkan" with yellow box)
+        voucherCashbackItems.add(map);
+      } else if (name.contains("promo")) {
+        // Promo discount items
+        promoDiscountItems.add(map);
+      } else if (price < 0 || name.contains("diskon") || name.contains("voucher") || name.contains("promo")) {
+        // Fallback: check name and price for discounts
+        promoDiscountItems.add(map);
+      } else if (id.contains("trip-") ||
+                 name.contains("snorkeling di peucang") || 
+                 name.contains("open trip") || 
+                 name.contains("pulau") ||
+                 items.indexOf(item) == 0) {
+        tripItems.add(map);
+      } else {
+        additionalItems.add(map);
+      }
+    }
 
     //* Use amount from API if available, otherwise calculate manually
     int finalPrice;
@@ -858,15 +891,14 @@ class _DetailTripPageState extends State<DetailTripPage> {
 
                         if (additionalOrder.isEmpty)
                           const Text(
-                            "Tidak ada aktivitas tambahan",
+                            "Tidak ada harga additional",
                             style: TextStyle(fontSize: 13),
                           )
                         else
                           ...List.generate(additionalOrder.length, (index) {
                             final item = additionalOrder[index];
-                            final quantity = (item["quantity"] is int)
-                                ? item["quantity"] as int
-                                : int.tryParse(item["quantity"]?.toString() ?? "1") ?? 1;
+                            final name = item["name"]?.toString() ?? "-";
+                            final quantity = (item["quantity"] as num?)?.toInt() ?? 1;
                             final additionalId = item["additionalId"];
                             final matching = additionalPrices.firstWhere(
                               (p) => p["additionalId"] == additionalId,
@@ -878,65 +910,24 @@ class _DetailTripPageState extends State<DetailTripPage> {
                             final unitPrice = (pPromo > 0) ? pPromo : pBase;
                             final totalAddOnsPrice = unitPrice * quantity;
 
-                            return Padding(
-                              padding: const EdgeInsets.only(bottom: 8),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      "• ${item['name']} (x${item['quantity']})",
-                                      style: const TextStyle(fontSize: 13),
-                                    ),
+                            return Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    quantity > 1 ? "$name (x$quantity)" : "$name",
+                                    style: const TextStyle(fontSize: 13),
                                   ),
-                                  Text(
-                                    Formatter.formatPrice(totalAddOnsPrice),
-                                    style: const TextStyle(fontWeight: FontWeight.w600),
-                                  ),
-                                ],
-                              ),
+                                ),
+                                Text(
+                                  Formatter.formatPrice(totalAddOnsPrice),
+                                  style: const TextStyle(fontWeight: FontWeight.w600),
+                                ),
+                              ],
                             );
                           }),
 
                         const SizedBox(height: 16),
-
-                        //* Discount
-                        if (discountItems.isNotEmpty) ...[
-                          const Text(
-                            "Diskon",
-                            style: TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                          const SizedBox(height: 8),
-                          ...List.generate(discountItems.length, (index) {
-                            final item = discountItems[index];
-                            final discountPrice = parseIntSafe(item["price"]);
-                            return Padding(
-                              padding: const EdgeInsets.only(bottom: 8),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      "${item['name']}",
-                                      style: const TextStyle(
-                                        color: Colors.green,
-                                        fontSize: 13,
-                                      ),
-                                    ),
-                                  ),
-                                  Text(
-                                    Formatter.formatPrice(discountPrice),
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.green,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            );
-                          }),
-                          const SizedBox(height: 16),
-                        ],
 
                         //* Unique Number
                         if (uniqueNumberItem != null) ...[
@@ -953,11 +944,221 @@ class _DetailTripPageState extends State<DetailTripPage> {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 16),
                         ],
 
-                        const Divider(),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 16),
+
+                        //* Discount Promo Section
+                        if (promoDiscountItems.isNotEmpty) ...[
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: Colors.green.shade50,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  "Diskon Promo",
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    color: Colors.green.shade800,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                ...promoDiscountItems.map((item) {
+                                  final name = item["name"]?.toString() ?? "-";
+                                  final price = (item["price"] as num?)?.toInt() ?? 0;
+                                  final quantity = (item["quantity"] as num?)?.toInt() ?? 1;
+                                  final lineTotal = (price * quantity).abs();
+
+                                  // Extract promo name (remove "Promo: " prefix if present)
+                                  final displayName = name.replaceFirst(RegExp(r'^Promo:\s*', caseSensitive: false), '');
+                                  
+                                  return Padding(
+                                    padding: const EdgeInsets.only(bottom: 4),
+                                    child: Row(
+                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            quantity > 1 ? "$displayName untuk (x$quantity) Peserta" : displayName,
+                                            style: TextStyle(
+                                              fontSize: 13,
+                                              color: Colors.green.shade700,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          "${Formatter.formatPrice(lineTotal)}",
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            color: Colors.green.shade800,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                }),
+                              ],
+                            ),
+                          ),
+                        ],
+
+                        //* Diskon Voucher Section
+                        if (voucherCashbackItems.isNotEmpty) ...[
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Colors.green.shade50,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  "Cashback Potongan",
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    color: Colors.green.shade800,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                ...voucherCashbackItems.map((item) {
+                                  final name = item["name"]?.toString() ?? "-";
+                                  final price = (item["price"] as num?)?.toInt() ?? 0;
+                                  final quantity = (item["quantity"] as num?)?.toInt() ?? 1;
+                                  final lineTotal = price * quantity;
+                                  // Backend sends discount as negative; show as positive amount
+                                  final displayAmount = lineTotal.abs();
+                                  
+                                  // Extract voucher name (remove "Voucher: " prefix if present)
+                                  final displayName = name.replaceFirst(RegExp(r'^Voucher:\s*', caseSensitive: false), '');
+                                  
+                                  // Extract percentage if present in name (e.g., "10%")
+                                  String displayText = displayName;
+                                  final percentMatch = RegExp(r'(\d+)%').firstMatch(displayName);
+                                  if (percentMatch != null) {
+                                    percentMatch.group(1);
+                                    displayText = displayName;
+                                  }
+                                  
+                                  return Padding(
+                                    padding: const EdgeInsets.only(bottom: 4),
+                                    child: Row(
+                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            quantity > 1 ? "$displayText untuk (x$quantity) Peserta" : displayText,
+                                            style: TextStyle(
+                                              fontSize: 13,
+                                              color: Colors.green.shade700,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          Formatter.formatPrice(displayAmount),
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            color: Colors.green.shade800,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                }),
+                              ],
+                            ),
+                          ),
+                        ],
+
+                        //* Diskon Cashback Section
+                        if (cashbackDiscountItems.isNotEmpty) ...[
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Colors.green.shade50,
+                              borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  "Cashback yang akan didapatkan",
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    color: Colors.green.shade800,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                ...cashbackDiscountItems.map((item) {
+                                  final name = item["name"]?.toString() ?? "-";
+                                  final price = (item["price"] as num?)?.toInt() ?? 0;
+                                  final quantity = (item["quantity"] as num?)?.toInt() ?? 1;
+                                  final lineTotal = price * quantity;
+                                  // Backend sends voucher as negative (discount); show as positive "cashback akan didapatkan"
+                                  final displayAmount = lineTotal.abs();
+                                  
+                                  // Extract cashback name (remove "Cashback: " prefix if present)
+                                  final displayName = name.replaceFirst(RegExp(r'^Cashback:\s*', caseSensitive: false), '');
+                                  
+                                  return Padding(
+                                    padding: const EdgeInsets.only(bottom: 4),
+                                    child: Row(
+                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            quantity > 1 ? "$displayName untuk (x$quantity) Peserta" : displayName,
+                                            style: TextStyle(
+                                              fontSize: 13,
+                                              color: Colors.green.shade700,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          Formatter.formatPrice(displayAmount),
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            color: Colors.green.shade800,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                }),
+                              ],
+                            ),
+                          ),
+                          //* Yellow info box (only for voucher-xxx)
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFFD604),
+                              borderRadius: BorderRadius.vertical(bottom: Radius.circular(8)),
+                            ),
+                            child: const Text(
+                              "Penggunaan cashback hanya bisa digunakan untuk pembelian selanjutnya.",
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: Colors.black87,
+                              ),
+                            ),
+                          ),
+                        ],
+
+                        const SizedBox(height: 16),
 
                         //* Total
                         Row(

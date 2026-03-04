@@ -43,9 +43,10 @@ class SmartLink {
   /// - Try to open the app if installed
   /// - Redirect to Play Store/App Store if not installed
   static String createShareableLink(String path) {
-    //* This points to a web page that detects the platform
-    //* and redirects accordingly (see web/smart_link_redirect.html)
-    return "$deepLinkDomain$path";
+    //* This points to a web page that detects platform and redirects accordingly.
+    //* The file exists in this repo at web/smart_link_redirect.html and should be deployed
+    //* to your web root at: https://travelbuddies.co.id/smart_link_redirect.html
+    return "$deepLinkDomain/smart_link_redirect.html?path=${Uri.encodeComponent(path)}";
   }
   
   /// Creates a custom URL scheme link (travelbuddies://trip/123)

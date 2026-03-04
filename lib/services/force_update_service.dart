@@ -20,9 +20,6 @@ class ForceUpdateService {
       final packageInfo = await PackageInfo.fromPlatform();
       final currentVersion = packageInfo.version;
       final platform = Platform.isAndroid ? "android" : "ios";
-
-      debugPrint("Checking for update - Platform: $platform, Current Version: $currentVersion");
-
       final response = await ApiService.publicGet(
         "/versions/check",
         queryParameters: {
@@ -38,8 +35,6 @@ class ForceUpdateService {
       );
 
       if (response.statusCode != 200) {
-        debugPrint("Update check failed with status: ${response.statusCode}");
-        debugPrint("Response body: ${response.body}");
         return _noUpdate(currentVersion);
       }
 

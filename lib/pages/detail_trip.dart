@@ -144,7 +144,7 @@ class _DetailTripState extends State<DetailTrip> {
     final deepLinkPath = "/trip/${trip.id}";
     //* Use web URL - it's most compatible and will work once server is configured
     //* The web page will handle opening the app or redirecting to stores
-    return SmartLink.createSmartLink(deepLinkPath);
+    return SmartLink.createShareableLink(deepLinkPath);
   }
 
   Future<void> _shareTrip(Trip trip) async {

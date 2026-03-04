@@ -63,10 +63,6 @@ class _SplashScreenState extends State<SplashScreen> {
         sound: true,
       );
 
-      debugPrint(
-        "Notification permission status: ${settings.authorizationStatus}",
-      );
-
       if (settings.authorizationStatus ==
           AuthorizationStatus.authorized ||
           settings.authorizationStatus ==
@@ -104,7 +100,6 @@ class _SplashScreenState extends State<SplashScreen> {
         return;
       }
       
-      debugPrint("Checking for force update...");
       final updateInfo = await ForceUpdateService.checkForUpdate();
       
       //* Check if widget is still mounted before setState
@@ -115,14 +110,11 @@ class _SplashScreenState extends State<SplashScreen> {
       }
 
       if (!mounted || _isDisposed) {
-        debugPrint("Widget disposed, stopping initialization");
         return;
       }
 
       final needsUpdate = updateInfo['needsUpdate'] as bool;
       final isForced = updateInfo['isForced'] as bool;
-
-      debugPrint("Update check result - needsUpdate: $needsUpdate, isForced: $isForced");
 
       if (needsUpdate) {
         blockedByForceUpdate = isForced;
@@ -158,8 +150,6 @@ class _SplashScreenState extends State<SplashScreen> {
 
       //* Navigate to main screen
       Navigator.pushReplacementNamed(context, "/");
-      debugPrint("Navigation completed");
-      
     } catch (e, stackTrace) {
       debugPrint("Error in _initApp: $e");
       debugPrint("Stack trace: $stackTrace");

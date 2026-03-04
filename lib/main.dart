@@ -24,29 +24,6 @@ import 'package:travel_buddies_apps/services/api_service.dart';
 //* Add global navigator key
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
-// Future<void> main() async {
-//   WidgetsFlutterBinding.ensureInitialized();
-
-//   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-  
-//   await dotenv.load(fileName: ".env");
-//   await ApiService.initializeAuth();
-//   await initializeDateFormatting('id_ID', null);
-  
-//   try {
-//     await Firebase.initializeApp(
-//       options: DefaultFirebaseOptions.currentPlatform,
-//     );
-//     runApp(const TravelBuddiesApp());
-//   } catch (e) {
-//     //* Handle initialization errors if necessary
-//     print("Error initializing Firebase: $e");
-//   }
-  
-//   //* Setup deep link listeners after app is running
-//   _setupDynamicLinks();
-// }
-
 void main() async {
   // Catch all errors
   FlutterError.onError = (FlutterErrorDetails details) {
@@ -151,42 +128,65 @@ void _processDeepLink(Uri link) {
   debugPrint("Processing Deep Link: $link");
   debugPrint("Scheme: ${link.scheme}, Host: ${link.host}, Path: ${link.path}");
 
-  int? tripId;
-  
-  //* Handle custom scheme: travelbuddies://trip/123
+  String? tripIdentifier;
+
+  //* Handle custom scheme: travelbuddies://trip/<id-or-slug>
   if (link.scheme == "travelbuddies" && link.host == "trip") {
     if (link.pathSegments.isNotEmpty) {
-      tripId = int.tryParse(link.pathSegments.first);
-      debugPrint("Custom scheme - Trip ID: $tripId");
+      tripIdentifier = link.pathSegments.first;
     } else if (link.path.isNotEmpty) {
-      //* Handle travelbuddies://trip/123 format
-      final pathId = link.path.replaceFirst('/', '');
-      tripId = int.tryParse(pathId);
-      debugPrint("Custom scheme path - Trip ID: $tripId");
+      tripIdentifier = link.path.replaceFirst('/', '');
     }
   }
-  //* Handle HTTPS/Universal link: https://travelbuddies.co.id/trip/123
+  //* Handle HTTPS/Universal link: https://travelbuddies.co.id/trip/<id-or-slug>
   else if (link.scheme == "https" && link.host.contains("travelbuddies.co.id")) {
     if (link.pathSegments.length >= 2 && link.pathSegments[0] == "trip") {
-      tripId = int.tryParse(link.pathSegments[1]);
-      debugPrint("HTTPS link - Trip ID: $tripId");
+      tripIdentifier = link.pathSegments[1];
     }
   }
 
-  if (tripId != null) {
-    debugPrint("Navigating to trip detail: $tripId");
-    
-    if (navigatorKey.currentState != null && navigatorKey.currentState!.mounted) {
-      navigatorKey.currentState!.push(
-        MaterialPageRoute(
-          builder: (_) => DetailTrip(tripId: tripId!),
-        ),
-      );
-    } else {
-      debugPrint("Navigator not available for navigation");
-    }
+  if (tripIdentifier == null || tripIdentifier.isEmpty) {
+    debugPrint("Could not extract trip identifier from link: $link");
+    return;
+  }
+
+  _openTripFromIdentifier(tripIdentifier);
+}
+
+int? _extractTripIdFromSlug(String slug) {
+  // Example slug: snorkeling-di-peucang-ab37
+  final abMatch = RegExp(r'(?:^|-)ab(\d+)$', caseSensitive: false).firstMatch(slug);
+  if (abMatch != null) {
+    return int.tryParse(abMatch.group(1) ?? "");
+  }
+
+  // Fallback: any trailing digits
+  final digitsMatch = RegExp(r'(\d+)$').firstMatch(slug);
+  if (digitsMatch != null) {
+    return int.tryParse(digitsMatch.group(1) ?? "");
+  }
+
+  return null;
+}
+
+Future<void> _openTripFromIdentifier(String identifier) async {
+  final tripId = int.tryParse(identifier) ?? _extractTripIdFromSlug(identifier);
+
+  if (tripId == null) {
+    debugPrint("Could not resolve trip id from identifier: $identifier");
+    return;
+  }
+
+  debugPrint("Navigating to trip detail: $tripId (from: $identifier)");
+
+  if (navigatorKey.currentState != null && navigatorKey.currentState!.mounted) {
+    navigatorKey.currentState!.push(
+      MaterialPageRoute(
+        builder: (_) => DetailTrip(tripId: tripId),
+      ),
+    );
   } else {
-    debugPrint("Could not extract trip ID from link: $link");
+    debugPrint("Navigator not available for navigation");
   }
 }
 

@@ -43,14 +43,22 @@ class DeepLinkService {
     
     final path = uri.path;
     
-    //* Parse trip ID from path
+    int? extractTripIdFromSlug(String slug) {
+      final abMatch = RegExp(r'(?:^|-)ab(\d+)$', caseSensitive: false).firstMatch(slug);
+      if (abMatch != null) return int.tryParse(abMatch.group(1) ?? "");
+      final digitsMatch = RegExp(r'(\d+)$').firstMatch(slug);
+      if (digitsMatch != null) return int.tryParse(digitsMatch.group(1) ?? "");
+      return null;
+    }
+
+    //* Parse trip identifier (id or slug) from path
     if (path.startsWith('/trip/') || (uri.host == 'trip' && path.startsWith('/'))) {
-      final tripIdStr = path.replaceFirst('/trip/', '').replaceFirst('/', '');
-      final tripId = int.tryParse(tripIdStr);
-      
+      final tripIdentifier = path.replaceFirst('/trip/', '').replaceFirst('/', '');
+      final tripId = int.tryParse(tripIdentifier) ?? extractTripIdFromSlug(tripIdentifier);
+
       if (tripId != null) {
-        debugPrint("Navigating to trip: $tripId");
-        
+        debugPrint("Navigating to trip: $tripId (from: $tripIdentifier)");
+
         //* Navigate to trip detail page
         Navigator.of(_context!).push(
           MaterialPageRoute(
@@ -58,7 +66,7 @@ class DeepLinkService {
           ),
         );
       } else {
-        debugPrint("Invalid trip ID: $tripIdStr");
+        debugPrint("Invalid trip identifier: $tripIdentifier");
       }
     }
   }

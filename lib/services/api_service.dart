@@ -370,7 +370,6 @@ class ApiService {
     final uri = Uri.parse("$baseUrl$endpoint").replace(
       queryParameters: queryParameters,
     );
-    debugPrint(uri.toString());
     return http.get(uri, headers: {
       "Content-Type": "application/json",
       "Accept": "application/json",

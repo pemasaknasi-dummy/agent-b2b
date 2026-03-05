@@ -127,17 +127,27 @@ class _DetailTripPageState extends State<DetailTripPage> {
     final slug = trip["slug"]?.toString();
     final id = trip["id"]?.toString();
 
-    // Prefer slug; fallback to id if slug is missing
-    final pathSegment = (slug != null && slug.isNotEmpty && slug != "null")
-        ? slug
-        : (id ?? "");
+    print("🔍 DEBUG SHARE LINK:");
+    print("  Trip ID: $id");
+    print("  Trip Slug: $slug");
+    print("  Trip Data: ${trip.toString()}");
 
-    if (pathSegment.isEmpty) {
+    if (slug != null && slug.isNotEmpty && slug != "null") {
+      final deepLinkPath = "/trip/$slug";
+      final shareableLink = SmartLink.createShareableLink(deepLinkPath);
+      print("Using SLUG: $deepLinkPath");
+      print("Final Link: $shareableLink");
+      return shareableLink;
+    } else if (id != null && id.isNotEmpty) {
+      final deepLinkPath = "/trip/$id";
+      final shareableLink = SmartLink.createShareableLink(deepLinkPath);
+      print("Using ID (slug missing): $deepLinkPath");
+      print("Final Link: $shareableLink");
+      return shareableLink;
+    } else {
+      print("  ❌ No slug or ID available!");
       return SmartLink.createShareableLink("/trip");
     }
-
-    final deepLinkPath = "/trip/$pathSegment";
-    return SmartLink.createShareableLink(deepLinkPath);
   }
 
   Future<void> _shareTrip(Map<String, dynamic> trip) async {
@@ -959,7 +969,7 @@ class _DetailTripPageState extends State<DetailTripPage> {
                               children: [
                                 Expanded(
                                   child: Text(
-                                    quantity > 1 ? "$name (x$quantity)" : "$name",
+                                    quantity > 1 ? "$name (x$quantity)" : name,
                                     style: const TextStyle(fontSize: 13),
                                   ),
                                 ),
@@ -1037,7 +1047,7 @@ class _DetailTripPageState extends State<DetailTripPage> {
                                         ),
                                         const SizedBox(width: 8),
                                         Text(
-                                          "${Formatter.formatPrice(lineTotal)}",
+                                          Formatter.formatPrice(lineTotal),
                                           style: TextStyle(
                                             fontSize: 14,
                                             color: Colors.green.shade800,

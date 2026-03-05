@@ -4,56 +4,78 @@ class SmartLink {
   //* App package identifiers
   static const String androidPackageName = "id.travelbuddies.app";
   static const String iosBundleId = "id.travelbuddies.app";
+  static const String iosAppStoreId = "6757420967";
   
   //* Store URLs (update with your actual store URLs)
   static const String playStoreUrl = "https://play.google.com/store/apps/details?id=$androidPackageName";
-  static const String appStoreUrl = "https://apps.apple.com/app/id<YOUR_APP_STORE_ID>"; //* Replace with your App Store ID
+  static const String appStoreUrl = "https://apps.apple.com/id/app/travel-buddies/id$iosAppStoreId";
   
   //* Base domain for deep links
   static const String deepLinkDomain = "https://travelbuddies.co.id";
-  
-  /// Creates a smart link for sharing that will:
-  /// - Open the app if installed (via deep link)
-  /// - Redirect to Play Store/App Store if not installed
-  static String createSmartLink(String path) {
-    //* Use a web URL that will handle the redirect logic
-    //* This URL should point to a web page that:
-    //* 1. Tries to open the app using intent:// (Android) or custom scheme (iOS)
-    //* 2. Falls back to store if app doesn't open
-    
-    return "$deepLinkDomain$path";
-  }
-  
-  /// Creates an Android intent URL that tries to open the app,
-  /// with fallback to Play Store
-  static String createAndroidIntentLink(String deepLinkPath) {
-    final tripId = deepLinkPath.split('/').last;
-    //* Android intent URL format: intent://path#Intent;scheme=https;package=package.name;S.browser_fallback_url=fallback_url;end
-    return "intent://trip/$tripId#Intent;scheme=https;package=$androidPackageName;S.browser_fallback_url=${Uri.encodeComponent(playStoreUrl)};end";
-  }
-  
-  /// Creates an iOS universal link (requires web server configuration)
-  static String createIOSUniversalLink(String path) {
-    return "$deepLinkDomain$path";
-  }
+  static const String deepLinkStagingDomain = "https://banana.travelbuddies.co.id";
+
+  //* Custom URL scheme
+  static const String customScheme = "travelbuddies";
   
   /// Creates a shareable link that works on both platforms
-  /// Uses web URL that will handle platform detection and redirect
-  /// The web page will:
-  /// - Try to open the app if installed
-  /// - Redirect to Play Store/App Store if not installed
+  /// 
+  /// When user clicks the link:
+  /// 1. If app is installed → Opens in app
+  /// 2. If app not installed → Shows store button (Play Store/App Store)
+  /// 3. Can also continue in browser
+  /// 
+  /// Example usage:
+  /// ```dart
+  /// final link = SmartLink.createShareableLink('/trip/snorkeling-di-peucang-ab37');
+  /// Returns: https://banana.travelbuddies.co.id/smart_link_redirect.html?path=%2Ftrip%2Fsnorkeling-di-peucang-ab37
+  /// ```
   static String createShareableLink(String path) {
-    //* This points to a web page that detects platform and redirects accordingly.
-    //* The file exists in this repo at web/smart_link_redirect.html and should be deployed
-    //* to your web root at: https://travelbuddies.co.id/smart_link_redirect.html
-    return "$deepLinkDomain/smart_link_redirect.html?path=${Uri.encodeComponent(path)}";
+    return "$deepLinkStagingDomain/smart_link_redirect.html?path=${Uri.encodeComponent(path)}";
   }
   
   /// Creates a custom URL scheme link (travelbuddies://trip/123)
   /// This works immediately without server configuration
+  /// 
+  /// Example:
+  /// ```dart
+  /// final link = SmartLink.createCustomSchemeLink('/trip/snorkeling-di-peucang-ab37');
+  /// Returns: travelbuddies://trip/snorkeling-di-peucang-ab37
+  /// ```
   static String createCustomSchemeLink(String path) {
-    final tripId = path.split('/').last;
-    return "travelbuddies://trip/$tripId";
+    // Remove leading slash if present
+    final cleanPath = path.startsWith('/') ? path.substring(1) : path;
+    return "$customScheme://$cleanPath";
   }
+  
+  /// Creates an Android App Link (requires .well-known/assetlinks.json)
+  /// 
+  /// Example:
+  /// ```dart
+  /// final link = SmartLink.createAndroidAppLink('/trip/snorkeling-di-peucang-ab37');
+  /// // Returns: https://banana.travelbuddies.co.id/trip/snorkeling-di-peucang-ab37
+  /// ```
+  static String createAndroidAppLink(String path) {
+    return "$deepLinkDomain$path";
+  }
+  
+  /// Creates an iOS Universal Link (requires .well-known/apple-app-site-association)
+  /// 
+  /// Example:
+  /// ```dart
+  /// final link = SmartLink.createIOSUniversalLink('/trip/snorkeling-di-peucang-ab37');
+  /// Returns: https://banana.travelbuddies.co.id/trip/snorkeling-di-peucang-ab37
+  /// ```
+  static String createIOSUniversalLink(String path) {
+    return "$deepLinkDomain$path";
+  }
+  
+  /// Gets the Play Store URL
+  static String getPlayStoreUrl() => playStoreUrl;
+  
+  /// Gets the App Store URL
+  static String getAppStoreUrl() => appStoreUrl;
+  
+  /// Gets the web URL for a given path
+  static String getWebUrl(String path) => "$deepLinkDomain$path";
 }
 

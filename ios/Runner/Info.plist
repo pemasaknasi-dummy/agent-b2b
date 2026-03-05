@@ -63,15 +63,17 @@
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>CFBundleURLName</key>
-			<string>id.travelbuddies.app</string>
+			<string>co.id.travelbuddies</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>travelbuddies</string>
 			</array>
 		</dict>
 	</array>
+
 	<key>FlutterDeepLinkingEnabled</key>
 	<true/>
+	
 	<key>UIDeviceFamily</key>
 	<array>
 		<integer>1</integer> <!-- iPhone -->

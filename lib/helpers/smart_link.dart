@@ -17,54 +17,20 @@ class SmartLink {
   //* Custom URL scheme
   static const String customScheme = "travelbuddies";
   
-  /// Creates a shareable link that works on both platforms
-  /// 
-  /// When user clicks the link:
-  /// 1. If app is installed → Opens in app
-  /// 2. If app not installed → Shows store button (Play Store/App Store)
-  /// 3. Can also continue in browser
-  /// 
-  /// Example usage:
-  /// ```dart
-  /// final link = SmartLink.createShareableLink('/trip/snorkeling-di-peucang-ab37');
-  /// Returns: https://banana.travelbuddies.co.id/smart_link_redirect.html?path=%2Ftrip%2Fsnorkeling-di-peucang-ab37
-  /// ```
   static String createShareableLink(String path) {
-    return "$deepLinkStagingDomain/smart_link_redirect.html?path=${Uri.encodeComponent(path)}";
+    return "$deepLinkDomain/smart_link_redirect.html?path=${Uri.encodeComponent(path)}";
   }
   
-  /// Creates a custom URL scheme link (travelbuddies://trip/123)
-  /// This works immediately without server configuration
-  /// 
-  /// Example:
-  /// ```dart
-  /// final link = SmartLink.createCustomSchemeLink('/trip/snorkeling-di-peucang-ab37');
-  /// Returns: travelbuddies://trip/snorkeling-di-peucang-ab37
-  /// ```
   static String createCustomSchemeLink(String path) {
     // Remove leading slash if present
     final cleanPath = path.startsWith('/') ? path.substring(1) : path;
     return "$customScheme://$cleanPath";
   }
   
-  /// Creates an Android App Link (requires .well-known/assetlinks.json)
-  /// 
-  /// Example:
-  /// ```dart
-  /// final link = SmartLink.createAndroidAppLink('/trip/snorkeling-di-peucang-ab37');
-  /// // Returns: https://banana.travelbuddies.co.id/trip/snorkeling-di-peucang-ab37
-  /// ```
   static String createAndroidAppLink(String path) {
     return "$deepLinkDomain$path";
   }
   
-  /// Creates an iOS Universal Link (requires .well-known/apple-app-site-association)
-  /// 
-  /// Example:
-  /// ```dart
-  /// final link = SmartLink.createIOSUniversalLink('/trip/snorkeling-di-peucang-ab37');
-  /// Returns: https://banana.travelbuddies.co.id/trip/snorkeling-di-peucang-ab37
-  /// ```
   static String createIOSUniversalLink(String path) {
     return "$deepLinkDomain$path";
   }

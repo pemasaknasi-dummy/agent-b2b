@@ -1,5 +1,4 @@
 import 'dart:async';
-
 import 'package:app_links/app_links.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -84,6 +83,16 @@ Future<void> _handleInitialDynamicLink() async {
     final uri = await _appLinks?.getInitialLink();
     
     if (uri != null) {
+      debugPrint("Initial deep link received: $uri");
+      
+      //* IMPORTANT: Wait for auth state to settle before processing.
+      //* Without this, the deep link navigation gets wiped when
+      //* AuthWrapper's StreamBuilder rebuilds (SplashScreen → MainScreen).
+      await FirebaseAuth.instance.authStateChanges().first;
+      
+      //* Additional delay to allow the UI to rebuild after auth settles
+      await Future.delayed(const Duration(milliseconds: 800));
+      
       //* Process after navigator is ready
       _retryCount = 0;
       _waitForNavigatorAndProcess(uri);
@@ -125,8 +134,18 @@ void _listenForDynamicLinks() {
 
 //* Route Handler
 void _processDeepLink(Uri link) {
-  debugPrint("Processing Deep Link: $link");
-  debugPrint("Scheme: ${link.scheme}, Host: ${link.host}, Path: ${link.path}");
+  //* Handle smart_link_redirect.html format:
+  //* https://travelbuddies.co.id/smart_link_redirect.html?path=/trip/<id>
+  if (link.path.contains('smart_link_redirect.html')) {
+    final pathParam = link.queryParameters['path'];
+    if (pathParam != null) {
+      debugPrint("Smart link detected, extracting path: $pathParam");
+      final innerUri = Uri.parse('travelbuddies://${pathParam.replaceFirst('/', '')}');
+      return _processDeepLink(innerUri);
+    }
+    debugPrint("Smart link detected but no path parameter found");
+    return;
+  }
 
   String? tripIdentifier;
 
@@ -153,36 +172,13 @@ void _processDeepLink(Uri link) {
   _openTripFromIdentifier(tripIdentifier);
 }
 
-int? _extractTripIdFromSlug(String slug) {
-  // Example slug: snorkeling-di-peucang-ab37
-  final abMatch = RegExp(r'(?:^|-)ab(\d+)$', caseSensitive: false).firstMatch(slug);
-  if (abMatch != null) {
-    return int.tryParse(abMatch.group(1) ?? "");
-  }
-
-  // Fallback: any trailing digits
-  final digitsMatch = RegExp(r'(\d+)$').firstMatch(slug);
-  if (digitsMatch != null) {
-    return int.tryParse(digitsMatch.group(1) ?? "");
-  }
-
-  return null;
-}
-
 Future<void> _openTripFromIdentifier(String identifier) async {
-  final tripId = int.tryParse(identifier) ?? _extractTripIdFromSlug(identifier);
-
-  if (tripId == null) {
-    debugPrint("Could not resolve trip id from identifier: $identifier");
-    return;
-  }
-
-  debugPrint("Navigating to trip detail: $tripId (from: $identifier)");
+  debugPrint("Navigating to trip detail with identifier: $identifier");
 
   if (navigatorKey.currentState != null && navigatorKey.currentState!.mounted) {
     navigatorKey.currentState!.push(
       MaterialPageRoute(
-        builder: (_) => DetailTrip(tripId: tripId),
+        builder: (_) => DetailTrip(identifier: identifier),
       ),
     );
   } else {

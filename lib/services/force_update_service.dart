@@ -39,7 +39,6 @@ class ForceUpdateService {
       }
 
       final responseBody = response.body;
-      debugPrint("Update check raw response: $responseBody");
 
       Map<String, dynamic> data;
       try {
@@ -56,9 +55,6 @@ class ForceUpdateService {
         debugPrint("Error parsing JSON response");
         return _noUpdate(currentVersion);
       }
-
-      debugPrint("Parsed update check data: $data");
-
       final needsUpdate = data['updateAvailable'] == true;
       final isForced =
           data['updateRequired'] == true || data['forceUpdate'] == true;

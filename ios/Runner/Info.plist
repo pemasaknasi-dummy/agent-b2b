@@ -72,7 +72,7 @@
 	</array>
 
 	<key>FlutterDeepLinkingEnabled</key>
-	<true/>
+	<false/>
 	
 	<key>UIDeviceFamily</key>
 	<array>

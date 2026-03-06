@@ -36,37 +36,36 @@ class DeepLinkService {
     debugPrint("Handling deep link: ${uri.toString()}");
     debugPrint("Path: ${uri.path}");
     debugPrint("Host: ${uri.host}");
-    
-    // Handle both formats:
-    // https://travelbuddies.co.id/trip/32
-    // travelbuddies://trip/32
+
+    //* Handle smart_link_redirect.html format:
+    //* https://travelbuddies.co.id/smart_link_redirect.html?path=/trip/<id>
+    if (uri.path.contains('smart_link_redirect.html')) {
+      final pathParam = uri.queryParameters['path'];
+      if (pathParam != null) {
+        debugPrint("Smart link detected, extracting path: $pathParam");
+        final innerUri = Uri.parse('travelbuddies://${pathParam.replaceFirst('/', '')}');
+        return _handleDeepLink(innerUri);
+      }
+      debugPrint("Smart link detected but no path parameter found");
+      return;
+    }
     
     final path = uri.path;
-    
-    int? extractTripIdFromSlug(String slug) {
-      final abMatch = RegExp(r'(?:^|-)ab(\d+)$', caseSensitive: false).firstMatch(slug);
-      if (abMatch != null) return int.tryParse(abMatch.group(1) ?? "");
-      final digitsMatch = RegExp(r'(\d+)$').firstMatch(slug);
-      if (digitsMatch != null) return int.tryParse(digitsMatch.group(1) ?? "");
-      return null;
-    }
 
     //* Parse trip identifier (id or slug) from path
     if (path.startsWith('/trip/') || (uri.host == 'trip' && path.startsWith('/'))) {
       final tripIdentifier = path.replaceFirst('/trip/', '').replaceFirst('/', '');
-      final tripId = int.tryParse(tripIdentifier) ?? extractTripIdFromSlug(tripIdentifier);
 
-      if (tripId != null) {
-        debugPrint("Navigating to trip: $tripId (from: $tripIdentifier)");
-
-        //* Navigate to trip detail page
+      if (tripIdentifier.isNotEmpty) {
+        //* Navigate to trip detail page — pass identifier directly
+        //* The backend API resolves both slugs and numeric IDs
         Navigator.of(_context!).push(
           MaterialPageRoute(
-            builder: (context) => DetailTrip(tripId: tripId),
+            builder: (context) => DetailTrip(identifier: tripIdentifier),
           ),
         );
       } else {
-        debugPrint("Invalid trip identifier: $tripIdentifier");
+        debugPrint("Empty trip identifier from path: $path");
       }
     }
   }

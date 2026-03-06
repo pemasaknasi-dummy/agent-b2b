@@ -42,6 +42,10 @@
                     android:scheme="https" 
                     android:host="travelbuddies.co.id" 
                     android:pathPrefix="/smart_link_redirect.html"/>
+                <data 
+                    android:scheme="https" 
+                    android:host="travelbuddies.co.id" 
+                    android:pathPrefix="/trip/"/>
             </intent-filter>
             
             <!-- Custom URL Scheme (travelbuddies://) -->

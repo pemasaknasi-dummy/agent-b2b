@@ -9,7 +9,7 @@
 	
 	<key>com.apple.developer.associated-domains</key>
 	<array>
-		<string>applinks:banana.travelbuddies.co.id</string>
+		<string>applinks:travelbuddies.co.id</string>
 	</array>
 </dict>
 </plist>

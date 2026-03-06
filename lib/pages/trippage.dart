@@ -320,6 +320,12 @@ class _TripPageState extends State<TripPage> {
             headerBadgeTextColor = Colors.green;
             break;
 
+          case "cancel":
+            headerBadgeText = "Trip Batal";
+            headerBadgeBgColor = const Color(0xFFFF383C);
+            headerBadgeTextColor = Colors.white;
+            break;
+
           default:
             headerBadgeText = "Trip Selesai";
             headerBadgeBgColor = Colors.grey.shade200;

@@ -43,9 +43,21 @@
 
     <script>
         (function() {
-            // Get trip ID from URL path
-            const path = window.location.pathname;
-            const tripId = path.split('/').pop();
+            // Read deep link path from query param (recommended):
+            //   /smart_link_redirect.html?path=%2Ftrip%2Fsnorkeling-di-peucang-ab37
+            // Fallback to using the current pathname.
+            const params = new URLSearchParams(window.location.search);
+            const deepLinkPath = params.get('path') || window.location.pathname;
+
+            // Extract identifier (id or slug) from /trip/<identifier>
+            let tripIdentifier = null;
+            const parts = deepLinkPath.split('?')[0].split('/').filter(Boolean);
+            const tripIndex = parts.indexOf('trip');
+            if (tripIndex >= 0 && parts.length > tripIndex + 1) {
+                tripIdentifier = parts[tripIndex + 1];
+            } else {
+                tripIdentifier = parts.length ? parts[parts.length - 1] : '';
+            }
             
             // Detect platform
             const userAgent = navigator.userAgent || navigator.vendor || window.opera;
@@ -61,11 +73,17 @@
             const appStoreUrl = 'https://apps.apple.com/app/id<YOUR_APP_STORE_ID>'; // Replace with your App Store ID
             
             // Custom URL scheme (works immediately without server config)
-            const customSchemeUrl = 'travelbuddies://trip/' + tripId;
+            const customSchemeUrl = 'travelbuddies://trip/' + tripIdentifier;
             
             // Deep link URLs
-            const androidDeepLink = 'intent://trip/' + tripId + '#Intent;scheme=https;package=' + androidPackage + ';S.browser_fallback_url=' + encodeURIComponent(playStoreUrl) + ';end';
-            const iosDeepLink = 'https://travelbuddies.co.id/trip/' + tripId;
+            // Android intent URL using custom scheme with Play Store fallback
+            const androidDeepLink =
+                'intent://trip/' + tripIdentifier +
+                '#Intent;scheme=travelbuddies;package=' + androidPackage +
+                ';S.browser_fallback_url=' + encodeURIComponent(playStoreUrl) + ';end';
+
+            // iOS fallback: try universal link (will work if applinks configured)
+            const iosDeepLink = 'https://travelbuddies.co.id/trip/' + tripIdentifier;
             
             let appOpened = false;
             const redirectTimeout = 2500; // 2.5 seconds

@@ -15,7 +15,7 @@ class Trip {
   final List<Itinerary> itineraries;
   final List<AvailableDate> availableDates;
   final int remainingQuota;
-
+  final String? slug;
 
   Trip({
     required this.id,
@@ -34,6 +34,7 @@ class Trip {
     required this.itineraries,
     required this.availableDates,
     required this.remainingQuota,
+    this.slug,
   });
 
   factory Trip.fromJson(Map<String, dynamic> json) {
@@ -97,6 +98,7 @@ class Trip {
           [],
       availableDates: dates,
       remainingQuota: remaining,
+      slug: json['slug']?.toString(),
     );
   }
 }

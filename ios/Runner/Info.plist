@@ -59,9 +59,21 @@
 				<string>com.googleusercontent.apps.37814036552-u5debb3iesvvqd7k0vh3agsrdioitdni</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>co.id.travelbuddies</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>travelbuddies</string>
+			</array>
+		</dict>
 	</array>
+
 	<key>FlutterDeepLinkingEnabled</key>
 	<false/>
+	
 	<key>UIDeviceFamily</key>
 	<array>
 		<integer>1</integer> <!-- iPhone -->

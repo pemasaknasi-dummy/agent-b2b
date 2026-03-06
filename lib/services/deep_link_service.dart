@@ -36,29 +36,36 @@ class DeepLinkService {
     debugPrint("Handling deep link: ${uri.toString()}");
     debugPrint("Path: ${uri.path}");
     debugPrint("Host: ${uri.host}");
-    
-    // Handle both formats:
-    // https://travelbuddies.co.id/trip/32
-    // travelbuddies://trip/32
+
+    //* Handle smart_link_redirect.html format:
+    //* https://travelbuddies.co.id/smart_link_redirect.html?path=/trip/<id>
+    if (uri.path.contains('smart_link_redirect.html')) {
+      final pathParam = uri.queryParameters['path'];
+      if (pathParam != null) {
+        debugPrint("Smart link detected, extracting path: $pathParam");
+        final innerUri = Uri.parse('travelbuddies://${pathParam.replaceFirst('/', '')}');
+        return _handleDeepLink(innerUri);
+      }
+      debugPrint("Smart link detected but no path parameter found");
+      return;
+    }
     
     final path = uri.path;
-    
-    //* Parse trip ID from path
+
+    //* Parse trip identifier (id or slug) from path
     if (path.startsWith('/trip/') || (uri.host == 'trip' && path.startsWith('/'))) {
-      final tripIdStr = path.replaceFirst('/trip/', '').replaceFirst('/', '');
-      final tripId = int.tryParse(tripIdStr);
-      
-      if (tripId != null) {
-        debugPrint("Navigating to trip: $tripId");
-        
-        //* Navigate to trip detail page
+      final tripIdentifier = path.replaceFirst('/trip/', '').replaceFirst('/', '');
+
+      if (tripIdentifier.isNotEmpty) {
+        //* Navigate to trip detail page — pass identifier directly
+        //* The backend API resolves both slugs and numeric IDs
         Navigator.of(_context!).push(
           MaterialPageRoute(
-            builder: (context) => DetailTrip(tripId: tripId),
+            builder: (context) => DetailTrip(identifier: tripIdentifier),
           ),
         );
       } else {
-        debugPrint("Invalid trip ID: $tripIdStr");
+        debugPrint("Empty trip identifier from path: $path");
       }
     }
   }

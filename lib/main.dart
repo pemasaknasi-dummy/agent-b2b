@@ -1,5 +1,4 @@
 import 'dart:async';
-
 import 'package:app_links/app_links.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -23,29 +22,6 @@ import 'package:travel_buddies_apps/services/api_service.dart';
 
 //* Add global navigator key
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
-
-// Future<void> main() async {
-//   WidgetsFlutterBinding.ensureInitialized();
-
-//   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-  
-//   await dotenv.load(fileName: ".env");
-//   await ApiService.initializeAuth();
-//   await initializeDateFormatting('id_ID', null);
-  
-//   try {
-//     await Firebase.initializeApp(
-//       options: DefaultFirebaseOptions.currentPlatform,
-//     );
-//     runApp(const TravelBuddiesApp());
-//   } catch (e) {
-//     //* Handle initialization errors if necessary
-//     print("Error initializing Firebase: $e");
-//   }
-  
-//   //* Setup deep link listeners after app is running
-//   _setupDynamicLinks();
-// }
 
 void main() async {
   // Catch all errors
@@ -107,6 +83,16 @@ Future<void> _handleInitialDynamicLink() async {
     final uri = await _appLinks?.getInitialLink();
     
     if (uri != null) {
+      debugPrint("Initial deep link received: $uri");
+      
+      //* IMPORTANT: Wait for auth state to settle before processing.
+      //* Without this, the deep link navigation gets wiped when
+      //* AuthWrapper's StreamBuilder rebuilds (SplashScreen → MainScreen).
+      await FirebaseAuth.instance.authStateChanges().first;
+      
+      //* Additional delay to allow the UI to rebuild after auth settles
+      await Future.delayed(const Duration(milliseconds: 800));
+      
       //* Process after navigator is ready
       _retryCount = 0;
       _waitForNavigatorAndProcess(uri);
@@ -148,45 +134,55 @@ void _listenForDynamicLinks() {
 
 //* Route Handler
 void _processDeepLink(Uri link) {
-  debugPrint("Processing Deep Link: $link");
-  debugPrint("Scheme: ${link.scheme}, Host: ${link.host}, Path: ${link.path}");
+  //* Handle smart_link_redirect.html format:
+  //* https://travelbuddies.co.id/smart_link_redirect.html?path=/trip/<id>
+  if (link.path.contains('smart_link_redirect.html')) {
+    final pathParam = link.queryParameters['path'];
+    if (pathParam != null) {
+      debugPrint("Smart link detected, extracting path: $pathParam");
+      final innerUri = Uri.parse('travelbuddies://${pathParam.replaceFirst('/', '')}');
+      return _processDeepLink(innerUri);
+    }
+    debugPrint("Smart link detected but no path parameter found");
+    return;
+  }
 
-  int? tripId;
-  
-  //* Handle custom scheme: travelbuddies://trip/123
+  String? tripIdentifier;
+
+  //* Handle custom scheme: travelbuddies://trip/<id-or-slug>
   if (link.scheme == "travelbuddies" && link.host == "trip") {
     if (link.pathSegments.isNotEmpty) {
-      tripId = int.tryParse(link.pathSegments.first);
-      debugPrint("Custom scheme - Trip ID: $tripId");
+      tripIdentifier = link.pathSegments.first;
     } else if (link.path.isNotEmpty) {
-      //* Handle travelbuddies://trip/123 format
-      final pathId = link.path.replaceFirst('/', '');
-      tripId = int.tryParse(pathId);
-      debugPrint("Custom scheme path - Trip ID: $tripId");
+      tripIdentifier = link.path.replaceFirst('/', '');
     }
   }
-  //* Handle HTTPS/Universal link: https://travelbuddies.co.id/trip/123
+  //* Handle HTTPS/Universal link: https://travelbuddies.co.id/trip/<id-or-slug>
   else if (link.scheme == "https" && link.host.contains("travelbuddies.co.id")) {
     if (link.pathSegments.length >= 2 && link.pathSegments[0] == "trip") {
-      tripId = int.tryParse(link.pathSegments[1]);
-      debugPrint("HTTPS link - Trip ID: $tripId");
+      tripIdentifier = link.pathSegments[1];
     }
   }
 
-  if (tripId != null) {
-    debugPrint("Navigating to trip detail: $tripId");
-    
-    if (navigatorKey.currentState != null && navigatorKey.currentState!.mounted) {
-      navigatorKey.currentState!.push(
-        MaterialPageRoute(
-          builder: (_) => DetailTrip(tripId: tripId!),
-        ),
-      );
-    } else {
-      debugPrint("Navigator not available for navigation");
-    }
+  if (tripIdentifier == null || tripIdentifier.isEmpty) {
+    debugPrint("Could not extract trip identifier from link: $link");
+    return;
+  }
+
+  _openTripFromIdentifier(tripIdentifier);
+}
+
+Future<void> _openTripFromIdentifier(String identifier) async {
+  debugPrint("Navigating to trip detail with identifier: $identifier");
+
+  if (navigatorKey.currentState != null && navigatorKey.currentState!.mounted) {
+    navigatorKey.currentState!.push(
+      MaterialPageRoute(
+        builder: (_) => DetailTrip(identifier: identifier),
+      ),
+    );
   } else {
-    debugPrint("Could not extract trip ID from link: $link");
+    debugPrint("Navigator not available for navigation");
   }
 }
 

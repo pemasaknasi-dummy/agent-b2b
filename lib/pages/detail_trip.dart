@@ -17,9 +17,11 @@ import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
 import 'package:travel_buddies_apps/helpers/smart_link.dart';
 
 class DetailTrip extends StatefulWidget {
-  final int tripId;
+  final int? tripId;
+  final String? identifier;
 
-  const DetailTrip({super.key, required this.tripId});
+  const DetailTrip({super.key, this.tripId, this.identifier})
+      : assert(tripId != null || identifier != null, 'Either tripId or identifier must be provided');
 
   @override
   State<DetailTrip> createState() => _DetailTripState();
@@ -91,17 +93,19 @@ class _DetailTripState extends State<DetailTrip> {
   @override
   void initState() {
     super.initState();
-    //* Initialize once using the tripId
-    _tripFuture = fetchTrip(widget.tripId);
+    //* Initialize once using tripId or identifier (slug)
+    final lookupId = widget.identifier ?? widget.tripId.toString();
+    _tripFuture = fetchTrip(lookupId);
   }
   
   String formatIndoDate(DateTime date) {
     return DateFormat("d MMM", "id_ID").format(date);
   }
 
-  Future<Trip> fetchTrip(int id) async {
+  //* Accepts either a numeric ID or a slug string
+  Future<Trip> fetchTrip(String identifier) async {
     try {
-      final response = await ApiService.get("/trips/$id");
+      final response = await ApiService.get("/trips/$identifier");
 
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body);
@@ -130,7 +134,7 @@ class _DetailTripState extends State<DetailTrip> {
       final response = await ApiService.post("/trips/$id/share");
       if (response.statusCode == 200) {
         setState(() {
-          _tripFuture = fetchTrip(id);
+          _tripFuture = fetchTrip(id as String);
         });
       }
     } catch (e) {
@@ -138,13 +142,12 @@ class _DetailTripState extends State<DetailTrip> {
     }
   }
 
-  //* Creates a shareable link that works best for sharing
-  //* Uses web URL which is most compatible across all platforms and apps
+  //* Creates a shareable link — uses slug when available, falls back to numeric ID
   String _createShareableLink(Trip trip) {
-    final deepLinkPath = "/trip/${trip.id}";
-    //* Use web URL - it's most compatible and will work once server is configured
-    //* The web page will handle opening the app or redirecting to stores
-    return SmartLink.createSmartLink(deepLinkPath);
+    final deepLinkPath = (trip.slug != null && trip.slug!.isNotEmpty)
+        ? "/trip/${trip.slug}"
+        : "/trip/${trip.id}";
+    return SmartLink.createShareableLink(deepLinkPath);
   }
 
   Future<void> _shareTrip(Trip trip) async {

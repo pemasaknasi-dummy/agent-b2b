@@ -1,9 +1,11 @@
 import 'dart:async';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:intl/intl.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:travel_buddies_apps/helpers/formatter.dart';
+import 'package:travel_buddies_apps/helpers/smart_link.dart';
+import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/src/payment_webview.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -107,6 +109,58 @@ class _DetailTripPageState extends State<DetailTripPage> {
   void dispose() {
     _timer?.cancel();
     super.dispose();
+  }
+
+  Future<void> _incrementShareCount(dynamic tripId) async {
+    try {
+      if (tripId == null) return;
+      final id = int.tryParse(tripId.toString());
+      if (id == null) return;
+
+      await ApiService.post("/trips/$id/share");
+    } catch (e) {
+      debugPrint("Failed to increment share count");
+    }
+  }
+
+  String _createShareableLink(Map<String, dynamic> trip) {
+    final slug = trip["slug"]?.toString();
+    final id = trip["id"]?.toString();
+
+    print("🔍 DEBUG SHARE LINK:");
+    print("  Trip ID: $id");
+    print("  Trip Slug: $slug");
+    print("  Trip Data: ${trip.toString()}");
+
+    if (slug != null && slug.isNotEmpty && slug != "null") {
+      final deepLinkPath = "/trip/$slug";
+      final shareableLink = SmartLink.createShareableLink(deepLinkPath);
+      print("Using SLUG: $deepLinkPath");
+      print("Final Link: $shareableLink");
+      return shareableLink;
+    } else if (id != null && id.isNotEmpty) {
+      final deepLinkPath = "/trip/$id";
+      final shareableLink = SmartLink.createShareableLink(deepLinkPath);
+      print("Using ID (slug missing): $deepLinkPath");
+      print("Final Link: $shareableLink");
+      return shareableLink;
+    } else {
+      print("  ❌ No slug or ID available!");
+      return SmartLink.createShareableLink("/trip");
+    }
+  }
+
+  Future<void> _shareTrip(Map<String, dynamic> trip) async {
+    final box = context.findRenderObject();
+    final shareableLink = _createShareableLink(trip);
+
+    await Share.share(
+      "Yuk cek trip ini dari Travel Buddies!\n${trip["title"] ?? "-"}\n\n$shareableLink",
+      sharePositionOrigin:
+          (box is RenderBox) ? box.localToGlobal(Offset.zero) & box.size : Rect.zero,
+    );
+
+    await _incrementShareCount(trip["id"]);
   }
 
   Future<void> _openWhatsApp() async {
@@ -915,7 +969,7 @@ class _DetailTripPageState extends State<DetailTripPage> {
                               children: [
                                 Expanded(
                                   child: Text(
-                                    quantity > 1 ? "$name (x$quantity)" : "$name",
+                                    quantity > 1 ? "$name (x$quantity)" : name,
                                     style: const TextStyle(fontSize: 13),
                                   ),
                                 ),
@@ -993,7 +1047,7 @@ class _DetailTripPageState extends State<DetailTripPage> {
                                         ),
                                         const SizedBox(width: 8),
                                         Text(
-                                          "${Formatter.formatPrice(lineTotal)}",
+                                          Formatter.formatPrice(lineTotal),
                                           style: TextStyle(
                                             fontSize: 14,
                                             color: Colors.green.shade800,
@@ -1254,8 +1308,8 @@ class _DetailTripPageState extends State<DetailTripPage> {
                       ),
                     ),
 
+                  //* Expandable Section: Bantu agar trip ini berjalan
                   if (paymentStatus != "expired" && tripStatus != "depart" && tripStatus != "done")
-                    //* Expandable Section: Bantu agar trip ini berjalan
                     _buildExpandableSection(
                       title: "Bantu Agar Trip Ini Berjalan",
                       isExpanded: _isShareExpanded,
@@ -1279,13 +1333,13 @@ class _DetailTripPageState extends State<DetailTripPage> {
                                 ),
                               ),
                               onPressed: () {
-                                // TODO: Share functionality
+                                _shareTrip(trip);
                               },
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: const [
                                   Text(
-                                    "Bagikan trip ini",
+                                    "Bagikan Trip Ini",
                                     style: TextStyle(
                                       fontWeight: FontWeight.bold,
                                     ),

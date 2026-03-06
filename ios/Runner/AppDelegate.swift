@@ -18,6 +18,11 @@ import GoogleSignIn
     open url: URL,
     options: [UIApplication.OpenURLOptionsKey : Any] = [:]
   ) -> Bool {
-    return GIDSignIn.sharedInstance.handle(url)
+    //* Let Google Sign-In handle its own URLs
+    if GIDSignIn.sharedInstance.handle(url) {
+      return true
+    }
+    //* Forward all other URLs to Flutter (app_links) for deep link handling
+    return super.application(app, open: url, options: options)
   }
 }

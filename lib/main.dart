@@ -62,6 +62,9 @@ void main() async {
 //* App Links instance (lazy to avoid platform channel calls before init)
 AppLinks? _appLinks;
 
+//* Track the initial link to prevent double processing
+Uri? _initialLinkHandled;
+
 //* Setup dynamic links after app is initialized
 void _setupDynamicLinks() {
   _appLinks ??= AppLinks();
@@ -84,16 +87,15 @@ Future<void> _handleInitialDynamicLink() async {
     
     if (uri != null) {
       debugPrint("Initial deep link received: $uri");
+
+      //* Mark this URI so the stream listener won't process it again
+      _initialLinkHandled = uri;
       
-      //* IMPORTANT: Wait for auth state to settle before processing.
-      //* Without this, the deep link navigation gets wiped when
-      //* AuthWrapper's StreamBuilder rebuilds (SplashScreen → MainScreen).
       await FirebaseAuth.instance.authStateChanges().first;
       
       //* Additional delay to allow the UI to rebuild after auth settles
       await Future.delayed(const Duration(milliseconds: 800));
       
-      //* Process after navigator is ready
       _retryCount = 0;
       _waitForNavigatorAndProcess(uri);
     }
@@ -126,6 +128,12 @@ void _waitForNavigatorAndProcess(Uri uri) {
 //* Listen for deep links while the app is running
 void _listenForDynamicLinks() {
   _appLinks?.uriLinkStream.listen((uri) {
+    //* Skip if this is the same URI already handled by getInitialLink
+    if (_initialLinkHandled != null && uri.toString() == _initialLinkHandled.toString()) {
+      debugPrint("Skipping duplicate deep link (already handled as initial link): $uri");
+      _initialLinkHandled = null; //* Clear so future identical links still work
+      return;
+    }
     _processDeepLink(uri);
   }, onError: (error) {
     debugPrint("Deep Link Failed: $error");
@@ -134,8 +142,6 @@ void _listenForDynamicLinks() {
 
 //* Route Handler
 void _processDeepLink(Uri link) {
-  //* Handle smart_link_redirect.html format:
-  //* https://travelbuddies.co.id/smart_link_redirect.html?path=/trip/<id>
   if (link.path.contains('smart_link_redirect.html')) {
     final pathParam = link.queryParameters['path'];
     if (pathParam != null) {

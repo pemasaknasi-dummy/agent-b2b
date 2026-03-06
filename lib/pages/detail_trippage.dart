@@ -47,19 +47,25 @@ class DetailTripPage extends StatefulWidget implements PreferredSizeWidget {
 
 class _DetailTripPageState extends State<DetailTripPage> {
   int? _selectedRating;
+  Map<int, bool> _participantExpandedState = {};
   Timer? _timer;
   Duration _remaining = Duration.zero;
 
-  bool _isRincianExpanded = false;
-  bool _isPesertaExpanded = false;
-  bool _isInfoExpanded = false;
-  bool _isShareExpanded = false;
-  bool _isGroupReadyExpanded = false;
-  bool _isFeedbackExpanded = false;
+  bool _isRincianExpanded = true;
+  bool _isPesertaExpanded = true;
+  bool _isInfoExpanded = true;
+  bool _isShareExpanded = true;
+  bool _isGroupReadyExpanded = true;
+  bool _isFeedbackExpanded = true;
 
   @override
   void initState() {
     super.initState();
+
+    final participants = (widget.trip["bookingParticipants"] as List?) ?? [];
+    for (int i = 0; i < participants.length; i++) {
+      _participantExpandedState[i] = true;
+    }
 
     // TODO: bisa ganti dengan waktu expired dari API
     if (widget.trip["status"]?.toLowerCase() == "pending") {
@@ -127,25 +133,15 @@ class _DetailTripPageState extends State<DetailTripPage> {
     final slug = trip["slug"]?.toString();
     final id = trip["id"]?.toString();
 
-    print("🔍 DEBUG SHARE LINK:");
-    print("  Trip ID: $id");
-    print("  Trip Slug: $slug");
-    print("  Trip Data: ${trip.toString()}");
-
     if (slug != null && slug.isNotEmpty && slug != "null") {
       final deepLinkPath = "/trip/$slug";
       final shareableLink = SmartLink.createShareableLink(deepLinkPath);
-      print("Using SLUG: $deepLinkPath");
-      print("Final Link: $shareableLink");
       return shareableLink;
     } else if (id != null && id.isNotEmpty) {
       final deepLinkPath = "/trip/$id";
       final shareableLink = SmartLink.createShareableLink(deepLinkPath);
-      print("Using ID (slug missing): $deepLinkPath");
-      print("Final Link: $shareableLink");
       return shareableLink;
     } else {
-      print("  ❌ No slug or ID available!");
       return SmartLink.createShareableLink("/trip");
     }
   }
@@ -336,6 +332,12 @@ class _DetailTripPageState extends State<DetailTripPage> {
             headerBadgeTextColor = Colors.green;
             break;
 
+          case "cancel":
+            headerBadgeText = "Trip Batal";
+            headerBadgeBgColor = const Color(0xFFFF383C);
+            headerBadgeTextColor = Colors.white;
+            break;
+
           default:
             headerBadgeText = "Trip Selesai";
             headerBadgeBgColor = Colors.grey.shade200;
@@ -384,6 +386,7 @@ class _DetailTripPageState extends State<DetailTripPage> {
     //* Calculate progress (booked / total quota)
     final int quota = tripDate["quota"] ?? 17;
     final double progress = booked / quota;
+    final bool isFull = booked >= quota;
 
     return Scaffold(
       backgroundColor: Colors.grey.shade100,
@@ -622,6 +625,7 @@ class _DetailTripPageState extends State<DetailTripPage> {
                                       ),
                                     ],
                                   ),
+
                                   Column(
                                     crossAxisAlignment: CrossAxisAlignment.end,
                                     children: [
@@ -654,33 +658,35 @@ class _DetailTripPageState extends State<DetailTripPage> {
                                   minHeight: 8,
                                   backgroundColor: Colors.grey.shade200,
                                   valueColor: AlwaysStoppedAnimation<Color>(
-                                    Color(0xFFFE5E00),
+                                    isFull ? const Color(0xFF34C759) : const Color(0xFFFE5E00),
                                   ),
                                 ),
                               ),
                               
-                              const SizedBox(height: 8),
-                              
-                              //* Additional Participants Text
-                              RichText(
-                                text: TextSpan(
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: Colors.black87,
-                                  ),
-                                  children: [
-                                    const TextSpan(text: "Trip ini membutuhkan "),
-                                    TextSpan(
-                                      text: "${quota - booked} peserta",
-                                      style: const TextStyle(
-                                        color: Color(0xFFFE5E00),
-                                        fontWeight: FontWeight.bold,
-                                      ),
+                              if (!isFull) ...[
+                                const SizedBox(height: 8),
+                                
+                                //* Additional Participants Text
+                                RichText(
+                                  text: TextSpan(
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: Colors.black87,
                                     ),
-                                    const TextSpan(text: " lagi!"),
-                                  ],
+                                    children: [
+                                      const TextSpan(text: "Trip ini membutuhkan "),
+                                      TextSpan(
+                                        text: "${quota - booked} peserta",
+                                        style: const TextStyle(
+                                          color: Color(0xFFFE5E00),
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                      const TextSpan(text: " lagi!"),
+                                    ],
+                                  ),
                                 ),
-                              ),
+                              ],
                               
                               const SizedBox(height: 16),
                               
@@ -1244,15 +1250,28 @@ class _DetailTripPageState extends State<DetailTripPage> {
                     isExpanded: _isPesertaExpanded,
                     onTap: () => setState(() => _isPesertaExpanded = !_isPesertaExpanded),
                     child: Column(
-                      children: List.generate(participants.length, (index) {
-                        final p = participants[index];
-                        return _buildParticipantCard(
-                          name: p["name"] ?? "-",
-                          email: p["email"] ?? "-",
-                          phone: p["phone"] ?? "-",
-                          meetingPoint: p["meetingPoint"] ?? "-",
-                        );
-                      }),
+                      children: [
+                        ...List.generate(participants.length, (index) {
+                          final p = participants[index];
+
+                          return _buildParticipantCard(
+                            index: index,
+                            name: p["name"] ?? "-",
+                            email: p["email"] ?? "-",
+                            phone: p["phone"] ?? "-",
+                            meetingPoint: p["meetingPoint"] ?? "-",
+                          );
+                        }),
+
+                        const Text(
+                          "Pastikan data sudah sesuai ya! ✨",
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.black54,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
 
@@ -1309,7 +1328,7 @@ class _DetailTripPageState extends State<DetailTripPage> {
                     ),
 
                   //* Expandable Section: Bantu agar trip ini berjalan
-                  if (paymentStatus != "expired" && tripStatus != "depart" && tripStatus != "done")
+                  if (paymentStatus != "expired" && tripStatus != "depart" && tripStatus != "done" && tripStatus != "cancel")
                     _buildExpandableSection(
                       title: "Bantu Agar Trip Ini Berjalan",
                       isExpanded: _isShareExpanded,
@@ -1593,63 +1612,80 @@ class _DetailTripPageState extends State<DetailTripPage> {
   }
 
   Widget _buildParticipantCard({
+    required int index,
     required String name,
     required String email,
     required String phone,
     required String meetingPoint,
   }) {
+    final bool isExpanded = _participantExpandedState[index] ?? true;
+
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.grey.shade100,
-        borderRadius: BorderRadius.circular(10),
+        color: const Color(0xFFF2F2F7),
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 30,
-                height: 30,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE9EFF6),
-                  borderRadius: BorderRadius.circular(8),
-                  shape: BoxShape.rectangle,
-                ),
-                child: Icon(
-                  Icons.person,
-                  color: Color(0XFF1B75BC),
-                  size: 22,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Text(
-                name,
-                style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          _buildInfoRow(Icons.email_outlined, email),
-          const SizedBox(height: 6),
-          _buildInfoRow(Icons.phone_outlined, phone),
-          const SizedBox(height: 6),
-          _buildInfoRow(Icons.location_on_outlined, meetingPoint),
-          const SizedBox(height: 8),
-          const Center(
-            child: Text(
-              "Pastikan data sudah sesuai ya! ✨",
-              style: TextStyle(
-                fontSize: 12,
-                color: Colors.black54,
+          InkWell(
+            onTap: () {
+              setState(() {
+                _participantExpandedState[index] = !isExpanded;
+              });
+            },
+            child: Padding(
+              padding: const EdgeInsets.all(10),
+              child: Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE9EFF6),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(
+                      Icons.person,
+                      color: Color(0XFF1B75BC),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+
+                  Expanded(
+                    child: Text(
+                      name,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+
+                  Icon(
+                    isExpanded
+                        ? Icons.keyboard_arrow_up
+                        : Icons.keyboard_arrow_down,
+                    color: Colors.grey.shade600,
+                  )
+                ],
               ),
             ),
           ),
+
+          if (isExpanded)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: Column(
+                children: [
+                  _buildInfoRow(Icons.email_outlined, email),
+                  const SizedBox(height: 8),
+                  _buildInfoRow(Icons.phone_outlined, phone),
+                  const SizedBox(height: 8),
+                  _buildInfoRow(Icons.location_on_outlined, meetingPoint),
+                ],
+              ),
+            ),
         ],
       ),
     );

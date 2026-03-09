@@ -50,25 +50,49 @@
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
-			<key>CFBundleTypeRole</key>
-			<string>Editor</string>
-			<key>CFBundleURLName</key>
-			<string>com.travelbuddies.travelBuddiesApp</string>
-			<key>CFBundleURLSchemes</key>
-			<array>
-				<string>com.googleusercontent.apps.37814036552-u5debb3iesvvqd7k0vh3agsrdioitdni</string>
-			</array>
+		<key>CFBundleTypeRole</key>
+		<string>Editor</string>
+		<key>CFBundleURLName</key>
+		<string>com.travelbuddies.travelBuddiesApp</string>
+		<key>CFBundleURLSchemes</key>
+		<array>
+			<string>com.googleusercontent.apps.37814036552-u5debb3iesvvqd7k0vh3agsrdioitdni</string>
+		</array>
 		</dict>
+
 		<dict>
-			<key>CFBundleTypeRole</key>
-			<string>Editor</string>
-			<key>CFBundleURLName</key>
-			<string>co.id.travelbuddies</string>
-			<key>CFBundleURLSchemes</key>
-			<array>
-				<string>travelbuddies</string>
-			</array>
+		<key>CFBundleTypeRole</key>
+		<string>Editor</string>
+		<key>CFBundleURLName</key>
+		<string>co.id.travelbuddies</string>
+		<key>CFBundleURLSchemes</key>
+		<array>
+			<string>travelbuddies</string>
+		</array>
 		</dict>
+
+		<dict>
+		<key>CFBundleURLSchemes</key>
+		<array>
+			<string>fb1438274227753952</string>
+		</array>
+		</dict>
+	</array>
+
+	<key>FacebookAppID</key>
+	<string>1438274227753952</string>
+
+	<key>FacebookClientToken</key>
+	<string>abada87cbb90d0a3ad7e1b7850e201d9</string>
+
+	<key>FacebookDisplayName</key>
+	<string>Travel Buddies</string>
+
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+	<string>fbapi</string>
+	<string>fbauth2</string>
+	<string>fb-messenger-share-api</string>
 	</array>
 
 	<key>FlutterDeepLinkingEnabled</key>

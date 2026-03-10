@@ -1,8 +1,11 @@
 import 'dart:async';
 import 'package:app_links/app_links.dart';
+import 'package:firebase_app_installations/firebase_app_installations.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -23,6 +26,30 @@ import 'package:travel_buddies_apps/services/api_service.dart';
 //* Add global navigator key
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
+//* Local notifications plugin instance — used to show heads-up notifications
+// when the app is in the foreground.
+final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
+    FlutterLocalNotificationsPlugin();
+
+//* Android notification channel for high-importance (heads-up) notifications.
+const AndroidNotificationChannel _highImportanceChannel =
+    AndroidNotificationChannel(
+  'high_importance_channel', // channel id
+  'High Importance Notifications', // channel name
+  description: 'This channel is used for important notifications.',
+  importance: Importance.high,
+);
+
+@pragma('vm:entry-point')
+Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  // Re-initialise Firebase because this runs in an isolate.
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  debugPrint('📩 Background message received: ${message.messageId}');
+  debugPrint('   Title : ${message.notification?.title}');
+  debugPrint('   Body  : ${message.notification?.body}');
+  debugPrint('   Data  : ${message.data}');
+}
+
 void main() async {
   // Catch all errors
   FlutterError.onError = (FlutterErrorDetails details) {
@@ -40,6 +67,7 @@ void main() async {
     await ApiService.initializeAuth();
     await initializeDateFormatting('id_ID', null);
     
+    //* Initialise Firebase
     try {
       await Firebase.initializeApp(
         options: DefaultFirebaseOptions.currentPlatform,
@@ -47,6 +75,17 @@ void main() async {
     } catch (e) {
       debugPrint("Error initializing Firebase");
     }
+
+    await getFID();
+
+    //* Register the background handler BEFORE the app starts
+    FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+
+    //* Set up local notifications (needed to show heads-up on foreground)
+    await _initLocalNotifications();
+
+    //* Set up FCM (permissions, token, message listeners)
+    await _initFCM();
     
     runApp(const TravelBuddiesApp());
     
@@ -59,11 +98,191 @@ void main() async {
   });
 }
 
+Future<void> getFID() async {
+  try {
+    final String fid = await FirebaseInstallations.instance.getId();
+    debugPrint("🔑 Firebase Installation ID: $fid");
+  } catch (e) {
+    debugPrint("Error getting Firebase Installation ID: $e");
+  }
+}
+
+//* Local Notification Initialisation
+Future<void> _initLocalNotifications() async {
+  // Android: create the high-importance channel
+  await flutterLocalNotificationsPlugin
+      .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin>()
+      ?.createNotificationChannel(_highImportanceChannel);
+
+  const AndroidInitializationSettings androidSettings =
+      AndroidInitializationSettings('@mipmap/ic_launcher');
+
+  // iOS: request permission & configure callbacks
+  const DarwinInitializationSettings iosSettings = DarwinInitializationSettings(
+    requestAlertPermission: false, // We request permissions via FCM below
+    requestBadgePermission: false,
+    requestSoundPermission: false,
+  );
+
+  const InitializationSettings initSettings = InitializationSettings(
+    android: androidSettings,
+    iOS: iosSettings,
+  );
+
+  await flutterLocalNotificationsPlugin.initialize(
+    settings: initSettings,
+    // Called when the user taps a local notification while app is running
+    onDidReceiveNotificationResponse: (NotificationResponse response) {
+      debugPrint('Local notification tapped: ${response.payload}');
+      if (response.payload != null) {
+        _handleNotificationPayload(response.payload!);
+      }
+    },
+  );
+}
+
+//* FCM Initialisation
+Future<void> _initFCM() async {
+  final FirebaseMessaging messaging = FirebaseMessaging.instance;
+
+  // 1. Request permissions
+  final NotificationSettings settings = await messaging.requestPermission(
+    alert: true,
+    announcement: false,
+    badge: true,
+    carPlay: false,
+    criticalAlert: false,
+    provisional: false,
+    sound: true,
+  );
+  debugPrint('🔔 Notification permission: ${settings.authorizationStatus}');
+
+  // 2. iOS foreground presentation
+  await messaging.setForegroundNotificationPresentationOptions(
+    alert: true,
+    badge: true,
+    sound: true,
+  );
+
+  // 4. Refresh token listener
+  messaging.onTokenRefresh.listen((newToken) {
+    debugPrint('🔄 FCM Token refreshed: $newToken');
+    // TODO: await ApiService.saveFcmToken(newToken);
+  });
+
+  // 5. Foreground messages
+  FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+    debugPrint('📬 Foreground message: ${message.messageId}');
+    _showLocalNotification(message);
+  });
+
+  // 6. Background tap
+  FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
+    debugPrint('📲 Notification tapped from background: ${message.messageId}');
+    _handleNotificationNavigation(message);
+  });
+
+  // 7. Terminated tap
+  final RemoteMessage? initialMessage = await messaging.getInitialMessage();
+  if (initialMessage != null) {
+    debugPrint('🚀 App opened from terminated via notification');
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _handleNotificationNavigation(initialMessage);
+    });
+  }
+}
+
+//* Show a Local Notification (Foreground Only)
+void _showLocalNotification(RemoteMessage message) {
+  final RemoteNotification? notification = message.notification;
+  if (notification == null) return;
+
+  flutterLocalNotificationsPlugin.show(
+    id: notification.hashCode,
+    title: notification.title,
+    body: notification.body,
+    notificationDetails: NotificationDetails(
+      android: AndroidNotificationDetails(
+        _highImportanceChannel.id,
+        _highImportanceChannel.name,
+        channelDescription: _highImportanceChannel.description,
+        icon: '@mipmap/ic_launcher',
+        importance: Importance.high,
+        priority: Priority.high,
+      ),
+      iOS: const DarwinNotificationDetails(
+        presentAlert: true,
+        presentBadge: true,
+        presentSound: true,
+      ),
+    ),
+    // Encode data as payload so we can handle navigation on tap
+    payload: _encodePayload(message.data),
+  );
+}
+
+//* Navigation Helpers
+// Called when the user taps a FCM notification (background or terminated).
+void _handleNotificationNavigation(RemoteMessage message) {
+  final data = message.data;
+  debugPrint('🗺️  Handling notification navigation with data: $data');
+
+  // Example routing based on a "route" key in the data payload.
+  // Adjust the keys / values to match what your backend sends.
+  final String? route = data['route'];
+  final String? id = data['id'];
+
+  if (route == 'trip' && id != null) {
+    _navigateToTrip(id);
+  } else if (route == 'historyOrder') {
+    navigatorKey.currentState?.pushNamed('historyOrder');
+  }
+  // Add more routes here as needed
+}
+
+// Called when the user taps a local (foreground) notification.
+void _handleNotificationPayload(String payload) {
+  debugPrint('🗺️  Handling local notification payload: $payload');
+  // payload is encoded as "key1=value1&key2=value2"
+  final params = Uri.splitQueryString(payload);
+  final String? route = params['route'];
+  final String? id = params['id'];
+
+  if (route == 'trip' && id != null) {
+    _navigateToTrip(id);
+  } else if (route == 'historyOrder') {
+    navigatorKey.currentState?.pushNamed('historyOrder');
+  }
+}
+
+void _navigateToTrip(String identifier) {
+  if (navigatorKey.currentState != null &&
+      navigatorKey.currentState!.mounted) {
+    navigatorKey.currentState!.push(
+      MaterialPageRoute(
+        builder: (_) => DetailTrip(identifier: identifier),
+      ),
+    );
+  }
+}
+
+/// Encodes a Map into a simple query-string payload for local notifications.
+String _encodePayload(Map<String, dynamic> data) {
+  return data.entries.map((e) => '${e.key}=${e.value}').join('&');
+}
+
+//* Deelinks
 //* App Links instance (lazy to avoid platform channel calls before init)
 AppLinks? _appLinks;
 
 //* Track the initial link to prevent double processing
 Uri? _initialLinkHandled;
+
+//* Store pending URI and retry count
+Uri? _pendingUri;
+int _retryCount = 0;
+const int _maxRetries = 50; //* Max 5 seconds (50 * 100ms)
 
 //* Setup dynamic links after app is initialized
 void _setupDynamicLinks() {
@@ -74,11 +293,6 @@ void _setupDynamicLinks() {
   //* Listen for deep links while the app is running
   _listenForDynamicLinks();
 }
-
-//* Store pending URI and retry count
-Uri? _pendingUri;
-int _retryCount = 0;
-const int _maxRetries = 50; //* Max 5 seconds (50 * 100ms)
 
 //* Handle initial deep link when app is launched
 Future<void> _handleInitialDynamicLink() async {
@@ -131,7 +345,7 @@ void _listenForDynamicLinks() {
     //* Skip if this is the same URI already handled by getInitialLink
     if (_initialLinkHandled != null && uri.toString() == _initialLinkHandled.toString()) {
       debugPrint("Skipping duplicate deep link (already handled as initial link): $uri");
-      _initialLinkHandled = null; //* Clear so future identical links still work
+      _initialLinkHandled = null;
       return;
     }
     _processDeepLink(uri);
@@ -163,6 +377,7 @@ void _processDeepLink(Uri link) {
       tripIdentifier = link.path.replaceFirst('/', '');
     }
   }
+
   //* Handle HTTPS/Universal link: https://travelbuddies.co.id/trip/<id-or-slug>
   else if (link.scheme == "https" && link.host.contains("travelbuddies.co.id")) {
     if (link.pathSegments.length >= 2 && link.pathSegments[0] == "trip") {

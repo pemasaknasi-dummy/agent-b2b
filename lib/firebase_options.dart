@@ -60,13 +60,13 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyAlzVu6Pa_5beRnRIGtLlByLTxdlgPKHZU',
-    appId: '1:37814036552:ios:2be65dcdb2cfcf6221507d',
+    appId: '1:37814036552:ios:09fb028032a9fa5f21507d',
     messagingSenderId: '37814036552',
     projectId: 'travelbuddiesid',
     storageBucket: 'travelbuddiesid.firebasestorage.app',
     androidClientId: '37814036552-q9pb0k99d738he90l7k24e6e0gni6lpe.apps.googleusercontent.com',
     iosClientId: '37814036552-u5debb3iesvvqd7k0vh3agsrdioitdni.apps.googleusercontent.com',
-    iosBundleId: 'id.travelbuddies.app',
+    iosBundleId: 'com.travelbuddies.travelBuddiesApp',
   );
 
   static const FirebaseOptions macos = FirebaseOptions(

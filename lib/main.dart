@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'package:app_links/app_links.dart';
+import 'package:firebase_app_installations/firebase_app_installations.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:flutter/material.dart';
@@ -19,6 +21,7 @@ import 'package:travel_buddies_apps/pages/private_trip.dart';
 import 'package:travel_buddies_apps/screens/main_screen.dart';
 import 'package:travel_buddies_apps/screens/splash_screen.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
+import 'package:travel_buddies_apps/services/notification_service.dart';
 
 //* Add global navigator key
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -34,12 +37,13 @@ void main() async {
   runZonedGuarded(() async {
     WidgetsFlutterBinding.ensureInitialized();
     
-    // Your existing initialization code...
+    // Your existing initialization code
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     await dotenv.load(fileName: ".env");
     await ApiService.initializeAuth();
     await initializeDateFormatting('id_ID', null);
     
+    //* Initialise Firebase
     try {
       await Firebase.initializeApp(
         options: DefaultFirebaseOptions.currentPlatform,
@@ -47,6 +51,15 @@ void main() async {
     } catch (e) {
       debugPrint("Error initializing Firebase");
     }
+
+    await getFID();
+
+    //* Register the background handler BEFORE the app starts
+    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+
+    //* Initialise notification service
+    NotificationService.instance.setNavigatorKey(navigatorKey);
+    await NotificationService.instance.initialize();
     
     runApp(const TravelBuddiesApp());
     
@@ -59,11 +72,25 @@ void main() async {
   });
 }
 
-//* App Links instance (lazy to avoid platform channel calls before init)
+Future<void> getFID() async {
+  try {
+    final String fid = await FirebaseInstallations.instance.getId();
+    debugPrint("🔑 Firebase Installation ID: $fid");
+  } catch (e) {
+    debugPrint("Error getting Firebase Installation ID: $e");
+  }
+}
+
+//* Dee Links
 AppLinks? _appLinks;
 
 //* Track the initial link to prevent double processing
 Uri? _initialLinkHandled;
+
+//* Store pending URI and retry count
+Uri? _pendingUri;
+int _retryCount = 0;
+const int _maxRetries = 50; //* Max 5 seconds (50 * 100ms)
 
 //* Setup dynamic links after app is initialized
 void _setupDynamicLinks() {
@@ -74,11 +101,6 @@ void _setupDynamicLinks() {
   //* Listen for deep links while the app is running
   _listenForDynamicLinks();
 }
-
-//* Store pending URI and retry count
-Uri? _pendingUri;
-int _retryCount = 0;
-const int _maxRetries = 50; //* Max 5 seconds (50 * 100ms)
 
 //* Handle initial deep link when app is launched
 Future<void> _handleInitialDynamicLink() async {
@@ -131,7 +153,7 @@ void _listenForDynamicLinks() {
     //* Skip if this is the same URI already handled by getInitialLink
     if (_initialLinkHandled != null && uri.toString() == _initialLinkHandled.toString()) {
       debugPrint("Skipping duplicate deep link (already handled as initial link): $uri");
-      _initialLinkHandled = null; //* Clear so future identical links still work
+      _initialLinkHandled = null;
       return;
     }
     _processDeepLink(uri);
@@ -163,6 +185,7 @@ void _processDeepLink(Uri link) {
       tripIdentifier = link.path.replaceFirst('/', '');
     }
   }
+
   //* Handle HTTPS/Universal link: https://travelbuddies.co.id/trip/<id-or-slug>
   else if (link.scheme == "https" && link.host.contains("travelbuddies.co.id")) {
     if (link.pathSegments.length >= 2 && link.pathSegments[0] == "trip") {

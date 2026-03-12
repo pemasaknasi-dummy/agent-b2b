@@ -3,7 +3,7 @@
 class SmartLink {
   //* App package identifiers
   static const String androidPackageName = "id.travelbuddies.app";
-  static const String iosBundleId = "id.travelbuddies.app";
+  static const String iosBundleId = "com.travelbuddies.travelBuddiesApp";
   static const String iosAppStoreId = "6757420967";
   
   //* Store URLs (update with your actual store URLs)

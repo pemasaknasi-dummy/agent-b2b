@@ -17,12 +17,6 @@ class ApiService {
     return prefs.getString("auth_token");
   }
 
-  //* Get expiry time
-  // static Future<int?> _getExpiryTime() async {
-  //   final prefs = await SharedPreferences.getInstance();
-  //   return prefs.getInt("token_expiry");
-  // }
-
   //* Save new tokens
   static Future<void> _saveTokens({
     required String accessToken,
@@ -72,10 +66,10 @@ class ApiService {
           refreshToken: newRefreshToken,
           expiresInMinutes: 15,
         );
-        print("Token refreshed successfully");
+        debugPrint("Token refreshed successfully");
         return true;
       } else {
-        print("Failed to refresh token: ${response.statusCode}");
+        debugPrint("Failed to refresh token: ${response.statusCode}");
         await clearTokens();
 
         //* Auto logout when context is available
@@ -88,7 +82,7 @@ class ApiService {
         return false;
       }
     } catch (e) {
-      print("Exception while refreshing token");
+      debugPrint("Exception while refreshing token");
       await clearTokens();
       if (context != null) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -109,7 +103,7 @@ class ApiService {
 
       //*No tokens saved → skip
       if (token == null || refreshToken == null || expiry == null) {
-        print("No token or refreshToken found in storage.");
+        debugPrint("No token or refreshToken found in storage.");
         return;
       }
 
@@ -120,7 +114,7 @@ class ApiService {
       if (timeLeft <= 60000) {
         final refreshed = await refreshTokenFlow(context: context);
         if (!refreshed) {
-          print("Token refresh failed or expired.");
+          debugPrint("Token refresh failed or expired.");
           await clearTokens();
 
           //* optional auto redirect if in UI context
@@ -131,11 +125,11 @@ class ApiService {
             });
           }
         } else {
-          print("Token refreshed successfully");
+          debugPrint("Token refreshed successfully");
         }
       }
     } catch (e) {
-      print("Error while ensuring token validity");
+      debugPrint("Error while ensuring token validity");
     }
   }
 
@@ -147,9 +141,9 @@ class ApiService {
 
     // TODO: Debug Token and UserId loaded
     if (token != null && userId != null) {
-      print("Token and userId loaded successfully");
+      debugPrint("Token and userId loaded successfully");
     } else {
-      print("No saved token or userId found");
+      debugPrint("No saved token or userId found");
     }
   }
 
@@ -171,7 +165,7 @@ class ApiService {
       final token = await _getAccessToken(); //* use the correct stored key
 
       if (token == null) {
-        print("No token found in storage.");
+        debugPrint("No token found in storage.");
         return null;
       }
 
@@ -187,11 +181,11 @@ class ApiService {
         final data = jsonDecode(response.body);
         return data["data"] ?? data;
       } else {
-        print("Failed to load user: ${response.statusCode} - ${response.body}");
+        debugPrint("Failed to load user: ${response.statusCode} - ${response.body}");
         return null;
       }
     } catch (e) {
-      print("Error fetching user");
+      debugPrint("Error fetching user");
       return null;
     }
   }
@@ -219,14 +213,14 @@ class ApiService {
           }
         }
 
-        print("Unexpected format: $decoded");
+        debugPrint("Unexpected format: $decoded");
         return [];
       } else {
-        print("Failed to load booking history: ${response.statusCode}");
+        debugPrint("Failed to load booking history: ${response.statusCode}");
         return [];
       }
     } catch (e) {
-      print("Error fetching booking history");
+      debugPrint("Error fetching booking history");
       return [];
     }
   }
@@ -611,6 +605,35 @@ class ApiService {
     } catch (e) {
       debugPrint("Error fetching summary price: $e");
       return null;
+    }
+  }
+
+  //* Save FCM Token
+  static Future<bool> saveFcmToken(String token) async {
+    try {
+      await _ensureTokenValid();
+      final accessToken = await _getAccessToken();
+      if (accessToken == null) return false;
+
+      // Determine platform
+      String deviceType = "unknown";
+      if (Platform.isAndroid) deviceType = "android";
+      if (Platform.isIOS) deviceType = "ios";
+
+      final url = Uri.parse("$baseUrl/users/fcm-token");
+      final response = await http.post(
+        url,
+        headers: _headers(accessToken),
+        body: jsonEncode({
+          "token": token,
+          "deviceType": deviceType,
+        }),
+      );
+
+      return response.statusCode == 200 || response.statusCode == 201;
+    } catch (e) {
+      debugPrint("Error saving FCM token: $e");
+      return false;
     }
   }
 

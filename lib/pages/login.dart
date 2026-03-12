@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 import 'package:crypto/crypto.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -176,13 +177,23 @@ class _LoginPageState extends State<Login> {
           final userId = data["data"]["id"];
           if (userId != null) {
             await prefs.setInt("userId", userId);
-            print("User ID saved to local storage: $userId");
+            debugPrint("User ID saved to local storage: $userId");
           } else {
-            print("userId not found in response: ${data["data"]}");
+            debugPrint("userId not found in response: ${data["data"]}");
           }
 
           _showMessage("Login berhasil!", success: true);
           
+          //* Fetch and save FCM Token
+          try {
+            final String? fcmToken = await FirebaseMessaging.instance.getToken();
+            if (fcmToken != null) {
+              await ApiService.saveFcmToken(fcmToken);
+            }
+          } catch (e) {
+            debugPrint("Error saving FCM token on login: $e");
+          }
+
           //* Check for pending order and restore or navigate to home
           await _checkAndRestorePendingOrder();
         } else {
@@ -220,7 +231,7 @@ class _LoginPageState extends State<Login> {
         try {
           data = jsonDecode(response.body);
         } catch (e) {
-          print("Failed to parse JSON");
+          debugPrint("Failed to parse JSON");
           _showMessage("Server mengembalikan response yang tidak valid");
           return;
         }
@@ -241,13 +252,23 @@ class _LoginPageState extends State<Login> {
           final userId = data["data"]?["id"];
           if (userId != null) {
             await prefs.setInt("userId", userId);
-            print("User ID saved to local storage: $userId");
+            debugPrint("User ID saved to local storage: $userId");
           } else {
-            print("userId not found in response: ${data["data"]}");
+            debugPrint("userId not found in response: ${data["data"]}");
           }
 
           _showMessage("Login berhasil!", success: true);
           
+          //* Fetch and save FCM Token
+          try {
+            final String? fcmToken = await FirebaseMessaging.instance.getToken();
+            if (fcmToken != null) {
+              await ApiService.saveFcmToken(fcmToken);
+            }
+          } catch (e) {
+            debugPrint("Error saving FCM token on login: $e");
+          }
+
           //* Check for pending order and restore or navigate to home
           await _checkAndRestorePendingOrder();
         } else {
@@ -267,11 +288,11 @@ class _LoginPageState extends State<Login> {
               : "Login gagal (Status ${response.statusCode})";
         }
         
-        print("Login error: $errorMessage");
+        debugPrint("Login error: $errorMessage");
         _showMessage(errorMessage);
       }
     } catch (e) {
-      print("Network or parsing error");
+      debugPrint("Network or parsing error");
       _showMessage("Terjadi kesalahan");
     }
   }
@@ -286,7 +307,7 @@ class _LoginPageState extends State<Login> {
       final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
 
       if (googleUser == null) {
-        print("User canceled sign in");
+        debugPrint("User canceled sign in");
         setState(() => isGoogleLoading = false);
         return;
       }
@@ -298,11 +319,11 @@ class _LoginPageState extends State<Login> {
         throw Exception('Failed to get ID Token');
       }
 
-      print("Got ID Token, sending to backend...");
+      debugPrint("Got ID Token, sending to backend...");
       await sendTokenToBackend(idToken, isApple: false);
 
     } catch (e) {
-      print("Error: $e");
+      debugPrint("Error: $e");
       _showMessage("Login gagal");
 
     } finally {
@@ -341,11 +362,11 @@ class _LoginPageState extends State<Login> {
         nonce: nonce,
       );
 
-      print("Apple Sign-In successful");
-      print("User ID: ${credential.userIdentifier}");
-      print("Email: ${credential.email}");
-      print("Given Name: ${credential.givenName}");
-      print("Family Name: ${credential.familyName}");
+      debugPrint("Apple Sign-In successful");
+      debugPrint("User ID: ${credential.userIdentifier}");
+      debugPrint("Email: ${credential.email}");
+      debugPrint("Given Name: ${credential.givenName}");
+      debugPrint("Family Name: ${credential.familyName}");
 
       //* Get the identity token
       final identityToken = credential.identityToken;
@@ -354,7 +375,7 @@ class _LoginPageState extends State<Login> {
         throw Exception('Failed to get Apple ID Token');
       }
 
-      print("ID Token received: ${identityToken.substring(0, 50)}...");
+      debugPrint("ID Token received: ${identityToken.substring(0, 50)}...");
 
       Map<String, dynamic>? userInfo;
 
@@ -372,21 +393,21 @@ class _LoginPageState extends State<Login> {
           userInfo["email"] = credential.email;
         }
 
-        print("User info prepared: $userInfo");
+        debugPrint("User info prepared: $userInfo");
       } else {
-        print("No user info available (this is normal for returning users)");
+        debugPrint("No user info available (this is normal for returning users)");
       }
 
-      print("Sending to backend...");
+      debugPrint("Sending to backend...");
       await sendTokenToBackend(identityToken, isApple: true, appleUserInfo: userInfo);
 
     } catch (e) {
-      print("Apple Sign-In Error");
-      print("Error type");
+      debugPrint("Apple Sign-In Error");
+      debugPrint("Error type");
       
       //* Handle user cancellation gracefully
       if (e.toString().contains('AuthorizationErrorCode.canceled')) {
-        print("User canceled Apple Sign-In");
+        debugPrint("User canceled Apple Sign-In");
       } else if (e is FormatException) {
         _showMessage("Format response dari server tidak valid. Cek backend logs.");
       } else {

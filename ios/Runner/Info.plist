@@ -31,7 +31,7 @@
 			<string>com.travelbuddies.travelBuddiesApp</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>com.googleusercontent.apps.37814036552-u5debb3iesvvqd7k0vh3agsrdioitdni</string>
+				<string>com.googleusercontent.apps.37814036552-8vod4o5su2c6m34tjl3hlhofknoruhca</string>
 			</array>
 		</dict>
 		<dict>
@@ -70,7 +70,7 @@
 	<key>NSAppTransportSecurity</key>
 	<dict/>
 	<key>NSUserTrackingUsageDescription</key>
-	<string>Data ini digunakan untuk memberikan pengalaman iklan yang lebih personal kepada Anda.</string>
+	<string>Membantu menampilkan rekomendasi trip dan destinasi yang lebih sesuai untuk Anda</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Kami membutuhkan akses kamera untuk mengambil foto profil Anda.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>

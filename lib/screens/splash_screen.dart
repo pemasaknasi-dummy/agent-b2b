@@ -3,7 +3,8 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:travel_buddies_apps/services/api_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:travel_buddies_apps/services/facebook_tracking_service.dart';
 import 'package:travel_buddies_apps/services/force_update_service.dart';
 import 'package:travel_buddies_apps/widgets/force_update_dialog.dart';
 
@@ -56,70 +57,77 @@ class _SplashScreenState extends State<SplashScreen> {
   Future<void> _requestNotificationPermission() async {
     try {
       final messaging = FirebaseMessaging.instance;
-
       final settings = await messaging.requestPermission(
         alert: true,
         badge: true,
         sound: true,
       );
 
-      if (settings.authorizationStatus ==
-          AuthorizationStatus.authorized ||
-          settings.authorizationStatus ==
-          AuthorizationStatus.provisional) {
+      if (settings.authorizationStatus == AuthorizationStatus.authorized ||
+          settings.authorizationStatus == AuthorizationStatus.provisional) {
 
         final token = await messaging.getToken();
         debugPrint("FCM Token: $token");
-
-        // TODO: send token to backend if needed
       }
     } catch (e) {
       debugPrint("Notification permission error");
     }
   }
 
+  //* Show native iOS ATT dialog — only once ever
+  Future<void> _requestTrackingPermission() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final alreadyShown = prefs.getBool('tracking_permission_shown') == true;
+ 
+      if (alreadyShown) {
+        debugPrint('ATT dialog already shown — skipping');
+        return;
+      }
+ 
+      // Mark FIRST before calling the native dialog
+      // so app kill during dialog won't re-show it
+      await prefs.setBool('tracking_permission_shown', true);
+ 
+      // This triggers the native iOS system dialog you see in the screenshot
+      await FacebookTrackingService.requestTracking();
+      debugPrint('ATT tracking permission requested');
+    } catch (e) {
+      debugPrint('Tracking permission error: $e');
+    }
+  }
+
+  Future<void> _navigate() async {
+    if (!mounted || _isDisposed) return;
+    Navigator.pushReplacementNamed(context, "/");
+  }
+
   Future<void> _initApp() async {
     try {
-      await ApiService.initializeAuth();
-
-      //* Skip force update check only if test mode is disabled AND in debug mode
-      //* This allows testing force update in debug mode when enableTestMode is true
       if (kDebugMode && !ForceUpdateService.enableTestMode) {
         debugPrint("Skipping force update check (debug mode, test mode disabled)");
         if (!_isDisposed && mounted) {
-          setState(() {
-            _isCheckingUpdate = false;
-          });
+          setState(() => _isCheckingUpdate = false);
         }
-        
         await Future.delayed(const Duration(seconds: 2));
-        
-        if (mounted && !_isDisposed) {
-          Navigator.pushReplacementNamed(context, "/");
-        }
+        await _requestTrackingPermission();
+        await _navigate();
         return;
       }
-      
+ 
       final updateInfo = await ForceUpdateService.checkForUpdate();
-      
-      //* Check if widget is still mounted before setState
+ 
       if (!_isDisposed && mounted) {
-        setState(() {
-          _isCheckingUpdate = false;
-        });
+        setState(() => _isCheckingUpdate = false);
       }
-
-      if (!mounted || _isDisposed) {
-        return;
-      }
-
+ 
+      if (!mounted || _isDisposed) return;
+ 
       final needsUpdate = updateInfo['needsUpdate'] as bool;
       final isForced = updateInfo['isForced'] as bool;
-
+ 
       if (needsUpdate) {
         blockedByForceUpdate = isForced;
-        
-        debugPrint("Showing force update dialog");
         await showDialog(
           context: context,
           barrierDismissible: !isForced,
@@ -130,44 +138,30 @@ class _SplashScreenState extends State<SplashScreen> {
             isForced: isForced,
           ),
         );
-
-        //* If forced update, don't proceed to main screen
+ 
         if (isForced) {
           debugPrint("Force update required - blocking navigation");
           return;
         }
       }
-
+ 
       await _requestNotificationPermission();
-
-      //* Add splash delay
       await Future.delayed(const Duration(seconds: 2));
-
-      if (!mounted || _isDisposed) {
-        debugPrint("Widget disposed during delay, stopping navigation");
-        return;
-      }
-
-      //* Navigate to main screen
-      Navigator.pushReplacementNamed(context, "/");
+ 
+      await _requestTrackingPermission();
+      await _navigate();
     } catch (e, stackTrace) {
       debugPrint("Error in _initApp: $e");
       debugPrint("Stack trace: $stackTrace");
-      
-      //* Always show UI even if update check fails
+ 
       if (!_isDisposed && mounted) {
-        setState(() {
-          _isCheckingUpdate = false;
-        });
+        setState(() => _isCheckingUpdate = false);
       }
-      
+ 
       try {
         await Future.delayed(const Duration(seconds: 2));
-        
-        if (!_isDisposed && mounted) {
-          debugPrint("Navigating to main screen after error recovery");
-          Navigator.pushReplacementNamed(context, "/");
-        }
+        await _requestTrackingPermission();
+        await _navigate();
       } catch (navError) {
         debugPrint("Error during error recovery navigation: $navError");
       }

@@ -65,7 +65,7 @@ class DefaultFirebaseOptions {
     projectId: 'travelbuddiesid',
     storageBucket: 'travelbuddiesid.firebasestorage.app',
     androidClientId: '37814036552-q9pb0k99d738he90l7k24e6e0gni6lpe.apps.googleusercontent.com',
-    iosClientId: '37814036552-u5debb3iesvvqd7k0vh3agsrdioitdni.apps.googleusercontent.com',
+    iosClientId: '37814036552-8vod4o5su2c6m34tjl3hlhofknoruhca.apps.googleusercontent.com',
     iosBundleId: 'com.travelbuddies.travelBuddiesApp',
   );
 

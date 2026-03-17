@@ -53,13 +53,17 @@ class _DetailTripState extends State<DetailTrip> {
 
   Future<List<Map<String, dynamic>>> fetchApplicablePromos({
     required int tripId,
-    required int participantCount,
+    DateTime? date,
   }) async {
     try {
-      final params = {
-        'tripId': widget.tripId.toString(),
-        'date': widget.date!,
+      final params = <String, String>{
+        'tripId': tripId.toString(),
       };
+
+      // Add date only if provided
+      if (date != null) {
+        params['date'] = date.toUtc().toIso8601String();
+      }
 
       final queryString = params.entries.map((e) => "${e.key}=${e.value}").join("&");
       final response = await ApiService.get('/promos/applicable?$queryString');
@@ -401,100 +405,90 @@ class _DetailTripState extends State<DetailTrip> {
 
                   //* Promo Card (only after date selected)
                   if (trip.promoTrips.isNotEmpty) ...[
-                    Builder(
-                      builder: (context) {
-                        // Filter out exception dates and build promo cards
-                        final validPromos = trip.promoTrips
-                            .where((promoTrip) => !isExceptionDate(promoTrip, selectedDate))
-                            .map((promoTrip) {
-                              final promoName = promoTrip.promo.name;
-                              final discountLabel = Formatter.formatDiscountLabel(promoTrip);
-                              final promoRemaining = getPromoRemaining(trip, selectedDate);
-                              final isExhausted = selectedDate != null && 
-                                                  promoRemaining != null && 
-                                                  promoRemaining <= 0;
-                              final isDefaultState = selectedDate == null || promoRemaining == null;
-                  
-                              return PromoCard(
-                                promoName: promoName,
-                                isDisabled: isExhausted,
-                                title: isDefaultState
-                                    ? RichText(
-                                        text: const TextSpan(
-                                          style: TextStyle(
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.bold,
-                                            color: Color(0xFFFF1744),
-                                          ),
-                                          children: [
-                                            TextSpan(text: "Jadilah peserta pertama"),
-                                          ],
-                                        ),
-                                      )
-                                    : isExhausted
-                                        ? const Text("Kuota promo sudah habis")
-                                        : RichText(
-                                            text: const TextSpan(
-                                              style: TextStyle(
-                                                fontSize: 16,
-                                                fontWeight: FontWeight.bold,
-                                                color: Color(0xFFFF1744),
-                                              ),
-                                              children: [
-                                                TextSpan(text: "Yuk Buruan!"),
-                                              ],
-                                            ),
-                                          ),
-                                description: isDefaultState
-                                    ? RichText(
-                                        text: TextSpan(
-                                          style: const TextStyle(
-                                            color: Colors.black87,
-                                            height: 1.4,
-                                          ),
-                                          children: [
-                                            const TextSpan(text: "Periode Promo: "),
-                                            TextSpan(
-                                              text: discountLabel,
-                                              style: const TextStyle(fontWeight: FontWeight.bold),
-                                            ),
-                                          ],
-                                        ),
-                                      )
-                                    : isExhausted
-                                        ? const Text("Untuk destinasi ini kuota promo sudah habis")
-                                        : RichText(
-                                            text: TextSpan(
-                                              style: const TextStyle(
-                                                color: Colors.black87,
-                                                height: 1.4,
-                                              ),
-                                              children: [
-                                                const TextSpan(text: "Kuota promo terbatas hanya untuk "),
-                                                TextSpan(
-                                                  text: "$promoRemaining ",
-                                                  style: const TextStyle(fontWeight: FontWeight.bold),
-                                                ),
-                                                const TextSpan(text: "peserta pertama up to "),
-                                                TextSpan(
-                                                  text: discountLabel,
-                                                  style: const TextStyle(fontWeight: FontWeight.bold),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                              );
-                            })
-                            .toList();
-                  
-                        if (validPromos.isEmpty) return const SizedBox.shrink();
-                  
-                        return FlashPromoSlider(
-                          promos: validPromos,
+                    FutureBuilder<List<Map<String, dynamic>>>(
+                      future: fetchApplicablePromos(
+                        tripId: trip.id,
+                        date: selectedDate?.date,
+                      ),
+                      builder: (context, snapshot) {
+                        // Show loading indicator
+                        if (snapshot.connectionState == ConnectionState.waiting) {
+                          return const Padding(
+                            padding: EdgeInsets.all(16.0),
+                            child: Center(
+                              child: SizedBox(
+                                width: 24,
+                                height: 24,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              ),
+                            ),
+                          );
+                        }
+                    
+                        // Handle errors
+                        if (snapshot.hasError) {
+                          debugPrint("Error loading promos: ${snapshot.error}");
+                          return const SizedBox.shrink();
+                        }
+                    
+                        // Get all promos from response
+                        final allPromos = snapshot.data ?? [];
+                        
+                        // Show ALL promos (both applicable and non-applicable)
+                        // The backend handles filtering by date
+                        final promosToShow = allPromos;
+                    
+                        // Hide if no promos at all
+                        if (promosToShow.isEmpty) {
+                          return const SizedBox.shrink();
+                        }
+                    
+                        // Build promo cards
+                        final promoCards = promosToShow.map((promo) {
+                          final promoName = promo['name'] ?? '';
+                          final usagePeriodFrom = promo['usagePeriodFrom'];
+                          final usagePeriodTo = promo['usagePeriodTo'];
+                          
+                          // Use Formatter methods
+                          final discountLabel = Formatter.formatApiPromoDiscount(promo);
+                          final promoPeriod = Formatter.formatPromoPeriodShort(usagePeriodFrom, usagePeriodTo);
+                          
+                          return PromoCard(
+                            promoName: promoName,
+                            title: Text(
+                              promoName,
+                              style: TextStyle(
+                                color: Colors.black,
+                              ),
+                            ),
+                            description: RichText(
+                              text: TextSpan(
+                                style: TextStyle(
+                                  color: Colors.black54,
+                                  fontSize: 12,
+                                  height: 1.4,
+                                ),
+                                children: [
+                                  const TextSpan(text: "Periode Promo: "),
+                                  TextSpan(text: promoPeriod),
+                                  const TextSpan(text: "\nMaksimum Diskon: "),
+                                  TextSpan(text: discountLabel),
+                                ],
+                              ),
+                            ),
+                          );
+                        }).toList();
+                    
+                        return Column(
+                          children: [
+                            FlashPromoSlider(
+                              promos: promoCards,
+                            ),
+                            const SizedBox(height: 16),
+                          ],
                         );
                       },
                     ),
-                    const SizedBox(height: 16),
                   ],
 
                   //* Deskripsi

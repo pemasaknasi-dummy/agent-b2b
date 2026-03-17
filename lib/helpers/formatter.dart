@@ -39,7 +39,7 @@ class Formatter {
     if (promoTrip.discountMode == "fix-amount") {
       final formatter = NumberFormat.currency(
         locale: 'id_ID',
-        symbol: 'Rp',
+        symbol: 'Rp ',
         decimalDigits: 0,
       );
       return formatter.format(value);
@@ -74,5 +74,65 @@ class Formatter {
     if (dob == null) return '';
 
     return DateFormat('d MMMM yyyy', 'id_ID').format(dob);
+  }
+
+  static String formatApiPromoDiscount(Map<String, dynamic> promo) {
+    final discountMode = promo['discountMode'];
+    final discountValue = promo['discountValue'];
+    final maximumDiscount = promo['maximumDiscount'];
+    
+    if (discountMode == 'fix-amount') {
+      return formatPrice(discountValue);
+    } else if (discountMode == 'percentage') {
+      final percentageText = "$discountValue%";
+      if (maximumDiscount != null) {
+        final maxAmount = int.tryParse(maximumDiscount.toString()) ?? 0;
+        if (maxAmount > 0) {
+          return "$percentageText (Max ${formatPrice(maxAmount)})";
+        }
+      }
+      return percentageText;
+    }
+    
+    return "";
+  }
+
+  static String formatPromoPeriod(String? fromDate, String? toDate) {
+    if (fromDate == null || toDate == null) return "";
+    
+    try {
+      final from = DateTime.parse(fromDate);
+      final to = DateTime.parse(toDate);
+      
+      final fromFormatted = DateFormat("d MMMM yyyy", "id_ID").format(from);
+      final toFormatted = DateFormat("d MMMM yyyy", "id_ID").format(to);
+      
+      return "$fromFormatted – $toFormatted";
+    } catch (e) {
+      return "";
+    }
+  }
+
+  static String formatPromoPeriodShort(String? fromDate, String? toDate) {
+    if (fromDate == null || toDate == null) return "";
+    
+    try {
+      final from = DateTime.parse(fromDate);
+      final to = DateTime.parse(toDate);
+      
+      if (from.year == to.year) {
+        // Same year - show year only once
+        final fromFormatted = DateFormat("d MMM", "id_ID").format(from);
+        final toFormatted = DateFormat("d MMM yyyy", "id_ID").format(to);
+        return "$fromFormatted – $toFormatted";
+      } else {
+        // Different years - show both years
+        final fromFormatted = DateFormat("d MMM yyyy", "id_ID").format(from);
+        final toFormatted = DateFormat("d MMM yyyy", "id_ID").format(to);
+        return "$fromFormatted – $toFormatted";
+      }
+    } catch (e) {
+      return "";
+    }
   }
 }

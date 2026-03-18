@@ -160,13 +160,154 @@ class _DetailTripPageState extends State<DetailTripPage> {
   }
 
   Future<void> _openWhatsApp() async {
-    final uri = Uri.parse("whatsapp://send?phone=6281382471642");
+    final booking = widget.trip;
+    final Map<String, dynamic> trip =
+        (booking["trip"] is Map<String, dynamic>) ? booking["trip"] : {};
+    final Map<String, dynamic> tripDate =
+        (booking["tripDate"] is Map<String, dynamic>) ? booking["tripDate"] : {};
+
+    // Order ID
+    final orderId = booking["orderId"]?.toString() ?? "-";
+
+    // Nama Pemesan (first participant or booking owner)
+    final participants = (booking["bookingParticipants"] as List?) ?? [];
+    final firstParticipant = participants.isNotEmpty
+        ? (participants[0]["participant"] ?? {})
+        : {};
+    final namaPemesan = firstParticipant["name"]?.toString() ?? "-";
+
+    // Jumlah Peserta
+    final slots = booking["slots"]?.toString() ?? "1";
+
+    // Nama Trip
+    final namaTrip = trip["title"]?.toString() ?? "-";
+
+    // Tanggal Trip
+    final tanggalTrip = Formatter.formatIndonesianDate(tripDate["date"]?.toString());
+
+    // Status Pembayaran
+    final paymentStatus = (booking["status"] ?? "").toString().toLowerCase();
+    String statusPembayaran;
+    switch (paymentStatus) {
+      case "paid":
+        statusPembayaran = "Lunas";
+        break;
+      case "pending":
+        statusPembayaran = "Menunggu Pembayaran";
+        break;
+      case "expired":
+        statusPembayaran = "Expired";
+        break;
+      default:
+        statusPembayaran = booking["status"]?.toString() ?? "-";
+    }
+
+    // Metode Pembayaran
+    final paymentMethodId = booking["payment"]?["method"];
+    final paymentMethodLabel = _mapPaymentMethod(paymentMethodId);
+    final paymentMethodName = _formatPaymentMethod(paymentMethodId);
+    final metodePembayaran = paymentMethodLabel == "Virtual Account"
+        ? "Bank $paymentMethodName"
+        : paymentMethodName;
+
+    // Total Harga
+    int parseIntSafe(dynamic v) {
+      if (v == null) return 0;
+      if (v is int) return v;
+      if (v is double) return v.toInt();
+      return int.tryParse(v.toString()) ?? 0;
+    }
+
+    final finalPrice = parseIntSafe(booking["amount"]);
+    final totalHarga = Formatter.formatPrice(finalPrice);
+
+    // Diskon/Promo
+    final items = booking["items"] as List<dynamic>? ?? [];
+    final List<String> discountLines = [];
+
+    for (var item in items) {
+      final map = Map<String, dynamic>.from(item as Map);
+      final rawName = (map["name"]?.toString() ?? "").toLowerCase().trim();
+      final name = rawName.split(RegExp(r"\s+")).first;
+      final price = (map["price"] as num?)?.toInt() ?? 0;
+      final quantity = (map["quantity"] as num?)?.toInt() ?? 1;
+
+      if (name.contains("promo") || name.contains("diskon")) {
+        final displayName = map["name"]
+            .toString()
+            .replaceFirst(RegExp(r'^Promo:\s*', caseSensitive: false), '');
+        final amount = (price * quantity).abs();
+        discountLines.add("${Formatter.formatPrice(amount)} - $displayName");
+      } else if (name.contains("cashback")) {
+        final displayName = map["name"]
+            .toString()
+            .replaceFirst(RegExp(r'^Cashback:\s*', caseSensitive: false), '');
+        final amount = (price * quantity).abs();
+        discountLines.add("${Formatter.formatPrice(amount)} - $displayName");
+      } else if (name.contains("voucher")) {
+        final displayName = map["name"]
+            .toString()
+            .replaceFirst(RegExp(r'^Voucher:\s*', caseSensitive: false), '');
+        final amount = (price * quantity).abs();
+        discountLines.add("${Formatter.formatPrice(amount)} - $displayName");
+      }
+    }
+
+    final diskonPromo =
+        discountLines.isNotEmpty ? discountLines.join(", ") : "-";
+
+    // Status Keberangkatan
+    final tripStatus = (tripDate["status"] ?? "").toString().toLowerCase();
+    String statusKeberangkatan;
+    switch (tripStatus) {
+      case "pending":
+        statusKeberangkatan = "Menunggu Kuota";
+        break;
+      case "depart":
+        statusKeberangkatan = "Dikonfirmasi Berangkat";
+        break;
+      case "cancel":
+        statusKeberangkatan = "Trip Batal";
+        break;
+      case "done":
+        statusKeberangkatan = "Trip Selesai";
+        break;
+      default:
+        statusKeberangkatan = tripStatus.isNotEmpty ? tripStatus : "-";
+    }
+
+    // Sisa Kuota
+    final int quota = tripDate["quota"] ?? 17;
+    final int booked = int.tryParse(tripDate["booked"]?.toString() ?? "0") ?? 0;
+    final int sisaKuota = quota - booked;
+
+    // Build message
+    final message = '''
+    Halo mindies aku mau tanya tentang :
+
+Order ID : $orderId
+
+==========================
+
+Nama Pemesan : $namaPemesan
+Jumlah Peserta : $slots
+Nama Trip : $namaTrip
+Tanggal Trip : $tanggalTrip
+Status Pembayaran : $statusPembayaran
+Metode Pembayaran : $metodePembayaran
+Total Harga : $totalHarga
+Diskon/Promo : $diskonPromo
+Status Keberangkatan : $statusKeberangkatan
+Sisa Kuota : $sisaKuota Peserta''';
+
+    final encodedMessage = Uri.encodeComponent(message);
+    final uri = Uri.parse("whatsapp://send?phone=6281382471642&text=$encodedMessage");
 
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     } else {
-      //* fallback to wa.me if app not installed
-      final fallbackUri = Uri.parse("https://wa.me/6281382471642");
+      final fallbackUri = Uri.parse(
+          "https://wa.me/6281382471642?text=$encodedMessage");
       await launchUrl(fallbackUri, mode: LaunchMode.externalApplication);
     }
   }

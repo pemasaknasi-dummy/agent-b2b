@@ -75,7 +75,7 @@ void main() async {
 Future<void> getFID() async {
   try {
     final String fid = await FirebaseInstallations.instance.getId();
-    debugPrint("🔑 Firebase Installation ID: $fid");
+    debugPrint("Firebase Installation ID: $fid");
   } catch (e) {
     debugPrint("Error getting Firebase Installation ID: $e");
   }

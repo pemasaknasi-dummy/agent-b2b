@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_html/flutter_html.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:travel_buddies_apps/helpers/formatter.dart';
 import 'package:travel_buddies_apps/models/discount_type.dart';
 import 'package:travel_buddies_apps/pages/promopage.dart';
@@ -10,6 +11,7 @@ class ApplicablePromoCard extends StatefulWidget {
   final int tripId;
   final String? date;
   final int participantCount;
+  final int? tripDateId;
   final Function(Map<String, dynamic>? promo)? onPromoSelected;
   final Function(Map<String, dynamic>? promo)? onCodePromoSelected;
   final int? selectedPromoId;
@@ -21,6 +23,7 @@ class ApplicablePromoCard extends StatefulWidget {
     required this.tripId,
     this.date,
     required this.participantCount,
+    this.tripDateId,
     this.onPromoSelected,
     this.onCodePromoSelected,
     this.selectedPromoId, 
@@ -38,6 +41,7 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
   bool _isLoading = true;
   bool _showAllPromos = false;
   int? _selectedPromoId;
+  int? _userId;
   // ignore: unused_field
   int _voucherDiscount = 0;
   // ignore: unused_field
@@ -47,7 +51,16 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
   void initState() {
     super.initState();
     _selectedPromoId = widget.selectedPromoId;
+    _loadUserId();
     _fetchApplicablePromos();
+  }
+
+  Future<void> _loadUserId() async {
+    final prefs = await SharedPreferences.getInstance();
+    final userId = prefs.getInt("userId");
+    setState(() {
+      _userId = userId;
+    });
   }
 
   @override
@@ -96,6 +109,53 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
       debugPrint('Error fetching applicable promos: $e');
     } finally {
       setState(() => _isLoading = false);
+    }
+  }
+
+  Future<Map<String, dynamic>?> _applyPromo(int promoId) async {
+    try {
+      if (_userId == null) {
+        debugPrint('userId is null, cannot apply promo');
+        return null;
+      }
+ 
+      if (widget.tripDateId == null) {
+        debugPrint('tripDateId is null, cannot apply promo');
+        return null;
+      }
+ 
+      final body = {
+        "promoId": promoId,
+        "tripId": widget.tripId,
+        "tripDateId": widget.tripDateId,
+        "userId": _userId,
+        "participantCount": widget.participantCount,
+      };
+ 
+      final response = await ApiService.post('/promos/apply', body: body);
+ 
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = json.decode(response.body);
+        return data;
+      } else {
+        final errorData = json.decode(response.body);
+        
+        // Extract error message from "error" or "message" field
+        final errorMessage = errorData['error'] ?? 
+                            errorData['message'] ?? 
+                            'Gagal menerapkan promo';
+        
+        return {
+          'error': true,
+          'message': errorMessage
+        };
+      }
+    } catch (e) {
+      debugPrint('Error applying promo: $e');
+      return {
+        'error': true,
+        'message': 'Terjadi kesalahan saat menerapkan promo'
+      };
     }
   }
 
@@ -346,7 +406,6 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
   }
 
   void _showPromoDetailModal(Map<String, dynamic> promo) {
-    final bool isApplicable = (promo['isApplicable'] ?? false) == true;
     final bool isSelected = _selectedPromoId == promo['id'];
 
     showModalBottomSheet(
@@ -639,7 +698,7 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
                       width: double.infinity,
                       height: 50,
                       child: ElevatedButton(
-                        onPressed: () {
+                        onPressed: () async {
                           Navigator.pop(modalContext);
 
                           if (isSelected) {
@@ -647,17 +706,64 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
                             return;
                           }
 
-                          if (isApplicable) {
-                            _selectPromo(promo); // claim
+                          final result = await _applyPromo(promo['id']);
+                          
+                          if (result != null) {
+                            if (result['error'] == true) {
+                              // Show dynamic error message from backend
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(result['message'] ?? 'Gagal menerapkan promo'),
+                                  backgroundColor: Colors.red,
+                                  behavior: SnackBarBehavior.floating,
+                                  duration: const Duration(seconds: 4),
+                                ),
+                              );
+                            } else {
+                              // Show success message from backend
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(result['message'] ?? 'Promo berhasil diterapkan'),
+                                  backgroundColor: Colors.green,
+                                  behavior: SnackBarBehavior.floating,
+                                  duration: const Duration(seconds: 4),
+                                ),
+                              );
+                              
+                              // Parse discountValue properly (backend returns String)
+                              final updatedPromo = Map<String, dynamic>.from(promo);
+                              
+                              if (result['discountMode'] != null) {
+                                updatedPromo['discountMode'] = result['discountMode'];
+                              }
+                              
+                              // Handle discountValue as String from backend
+                              final discountValueRaw = result['discountValue'];
+                              if (discountValueRaw != null) {
+                                if (discountValueRaw is String) {
+                                  final parsed = int.tryParse(discountValueRaw);
+                                  if (parsed != null && parsed > 0) {
+                                    updatedPromo['discountValue'] = parsed;
+                                  }
+                                } else if (discountValueRaw is num && discountValueRaw > 0) {
+                                  updatedPromo['discountValue'] = discountValueRaw.toInt();
+                                }
+                              }
+                              
+                              if (result['rewardType'] != null) {
+                                updatedPromo['rewardType'] = result['rewardType'];
+                              }
+                              
+                              _selectPromo(updatedPromo); // claim
+                            }
                           } else {
+                            // Null result - likely missing userId or tripDateId
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
-                                content: Text(
-                                  'Transaksimu belum memenuhi syarat. Cek detail S&K dulu, yuk!',
-                                ),
+                                content: Text('Tidak dapat menerapkan promo. Silakan coba lagi.'),
                                 backgroundColor: Colors.red,
                                 behavior: SnackBarBehavior.floating,
-                                duration: Duration(seconds: 5),
+                                duration: Duration(seconds: 4),
                               ),
                             );
                           }
@@ -758,8 +864,18 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
       );
     }
 
+    final promosToDisplay = _promos.where((promo) {
+      // If there's a selected code promo, exclude it from the list
+      if (_selectedCodePromo != null) {
+        return promo['id'] != _selectedCodePromo!['id'];
+      }
+      return true;
+    }).toList();
+
     //* Determine which promos to show
-    final promosToShow = _showAllPromos ? _promos : _promos.take(2).toList();
+    final promosToShow = _showAllPromos 
+        ? promosToDisplay 
+        : promosToDisplay.take(2).toList();
 
     return Container(
       width: double.infinity,
@@ -876,6 +992,7 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
                           tripId: widget.tripId,
                           date: widget.date,
                           participantCount: widget.participantCount,
+                          tripDateId: widget.tripDateId,
                         ),
                       ),
                     );

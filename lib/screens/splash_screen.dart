@@ -81,7 +81,6 @@ class _SplashScreenState extends State<SplashScreen> {
       final alreadyShown = prefs.getBool('tracking_permission_shown') == true;
  
       if (alreadyShown) {
-        debugPrint('ATT dialog already shown — skipping');
         return;
       }
  

@@ -441,13 +441,13 @@ class _DetailTripPageState extends State<DetailTripPage> {
                                 ? Image.network(
                                     trip["image"],
                                     width: double.infinity,
-                                    height: 130,
+                                    height: 150,
                                     fit: BoxFit.cover,
                                     errorBuilder: (context, error, stackTrace) {
                                       return Image.asset(
                                         "assets/empty_image.webp",
                                         width: double.infinity,
-                                        height: 130,
+                                        height: 150,
                                         fit: BoxFit.cover,
                                       );
                                     },
@@ -455,14 +455,14 @@ class _DetailTripPageState extends State<DetailTripPage> {
                                 : Image.asset(
                                     "assets/empty_image.webp",
                                     width: double.infinity,
-                                    height: 130,
+                                    height: 150,
                                     fit: BoxFit.cover,
                                   ),
                             ),
 
                             // Dark overlay gradient
                             Container(
-                              height: 130,
+                              height: 150,
                               decoration: BoxDecoration(
                                 borderRadius: const BorderRadius.vertical(
                                   top: Radius.circular(16),
@@ -541,7 +541,7 @@ class _DetailTripPageState extends State<DetailTripPage> {
 
                             // Title and Location at bottom
                             Positioned(
-                              bottom: 16,
+                              top: 60,
                               left: 16,
                               right: 16,
                               child: Column(
@@ -551,7 +551,7 @@ class _DetailTripPageState extends State<DetailTripPage> {
                                     trip["title"] ?? "",
                                     style: const TextStyle(
                                       color: Colors.white,
-                                      fontSize: 18,
+                                      fontSize: 16,
                                       fontWeight: FontWeight.bold,
                                       shadows: [
                                         Shadow(

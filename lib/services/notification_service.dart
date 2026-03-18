@@ -4,7 +4,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:travel_buddies_apps/firebase_options.dart';
-import 'package:travel_buddies_apps/pages/detail_trip.dart';
+import 'package:travel_buddies_apps/pages/detail_trippage.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 
 // Background Handler
@@ -111,8 +111,7 @@ class NotificationService {
 
     // 6. Background tap
     FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
-      debugPrint('Tapped from background: ${message.messageId}');
-      _handleNavigation(message);
+      _handleNavigation(message.data);
     });
 
     // 7. Terminated tap
@@ -120,7 +119,7 @@ class NotificationService {
     if (initialMessage != null) {
       debugPrint('Opened from terminated state');
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        _handleNavigation(initialMessage);
+        _handleNavigation(initialMessage.data);
       });
     }
   }
@@ -188,23 +187,37 @@ class NotificationService {
   }
 
   //* Navigation — from FCM message
-  void _handleNavigation(RemoteMessage message) {
-    final data = message.data;
-    _route(data['route'], data['id']);
+  void _handleNavigation(Map<String, dynamic> data) {
+    final String? route    = data['route'];
+    final String? bookingId = data['bookingId'];  // ← from your backend
+    final String? tripId   = data['tripId'];       // ← fallback identifier
+    final String? id       = data['id'];           // ← generic fallback
+
+    final String? identifier = bookingId ?? tripId ?? id;
+ 
+    _route(route: route, identifier: identifier);
   }
 
   //* Navigation — from local notification tap
   void _handlePayload(String payload) {
     final params = Uri.splitQueryString(payload);
-    _route(params['route'], params['id']);
+ 
+    final String? identifier = params['bookingId'] ?? params['tripId'] ?? params['id'];
+    _route(route: params['route'], identifier: identifier);
   }
 
   //* Central router — add new routes here
-  void _route(String? route, String? id) {
+  void _route({String? route, String? identifier}) {
+    debugPrint('🔀 Routing → route: $route | identifier: $identifier');
+
+    // If we have an identifier (bookingId/tripId/id), always go to DetailTrip
+    if (identifier != null) {
+      _navigateToDetailOrder(identifier: identifier);
+      return;
+    }
+
+    // No identifier — fall back to route-only navigation
     switch (route) {
-      case 'trip':
-        if (id != null) _navigateToTrip(id);
-        break;
       case 'historyOrder':
         _navigatorKey?.currentState?.pushNamed('historyOrder');
         break;
@@ -213,12 +226,38 @@ class NotificationService {
     }
   }
  
-  void _navigateToTrip(String identifier) {
-    if (_navigatorKey?.currentState != null &&
-        _navigatorKey!.currentState!.mounted) {
-      _navigatorKey!.currentState!.push(
-        MaterialPageRoute(builder: (_) => DetailTrip(identifier: identifier)),
+  Future<void> _navigateToDetailOrder({required String identifier}) async {
+    debugPrint('Navigating to DetaiOrder — bookingId: $identifier');
+
+    final navigatorState = _navigatorKey?.currentState;
+    if (navigatorState == null || !navigatorState.mounted) {
+      debugPrint('Navigator not ready');
+      return;
+    }
+
+    try {
+      // Parse bookingId to int (same as TripPage does)
+      final bookingId = int.tryParse(identifier);
+      if (bookingId == null) {
+        debugPrint('Invalid bookingId: $identifier');
+        return;
+      }
+
+      // Fetch full booking detail first — same as TripPage's onTap
+      final detail = await ApiService.getBookingById(bookingId);
+      if (detail == null) {
+        debugPrint('Booking not found for id: $bookingId');
+        return;
+      }
+
+      // Navigate using the same widget as TripPage
+      navigatorState.push(
+        MaterialPageRoute(
+          builder: (_) => DetailTripPage(trip: detail),
+        ),
       );
+    } catch (e) {
+      debugPrint('Error navigating to DetailTripPage: $e');
     }
   }
 

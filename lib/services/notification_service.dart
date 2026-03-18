@@ -208,8 +208,6 @@ class NotificationService {
 
   //* Central router — add new routes here
   void _route({String? route, String? identifier}) {
-    debugPrint('🔀 Routing → route: $route | identifier: $identifier');
-
     // If we have an identifier (bookingId/tripId/id), always go to DetailTrip
     if (identifier != null) {
       _navigateToDetailOrder(identifier: identifier);
@@ -227,8 +225,6 @@ class NotificationService {
   }
  
   Future<void> _navigateToDetailOrder({required String identifier}) async {
-    debugPrint('Navigating to DetaiOrder — bookingId: $identifier');
-
     final navigatorState = _navigatorKey?.currentState;
     if (navigatorState == null || !navigatorState.mounted) {
       debugPrint('Navigator not ready');

@@ -91,7 +91,7 @@ class NotificationService {
       provisional: false,
       sound: true,
     );
-    debugPrint('🔔 Permission: ${settings.authorizationStatus}');
+    debugPrint('Permission: ${settings.authorizationStatus}');
 
     // 2. iOS foreground presentation
     await _messaging.setForegroundNotificationPresentationOptions(
@@ -105,19 +105,19 @@ class NotificationService {
 
     // 4. Token refresh listener
     _messaging.onTokenRefresh.listen((newToken) async {
-      debugPrint('🔄 FCM Token refreshed: $newToken');
+      debugPrint('FCM Token refreshed: $newToken');
       await ApiService.saveFcmToken(newToken);
     });
 
     // 5. Foreground messages
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
-      debugPrint('📬 Foreground message: ${message.messageId}');
+      debugPrint('Foreground message: ${message.messageId}');
       _showLocalNotification(message);
     });
 
     // 6. Background tap
     FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
-      debugPrint('📲 Tapped from background: ${message.messageId}');
+      debugPrint('Tapped from background: ${message.messageId}');
       _handleNavigation(message);
     });
 
@@ -125,7 +125,7 @@ class NotificationService {
     final RemoteMessage? initialMessage =
         await _messaging.getInitialMessage();
     if (initialMessage != null) {
-      debugPrint('🚀 Opened from terminated state');
+      debugPrint('Opened from terminated state');
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _handleNavigation(initialMessage);
       });
@@ -147,25 +147,23 @@ class NotificationService {
             await Future.delayed(delay);
             continue;
           }
-          debugPrint('✅ APNs token ready');
         }
 
         final String? token = await _messaging.getToken();
         if (token != null) {
-          debugPrint('✅ FCM Token: $token');
           await ApiService.saveFcmToken(token);
           return;
         } else {
-          debugPrint('⚠️ FCM token was null on attempt $attempt');
+          debugPrint('FCM token was null on attempt $attempt');
         }
       } catch (e) {
-        debugPrint('⚠️ FCM token attempt $attempt/$maxAttempts failed: $e');
+        debugPrint('FCM token attempt $attempt/$maxAttempts failed: $e');
       }
 
       if (attempt < maxAttempts) await Future.delayed(delay);
     }
 
-    debugPrint('❌ Could not retrieve FCM token after $maxAttempts attempts');
+    debugPrint('Could not retrieve FCM token after $maxAttempts attempts');
   }
 
   //* Show Local Notification (foreground only)

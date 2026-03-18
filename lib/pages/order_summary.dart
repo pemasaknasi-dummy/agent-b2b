@@ -355,7 +355,7 @@ class _OrderSummaryState extends State<OrderSummary> {
         "paymentMethod": selectedPayment?["id"],
       };
 
-      print("🛰 Sending booking payload:");
+      debugPrint("Sending booking payload:");
       debugPrint(const JsonEncoder.withIndent('  ').convert(payload));
 
       final result = await ApiService.createBooking(widget.trip.id, payload);
@@ -727,6 +727,7 @@ class _OrderSummaryState extends State<OrderSummary> {
                   ? DateFormat('yyyy-MM-dd').format(widget.selectedDate!.date)
                   : null,
               participantCount: widget.totalOrder,
+              tripDateId: widget.selectedDate?.id,
               selectedPromoId: _activePromoSource == PromoSource.code 
                   ? _selectedPromoId 
                   : (_activePromoSource == PromoSource.applicable 

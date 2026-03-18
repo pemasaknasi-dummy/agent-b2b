@@ -13,6 +13,7 @@ class PromoPage extends StatefulWidget {
   final int? tripId;
   final int? participantCount;
   final String? date;
+  final int? tripDateId;
 
   const PromoPage({
     super.key,
@@ -20,6 +21,7 @@ class PromoPage extends StatefulWidget {
     this.tripId,
     this.date,
     this.participantCount,
+    this.tripDateId
   });
 
   @override
@@ -50,6 +52,7 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
   @override
   void initState() {
     super.initState();
+    _loadUserId();
 
     _tabController = TabController(length: 2, vsync: this);
     _tabController.addListener(() {
@@ -57,8 +60,6 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
         _currentTabIndex = _tabController.index;
       });
     });
-
-    _loadUserId();
 
     if (widget.showAppBar && widget.tripId != null && widget.date != null) {
       _loadAllPromosWithParams(); // For search view
@@ -98,6 +99,63 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
       }
     } catch (e) {
       debugPrint("Error loading userId: $e");
+    }
+  }
+
+  Future<Map<String, dynamic>?> _applyApplicablePromo(int promoId) async {
+    try {
+      if (_userId == null) {
+        debugPrint('userId is null, cannot apply promo');
+        return null;
+      }
+ 
+      if (widget.tripDateId == null) {
+        debugPrint('tripDateId is null, cannot apply promo');
+        return null;
+      }
+ 
+      if (widget.tripId == null) {
+        debugPrint('tripId is null, cannot apply promo');
+        return null;
+      }
+ 
+      if (widget.participantCount == null) {
+        debugPrint('participantCount is null, cannot apply promo');
+        return null;
+      }
+ 
+      final body = {
+        "promoId": promoId,
+        "tripId": widget.tripId,
+        "tripDateId": widget.tripDateId,
+        "userId": _userId,
+        "participantCount": widget.participantCount,
+      };
+ 
+      final response = await ApiService.post('/promos/apply', body: body);
+ 
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = json.decode(response.body);
+        return data;
+      } else {
+        final errorData = json.decode(response.body);
+        
+        // Extract error message from "error" or "message" field
+        final errorMessage = errorData['error'] ?? 
+                            errorData['message'] ?? 
+                            'Gagal menerapkan promo';
+        
+        return {
+          'error': true,
+          'message': errorMessage
+        };
+      }
+    } catch (e) {
+      debugPrint('Error applying promo: $e');
+      return {
+        'error': true,
+        'message': 'Terjadi kesalahan saat menerapkan promo'
+      };
     }
   }
 
@@ -1076,9 +1134,6 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
     bool simpleView = false,
     bool isFromSearch = false,
   }) {
-    final bool isApplicable = promo['isApplicable'] == true;
-    final bool isUsable = promo['isUsable'] == true;
-
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -1371,24 +1426,93 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
                         width: double.infinity,
                         height: 50,
                         child: ElevatedButton(
-                          onPressed: () {
-                            if (isApplicable || isUsable) {
-                              // Add flag to distinguish code promo from applicable promo
-                              final promoWithFlag = Map<String, dynamic>.from(promo);
-                              promoWithFlag['_isCodePromo'] = isFromSearch;
-                              
-                              Navigator.pop(modalContext); // Close modal
-                              Navigator.pop(context, promoWithFlag); // Return to OrderSummary with result
-                            } else {
-                              Navigator.pop(modalContext); // Close modal
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: const Text(
-                                    'Transaksimu belum memenuhi syarat. Cek detail S&K dulu, yuk!',
+                          onPressed: () async {
+                            final result = await _applyApplicablePromo(promo['id']);
+                          
+                            if (result != null) {
+                              if (result['error'] == true) {
+                                // Show dynamic error message from backend
+                                Navigator.pop(modalContext); // Close modal first
+                                
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(result['message'] ?? 'Gagal menerapkan promo'),
+                                    backgroundColor: Colors.red,
+                                    behavior: SnackBarBehavior.floating,
+                                    duration: const Duration(seconds: 3),
                                   ),
+                                );
+                              } else {
+                                // Success - update promo with API response data
+                                final updatedPromo = Map<String, dynamic>.from(promo);
+                                
+                                // Mark as code promo
+                                updatedPromo['_isCodePromo'] = isFromSearch;
+                                
+                                // Update with backend response
+                                // updatedPromo['discountMode'] = result['discountMode'];
+                                if (result['discountMode'] != null) {
+                                  updatedPromo['discountMode'] = result['discountMode'];
+                                }
+                                
+                                // Handle discountValue as String from backend
+                                final discountValueRaw = result['discountValue'];
+                                // if (discountValueRaw != null) {
+                                //   if (discountValueRaw is String) {
+                                //     updatedPromo['discountValue'] = int.tryParse(discountValueRaw) ?? 0;
+                                //   } else if (discountValueRaw is num) {
+                                //     updatedPromo['discountValue'] = discountValueRaw.toInt();
+                                //   } else {
+                                //     updatedPromo['discountValue'] = 0;
+                                //   }
+                                // } else {
+                                //   updatedPromo['discountValue'] = 0;
+                                // }
+                                
+                                // updatedPromo['rewardType'] = result['rewardType'];
+                                if (discountValueRaw != null) {
+                                  if (discountValueRaw is String) {
+                                    final parsed = int.tryParse(discountValueRaw);
+                                    if (parsed != null && parsed > 0) {
+                                      updatedPromo['discountValue'] = parsed;
+                                    }
+                                    // If parsed is 0 or null, keep original promo['discountValue']
+                                  } else if (discountValueRaw is num && discountValueRaw > 0) {
+                                    updatedPromo['discountValue'] = discountValueRaw.toInt();
+                                  }
+                                  // If API returns 0, keep original promo['discountValue']
+                                }
+                                // If result['discountValue'] is null, keep original promo['discountValue']
+                                
+                                if (result['rewardType'] != null) {
+                                  updatedPromo['rewardType'] = result['rewardType'];
+                                }
+                                
+                                Navigator.pop(modalContext); // Close modal
+                                
+                                // Show success message
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(result['message'] ?? 'Promo berhasil diterapkan'),
+                                    backgroundColor: Colors.green,
+                                    behavior: SnackBarBehavior.floating,
+                                    duration: const Duration(seconds: 3),
+                                  ),
+                                );
+                                
+                                // Return to OrderSummary with result
+                                Navigator.pop(context, updatedPromo);
+                              }
+                            } else {
+                              // Null result - likely missing userId or tripDateId
+                              Navigator.pop(modalContext); // Close modal
+                              
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Tidak dapat menerapkan promo. Silakan coba lagi.'),
                                   backgroundColor: Colors.red,
                                   behavior: SnackBarBehavior.floating,
-                                  duration: const Duration(seconds: 5),
+                                  duration: Duration(seconds: 3),
                                 ),
                               );
                             }

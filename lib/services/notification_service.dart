@@ -4,7 +4,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:travel_buddies_apps/firebase_options.dart';
-import 'package:travel_buddies_apps/pages/detail_trip.dart';
+import 'package:travel_buddies_apps/pages/detail_trippage.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 
 // Background Handler
@@ -26,15 +26,11 @@ class NotificationService {
   // Dependencies
   final FlutterLocalNotificationsPlugin _localNotifications =
       FlutterLocalNotificationsPlugin();
-
   final FirebaseMessaging _messaging = FirebaseMessaging.instance;
 
   // Navigator key reference
   GlobalKey<NavigatorState>? _navigatorKey;
-
-  void setNavigatorKey(GlobalKey<NavigatorState> key) {
-    _navigatorKey = key;
-  }
+  void setNavigatorKey(GlobalKey<NavigatorState> key) => _navigatorKey = key;
 
   // Android notification channel
   static const AndroidNotificationChannel _channel = AndroidNotificationChannel(
@@ -52,29 +48,26 @@ class NotificationService {
 
   // Local Notifications
   Future<void> _initLocalNotifications() async {
-    // Create Android channel
     await _localNotifications
         .resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin>()
         ?.createNotificationChannel(_channel);
-
+ 
     const AndroidInitializationSettings androidSettings =
         AndroidInitializationSettings('@mipmap/ic_launcher');
-
+ 
     const DarwinInitializationSettings iosSettings =
         DarwinInitializationSettings(
       requestAlertPermission: false,
       requestBadgePermission: false,
       requestSoundPermission: false,
     );
-
+ 
     await _localNotifications.initialize(
       settings: const InitializationSettings(android: androidSettings, iOS: iosSettings),
       onDidReceiveNotificationResponse: (NotificationResponse response) {
-        debugPrint('🔔 Local notification tapped: ${response.payload}');
-        if (response.payload != null) {
-          _handlePayload(response.payload!);
-        }
+        debugPrint('Local notification tapped: ${response.payload}');
+        if (response.payload != null) _handlePayload(response.payload!);
       },
     );
   }
@@ -91,7 +84,7 @@ class NotificationService {
       provisional: false,
       sound: true,
     );
-    debugPrint('🔔 Permission: ${settings.authorizationStatus}');
+    debugPrint('Permission: ${settings.authorizationStatus}');
 
     // 2. iOS foreground presentation
     await _messaging.setForegroundNotificationPresentationOptions(
@@ -105,29 +98,28 @@ class NotificationService {
 
     // 4. Token refresh listener
     _messaging.onTokenRefresh.listen((newToken) async {
-      debugPrint('🔄 FCM Token refreshed: $newToken');
+      debugPrint('FCM Token refreshed: $newToken');
       await ApiService.saveFcmToken(newToken);
     });
 
     // 5. Foreground messages
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
-      debugPrint('📬 Foreground message: ${message.messageId}');
-      _showLocalNotification(message);
+      if (Platform.isAndroid) {
+        _showLocalNotification(message);
+      }
     });
 
     // 6. Background tap
     FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
-      debugPrint('📲 Tapped from background: ${message.messageId}');
-      _handleNavigation(message);
+      _handleNavigation(message.data);
     });
 
     // 7. Terminated tap
-    final RemoteMessage? initialMessage =
-        await _messaging.getInitialMessage();
+    final RemoteMessage? initialMessage = await _messaging.getInitialMessage();
     if (initialMessage != null) {
-      debugPrint('🚀 Opened from terminated state');
+      debugPrint('Opened from terminated state');
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        _handleNavigation(initialMessage);
+        _handleNavigation(initialMessage.data);
       });
     }
   }
@@ -143,36 +135,34 @@ class NotificationService {
           final String? apnsToken = await _messaging.getAPNSToken();
           if (apnsToken == null) {
             debugPrint(
-                '⏳ APNs not ready, attempt $attempt/$maxAttempts — retrying in ${delay.inSeconds}s...');
+                'APNs not ready, attempt $attempt/$maxAttempts — retrying in ${delay.inSeconds}s...');
             await Future.delayed(delay);
             continue;
           }
-          debugPrint('✅ APNs token ready');
         }
 
         final String? token = await _messaging.getToken();
         if (token != null) {
-          debugPrint('✅ FCM Token: $token');
           await ApiService.saveFcmToken(token);
           return;
         } else {
-          debugPrint('⚠️ FCM token was null on attempt $attempt');
+          debugPrint('FCM token was null on attempt $attempt');
         }
       } catch (e) {
-        debugPrint('⚠️ FCM token attempt $attempt/$maxAttempts failed: $e');
+        debugPrint('FCM token attempt $attempt/$maxAttempts failed: $e');
       }
 
       if (attempt < maxAttempts) await Future.delayed(delay);
     }
 
-    debugPrint('❌ Could not retrieve FCM token after $maxAttempts attempts');
+    debugPrint('Could not retrieve FCM token after $maxAttempts attempts');
   }
 
-  //* Show Local Notification (foreground only)
+  //* Show Local Notification (Android foreground only)
   void _showLocalNotification(RemoteMessage message) {
     final RemoteNotification? notification = message.notification;
     if (notification == null) return;
-
+ 
     _localNotifications.show(
       id: notification.hashCode,
       title: notification.title,
@@ -197,47 +187,73 @@ class NotificationService {
   }
 
   //* Navigation — from FCM message
-  void _handleNavigation(RemoteMessage message) {
-    final data = message.data;
-    debugPrint('🗺️ Notification navigation data: $data');
-    final String? route = data['route'];
-    final String? id = data['id'];
-    _route(route, id);
+  void _handleNavigation(Map<String, dynamic> data) {
+    final String? route    = data['route'];
+    final String? bookingId = data['bookingId'];  // ← from your backend
+    final String? tripId   = data['tripId'];       // ← fallback identifier
+    final String? id       = data['id'];           // ← generic fallback
+
+    final String? identifier = bookingId ?? tripId ?? id;
+ 
+    _route(route: route, identifier: identifier);
   }
 
   //* Navigation — from local notification tap
   void _handlePayload(String payload) {
-    debugPrint('🗺️ Local notification payload: $payload');
     final params = Uri.splitQueryString(payload);
-    _route(params['route'], params['id']);
+ 
+    final String? identifier = params['bookingId'] ?? params['tripId'] ?? params['id'];
+    _route(route: params['route'], identifier: identifier);
   }
 
   //* Central router — add new routes here
-  void _route(String? route, String? id) {
+  void _route({String? route, String? identifier}) {
+    // If we have an identifier (bookingId/tripId/id), always go to DetailTrip
+    if (identifier != null) {
+      _navigateToDetailOrder(identifier: identifier);
+      return;
+    }
+
+    // No identifier — fall back to route-only navigation
     switch (route) {
-      case 'trip':
-        if (id != null) _navigateToTrip(id);
-        break;
       case 'historyOrder':
         _navigatorKey?.currentState?.pushNamed('historyOrder');
         break;
-      // Add more cases as your app grows:
-      // case 'chat':
-      //   _navigatorKey?.currentState?.pushNamed('chat', arguments: id);
-      //   break;
       default:
-        debugPrint('⚠️ Unknown notification route: $route');
+        debugPrint('Unknown notification route: $route');
     }
   }
+ 
+  Future<void> _navigateToDetailOrder({required String identifier}) async {
+    final navigatorState = _navigatorKey?.currentState;
+    if (navigatorState == null || !navigatorState.mounted) {
+      debugPrint('Navigator not ready');
+      return;
+    }
 
-  void _navigateToTrip(String identifier) {
-    if (_navigatorKey?.currentState != null &&
-        _navigatorKey!.currentState!.mounted) {
-      _navigatorKey!.currentState!.push(
+    try {
+      // Parse bookingId to int (same as TripPage does)
+      final bookingId = int.tryParse(identifier);
+      if (bookingId == null) {
+        debugPrint('Invalid bookingId: $identifier');
+        return;
+      }
+
+      // Fetch full booking detail first — same as TripPage's onTap
+      final detail = await ApiService.getBookingById(bookingId);
+      if (detail == null) {
+        debugPrint('Booking not found for id: $bookingId');
+        return;
+      }
+
+      // Navigate using the same widget as TripPage
+      navigatorState.push(
         MaterialPageRoute(
-          builder: (_) => DetailTrip(identifier: identifier),
+          builder: (_) => DetailTripPage(trip: detail),
         ),
       );
+    } catch (e) {
+      debugPrint('Error navigating to DetailTripPage: $e');
     }
   }
 

@@ -19,8 +19,9 @@ import 'package:travel_buddies_apps/helpers/smart_link.dart';
 class DetailTrip extends StatefulWidget {
   final int? tripId;
   final String? identifier;
+  final String? date;
 
-  const DetailTrip({super.key, this.tripId, this.identifier})
+  const DetailTrip({super.key, this.tripId, this.identifier, this.date})
       : assert(tripId != null || identifier != null, 'Either tripId or identifier must be provided');
 
   @override
@@ -50,13 +51,42 @@ class _DetailTripState extends State<DetailTrip> {
     return false;
   }
 
+  Future<List<Map<String, dynamic>>> fetchApplicablePromos({
+    required int tripId,
+    DateTime? date,
+  }) async {
+    try {
+      final params = <String, String>{
+        'tripId': tripId.toString(),
+      };
+
+      // Add date only if provided
+      if (date != null) {
+        params['date'] = date.toUtc().toIso8601String();
+      }
+
+      final queryString = params.entries.map((e) => "${e.key}=${e.value}").join("&");
+      final response = await ApiService.get('/promos/applicable?$queryString');
+  
+      if (response.statusCode == 200) {
+        final decoded = jsonDecode(response.body);
+        final promos = decoded['promos'] as List<dynamic>;
+        return promos.cast<Map<String, dynamic>>();
+      } else {
+        debugPrint("Failed to fetch promos: ${response.reasonPhrase}");
+        return [];
+      }
+    } catch (e) {
+      debugPrint("Error fetching applicable promos: $e");
+      return [];
+    }
+  }
+
   PromoTrip? getPromoName(Trip trip) {
     if (trip.promoTrips.isEmpty) return null;
 
     for (final promoTrip in trip.promoTrips) {
-      if (promoTrip.promo.name == "Promo PDKT") {
-        return promoTrip;
-      }
+      return promoTrip;
     }
     return null;
   }
@@ -65,16 +95,14 @@ class _DetailTripState extends State<DetailTrip> {
     if (selectedDate == null) return null;
 
     for (final promoTrip in trip.promoTrips) {
-      if (promoTrip.promo.name == "Promo PDKT") {
-        if (promoTrip.dailyUsages.isEmpty) {
-          // Promo exists but no usage yet
-          return null;
-        }
+      if (promoTrip.dailyUsages.isEmpty) {
+        // Promo exists but no usage yet
+        return null;
+      }
 
-        for (final usage in promoTrip.dailyUsages) {
-          if (usage.tripDateId == selectedDate.id) {
-            return usage.remaining;
-          }
+      for (final usage in promoTrip.dailyUsages) {
+        if (usage.tripDateId == selectedDate.id) {
+          return usage.remaining;
         }
       }
     }
@@ -124,7 +152,7 @@ class _DetailTripState extends State<DetailTrip> {
         throw Exception("Failed to fetch trip detail: ${response.reasonPhrase}");
       }
     } catch (e) {
-      print("exception ${e}");
+      debugPrint("exception $e");
       throw Exception("Error fetching trip");
     }
   }
@@ -210,14 +238,6 @@ class _DetailTripState extends State<DetailTrip> {
           }
 
           final trip = snapshot.data!;
-          final promoTrip = getPromoName(trip);
-          final isException = promoTrip != null && isExceptionDate(promoTrip, selectedDate);
-          final hasPromo = promoTrip != null;
-          final discountLabel = promoTrip != null ? Formatter.formatDiscountLabel(promoTrip) : null;
-          final promoRemaining = promoTrip != null ? getPromoRemaining(trip, selectedDate) : null;
-          final isExhausted = selectedDate != null && promoRemaining != null && promoRemaining <= 0;
-          final isDefaultState = selectedDate == null || promoRemaining == null;
-          final promoName = promoTrip?.promo.name;
 
           //* Calculate price based on selected date
           int displayPrice = trip.price;
@@ -384,82 +404,92 @@ class _DetailTripState extends State<DetailTrip> {
                   ),
 
                   //* Promo Card (only after date selected)
-                  if (hasPromo && !isException)
-                    FlashPromoCard(
-                      promoName: promoName!,
-                      isDisabled: isExhausted,
-                      title: isDefaultState
-                          ? RichText(
+                  if (trip.promoTrips.isNotEmpty) ...[
+                    FutureBuilder<List<Map<String, dynamic>>>(
+                      future: fetchApplicablePromos(
+                        tripId: trip.id,
+                        date: selectedDate?.date,
+                      ),
+                      builder: (context, snapshot) {
+                        // Show loading indicator
+                        if (snapshot.connectionState == ConnectionState.waiting) {
+                          return const Padding(
+                            padding: EdgeInsets.all(16.0),
+                            child: Center(
+                              child: SizedBox(
+                                width: 24,
+                                height: 24,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              ),
+                            ),
+                          );
+                        }
+                    
+                        // Handle errors
+                        if (snapshot.hasError) {
+                          debugPrint("Error loading promos: ${snapshot.error}");
+                          return const SizedBox.shrink();
+                        }
+                    
+                        // Get all promos from response
+                        final allPromos = snapshot.data ?? [];
+                        
+                        // Show ALL promos (both applicable and non-applicable)
+                        // The backend handles filtering by date
+                        final promosToShow = allPromos;
+                    
+                        // Hide if no promos at all
+                        if (promosToShow.isEmpty) {
+                          return const SizedBox.shrink();
+                        }
+                    
+                        // Build promo cards
+                        final promoCards = promosToShow.map((promo) {
+                          final promoName = promo['name'] ?? '';
+                          final usagePeriodFrom = promo['usagePeriodFrom'];
+                          final usagePeriodTo = promo['usagePeriodTo'];
+                          
+                          // Use Formatter methods
+                          final discountLabel = Formatter.formatApiPromoDiscount(promo);
+                          final promoPeriod = Formatter.formatPromoPeriodShort(usagePeriodFrom, usagePeriodTo);
+                          
+                          return PromoCard(
+                            promoName: promoName,
+                            title: Text(
+                              promoName,
+                              style: TextStyle(
+                                color: Colors.black,
+                              ),
+                            ),
+                            description: RichText(
                               text: TextSpan(
                                 style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                  color: const Color(0xFFFF1744),
-                                ),
-                                children: [
-                                  const TextSpan(
-                                    text: "Jadilah peserta pertama"),
-                                ]
-                              )
-                            )
-                          : isExhausted
-                              ? const Text("Kuota promo sudah habis")
-                              : RichText(
-                                  text: TextSpan(
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold,
-                                      color: const Color(0xFFFF1744),
-                                    ),
-                                    children: [
-                                      const TextSpan(
-                                        text: "Yuk Buruan!"),
-                                    ]
-                                  )
-                                ),
-                      description: isDefaultState
-                          ? RichText(
-                              text: TextSpan(
-                                style: const TextStyle(
-                                  color: Colors.black87,
+                                  color: Colors.black54,
+                                  fontSize: 12,
                                   height: 1.4,
                                 ),
                                 children: [
-                                  const TextSpan(
-                                      text: "Kuota promo terbatas up to "),
-                                  TextSpan(
-                                    text: discountLabel,
-                                    style: TextStyle(fontWeight: FontWeight.bold),
-                                  ),
-                                ]
-                              )
-                            )
-                          : isExhausted
-                              ? const Text("Untuk destinasi ini kuota promo sudah habis")
-                              : RichText(
-                                  text: TextSpan(
-                                    style: const TextStyle(
-                                      color: Colors.black87,
-                                      height: 1.4,
-                                    ),
-                                    children: [
-                                      const TextSpan(
-                                          text: "Kuota promo terbatas hanya untuk "),
-                                      TextSpan(
-                                        text: "${promoRemaining} ",
-                                        style: const TextStyle(fontWeight: FontWeight.bold),
-                                      ),
-                                      const TextSpan(text: "peserta pertama up to "),
-                                      TextSpan(
-                                        text: discountLabel,
-                                        style: TextStyle(fontWeight: FontWeight.bold),
-                                      ),
-                                    ],
-                                  ),
-                                ),
+                                  const TextSpan(text: "Periode Promo: "),
+                                  TextSpan(text: promoPeriod),
+                                  const TextSpan(text: "\nMaksimum Diskon: "),
+                                  TextSpan(text: discountLabel),
+                                ],
+                              ),
+                            ),
+                          );
+                        }).toList();
+                    
+                        return Column(
+                          children: [
+                            FlashPromoSlider(
+                              promos: promoCards,
+                            ),
+                            const SizedBox(height: 16),
+                          ],
+                        );
+                      },
                     ),
-
-                  const SizedBox(height: 16),
+                  ],
 
                   //* Deskripsi
                   Container(
@@ -701,7 +731,7 @@ class _DetailTripState extends State<DetailTrip> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: trip.inclusions.map((facility) {
-                        return listItem("• ${facility}");
+                        return ListItem("• $facility");
                       }).toList(),
                     ),
                   ),
@@ -723,7 +753,7 @@ class _DetailTripState extends State<DetailTrip> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: trip.exclusions.map((facility) {
-                        return listItem("• ${facility}");
+                        return ListItem("• $facility");
                       }).toList(),
                     ),
                   ),
@@ -750,7 +780,7 @@ class _DetailTripState extends State<DetailTrip> {
                                 final hasTime = meepo.time.isNotEmpty;
                                 final location = meepo.meetingPoint?.location ?? '';
                                 
-                                return listItem(
+                                return ListItem(
                                   hasTime 
                                     ? "• ${meepo.time} WIB - $location"
                                     : "• $location"
@@ -808,9 +838,9 @@ class _DetailTripState extends State<DetailTrip> {
 }
 
 //* Widget for Meeting Point Item
-class listItem extends StatelessWidget {
+class ListItem extends StatelessWidget {
   final String text;
-  const listItem(this.text, {super.key});
+  const ListItem(this.text, {super.key});
 
   @override
   Widget build(BuildContext context) {

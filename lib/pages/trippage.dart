@@ -388,7 +388,7 @@ class _TripPageState extends State<TripPage> {
             children: [
               // Background Image
               Container(
-                height: 145,
+                height: 150,
                 decoration: BoxDecoration(
                   borderRadius: const BorderRadius.vertical(
                     top: Radius.circular(16),
@@ -414,7 +414,7 @@ class _TripPageState extends State<TripPage> {
 
               // Dark overlay gradient
               Container(
-                height: 145,
+                height: 150,
                 decoration: BoxDecoration(
                   borderRadius: const BorderRadius.vertical(
                     top: Radius.circular(16),
@@ -482,7 +482,7 @@ class _TripPageState extends State<TripPage> {
 
               // Title and Location at bottom
               Positioned(
-                bottom: 30,
+                top: 60,
                 left: 16,
                 right: 16,
                 child: Column(
@@ -492,7 +492,7 @@ class _TripPageState extends State<TripPage> {
                       title,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 18,
+                        fontSize: 16,
                         fontWeight: FontWeight.bold,
                         shadows: [
                           Shadow(

@@ -48,6 +48,17 @@ class Formatter {
     return "";
   }
 
+  static String formatIndonesianDate(String? isoDate) {
+    if (isoDate == null || isoDate.isEmpty) return "-";
+    try {
+      final date = DateTime.parse(isoDate).toLocal();
+      final formatter = DateFormat("d MMMM yyyy", "id_ID");
+      return formatter.format(date);
+    } catch (e) {
+      return "-";
+    }
+  }
+
   static String formatDateOfBirth(dynamic value) {
     if (value == null) return '';
 

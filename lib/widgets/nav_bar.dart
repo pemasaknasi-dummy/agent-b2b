@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 class NavBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
   final bool showBack;
+  final VoidCallback? onBack;
 
   const NavBar({
     super.key,
     required this.title,
-    this.showBack = true
+    this.showBack = true,
+    this.onBack,
   });
 
   @override
@@ -27,7 +29,7 @@ class NavBar extends StatelessWidget implements PreferredSizeWidget {
       leading: showBack
           ? IconButton(
               icon: const Icon(Icons.arrow_back, color: Colors.black),
-              onPressed: () => Navigator.pop(context),
+              onPressed: onBack ?? () => Navigator.pop(context),
             )
           : null,
     );

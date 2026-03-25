@@ -55,7 +55,7 @@ class _DetailTripPageState extends State<DetailTripPage> {
   bool _isPesertaExpanded = true;
   bool _isInfoExpanded = true;
   bool _isShareExpanded = true;
-  bool _isGroupReadyExpanded = true;
+  // bool _isGroupReadyExpanded = true;
   bool _isFeedbackExpanded = true;
 
   @override
@@ -468,6 +468,7 @@ Sisa Kuota : $sisaKuota Peserta''';
             break;
 
           case "depart":
+          case "full":
             headerBadgeText = "Trip Dikonfirmasi Berangkat";
             headerBadgeBgColor = const Color(0xFFDAFFDC);
             headerBadgeTextColor = Colors.green;
@@ -903,6 +904,7 @@ Sisa Kuota : $sisaKuota Peserta''';
                               //* Payment Method
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   const Text(
                                     "Metode Pembayaran",
@@ -941,7 +943,7 @@ Sisa Kuota : $sisaKuota Peserta''';
                     ),
                   ),
 
-                  //* Expandable Section: Grup Perjalanan Sudah Siap
+                  //* Expandable Section: Bantu Kami Jadi Lebih Baik
                   if (tripStatus == "done")
                     _buildExpandableSection(
                       title: "Bantu Kami Jadi Lebih Baik",
@@ -953,97 +955,97 @@ Sisa Kuota : $sisaKuota Peserta''';
                     ),
 
                   //* Expandable Section: Grup Perjalanan Sudah Siap
-                  if (tripStatus == "depart")
-                    _buildExpandableSection(
-                      title: "Grup Perjalanan Sudah Siap! 🎊",
-                      isExpanded: _isGroupReadyExpanded,
-                      onTap: () =>
-                          setState(() => _isGroupReadyExpanded = !_isGroupReadyExpanded),
-                      child: Column(
-                        children: [
+                  // if (tripStatus == "depart" || tripStatus == "full")
+                  //   _buildExpandableSection(
+                  //     title: "Grup Perjalanan Sudah Siap! 🎊",
+                  //     isExpanded: _isGroupReadyExpanded,
+                  //     onTap: () =>
+                  //         setState(() => _isGroupReadyExpanded = !_isGroupReadyExpanded),
+                  //     child: Column(
+                  //       children: [
 
-                          // Participants Card
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
-                            decoration: BoxDecoration(
-                              color: Colors.grey.shade100,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Row(
-                              children: [
-                                _buildAvatarStack(booked),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        "$booked Peserta",
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      const Text(
-                                        "Siap untuk berangkat di trip ini",
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: Colors.black54,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
+                  //         // Participants Card
+                  //         Container(
+                  //           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
+                  //           decoration: BoxDecoration(
+                  //             color: Colors.grey.shade100,
+                  //             borderRadius: BorderRadius.circular(10),
+                  //           ),
+                  //           child: Row(
+                  //             children: [
+                  //               _buildAvatarStack(booked),
+                  //               const SizedBox(width: 8),
+                  //               Expanded(
+                  //                 child: Column(
+                  //                   crossAxisAlignment: CrossAxisAlignment.start,
+                  //                   children: [
+                  //                     Text(
+                  //                       "$booked Peserta",
+                  //                       style: const TextStyle(
+                  //                         fontWeight: FontWeight.bold,
+                  //                       ),
+                  //                     ),
+                  //                     const SizedBox(height: 4),
+                  //                     const Text(
+                  //                       "Siap untuk berangkat di trip ini",
+                  //                       style: TextStyle(
+                  //                         fontSize: 12,
+                  //                         color: Colors.black54,
+                  //                       ),
+                  //                     ),
+                  //                   ],
+                  //                 ),
+                  //               ),
+                  //             ],
+                  //           ),
+                  //         ),
 
-                          const SizedBox(height: 16),
+                  //         const SizedBox(height: 16),
 
-                          // Tour Leader Card
-                          Container(
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              border: Border.all(color: Colors.grey.shade300),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Row(
-                              children: [
-                                Image.asset(
-                                  "assets/icons/icon_tb.png",
-                                  width: 50,
-                                  height: 50,
-                                  fit: BoxFit.cover,
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: const [
-                                      Text(
-                                        "Tour Leader untuk trip ini",
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                      SizedBox(height: 4),
-                                      Text(
-                                        "Travel Buddies Team",
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          color: Colors.black54,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                  //         // Tour Leader Card
+                  //         Container(
+                  //           padding: const EdgeInsets.all(16),
+                  //           decoration: BoxDecoration(
+                  //             color: Colors.white,
+                  //             border: Border.all(color: Colors.grey.shade300),
+                  //             borderRadius: BorderRadius.circular(10),
+                  //           ),
+                  //           child: Row(
+                  //             children: [
+                  //               Image.asset(
+                  //                 "assets/icons/icon_tb.png",
+                  //                 width: 50,
+                  //                 height: 50,
+                  //                 fit: BoxFit.cover,
+                  //               ),
+                  //               const SizedBox(width: 12),
+                  //               Expanded(
+                  //                 child: Column(
+                  //                   crossAxisAlignment: CrossAxisAlignment.start,
+                  //                   children: const [
+                  //                     Text(
+                  //                       "Tour Leader untuk trip ini",
+                  //                       style: TextStyle(
+                  //                         fontWeight: FontWeight.bold,
+                  //                       ),
+                  //                     ),
+                  //                     SizedBox(height: 4),
+                  //                     Text(
+                  //                       "Travel Buddies Team",
+                  //                       style: TextStyle(
+                  //                         fontSize: 13,
+                  //                         color: Colors.black54,
+                  //                       ),
+                  //                     ),
+                  //                   ],
+                  //                 ),
+                  //               ),
+                  //             ],
+                  //           ),
+                  //         ),
+                  //       ],
+                  //     ),
+                  //   ),
 
                   //* Expandable Section: Rincian Harga
                   _buildExpandableSection(
@@ -1069,7 +1071,10 @@ Sisa Kuota : $sisaKuota Peserta''';
                                   const SizedBox(height: 4),
                                   Text(
                                     "${trip["title"] ?? "-"} (x$slots)",
-                                    style: const TextStyle(fontSize: 13),
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      color: Colors.black54,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -1091,9 +1096,21 @@ Sisa Kuota : $sisaKuota Peserta''';
                         const SizedBox(height: 8),
 
                         if (additionalOrder.isEmpty)
-                          const Text(
-                            "Tidak ada harga additional",
-                            style: TextStyle(fontSize: 13),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Text(
+                                "Tidak ada harga additional",
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: Colors.black54,
+                                ),
+                              ),
+                              const Text(
+                                "Rp -",
+                                style: TextStyle(fontWeight: FontWeight.bold),
+                              ),
+                            ],
                           )
                         else
                           ...List.generate(additionalOrder.length, (index) {
@@ -1117,12 +1134,15 @@ Sisa Kuota : $sisaKuota Peserta''';
                                 Expanded(
                                   child: Text(
                                     quantity > 1 ? "$name (x$quantity)" : name,
-                                    style: const TextStyle(fontSize: 13),
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      color: Colors.black54,
+                                    ),
                                   ),
                                 ),
                                 Text(
-                                  Formatter.formatPrice(totalAddOnsPrice),
-                                  style: const TextStyle(fontWeight: FontWeight.w600),
+                                  totalAddOnsPrice == 0 ? "Rp -" : Formatter.formatPrice(totalAddOnsPrice),
+                                  style: const TextStyle(fontWeight: FontWeight.bold),
                                 ),
                               ],
                             );
@@ -1369,14 +1389,12 @@ Sisa Kuota : $sisaKuota Peserta''';
                               "Total Harga",
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
-                                fontSize: 16,
                               ),
                             ),
                             Text(
                               Formatter.formatPrice(finalPrice),
                               style: const TextStyle(
                                 fontWeight: FontWeight.bold,
-                                fontSize: 16,
                               ),
                             ),
                           ],
@@ -1662,35 +1680,35 @@ Sisa Kuota : $sisaKuota Peserta''';
     );
   }
 
-  Widget _buildAvatarStack(int total) {
-    final displayCount = total > 5 ? 5 : total;
+  // Widget _buildAvatarStack(int total) {
+  //   final displayCount = total >= 1 ? 5 : total;
 
-    return SizedBox(
-      width: 133,
-      height: 45,
-      child: Stack(
-        children: List.generate(displayCount, (index) {
-          return Positioned(
-            left: index * 22,
-            child: Container(
-              width: 45,
-              height: 45,
-              decoration: BoxDecoration(
-                color: Color(0xFFD7EDFF),
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 3),
-              ),
-              child: const Icon(
-                Icons.person,
-                size: 25,
-                color: Color(0xFF1B75BC),
-              ),
-            ),
-          );
-        }),
-      ),
-    );
-  }
+  //   return SizedBox(
+  //     width: 133,
+  //     height: 45,
+  //     child: Stack(
+  //       children: List.generate(displayCount, (index) {
+  //         return Positioned(
+  //           left: index * 22,
+  //           child: Container(
+  //             width: 45,
+  //             height: 45,
+  //             decoration: BoxDecoration(
+  //               color: Color(0xFFD7EDFF),
+  //               shape: BoxShape.circle,
+  //               border: Border.all(color: Colors.white, width: 3),
+  //             ),
+  //             child: const Icon(
+  //               Icons.person,
+  //               size: 25,
+  //               color: Color(0xFF1B75BC),
+  //             ),
+  //           ),
+  //         );
+  //       }),
+  //     ),
+  //   );
+  // }
 
   Widget _buildFeedbackContent() {
     return Column(

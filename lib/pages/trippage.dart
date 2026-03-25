@@ -315,6 +315,7 @@ class _TripPageState extends State<TripPage> {
             break;
 
           case "depart":
+          case "full":
             headerBadgeText = "Trip Dikonfirmasi Berangkat";
             headerBadgeBgColor = const Color(0xFFDAFFDC);
             headerBadgeTextColor = Colors.green;

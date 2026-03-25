@@ -32,6 +32,10 @@ class _DetailTripState extends State<DetailTrip> {
   late int tripId;
   late Future<Trip> _tripFuture;
 
+  Map<String, dynamic>? _cachedPemesanData;
+  List<Map<String, dynamic>>? _cachedParticipants;
+  int? _cachedTotalOrder;
+
   bool isExceptionDate(PromoTrip promoTrip, AvailableDate? selectedDate) {
     if (selectedDate == null) return false;
 
@@ -813,16 +817,30 @@ class _DetailTripState extends State<DetailTrip> {
               paxText: "/Pax",
               buttonText: "Selanjutnya",
               onNext: (selectedDate != null && selectedDate!.remaining > 0)
-                  ? () {
-                    Navigator.push(
+                  ? () async {
+                    final result = await Navigator.push<Map<String, dynamic>>(
                       context,
                       MaterialPageRoute(
                         builder: (context) => DetailOrder(
                           trip: trip,
                           selectedDate: selectedDate,
+                          cachedPemesanData: _cachedPemesanData,
+                          cachedParticipants: _cachedParticipants,
+                          cachedTotalOrder: _cachedTotalOrder,
                         ),
                       ),
                     );
+
+                    // Save returned cache when user navigates back
+                    if (result != null) {
+                      setState(() {
+                        _cachedPemesanData = result['pemesanData'];
+                        _cachedParticipants = result['participants'] != null
+                            ? List<Map<String, dynamic>>.from(result['participants'])
+                            : null;
+                        _cachedTotalOrder = result['totalOrder'];
+                      });
+                    }
                   }
                   : () {
                     selectedDate == null

@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:travel_buddies_apps/models/trip.dart';
 import 'package:travel_buddies_apps/pages/order_summary.dart';
+import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/services/order_cache_service.dart';
 import 'package:travel_buddies_apps/widgets/login_prompt_card.dart';
 import 'package:travel_buddies_apps/widgets/modals/order_detail_modal.dart';
@@ -32,16 +33,32 @@ class DetailOrder extends StatefulWidget {
 }
 
 class _DetailOrderState extends State<DetailOrder> {
+  late FocusNode _meetingPointFocusNode;
+  bool isMeetingPointFocused = false;
   bool _showError = false;
   bool _isLoading = true;
+  bool _isLoadingSummaryPrice = false;
+
   int totalOrder = 1;
   int calculatedPrice = 0;
   int? _userId;
   int? pemesanMeetingPointId;
+
   String? pemesanMeetingPoint;
   String? pemesanMeetingPointTime;
   String? selectedMeetingPoint;
   String? token;
+
+  Map<String, dynamic>? _summaryPriceData;
+
+  //* Store pemesan data
+  Map<String, dynamic>? pemesanData;
+
+  //* Store participant names (null = empty slot)
+  List<Map<String, dynamic>> participants = [];
+
+  final NumberFormat _currencyFormatter =
+    NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
 
   int resolveUnitPrice(Trip trip, AvailableDate? date) {
     if (date != null && date.price != null && date.price! > 0) {
@@ -57,14 +74,43 @@ class _DetailOrderState extends State<DetailOrder> {
     return trip.price;
   }
 
-  //* Store pemesan data
-  Map<String, dynamic>? pemesanData;
+  int get serverTotalAmount =>
+      (_summaryPriceData?['totalAmount'] as num?)?.toInt() ?? 0;
+ 
+  int get serverDiscount =>
+      (_summaryPriceData?['discountValue'] as num?)?.toInt() ?? 0;
+ 
+  // Returns the price to display in the bottom bar.
+  // Prefers the server total; falls back to locally calculated price.
+  int get displayTotal =>
+      _summaryPriceData != null ? serverTotalAmount : calculatedPrice;
 
-  //* Store participant names (null = empty slot)
-  List<Map<String, dynamic>> participants = [];
-
-  final NumberFormat _currencyFormatter =
-    NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+  Future<void> _fetchSummaryPrice() async {
+    if (widget.selectedDate == null) return;
+ 
+    setState(() => _isLoadingSummaryPrice = true);
+ 
+    final body = <String, dynamic>{
+      if (_userId != null) "userId": _userId,
+      "tripId": widget.trip.id,
+      "tripDateId": widget.selectedDate!.id,
+      "slots": totalOrder,
+    };
+ 
+    final result = await ApiService.getSummaryPrice(body);
+ 
+    if (mounted) {
+      setState(() {
+        _summaryPriceData = result;
+        _isLoadingSummaryPrice = false;
+        // Also keep calculatedPrice in sync as fallback
+        if (result == null) {
+          calculatedPrice =
+              resolveUnitPrice(widget.trip, widget.selectedDate) * totalOrder;
+        }
+      });
+    }
+  }
 
   @override
   void initState() {
@@ -72,23 +118,31 @@ class _DetailOrderState extends State<DetailOrder> {
     _loadUserId();
     _loadData();
 
+    _meetingPointFocusNode = FocusNode();
+
+    _meetingPointFocusNode.addListener(() {
+      setState(() => isMeetingPointFocused = _meetingPointFocusNode.hasFocus);
+    });
+
     //* Restore cached data if available
-    if (widget.cachedPemesanData != null) {
-      pemesanData = widget.cachedPemesanData;
-    }
+    if (widget.cachedPemesanData != null) pemesanData = widget.cachedPemesanData;
     if (widget.cachedParticipants != null) {
       participants = List<Map<String, dynamic>>.from(widget.cachedParticipants!);
     }
-    if (widget.cachedTotalOrder != null) {
-      totalOrder = widget.cachedTotalOrder!;
-    }
+    if (widget.cachedTotalOrder != null) totalOrder = widget.cachedTotalOrder!;
+  }
+
+  @override
+  void dispose() {
+    _meetingPointFocusNode.dispose();
+    super.dispose();
   }
 
   Future<void> _loadUserId() async {
     final prefs = await SharedPreferences.getInstance();
     _userId = prefs.getInt("userId");
     token = prefs.getString("auth_token");
-    print("Token: $token");
+    debugPrint("Token: $token");
 
     if (_userId == null) {
       setState(() {
@@ -111,6 +165,8 @@ class _DetailOrderState extends State<DetailOrder> {
       _isLoading = false;
       calculatedPrice = unitPrice * totalOrder;
     });
+
+    await _fetchSummaryPrice();
   }
 
   void _returnCachedData() {
@@ -128,6 +184,7 @@ class _DetailOrderState extends State<DetailOrder> {
       builder: (_) => ParticipantDataModal(
         initialData: index < participants.length ? participants[index] : null,
         destination: widget.trip.destinations.first,
+        trip: widget.trip,
         onSave: (_) {},
       ),
     );
@@ -144,16 +201,18 @@ class _DetailOrderState extends State<DetailOrder> {
         "meetingPoint": result["meetingPoint"],
         "meetingPointTime": result["meetingPointTime"],
         "meetingPointId": result["meetingPointId"],
+        "customerType": result["customerType"],
+        "nationality": result["nationality"],
+        "ageGroup": result["ageGroup"],
+        "categoryPrice": result["categoryPrice"],
       };
 
-      final existingParticipant =
-          index < participants.length ? participants[index] : null;
+      final existingParticipant = index < participants.length ? participants[index] : null;
       if (existingParticipant != null && existingParticipant.isNotEmpty) {
         if (existingParticipant["isPemesan"] == true) {
           participantData["isPemesan"] = true;
           participantData["isPicGoing"] = existingParticipant["isPicGoing"] ?? true;
-          participantData["isParticipant"] =
-              existingParticipant["isParticipant"] ?? true;
+          participantData["isParticipant"] = existingParticipant["isParticipant"] ?? true;
         }
       }
 
@@ -189,9 +248,7 @@ class _DetailOrderState extends State<DetailOrder> {
   }
 
   void _savePemesanAsParticipant() {
-    if (pemesanMeetingPointId == null || pemesanMeetingPoint == null) {
-      return;
-    }
+    if (pemesanMeetingPointId == null || pemesanMeetingPoint == null) return;
 
     final pemesanParticipant = {
       ...pemesanData!,
@@ -234,7 +291,103 @@ class _DetailOrderState extends State<DetailOrder> {
 
       //* Clean up excess participants when order count decreases
       _cleanupExcessParticipants();
+      _fetchSummaryPrice();
     });
+  }
+
+  void _showDeleteParticipantModal(int index) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (_) {
+        return Container(
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 30),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(
+              top: Radius.circular(24),
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              //* Title
+              const Text(
+                "Yakin Mau Hapus?",
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+
+              const SizedBox(height: 12),
+
+              //* Description
+              const Text(
+                "Jika kamu menghapus data peserta tersebut, semua perubahan yang sudah dibuat akan hilang.",
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Colors.black54,
+                ),
+              ),
+
+              const SizedBox(height: 24),
+
+              //* Buttons
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () {
+                        Navigator.pop(context);
+
+                        setState(() {
+                          participants[index] = {};
+                        });
+                      },
+                      style: OutlinedButton.styleFrom(
+                        side: BorderSide(color: Colors.red.shade400),
+                        foregroundColor: Colors.red,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: const Text("Yakin"),
+                    ),
+                  ),
+
+                  const SizedBox(width: 12),
+
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () {
+                        Navigator.pop(context);
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF2B6CB0),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: Text(
+                        "Tetap di Halaman",
+                        style: TextStyle(
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   String _formatMeetingPoint(DestinationMeetingPoints mp) {
@@ -268,9 +421,7 @@ class _DetailOrderState extends State<DetailOrder> {
   @override
   Widget build(BuildContext context) {
     final trip = widget.trip;
-
-    final hasImage = trip.images.isNotEmpty &&
-      trip.images.first.url.isNotEmpty;
+    final hasImage = trip.images.isNotEmpty && trip.images.first.url.isNotEmpty;
 
     int displayPrice = trip.price;
     int? displayPromoPrice = trip.promoPrice;
@@ -388,7 +539,6 @@ class _DetailOrderState extends State<DetailOrder> {
 
               //* Jumlah Pesanan
               _buildNumberOfOrders(),
-
               const SizedBox(height: 16),
 
               //* Detail Pemesan
@@ -406,33 +556,38 @@ class _DetailOrderState extends State<DetailOrder> {
                       style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 8),
-                    GestureDetector(
-                      onTap: () {
-                        showModalBottomSheet(
-                          context: context,
-                          isScrollControlled: true,
-                          useSafeArea: true,
-                          builder: (_) => OrderDetailModal(
-                            initialData: pemesanData,
-                            onSave: (data) {
-                              setState(() {
-                                pemesanData = data;
-                                if (pemesanData?["isParticipant"] == true) {
-                                  _updatePemesanAsParticipant(true);
-                                }
-                              });
-                            },
-                            destination: trip.destinations.first,
-                          ),
-                        );
-                      },
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            padding: EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+                    const Text(
+                      "Kamu login sebagai",
+                    ),
+                    const SizedBox(height: 8),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        GestureDetector(
+                          onTap: () {
+                            showModalBottomSheet(
+                              context: context,
+                              isScrollControlled: true,
+                              useSafeArea: true,
+                              builder: (_) => OrderDetailModal(
+                                initialData: pemesanData,
+                                onSave: (data) {
+                                  setState(() {
+                                    pemesanData = data;
+                                    if (pemesanData?["isParticipant"] == true) {
+                                      _updatePemesanAsParticipant(true);
+                                    }
+                                  });
+                                },
+                                destination: trip.destinations.first,
+                                trip: trip,
+                              ),
+                            );
+                          },
+                          child: Container(
+                            padding: EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                             decoration: BoxDecoration(
-                              border: Border.all(color: Colors.grey.shade300),
+                              border: Border.all(color: Colors.grey.shade200),
                               borderRadius: BorderRadius.only(topLeft: Radius.circular(8), topRight: Radius.circular(8)),
                               color: pemesanData != null ? Colors.grey.shade100 : Colors.white,
                             ),
@@ -457,26 +612,40 @@ class _DetailOrderState extends State<DetailOrder> {
                                     ),
                                     const SizedBox(width: 8),
                                     pemesanData != null
-                                      ? Text(pemesanData!["name"] ?? "-",
-                                        style: TextStyle(
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.bold,
-                                          color: pemesanData != null ? Colors.black87 : Colors.grey.shade500,
-                                        ),
-                                        )
+                                      ? Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            pemesanData!["name"] ?? "-",
+                                            style: const TextStyle(
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.bold,
+                                              color: Colors.black87,
+                                            ),
+                                          ),
+                                          if (pemesanData!["ageGroup"] != null && pemesanData!["nationality"] != null)
+                                            Text(
+                                              "${pemesanData!["ageGroup"]} (${pemesanData!["nationality"]})",
+                                              style: TextStyle(
+                                                fontSize: 13,
+                                                color: Colors.black87,
+                                              ),
+                                            ),
+                                        ],
+                                      )
                                       : Text(
                                         "Masukkan data pemesan",
                                         style: TextStyle(
                                           fontSize: 15,
-                                          color: pemesanData != null ? Colors.black87 : Colors.grey.shade500,
+                                          color: Colors.grey.shade500,
                                         ),
-                                        ),
+                                      ),
                                   ],
                                 ),
                                 pemesanData == null
                                   ? Icon(Icons.add_circle, color: Color(0XFF1B75BC), size: 25)
                                   : Container(
-                                    width: 90,
+                                    width: 75,
                                     height: 35,
                                     alignment: Alignment.center,
                                     decoration: BoxDecoration(
@@ -486,6 +655,7 @@ class _DetailOrderState extends State<DetailOrder> {
                                     child: Text(
                                       "Ubah Data",
                                       style: TextStyle(
+                                        fontSize: 12,
                                         color: Color(0XFF1B75BC),
                                       ),
                                     ),
@@ -493,122 +663,134 @@ class _DetailOrderState extends State<DetailOrder> {
                               ],
                             ),
                           ),
+                        ),
 
-                          if (_showError && (pemesanData == null || pemesanData!.isEmpty))
-                          const Padding(
-                            padding: EdgeInsets.only(top: 6, left: 4),
-                            child: Text(
-                              "Data pemesan tidak boleh kosong",
-                              style: TextStyle(color: Colors.red, fontSize: 13),
+                        if (_showError && (pemesanData == null || pemesanData!.isEmpty))
+                        const Padding(
+                          padding: EdgeInsets.only(top: 6, left: 4),
+                          child: Text(
+                            "Data pemesan tidak boleh kosong",
+                            style: TextStyle(color: Colors.red, fontSize: 13),
+                          ),
+                        ),
+
+                        //* Login/Register card
+                        if (_userId == null || (token?.isEmpty ?? true))
+                        LoginPromptCard(
+                          onLoginTap: () {
+                            Navigator.pushNamed(context, "login");
+                          },
+                        ),
+
+                        //* Toggle if pemesan is also participant
+                        if (pemesanData != null)
+                          Container(
+                            padding: EdgeInsetsGeometry.symmetric(horizontal: 10, vertical: 5),
+                            decoration: BoxDecoration(
+                              color: Colors.blue.shade50,
+                              borderRadius: BorderRadius.only(bottomLeft: Radius.circular(8), bottomRight: Radius.circular(8)),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  "Tambahkan sebagai peserta",
+                                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w400),
+                                ),
+                                Switch(
+                                  value: pemesanData?["isParticipant"] ?? false,
+                                  onChanged: _updatePemesanAsParticipant,
+                                  activeThumbColor: Colors.white,
+                                  activeTrackColor: Color(0XFF1B75BC),
+                                  inactiveThumbColor: Colors.white,
+                                  inactiveTrackColor: Colors.grey,
+                                ),
+                              ],
                             ),
                           ),
 
-                          //* Login/Register card
-                          if (_userId == null || (token?.isEmpty ?? true))
-                          LoginPromptCard(
-                            onLoginTap: () {
-                              Navigator.pushNamed(context, "login");
-                            },
-                          ),
+                          const SizedBox(height: 15),
 
-                          //* Toggle if pemesan is also participant
-                          if (pemesanData != null)
+                          //* Meeting Point dropdown for pemesan when toggled on
+                          if (pemesanData?["isParticipant"] == true)
                             Container(
-                              padding: EdgeInsetsGeometry.symmetric(horizontal: 10),
                               decoration: BoxDecoration(
-                                color: Colors.blue.shade50,
-                                borderRadius: BorderRadius.only(bottomLeft: Radius.circular(8), bottomRight: Radius.circular(8)),
+                                borderRadius: BorderRadius.only(
+                                  bottomLeft: Radius.circular(8),
+                                  bottomRight: Radius.circular(8),
+                                ),
                               ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              padding: const EdgeInsets.fromLTRB(0, 0, 0, 12),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
-                                    "Tambahkan sebagai peserta",
-                                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w400),
+                                  DropdownButtonFormField<int>(
+                                    focusNode: _meetingPointFocusNode,
+                                    initialValue: pemesanMeetingPointId,
+                                    isExpanded: true,
+                                    decoration: InputDecoration(
+                                      labelText: "Meeting Point",
+                                      labelStyle: TextStyle(
+                                        fontSize: 14,
+                                        color: isMeetingPointFocused ? Color(0xFF1976D2) : Colors.grey,
+                                      ),
+                                      floatingLabelStyle: TextStyle(
+                                        fontSize: 15,
+                                        color: Color(0xFF1976D2),
+                                      ),
+                                      filled: true,
+                                      fillColor: isMeetingPointFocused ? Colors.white : Colors.grey.shade100,
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(8),
+                                        borderSide: BorderSide.none,
+                                      ),
+                                      enabledBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(8),
+                                        borderSide: isMeetingPointFocused ? BorderSide(color: Colors.grey.shade300) : BorderSide.none,
+                                      ),
+                                      focusedBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(8),
+                                        borderSide: BorderSide(color: Colors.grey.shade300),
+                                      ),
+                                    ),
+                                    items: trip.destinations.first.destinationMeetingPoints
+                                        .map((mp) {
+                                          return DropdownMenuItem<int>(
+                                            value: mp.id,
+                                            child: Text(_formatMeetingPoint(mp)),
+                                          );
+                                        })
+                                        .toList(),
+                                    onChanged: (selectedId) {
+                                      if (selectedId != null) {
+                                        final selected = trip.destinations.first.destinationMeetingPoints
+                                            .firstWhere((mp) => mp.id == selectedId);
+                                        
+                                        setState(() {
+                                          pemesanMeetingPointId = selected.id;
+                                          pemesanMeetingPoint = _formatMeetingPoint(selected);
+                                          pemesanMeetingPointTime = selected.time;
+
+                                          //* Save pemesan as participant after selecting meeting point
+                                          _savePemesanAsParticipant();
+                                        });
+                                      }
+                                    },
                                   ),
-                                  Switch(
-                                    value: pemesanData?["isParticipant"] ?? false,
-                                    onChanged: _updatePemesanAsParticipant,
-                                    activeColor: Colors.white,
-                                    activeTrackColor: Color(0XFF1B75BC),
-                                    inactiveThumbColor: Colors.white,
-                                    inactiveTrackColor: Colors.grey,
+                                  
+                                  //* Helper text
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    "Biar gampang, meeting point bisa disesuaikan sama lokasi peserta yang paling dekat.",
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Colors.grey.shade700,
+                                    ),
                                   ),
                                 ],
                               ),
                             ),
-
-                            const SizedBox(height: 15),
-
-                            //* Meeting Point dropdown for pemesan when toggled on
-                            if (pemesanData?["isParticipant"] == true)
-                              Container(
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.only(
-                                    bottomLeft: Radius.circular(8),
-                                    bottomRight: Radius.circular(8),
-                                  ),
-                                ),
-                                padding: const EdgeInsets.fromLTRB(0, 0, 0, 12),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    DropdownButtonFormField<int>(
-                                      value: pemesanMeetingPointId,
-                                      isExpanded: true,
-                                      decoration: InputDecoration(
-                                        labelText: "Pilih lokasi meeting point",
-                                        labelStyle: TextStyle(fontSize: 15, color: Colors.grey),
-                                        filled: true,
-                                        fillColor: Colors.grey.shade100,
-                                        enabledBorder: OutlineInputBorder(
-                                          borderRadius: BorderRadius.circular(8),
-                                          borderSide: BorderSide(color: Colors.grey.shade300),
-                                        ),
-                                        focusedBorder: OutlineInputBorder(
-                                          borderRadius: BorderRadius.circular(8),
-                                          borderSide: const BorderSide(color: Colors.black),
-                                        ),
-                                      ),
-                                      items: trip.destinations.first.destinationMeetingPoints
-                                          .map((mp) {
-                                            return DropdownMenuItem<int>(
-                                              value: mp.id,
-                                              child: Text(_formatMeetingPoint(mp)),
-                                            );
-                                          })
-                                          .toList(),
-                                      onChanged: (selectedId) {
-                                        if (selectedId != null) {
-                                          final selected = trip.destinations.first.destinationMeetingPoints
-                                              .firstWhere((mp) => mp.id == selectedId);
-                                          
-                                          setState(() {
-                                            pemesanMeetingPointId = selected.id;
-                                            pemesanMeetingPoint = _formatMeetingPoint(selected);
-                                            pemesanMeetingPointTime = selected.time;
-
-                                            //* Save pemesan as participant after selecting meeting point
-                                            _savePemesanAsParticipant();
-                                          });
-                                        }
-                                      },
-                                    ),
-                                    
-                                    //* Helper text
-                                    const SizedBox(height: 8),
-                                    Text(
-                                      "Biar gampang, meeting point bisa disesuaikan sama lokasi peserta yang paling dekat.",
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: Colors.grey.shade700,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                        ],
-                      ),
+                      ],
                     ),
                   ],
                 ),
@@ -646,10 +828,10 @@ class _DetailOrderState extends State<DetailOrder> {
                               _openParticipantModal(index);
                             },
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                               decoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: Colors.grey.shade300),
+                                border: Border.all(color: Colors.grey.shade200),
                                 color: Colors.white,
                               ),
                               child: Row(
@@ -674,13 +856,28 @@ class _DetailOrderState extends State<DetailOrder> {
                                         ),
                                         const SizedBox(width: 6),
                                         Expanded(
-                                          child: Text(
-                                            participants[index]["name"] ?? "Peserta ${index + 1}",
-                                            style: const TextStyle(
-                                              color: Colors.black87,
-                                              fontWeight: FontWeight.bold
-                                            ),
-                                            overflow: TextOverflow.ellipsis,
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                participants[index]["name"] ?? "Peserta ${index + 1}",
+                                                style: const TextStyle(
+                                                  fontSize: 15,
+                                                  color: Colors.black87,
+                                                  fontWeight: FontWeight.bold,
+                                                ),
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                              if (participants[index]["ageGroup"] != null &&
+                                                  participants[index]["nationality"] != null)
+                                                Text(
+                                                  "${participants[index]["ageGroup"]} (${participants[index]["nationality"]})",
+                                                  style: TextStyle(
+                                                    fontSize: 13,
+                                                    color: Colors.black87,
+                                                  ),
+                                                ),
+                                            ],
                                           ),
                                         ),
                                       ],
@@ -689,7 +886,7 @@ class _DetailOrderState extends State<DetailOrder> {
                                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                       children: [
                                         Text(
-                                          "Masukan data peserta ${index + 1}",
+                                          "Masukkan data peserta ${index + 1}",
                                           style: TextStyle(color: Colors.grey.shade500, fontSize: 15),
                                         ),
                                         Icon(Icons.add_circle, color: Color(0XFF1B75BC), size: 25),
@@ -697,37 +894,52 @@ class _DetailOrderState extends State<DetailOrder> {
                                     ),
                                   ),
 
-                                  if (!isPemesan && participants[index].isNotEmpty)
-                                    Container(
-                                      width: 90,
-                                      height: 35,
-                                      alignment: Alignment.center,
-                                      decoration: BoxDecoration(
-                                        color: Colors.blue.shade50,
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      child: Text(
-                                        "Ubah Data",
-                                        style: TextStyle(
-                                          color: Color(0XFF1B75BC),
+                                  if (participants[index].isNotEmpty)
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        // Ubah Data button
+                                        Container(
+                                          width: 75,
+                                          height: 35,
+                                          alignment: Alignment.center,
+                                          decoration: BoxDecoration(
+                                            color: Colors.blue.shade50,
+                                            borderRadius: BorderRadius.circular(8),
+                                          ),
+                                          child: const Text(
+                                            "Ubah Data",
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              color: Color(0XFF1B75BC),
+                                            ),
+                                          ),
                                         ),
-                                      ),
-                                    ),
-                                  if (isPemesan)
-                                    Container(
-                                      width: 90,
-                                      height: 35,
-                                      alignment: Alignment.center,
-                                      decoration: BoxDecoration(
-                                        color: Colors.blue.shade50,
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      child: Text(
-                                        "Ubah Data",
-                                        style: TextStyle(
-                                          color: Color(0XFF1B75BC),
-                                        ),
-                                      ),
+
+                                        // Only show delete for non-pemesan participants
+                                        if (!isPemesan) ...[
+                                          const SizedBox(width: 8),
+                                          GestureDetector(
+                                            onTap: () {
+                                              _showDeleteParticipantModal(index);
+                                            },
+                                            child: Container(
+                                              width: 35,
+                                              height: 35,
+                                              alignment: Alignment.center,
+                                              decoration: BoxDecoration(
+                                                color: Colors.red.shade50,
+                                                borderRadius: BorderRadius.circular(8),
+                                              ),
+                                              child: Icon(
+                                                Icons.delete_outline,
+                                                size: 20,
+                                                color: Colors.red.shade400,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ],
                                     ),
                                 ],
                               ),
@@ -743,148 +955,193 @@ class _DetailOrderState extends State<DetailOrder> {
           ),
         ),
 
-        bottomNavigationBar: OrderBottomBar(
-          title: "Total Harga",
-          price: _currencyFormatter.format(calculatedPrice),
-          promoPrice: displayPromoPrice != null && displayPromoPrice != displayPrice
-              ? _currencyFormatter.format(displayPromoPrice * totalOrder)
-              : null,
-          paxText: "/Pax",
-          buttonText: "Selanjutnya",
-          onNext: () async {
-            //* Check if user is not logged in
-            if (_userId == null) {
-              //* Save order data before redirecting to login
-              await OrderCacheService.saveOrderData(
-                tripId: widget.trip.id,
-                selectedDateId: widget.selectedDate?.id,
-                pemesanData: pemesanData,
-                participants: participants,
-                totalOrder: totalOrder,
-                totalTripPrice: calculatedPrice,
-              );
-
-              if (mounted) {
-                _showMessage("Silakan masuk terlebih dahulu untuk memesan");
-
-                //* Navigate to login page
-                Navigator.pushNamed(context, "login");
-              }
-              return;
-            }
-
-            // todo: VALIDATION 1: Check if pemesan data is empty
-            if (pemesanData == null || pemesanData!.isEmpty) {
-              setState(() => _showError = true);
-              _showMessage("Data pemesan tidak boleh kosong");
-              return;
-            }
-
-            //* VALIDATION 2: Check if pemesan is participant but hasn't selected meeting point
-            if (pemesanData?["isParticipant"] == true && (pemesanMeetingPointId == null || pemesanMeetingPoint == null)) {
-              _showMessage("Meeting point tidak boleh kosong");
-              return;
-            }
-            
-            // todo: VALIDATION 2: Check if all participant slots are filled
-            int emptyParticipantCount = 0;
-            List<int> emptySlots = [];
-            
-            for (int i = 0; i < totalOrder; i++) {
-              if (i >= participants.length || 
-                  participants[i].isEmpty || 
-                  participants[i]["name"] == null || 
-                  participants[i]["name"].toString().trim().isEmpty) {
-                emptyParticipantCount++;
-                emptySlots.add(i + 1); // Human-readable index (1-based)
-              }
-            }
-
-            if (emptyParticipantCount > 0) {
-              setState(() => _showError = true);
-              
-              String errorMessage;
-              if (emptyParticipantCount == 1) {
-                errorMessage = "Data peserta tidak boleh kosong";
-              } else if (emptyParticipantCount == totalOrder) {
-                errorMessage = "Semua data peserta harus diisi";
-              } else {
-                errorMessage = "Data peserta tidak boleh kosong";
-              }
-              
-              _showMessage("$errorMessage");
-              return;
-            }
-
-            //* If we reach here, no errors
-            setState(() => _showError = false);
-
-            // todo: VALIDATION 3: Check if pemesan is participant but hasn't selected meeting point
-            if (pemesanData?["isParticipant"] == true && (pemesanMeetingPointId == null || pemesanMeetingPoint == null)) {
-              _showMessage("Silahkan pilih meeting point untuk pemesan");
-              return;
-            }
-
-            // todo: VALIDATION 4: Check if all participants have selected meeting points
-            List<String> participantsMissingMeetingPoint = [];
-            
-            for (int i = 0; i < totalOrder; i++) {
-              final participant = participants[i];
-              if (participant["name"] != null && participant["name"].toString().trim().isNotEmpty) {
-                if (participant["meetingPointId"] == null || 
-                    participant["meetingPoint"] == null || 
-                    participant["meetingPoint"].toString().trim().isEmpty) {
-                  participantsMissingMeetingPoint.add(participant["name"]);
+        bottomNavigationBar: _isLoadingSummaryPrice
+            ? _buildLoadingBottomBar()
+            : OrderBottomBar(
+              title: "Total Harga",
+              price: _summaryPriceData != null
+                  ? _currencyFormatter.format(serverTotalAmount)
+                  : _currencyFormatter.format(calculatedPrice),
+              promoPrice: null,
+              paxText: "/Pax",
+              buttonText: "Selanjutnya",
+              onNext: () async {
+                if (_userId == null) {
+                  await OrderCacheService.saveOrderData(
+                    tripId: widget.trip.id,
+                    selectedDateId: widget.selectedDate?.id,
+                    pemesanData: pemesanData,
+                    participants: participants,
+                    totalOrder: totalOrder,
+                    totalTripPrice: displayTotal,
+                  );
+                  if (mounted) {
+                    _showMessage(
+                        "Silahkan masuk terlebih dahulu untuk memesan");
+                    Navigator.pushNamed(context, "login");
+                  }
+                  return;
                 }
-              }
-            }
 
-            if (participantsMissingMeetingPoint.isNotEmpty) {
-              String errorMessage;
-              if (participantsMissingMeetingPoint.length == 1) {
-                errorMessage = "${participantsMissingMeetingPoint.first} belum memilih meeting point";
-              } else {
-                errorMessage = "Beberapa peserta belum memilih meeting point";
-              }
-              
-              _showMessage("$errorMessage");
-              return;
-            }
+                if (pemesanData == null || pemesanData!.isEmpty) {
+                  setState(() => _showError = true);
+                  _showMessage("Data pemesan tidak boleh kosong");
+                  return;
+                }
 
-            //* Clean up participants - only take first totalOrder participants
-            final cleanedParticipants = participants
-                .take(totalOrder)
-                .where((p) =>
-                    p["name"] != null &&
-                    p["name"].toString().trim().isNotEmpty)
-                .map((p) => {
-                    "name": p["name"],
-                    "email": p["email"],
-                    "phone": p["phone"],
-                    "gender": p["gender"],
-                    "dateOfBirth": p["dateOfBirth"],
-                    "noKtp": p["noKtp"],
-                    "meetingPoint": p["meetingPoint"],
-                    "meetingPointTime": p["meetingPointTime"],
-                    "meetingPointId": p["meetingPointId"],
-                    "isPemesan": p["isPemesan"] ?? false,
-                    })
-                .toList();
+                if (pemesanData?["isParticipant"] == true &&
+                    (pemesanMeetingPointId == null ||
+                        pemesanMeetingPoint == null)) {
+                  _showMessage("Meeting point tidak boleh kosong");
+                  return;
+                }
 
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => OrderSummary(
-                  trip: trip,
-                  selectedDate: widget.selectedDate,
-                  participants: cleanedParticipants,
-                  pemesanData: pemesanData,
-                  totalOrder: totalOrder,
-                  totalTripPrice: calculatedPrice,
-                )
-              )
-            );
-          },
+                int emptyParticipantCount = 0;
+                for (int i = 0; i < totalOrder; i++) {
+                  if (i >= participants.length ||
+                      participants[i].isEmpty ||
+                      participants[i]["name"] == null ||
+                      participants[i]["name"]
+                          .toString()
+                          .trim()
+                          .isEmpty) {
+                    emptyParticipantCount++;
+                  }
+                }
+
+                if (emptyParticipantCount > 0) {
+                  setState(() => _showError = true);
+                  _showMessage(
+                      emptyParticipantCount == totalOrder
+                          ? "Semua data peserta harus diisi"
+                          : "Data peserta tidak boleh kosong");
+                  return;
+                }
+
+                setState(() => _showError = false);
+
+                List<String> participantsMissingMeetingPoint = [];
+                for (int i = 0; i < totalOrder; i++) {
+                  final p = participants[i];
+                  if (p["name"] != null &&
+                      p["name"].toString().trim().isNotEmpty) {
+                    if (p["meetingPointId"] == null ||
+                        p["meetingPoint"] == null ||
+                        p["meetingPoint"].toString().trim().isEmpty) {
+                      participantsMissingMeetingPoint
+                          .add(p["name"]);
+                    }
+                  }
+                }
+
+                if (participantsMissingMeetingPoint.isNotEmpty) {
+                  _showMessage(
+                      participantsMissingMeetingPoint.length == 1
+                          ? "${participantsMissingMeetingPoint.first} belum memilih meeting point"
+                          : "Beberapa peserta belum memilih meeting point");
+                  return;
+                }
+
+                final cleanedParticipants = participants
+                    .take(totalOrder)
+                    .where((p) =>
+                        p["name"] != null &&
+                        p["name"].toString().trim().isNotEmpty)
+                    .map((p) => {
+                          "name": p["name"],
+                          "email": p["email"],
+                          "phone": p["phone"],
+                          "gender": p["gender"],
+                          "dateOfBirth": p["dateOfBirth"],
+                          "noKtp": p["noKtp"],
+                          "meetingPoint": p["meetingPoint"],
+                          "meetingPointTime": p["meetingPointTime"],
+                          "meetingPointId": p["meetingPointId"],
+                          "isPemesan": p["isPemesan"] ?? false,
+                        })
+                    .toList();
+
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => OrderSummary(
+                      trip: widget.trip,
+                      selectedDate: widget.selectedDate,
+                      participants: cleanedParticipants,
+                      pemesanData: pemesanData,
+                      totalOrder: totalOrder,
+                      totalTripPrice: displayTotal,
+                    ),
+                  ),
+                );
+              },
+            ),
+      ),
+    );
+  }
+
+  Widget _buildLoadingBottomBar() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.06),
+            blurRadius: 10,
+            offset: const Offset(0, -2),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            // Price skeleton
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 60,
+                  height: 12,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade200,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Container(
+                  width: 130,
+                  height: 18,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade200,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+              ],
+            ),
+            // Button skeleton
+            Container(
+              width: 130,
+              height: 48,
+              decoration: BoxDecoration(
+                color: Colors.grey.shade200,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Center(
+                child: SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    valueColor:
+                        AlwaysStoppedAnimation<Color>(Colors.grey),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

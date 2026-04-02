@@ -125,7 +125,7 @@ class _OrderSummaryState extends State<OrderSummary> {
       final dest = widget.trip.destinations.first;
       final allMeetingPoints = dest.destinationMeetingPoints;
 
-      String _formatMeetingPointDisplay(DestinationMeetingPoints mp) {
+      String formatMeetingPointDisplay(DestinationMeetingPoints mp) {
         final location = mp.meetingPoint?.location ?? '-';
         
         //* Check if time is null or an empty string
@@ -149,7 +149,7 @@ class _OrderSummaryState extends State<OrderSummary> {
           }
 
           if (match != null) {
-            participant["meetingPoint"] = _formatMeetingPointDisplay(match);
+            participant["meetingPoint"] = formatMeetingPointDisplay(match);
           }
         }
       }
@@ -193,6 +193,7 @@ class _OrderSummaryState extends State<OrderSummary> {
         "promoId": _selectedPromoId,
       "slots": widget.totalOrder,
       "sourceId": 1,
+      "participants": widget.participants,
       "additional_order": selectedAddOns.map((a) => {
         "name": a["name"] as String,
         "additionalId": a["id"] as int,
@@ -271,7 +272,7 @@ class _OrderSummaryState extends State<OrderSummary> {
           .toList();
 
       //* Helper function to normalize dateOfBirth to ISO format (yyyy-MM-dd)
-      String? _normalizeDateOfBirth(dynamic dateOfBirth) {
+      String? normalizeDateOfBirth(dynamic dateOfBirth) {
         if (dateOfBirth == null || dateOfBirth.toString().isEmpty) {
           return null;
         }
@@ -311,7 +312,7 @@ class _OrderSummaryState extends State<OrderSummary> {
 
       //* Map participants to only include the fields API needs
       final participantForApi = participantFinal.map((p) {
-        final normalizedDateOfBirth = _normalizeDateOfBirth(p["dateOfBirth"]);
+        final normalizedDateOfBirth = normalizeDateOfBirth(p["dateOfBirth"]);
         if (normalizedDateOfBirth == null) {
           throw Exception("Invalid dateOfBirth for participant: ${p["name"]}");
         }
@@ -324,6 +325,7 @@ class _OrderSummaryState extends State<OrderSummary> {
           "dateOfBirth": normalizedDateOfBirth,
           "noKtp": p["noKtp"],
           "label": p["isPemesan"] == true ? "pic" : "participant",
+          "customerType": p["customerType"],
         };
       }).toList();
 
@@ -851,93 +853,94 @@ class _OrderSummaryState extends State<OrderSummary> {
       bottomNavigationBar: _isLoadingSummaryPrice
           ? const SkeletonOrderSummaryBottomBar()
           : Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          //* Floating Promo Message (appears when promo selected)
-          if (_selectedApplicablePromo != null && _activePromoSource == PromoSource.applicable)
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    Color(0XFF009F0B),
-                    Color(0XFF026FFE),
-                  ],
-                  begin: Alignment.centerLeft,
-                  end: Alignment.centerRight,
-                ),
-                borderRadius: BorderRadius.only(
-                  topLeft: Radius.circular(16),
-                  topRight: Radius.circular(16),
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.2),
-                    blurRadius: 8,
-                    offset: const Offset(0, -2),
-                  ),
-                ],
-              ),
-              child: Row(
-                children: [
-                  //* Icon
-                  Image.asset("assets/icons/icon_banner_promo.png", height: 30),
-
-                  const SizedBox(width: 5),
-                  
-                  //* Message
-                  Expanded(
-                    child: Text(
-                      rewardBannerMessage,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                      ),
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              //* Floating Promo Message (appears when promo selected)
+              if (_selectedApplicablePromo != null && _activePromoSource == PromoSource.applicable)
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        Color(0XFF009F0B),
+                        Color(0XFF026FFE),
+                      ],
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
                     ),
+                    borderRadius: BorderRadius.only(
+                      topLeft: Radius.circular(16),
+                      topRight: Radius.circular(16),
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.2),
+                        blurRadius: 8,
+                        offset: const Offset(0, -2),
+                      ),
+                    ],
                   ),
-                ],
+                  child: Row(
+                    children: [
+                      //* Icon
+                      Image.asset("assets/icons/icon_banner_promo.png", height: 30),
+
+                      const SizedBox(width: 5),
+                      
+                      //* Message
+                      Expanded(
+                        child: Text(
+                          rewardBannerMessage,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+              //* Bottom Bar
+              OrderSummaryBottomBar(
+                title: "Total Harga",
+                buttonPriceDetail: "Detail Harga",
+                promoPrice: null,
+                paxText: "/Pax",
+                buttonText: "Bayar Sekarang",
+                isLoadingSummaryPrice: _isLoadingSummaryPrice,
+                summaryPriceData: _summaryPriceData,
+                onNext: () async {
+                  //* Continue validation for payment
+                  bool hasError = false;
+
+                  if (_showError && (selectedPayment == null || selectedPayment!.isEmpty)) {
+                    _showMessage("Silahkan pilih metode pembayaran terlebih dahulu");
+                  }
+
+                  if (selectedPayment == null || selectedPayment!.isEmpty) {
+                    setState(() => _showError = true);
+                    hasError = true;
+                  } else {
+                    setState(() => _showError = false);
+                  }
+                  
+                  if (hasError) return;
+                  _showTermsAndConditionsModal(context);
+                },
+                trip: widget.trip,
+                totalPrice: discountedTotal,
+                selectedAddOns: selectedAddOns,
+                totalOrder: widget.totalOrder,
+                voucherDiscount: _voucherDiscount,
+                voucherDiscountType: _voucherDiscountType,
+                maximumDiscount: _maximumDiscount,
+                unitPrice: unitPrice,
+                selectedDate: widget.selectedDate,
               ),
-            ),
-
-          //* Bottom Bar
-          OrderSummaryBottomBar(
-            title: "Total Harga",
-            buttonPriceDetail: "Detail Harga",
-            promoPrice: null,
-            paxText: "/Pax",
-            buttonText: "Bayar Sekarang",
-            isLoadingSummaryPrice: _isLoadingSummaryPrice,
-            summaryPriceData: _summaryPriceData,
-            onNext: () async {
-              //* Continue validation for payment
-              bool hasError = false;
-
-              if (_showError && (selectedPayment == null || selectedPayment!.isEmpty))
-                _showMessage("Silahkan pilih metode pembayaran terlebih dahulu");
-
-              if (selectedPayment == null || selectedPayment!.isEmpty) {
-                setState(() => _showError = true);
-                hasError = true;
-              } else {
-                setState(() => _showError = false);
-              }
-              
-              if (hasError) return;
-              _showTermsAndConditionsModal(context);
-            },
-            trip: widget.trip,
-            totalPrice: discountedTotal,
-            selectedAddOns: selectedAddOns,
-            totalOrder: widget.totalOrder,
-            voucherDiscount: _voucherDiscount,
-            voucherDiscountType: _voucherDiscountType,
-            maximumDiscount: _maximumDiscount,
-            unitPrice: unitPrice,
-            selectedDate: widget.selectedDate,
+            ],
           ),
-        ],
-      ),
     );
   }
 }

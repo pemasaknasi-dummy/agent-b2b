@@ -296,9 +296,9 @@ class TripPrice {
  
   factory TripPrice.fromJson(Map<String, dynamic> json) {
     return TripPrice(
-      id: json['id'] as int,
-      customerType: json['customerType'] as String,
-      price: json['price'] as int,
+      id: json['id'] ?? 0,
+      customerType: json['customerType']?.toString() ?? "",
+      price: int.tryParse(json['price']?.toString() ?? "0") ?? 0,
     );
   }
 }

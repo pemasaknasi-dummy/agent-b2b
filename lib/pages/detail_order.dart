@@ -89,12 +89,33 @@ class _DetailOrderState extends State<DetailOrder> {
     if (widget.selectedDate == null) return;
  
     setState(() => _isLoadingSummaryPrice = true);
+
+    // Build participants list from filled slots only.
+    // Fall back to "ADULT" if user hasn't selected a category yet.
+    final participantPayload = participants
+      .where((p) => p.isNotEmpty)
+      .map((p) => {
+            "customerType": p["customerType"] ?? "ADULT",
+          })
+      .toList();
+
+    // If no participants filled yet, send totalOrder slots of ADULT as default
+    if (participantPayload.length < totalOrder) {
+      final fallbackType =
+          (pemesanData?["customerType"] as String?) ?? "ADULT";
+      final missing = totalOrder - participantPayload.length;
+      participantPayload.addAll(
+        List.generate(missing, (_) => {"customerType": fallbackType}),
+      );
+    }
  
     final body = <String, dynamic>{
       if (_userId != null) "userId": _userId,
       "tripId": widget.trip.id,
       "tripDateId": widget.selectedDate!.id,
       "slots": totalOrder,
+      "sourceId": 1,
+      "participants": participantPayload,
     };
  
     final result = await ApiService.getSummaryPrice(body);
@@ -105,8 +126,7 @@ class _DetailOrderState extends State<DetailOrder> {
         _isLoadingSummaryPrice = false;
         // Also keep calculatedPrice in sync as fallback
         if (result == null) {
-          calculatedPrice =
-              resolveUnitPrice(widget.trip, widget.selectedDate) * totalOrder;
+          calculatedPrice = resolveUnitPrice(widget.trip, widget.selectedDate) * totalOrder;
         }
       });
     }
@@ -222,7 +242,28 @@ class _DetailOrderState extends State<DetailOrder> {
         } else {
           participants.add(participantData);
         }
+
+        if (participantData["isPemesan"] == true && pemesanData != null) {
+          pemesanData = {
+            ...pemesanData!,
+            "name": participantData["name"],
+            "noKtp": participantData["noKtp"],
+            "dateOfBirth": participantData["dateOfBirth"],
+            "phone": participantData["phone"],
+            "email": participantData["email"],
+            "gender": participantData["gender"],
+            "meetingPoint": participantData["meetingPoint"],
+            "meetingPointTime": participantData["meetingPointTime"],
+            "meetingPointId": participantData["meetingPointId"],
+            "customerType": participantData["customerType"],
+            "nationality": participantData["nationality"],
+            "ageGroup": participantData["ageGroup"],
+            "categoryPrice": participantData["categoryPrice"],
+          };
+        }
       });
+
+      _fetchSummaryPrice();
     }
   }
 
@@ -423,27 +464,27 @@ class _DetailOrderState extends State<DetailOrder> {
     final trip = widget.trip;
     final hasImage = trip.images.isNotEmpty && trip.images.first.url.isNotEmpty;
 
-    int displayPrice = trip.price;
-    int? displayPromoPrice = trip.promoPrice;
-    // ignore: unused_local_variable
-    bool hasSpecialPrice = false;
+    // int displayPrice = trip.price;
+    // int? displayPromoPrice = trip.promoPrice;
+    // // ignore: unused_local_variable
+    // bool hasSpecialPrice = false;
 
-    if (widget.selectedDate != null && widget.selectedDate!.price != null && widget.selectedDate!.price! > 0) {
-      //* Date has special price - use it
-      displayPrice = widget.selectedDate!.price!;
-      displayPromoPrice = null; //* No promo when using special price
-      hasSpecialPrice = true;
-    } else if (trip.promoPrice != null && trip.promoPrice! > 0 && trip.promoPrice! < trip.price) {
-      //* Use promo price
-      displayPrice = trip.promoPrice!;
-      displayPromoPrice = trip.promoPrice;
-      hasSpecialPrice = false;
-    } else {
-      //* Use default price
-      displayPrice = trip.price;
-      displayPromoPrice = null;
-      hasSpecialPrice = false;
-    }
+    // if (widget.selectedDate != null && widget.selectedDate!.price != null && widget.selectedDate!.price! > 0) {
+    //   //* Date has special price - use it
+    //   displayPrice = widget.selectedDate!.price!;
+    //   displayPromoPrice = null; //* No promo when using special price
+    //   hasSpecialPrice = true;
+    // } else if (trip.promoPrice != null && trip.promoPrice! > 0 && trip.promoPrice! < trip.price) {
+    //   //* Use promo price
+    //   displayPrice = trip.promoPrice!;
+    //   displayPromoPrice = trip.promoPrice;
+    //   hasSpecialPrice = false;
+    // } else {
+    //   //* Use default price
+    //   displayPrice = trip.price;
+    //   displayPromoPrice = null;
+    //   hasSpecialPrice = false;
+    // }
 
     return PopScope(
       canPop: false,
@@ -578,6 +619,7 @@ class _DetailOrderState extends State<DetailOrder> {
                                       _updatePemesanAsParticipant(true);
                                     }
                                   });
+                                  _fetchSummaryPrice();
                                 },
                                 destination: trip.destinations.first,
                                 trip: trip,
@@ -1057,6 +1099,10 @@ class _DetailOrderState extends State<DetailOrder> {
                           "meetingPoint": p["meetingPoint"],
                           "meetingPointTime": p["meetingPointTime"],
                           "meetingPointId": p["meetingPointId"],
+                          "customerType": p["customerType"],
+                          "nationality": p["nationality"],
+                          "ageGroup": p["ageGroup"],
+                          "categoryPrice": p["categoryPrice"],
                           "isPemesan": p["isPemesan"] ?? false,
                         })
                     .toList();

@@ -11,6 +11,7 @@ class Trip {
   final List<String> exclusions;
   final List<ImageItem> images;
   final List<Destination> destinations;
+  final List<TripPrice> tripPrices;
   final List<PromoTrip> promoTrips;
   final List<Itinerary> itineraries;
   final List<AvailableDate> availableDates;
@@ -30,6 +31,7 @@ class Trip {
     required this.exclusions,
     required this.images,
     required this.destinations,
+    required this.tripPrices,
     required this.promoTrips,
     required this.itineraries,
     required this.availableDates,
@@ -92,6 +94,9 @@ class Trip {
               ?.map((d) => Destination.fromJson(d))
               .toList() ??
           [],
+      tripPrices: (json['tripPrices'] as List<dynamic>? ?? [])
+              .map((e) => TripPrice.fromJson(e as Map<String, dynamic>))
+              .toList(),
       promoTrips: (json['promoTrips'] as List<dynamic>?)
               ?.map((p) => PromoTrip.fromJson(p))
               .toList() ??
@@ -273,6 +278,26 @@ class AvailableDate {
       date: DateTime.tryParse(json['date']?.toString() ?? "") ?? DateTime.now(),
       quota: int.tryParse(json['quota']?.toString() ?? "0") ?? 0,
       remaining: int.tryParse(json['remaining']?.toString() ?? "0") ?? 0,
+      price: int.tryParse(json['price']?.toString() ?? "0") ?? 0,
+    );
+  }
+}
+
+class TripPrice {
+  final int id;
+  final String customerType;
+  final int price;
+ 
+  TripPrice({
+    required this.id,
+    required this.customerType,
+    required this.price,
+  });
+ 
+  factory TripPrice.fromJson(Map<String, dynamic> json) {
+    return TripPrice(
+      id: json['id'] ?? 0,
+      customerType: json['customerType']?.toString() ?? "",
       price: int.tryParse(json['price']?.toString() ?? "0") ?? 0,
     );
   }

@@ -29,9 +29,18 @@ class DetailTrip extends StatefulWidget {
 }
 
 class _DetailTripState extends State<DetailTrip> {
-  late int tripId;
   late Future<Trip> _tripFuture;
 
+  int? tripId;
+  int? _userId;
+  int calculatedPrice = 0;
+
+  Map<String, dynamic>? _cachedPemesanData;
+  Map<String, dynamic>? _summaryPriceData;
+  List<Map<String, dynamic>>? _cachedParticipants;
+  int? _cachedTotalOrder;
+
+  bool _isLoadingSummaryPrice = false;
   bool isExceptionDate(PromoTrip promoTrip, AvailableDate? selectedDate) {
     if (selectedDate == null) return false;
 
@@ -49,6 +58,41 @@ class _DetailTripState extends State<DetailTrip> {
     }
 
     return false;
+  }
+
+  int get serverTotalAmount =>
+      (_summaryPriceData?['totalAmount'] as num?)?.toInt() ?? 0;
+ 
+  int get serverDiscount =>
+      (_summaryPriceData?['discountValue'] as num?)?.toInt() ?? 0;
+
+  int get displayTotal =>
+      _summaryPriceData != null ? serverTotalAmount : calculatedPrice;
+
+  Future<void> _fetchSummaryPrice(int tripDateId) async {
+     if (tripId == null) return;
+
+    setState(() {
+      _isLoadingSummaryPrice = true;
+      _summaryPriceData = null;
+    });
+
+    final body = <String, dynamic>{
+      if (_userId != null) "userId": _userId,
+      "tripId": tripId,
+      "tripDateId": tripDateId,
+      "sourceId": 1,
+    };
+
+    final result = await ApiService.getSummaryPrice(body);
+
+    if (mounted) {
+      setState(() {
+        final total = (result?['totalAmount'] as num?)?.toInt() ?? 0;
+        _summaryPriceData = (result != null && total > 0) ? result : null;
+        _isLoadingSummaryPrice = false;
+      });
+    }
   }
 
   Future<List<Map<String, dynamic>>> fetchApplicablePromos({
@@ -116,6 +160,7 @@ class _DetailTripState extends State<DetailTrip> {
     setState(() {
       selectedDate = date;
     });
+    _fetchSummaryPrice(date.id);
   }
 
   @override
@@ -239,28 +284,17 @@ class _DetailTripState extends State<DetailTrip> {
 
           final trip = snapshot.data!;
 
-          //* Calculate price based on selected date
-          int displayPrice = trip.price;
-          int? displayPromoPrice = trip.promoPrice;
-          // ignore: unused_local_variable
-          bool hasSpecialPrice = false;
-
-          if (selectedDate != null && selectedDate!.price != null && selectedDate!.price! > 0) {
-            //* Date has special price - use it
-            displayPrice = selectedDate!.price!;
-            displayPromoPrice = null; //* No promo when using special price
-            hasSpecialPrice = true;
-          } else if (trip.promoPrice != null && trip.promoPrice! > 0 && trip.promoPrice! < trip.price) {
-            //* Use promo price
-            displayPrice = trip.promoPrice!;
-            displayPromoPrice = trip.promoPrice;
-            hasSpecialPrice = false;
-          } else {
-            //* Use default price
-            displayPrice = trip.price;
-            displayPromoPrice = null;
-            hasSpecialPrice = false;
+          if (tripId != trip.id) {
+            tripId = trip.id;
           }
+
+          calculatedPrice = (selectedDate?.price != null && selectedDate!.price! > 0)
+              ? selectedDate!.price!
+              : (trip.promoPrice != null &&
+                      trip.promoPrice! > 0 &&
+                      trip.promoPrice! < trip.price
+                  ? trip.promoPrice!
+                  : trip.price);
 
           return Scaffold(
             appBar: AppBar(
@@ -804,34 +838,117 @@ class _DetailTripState extends State<DetailTrip> {
               ),
             ),
 
-            bottomNavigationBar: DetailBottomBar(
-              title: "Harga",
-              price: Formatter.formatPrice(displayPrice),
-              promoPrice: displayPromoPrice != null && displayPromoPrice != displayPrice
-                  ? Formatter.formatPrice(displayPromoPrice)
-                  : null,
-              paxText: "/Pax",
-              buttonText: "Selanjutnya",
-              onNext: (selectedDate != null && selectedDate!.remaining > 0)
-                  ? () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => DetailOrder(
-                          trip: trip,
-                          selectedDate: selectedDate,
-                        ),
-                      ),
-                    );
-                  }
-                  : () {
-                    selectedDate == null
-                        ? _showMessage("Silahkan pilih tanggal terlebih dahulu")
-                        : _showMessage("Kuota habis untuk tanggal ini");
-                  },
-            ),
+            bottomNavigationBar: _isLoadingSummaryPrice
+                ? _buildLoadingBottomBar()
+                : DetailBottomBar(
+                  title: "Harga",
+                  price: _summaryPriceData != null
+                      ? Formatter.formatPrice(serverTotalAmount)
+                      : Formatter.formatPrice(calculatedPrice),
+                  promoPrice: null,
+                  paxText: "/Pax",
+                  buttonText: "Selanjutnya",
+                  onNext: (selectedDate != null && selectedDate!.remaining > 0)
+                      ? () async {
+                        final result = await Navigator.push<Map<String, dynamic>>(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => DetailOrder(
+                              trip: trip,
+                              selectedDate: selectedDate,
+                              cachedPemesanData: _cachedPemesanData,
+                              cachedParticipants: _cachedParticipants,
+                              cachedTotalOrder: _cachedTotalOrder,
+                            ),
+                          ),
+                        );
+
+                        // Save returned cache when user navigates back
+                        if (result != null) {
+                          setState(() {
+                            _cachedPemesanData = result['pemesanData'];
+                            _cachedParticipants = result['participants'] != null
+                                ? List<Map<String, dynamic>>.from(result['participants'])
+                                : null;
+                            _cachedTotalOrder = result['totalOrder'];
+                          });
+                        }
+                      }
+                      : () {
+                        selectedDate == null
+                            ? _showMessage("Silahkan pilih tanggal terlebih dahulu")
+                            : _showMessage("Kuota habis untuk tanggal ini");
+                      },
+                ),
           );
         },
+      ),
+    );
+  }
+
+  Widget _buildLoadingBottomBar() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.06),
+            blurRadius: 10,
+            offset: const Offset(0, -2),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            // Price skeleton
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 60,
+                  height: 12,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade200,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Container(
+                  width: 130,
+                  height: 18,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade200,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+              ],
+            ),
+            // Button skeleton
+            Container(
+              width: 130,
+              height: 48,
+              decoration: BoxDecoration(
+                color: Colors.grey.shade200,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Center(
+                child: SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    valueColor:
+                        AlwaysStoppedAnimation<Color>(Colors.grey),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

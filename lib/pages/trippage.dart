@@ -315,6 +315,7 @@ class _TripPageState extends State<TripPage> {
             break;
 
           case "depart":
+          case "full":
             headerBadgeText = "Trip Dikonfirmasi Berangkat";
             headerBadgeBgColor = const Color(0xFFDAFFDC);
             headerBadgeTextColor = Colors.green;
@@ -367,312 +368,312 @@ class _TripPageState extends State<TripPage> {
         paymentStatusColor = Colors.black;
     }
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.08),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          //* Image Header with Status Badge
-          Stack(
-            children: [
-              // Background Image
-              Container(
-                height: 150,
-                decoration: BoxDecoration(
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(16),
+    return InkWell(
+      onTap: () async {
+        final bookingId = trip["bookingId"];
+        if (bookingId == null) return;
+
+        final detail = await ApiService.getBookingById(bookingId);
+        if (detail != null && context.mounted) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => DetailTripPage(trip: detail),
+            ),
+          );
+        }
+      },
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.08),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            //* Image Header with Status Badge
+            Stack(
+              children: [
+                // Background Image
+                Container(
+                  height: 150,
+                  decoration: BoxDecoration(
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(16),
+                    ),
+                    image: imageUrl.isNotEmpty
+                        ? DecorationImage(
+                            image: NetworkImage(imageUrl),
+                            fit: BoxFit.cover,
+                          )
+                        : null,
+                    color: imageUrl.isEmpty ? Colors.grey.shade300 : null,
                   ),
-                  image: imageUrl.isNotEmpty
-                      ? DecorationImage(
-                          image: NetworkImage(imageUrl),
-                          fit: BoxFit.cover,
+                  child: imageUrl.isEmpty
+                      ? Center(
+                          child: Icon(
+                            Icons.image,
+                            size: 64,
+                            color: Colors.grey.shade400,
+                          ),
                         )
                       : null,
-                  color: imageUrl.isEmpty ? Colors.grey.shade300 : null,
                 ),
-                child: imageUrl.isEmpty
-                    ? Center(
-                        child: Icon(
-                          Icons.image,
-                          size: 64,
-                          color: Colors.grey.shade400,
-                        ),
-                      )
-                    : null,
-              ),
 
-              // Dark overlay gradient
-              Container(
-                height: 150,
-                decoration: BoxDecoration(
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(16),
+                // Dark overlay gradient
+                Container(
+                  height: 150,
+                  decoration: BoxDecoration(
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(16),
+                    ),
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.black.withOpacity(0.3),
+                        Colors.black.withOpacity(0.6),
+                      ],
+                    ),
                   ),
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.black.withOpacity(0.3),
-                      Colors.black.withOpacity(0.6),
+                ),
+
+                // Content overlay
+                Positioned(
+                  top: 16,
+                  left: 16,
+                  right: 16,
+
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Status Badge
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: headerBadgeBgColor,
+                          border: Border.all(color: headerBadgeTextColor),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                color: headerBadgeTextColor,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                headerBadgeText,
+                                style: TextStyle(
+                                  color: headerBadgeTextColor,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                 ),
-              ),
 
-              // Content overlay
-              Positioned(
-                top: 16,
-                left: 16,
-                right: 16,
-
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Status Badge
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: headerBadgeBgColor,
-                        border: Border.all(color: headerBadgeTextColor),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration: BoxDecoration(
-                              color: headerBadgeTextColor,
-                              shape: BoxShape.circle,
+                // Title and Location at bottom
+                Positioned(
+                  top: 60,
+                  left: 16,
+                  right: 16,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          shadows: [
+                            Shadow(
+                              color: Colors.black45,
+                              offset: Offset(0, 1),
+                              blurRadius: 4,
                             ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.location_on,
+                            color: Colors.white,
+                            size: 16,
                           ),
-                          const SizedBox(width: 6),
-                          Flexible(
+                          const SizedBox(width: 4),
+                          Expanded(
                             child: Text(
-                              headerBadgeText,
-                              style: TextStyle(
-                                color: headerBadgeTextColor,
+                              location,
+                              style: const TextStyle(
+                                color: Colors.white,
                                 fontSize: 13,
-                                fontWeight: FontWeight.w600,
+                                shadows: [
+                                  Shadow(
+                                    color: Colors.black45,
+                                    offset: Offset(0, 1),
+                                    blurRadius: 4,
+                                  ),
+                                ],
                               ),
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
                         ],
                       ),
-                    ),
-                  ],
-                ),
-              ),
-
-              // Title and Location at bottom
-              Positioned(
-                top: 60,
-                left: 16,
-                right: 16,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        shadows: [
-                          Shadow(
-                            color: Colors.black45,
-                            offset: Offset(0, 1),
-                            blurRadius: 4,
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.location_on,
-                          color: Colors.white,
-                          size: 16,
-                        ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            location,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 13,
-                              shadows: [
-                                Shadow(
-                                  color: Colors.black45,
-                                  offset: Offset(0, 1),
-                                  blurRadius: 4,
-                                ),
-                              ],
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-
-          //* Card Content
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              children: [
-                // Date and Participants Row
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Tanggal Trip',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          formattedDate,
-                          style: const TextStyle(
-                            color: Colors.black54,
-                          ),
-                        ),
-                      ],
-                    ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        const Text(
-                          'Peserta Trip',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '$booked/$quota',
-                          style: const TextStyle(
-                            color: Colors.black54,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 16),
-
-                // Payment Status and Price Row
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade100,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Row(
-                    children: [
-                      // Status icon and text
-                      Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                          color: paymentStatusBgColor,
-                          borderRadius: BorderRadius.circular(10),
-                          shape: BoxShape.rectangle,
-                        ),
-                        child: Icon(
-                          status == "paid"
-                              ? Icons.check_circle
-                              : status == "pending"
-                                  ? Icons.access_time
-                                  : Icons.cancel,
-                          color: paymentStatusColor,
-                          size: 30,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'Status Pembayaran',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.black,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              paymentStatusText,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                color: paymentStatusColor,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      // Price
-                      Text(
-                        status.toLowerCase() != "pending" && status.toLowerCase() != "paid"
-                            ? "Rp -"
-                            : Formatter.formatPrice(price),
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: status.toLowerCase() != "pending" && status.toLowerCase() != "paid"
-                              ? const Color(0xFFFE5E00)
-                              : Colors.black,
-                        ),
-                      ),
                     ],
                   ),
                 ),
+              ],
+            ),
 
-                const SizedBox(height: 12),
+            //* Card Content
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  // Date and Participants Row
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Tanggal Trip',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            formattedDate,
+                            style: const TextStyle(
+                              color: Colors.black54,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          const Text(
+                            'Peserta Trip',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '$booked/$quota',
+                            style: const TextStyle(
+                              color: Colors.black54,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
 
-                // Lihat Detail Button
-                InkWell(
-                  onTap: () async {
-                    final bookingId = trip["bookingId"];
-                    if (bookingId == null) return;
+                  const SizedBox(height: 16),
 
-                    final detail = await ApiService.getBookingById(bookingId);
-                    if (detail != null && context.mounted) {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => DetailTripPage(trip: detail),
+                  // Payment Status and Price Row
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade100,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      children: [
+                        // Status icon and text
+                        Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            color: paymentStatusBgColor,
+                            borderRadius: BorderRadius.circular(10),
+                            shape: BoxShape.rectangle,
+                          ),
+                          child: Icon(
+                            status == "paid"
+                                ? Icons.check_circle
+                                : status == "pending"
+                                    ? Icons.access_time
+                                    : Icons.cancel,
+                            color: paymentStatusColor,
+                            size: 30,
+                          ),
                         ),
-                      );
-                    }
-                  },
-                  child: Container(
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Status Pembayaran',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.black,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                paymentStatusText,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: paymentStatusColor,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        // Price
+                        Text(
+                          status.toLowerCase() != "pending" && status.toLowerCase() != "paid"
+                              ? "Rp -"
+                              : Formatter.formatPrice(price),
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: status.toLowerCase() != "pending" && status.toLowerCase() != "paid"
+                                ? const Color(0xFFFE5E00)
+                                : Colors.black,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  // Lihat Detail Button
+                  Container(
                     padding: const EdgeInsets.symmetric(vertical: 6),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -695,11 +696,11 @@ class _TripPageState extends State<TripPage> {
                       ],
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

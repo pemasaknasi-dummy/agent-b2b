@@ -168,9 +168,26 @@ class PriceDetailModal extends StatelessWidget {
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Expanded(
-                                  child: Text(
-                                    quantity > 1 ? "$name (x$quantity)" : "$name",
-                                    style: const TextStyle(fontSize: 14),
+                                  child: Text.rich(
+                                    TextSpan(
+                                      children: [
+                                        TextSpan(
+                                          text: name,
+                                        ),
+                                        if (quantity > 0)
+                                          TextSpan(
+                                            text: " (x$quantity)",
+                                            style: const TextStyle(
+                                              color: Colors.black,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      color: Colors.black54,
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(width: 8),
@@ -218,9 +235,26 @@ class PriceDetailModal extends StatelessWidget {
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Expanded(
-                                  child: Text(
-                                    quantity > 1 ? "$name (x$quantity)" : "$name",
-                                    style: const TextStyle(fontSize: 14),
+                                  child: Text.rich(
+                                    TextSpan(
+                                      children: [
+                                        TextSpan(
+                                          text: name,
+                                        ),
+                                        if (quantity > 0)
+                                          TextSpan(
+                                            text: " (x$quantity)",
+                                            style: const TextStyle(
+                                              color: Colors.black,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      color: Colors.black54,
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(width: 8),
@@ -270,7 +304,7 @@ class PriceDetailModal extends StatelessWidget {
                                     children: [
                                       Expanded(
                                         child: Text(
-                                          quantity > 1 ? "$name (x$quantity)" : "$name",
+                                          quantity > 1 ? "$name (x$quantity)" : name,
                                           style: TextStyle(
                                             fontSize: 13,
                                             color: Colors.green.shade700,
@@ -279,7 +313,7 @@ class PriceDetailModal extends StatelessWidget {
                                       ),
                                       const SizedBox(width: 8),
                                       Text(
-                                        "${Formatter.formatPrice(lineTotal)}",
+                                        Formatter.formatPrice(lineTotal),
                                         style: TextStyle(
                                           fontSize: 14,
                                           color: Colors.green.shade800,
@@ -332,7 +366,7 @@ class PriceDetailModal extends StatelessWidget {
                                 final percentMatch = RegExp(r'(\d+)%').firstMatch(displayName);
                                 if (percentMatch != null) {
                                   percentMatch.group(1);
-                                  displayText = "$displayName";
+                                  displayText = displayName;
                                 }
                                 
                                 return Padding(

@@ -125,15 +125,22 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
     return emailRegex.hasMatch(email);
   }
 
-  bool get isFormValid =>
+  bool get isFormValid {
+    final baseValid = 
     nameController.text.isNotEmpty &&
     _isValidNik(ktpController.text) &&
     dobController.text.isNotEmpty &&
     _isValidPhone(phoneController.text) &&
     _isValidEmail(emailController.text) &&
-    gender != null &&
-    meetingPointId != null &&
-    selectedNationality != null;
+    gender != null;
+
+    // Only require category selection if categories are available
+    if (_allCategories.isNotEmpty) {
+      return baseValid && selectedNationality != null;
+    }
+
+    return baseValid;
+  }
 
   @override
   void initState() {
@@ -494,15 +501,7 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
   Widget _buildParticipantCategory() {
     //* Show a loading/empty state if tripPrices hasn't loaded yet
     if (_allCategories.isEmpty) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.symmetric(vertical: 12),
-          child: Text(
-            "Kategori peserta tidak tersedia",
-            style: TextStyle(color: Colors.grey),
-          ),
-        ),
-      );
+      return const SizedBox.shrink();
     }
 
     return Column(

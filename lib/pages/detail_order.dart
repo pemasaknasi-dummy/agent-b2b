@@ -80,8 +80,6 @@ class _DetailOrderState extends State<DetailOrder> {
   int get serverDiscount =>
       (_summaryPriceData?['discountValue'] as num?)?.toInt() ?? 0;
  
-  // Returns the price to display in the bottom bar.
-  // Prefers the server total; falls back to locally calculated price.
   int get displayTotal =>
       _summaryPriceData != null ? serverTotalAmount : calculatedPrice;
 
@@ -90,8 +88,6 @@ class _DetailOrderState extends State<DetailOrder> {
  
     setState(() => _isLoadingSummaryPrice = true);
 
-    // Build participants list from filled slots only.
-    // Fall back to "ADULT" if user hasn't selected a category yet.
     final participantPayload = participants
       .where((p) => p.isNotEmpty)
       .map((p) => {
@@ -464,28 +460,6 @@ class _DetailOrderState extends State<DetailOrder> {
     final trip = widget.trip;
     final hasImage = trip.images.isNotEmpty && trip.images.first.url.isNotEmpty;
 
-    // int displayPrice = trip.price;
-    // int? displayPromoPrice = trip.promoPrice;
-    // // ignore: unused_local_variable
-    // bool hasSpecialPrice = false;
-
-    // if (widget.selectedDate != null && widget.selectedDate!.price != null && widget.selectedDate!.price! > 0) {
-    //   //* Date has special price - use it
-    //   displayPrice = widget.selectedDate!.price!;
-    //   displayPromoPrice = null; //* No promo when using special price
-    //   hasSpecialPrice = true;
-    // } else if (trip.promoPrice != null && trip.promoPrice! > 0 && trip.promoPrice! < trip.price) {
-    //   //* Use promo price
-    //   displayPrice = trip.promoPrice!;
-    //   displayPromoPrice = trip.promoPrice;
-    //   hasSpecialPrice = false;
-    // } else {
-    //   //* Use default price
-    //   displayPrice = trip.price;
-    //   displayPromoPrice = null;
-    //   hasSpecialPrice = false;
-    // }
-
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
@@ -719,8 +693,37 @@ class _DetailOrderState extends State<DetailOrder> {
                         //* Login/Register card
                         if (_userId == null || (token?.isEmpty ?? true))
                         LoginPromptCard(
-                          onLoginTap: () {
-                            Navigator.pushNamed(context, "login");
+                          onLoginTap: () async {
+                            // Save current order state before leaving
+                            await OrderCacheService.saveOrderData(
+                              tripId: widget.trip.id,
+                              selectedDateId: widget.selectedDate?.id,
+                              pemesanData: pemesanData,
+                              participants: participants,
+                              totalOrder: totalOrder,
+                              totalTripPrice: displayTotal,
+                            );
+
+                            if (!mounted) return;
+
+                            // Navigate to login and wait for it to complete
+                            await Navigator.pushNamed(context, "login");
+
+                            if (!mounted) return;
+
+                            // Reload userId after returning from login
+                            final prefs = await SharedPreferences.getInstance();
+                            final newUserId = prefs.getInt("userId");
+                            final newToken = prefs.getString("auth_token");
+
+                            if (newUserId != null && newToken != null && newToken.isNotEmpty) {
+                              setState(() {
+                                _userId = newUserId;
+                                token = newToken;
+                              });
+                              // Refresh summary price now that user is logged in
+                              _fetchSummaryPrice();
+                            }
                           },
                         ),
 

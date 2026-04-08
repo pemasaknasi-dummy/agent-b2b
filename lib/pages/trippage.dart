@@ -190,7 +190,7 @@ class _TripPageState extends State<TripPage> {
               title: const Text(
                 "Riwayat Trip",
                 style: TextStyle(
-                  fontSize: 18,
+                  fontSize: 16,
                   fontWeight: FontWeight.bold,
                   color: Colors.black,
                 ),

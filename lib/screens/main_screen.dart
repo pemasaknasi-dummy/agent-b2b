@@ -1,3 +1,4 @@
+import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:flutter/material.dart';
 import 'package:travel_buddies_apps/pages/homepage.dart';
 import 'package:travel_buddies_apps/pages/profilepage.dart';
@@ -17,6 +18,8 @@ class MainScreen extends StatefulWidget {
 class _MainScreenState extends State<MainScreen> {
   late int _currentIndex;
 
+  final FirebaseAnalytics _analytics = FirebaseAnalytics.instance;
+
   final List<Widget> _pages = const [
     HomePage(),
     TripPage(),
@@ -28,12 +31,32 @@ class _MainScreenState extends State<MainScreen> {
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _analytics.logScreenView(
+        screenName: [
+          'Home',
+          'Trips',
+          'Promo',
+          'Profile',
+        ][_currentIndex],
+      );
+    });
   }
 
   void _onNavTap(int index) {
     setState(() {
       _currentIndex = index;
     });
+
+    _analytics.logScreenView(
+      screenName: [
+        'Home',
+        'Trips',
+        'Promo',
+        'Profile',
+      ][index],
+    );
   }
 
   @override

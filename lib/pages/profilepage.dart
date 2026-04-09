@@ -7,6 +7,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:travel_buddies_apps/helpers/formatter.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/services/auth_service.dart';
+import 'package:travel_buddies_apps/widgets/affiliate.dart';
+import 'package:travel_buddies_apps/widgets/app_info.dart';
 import 'package:travel_buddies_apps/widgets/modals/email_change_modal.dart';
 import 'package:travel_buddies_apps/widgets/profile_empty_state.dart';
 import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
@@ -347,7 +349,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     const Text(
                       "Halaman Profil",
                       style: TextStyle(
-                        fontSize: 18,
+                        fontSize: 16,
                         fontWeight: FontWeight.bold,
                         color: Colors.white,
                       ),
@@ -540,7 +542,7 @@ class _ProfilePageState extends State<ProfilePage> {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (context) => const AppInfoPage(),
+                            builder: (context) => const AppInfo(),
                           ),
                         );
                       },
@@ -588,6 +590,63 @@ class _ProfilePageState extends State<ProfilePage> {
                     ),
                   ),
 
+                  const SizedBox(height: 15),
+
+                  //* Affiliate Program
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: GestureDetector(
+                      onTap: () {
+                        // Navigate to Affiliate Program
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const Affiliate(),
+                          ),
+                        );
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFE3F2FD),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Image.asset(
+                                "assets/icons/icon_crown.webp", height: 20,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            const Expanded(
+                              child: Text(
+                                "Affiliate Program",
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFE3F2FD),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Icon(Icons.chevron_right, color: Color(0xFF2F80ED)),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+
                   const SizedBox(height: 10),
 
                   //* Warning Box
@@ -596,7 +655,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     child: Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFFF9E6),
+                        color: Colors.yellow.shade100,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Row(
@@ -604,8 +663,8 @@ class _ProfilePageState extends State<ProfilePage> {
                         children: [
                           const Icon(
                             Icons.shield_outlined,
-                            color: Color(0xFFFFA000),
-                            size: 22,
+                            color: Color(0xFF998000),
+                            size: 25,
                           ),
                           const SizedBox(width: 12),
                           Expanded(
@@ -613,7 +672,7 @@ class _ProfilePageState extends State<ProfilePage> {
                               "Data pribadimu dienkripsi dan hanya digunakan untuk keperluan pemesanan tiket, manifest perjalanan, dan asuransi",
                               style: TextStyle(
                                 fontSize: 11,
-                                color: Colors.grey.shade600,
+                                color: Color(0xFF998000),
                                 height: 1.4,
                               ),
                             ),

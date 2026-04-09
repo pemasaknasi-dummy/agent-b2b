@@ -22,9 +22,13 @@ import 'package:travel_buddies_apps/screens/main_screen.dart';
 import 'package:travel_buddies_apps/screens/splash_screen.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/services/notification_service.dart';
+import 'package:firebase_analytics/firebase_analytics.dart';
 
 //* Add global navigator key
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+final FirebaseAnalytics analytics = FirebaseAnalytics.instance;
+final FirebaseAnalyticsObserver observer =
+    FirebaseAnalyticsObserver(analytics: analytics);
 
 void main() async {
   // Catch all errors
@@ -207,6 +211,7 @@ Future<void> _openTripFromIdentifier(String identifier) async {
   if (navigatorKey.currentState != null && navigatorKey.currentState!.mounted) {
     navigatorKey.currentState!.push(
       MaterialPageRoute(
+        settings: const RouteSettings(name: "detailTrip"),
         builder: (_) => DetailTrip(identifier: identifier),
       ),
     );
@@ -221,9 +226,13 @@ class TravelBuddiesApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: navigatorKey,
+
+      navigatorObservers: [
+        observer,
+      ],
       title: 'Travel Buddies Apps',
       debugShowCheckedModeBanner: false,
-      navigatorKey: navigatorKey,
       initialRoute: "splash",
       home: const AuthWrapper(),
       theme: ThemeData(
@@ -235,6 +244,7 @@ class TravelBuddiesApp extends StatelessWidget {
         if (settings.name == "otp") {
           final args = settings.arguments as Map<String, dynamic>;
           return MaterialPageRoute(
+            settings: RouteSettings(name: "otp"),
             builder: (_) => Otp(
               email: args["email"],
               registrationToken: args["registrationToken"],
@@ -244,7 +254,7 @@ class TravelBuddiesApp extends StatelessWidget {
         }
         if (settings.name == "resetPassword") {
           return MaterialPageRoute(
-            settings: settings, //* Pass settings so arguments are accessible via ModalRoute
+            settings: RouteSettings(name: "resetPassword"),
             builder: (_) => ResetPassword(),
           );
         }

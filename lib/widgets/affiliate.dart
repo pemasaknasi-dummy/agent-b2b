@@ -60,59 +60,56 @@ class _AffiliateState extends State<Affiliate> {
           child: Container(color: Colors.grey.shade300, height: 1),
         ),
       ),
-      body: Center(
-        child: 
-          SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-            child: Column(
-              children: [
-                //* Hero Banner
-                Container(
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+        child: Column(
+          children: [
+            //* Hero Banner
+            Container(
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              padding: const EdgeInsets.fromLTRB(24, 28, 24, 32),
+              child: Column(
+                children: [
+                  //* Image Banner
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+                    child: Image.asset(
+                      "assets/coming_soon.webp", height: 250,
+                    ),
                   ),
-                  padding: const EdgeInsets.fromLTRB(24, 28, 24, 32),
-                  child: Column(
-                    children: [
-                      //* Image Banner
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-                        child: Image.asset(
-                          "assets/affiliate_banner.webp", height: 140,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
+                  const SizedBox(height: 20),
 
-                      //* Title
-                      const Text(
-                        "Coming Soon",
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: Colors.black,
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          height: 1.35,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-
-                      //* Subtitle
-                      Text(
-                        "Travel Buddies Affiliate Program sedang dalam tahap pengembangan, stay tune buddies!",
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: Colors.black,
-                          height: 1.6,
-                        ),
-                      ),
-                    ],
+                  //* Title
+                  const Text(
+                    "COMING SOON",
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Colors.black,
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      height: 1.35,
+                    ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 12),
+
+                  //* Subtitle
+                  Text(
+                    "Kami sedang membangun program afiliasi yang dirancang khusus content creator, dan komunitas. Dapatkan komisi dari setiap booking yang berasal dari rekomendasi Anda.",
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Colors.black,
+                      height: 1.6,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
+          ],
+        ),
 
         // Column(
         //   children: [

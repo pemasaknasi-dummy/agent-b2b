@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:travel_buddies_apps/helpers/formatter.dart';
 import 'package:travel_buddies_apps/helpers/smart_link.dart';
+import 'package:travel_buddies_apps/pages/feedback.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/src/payment_webview.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -50,7 +51,9 @@ class _DetailTripPageState extends State<DetailTripPage> {
   Map<int, bool> _participantExpandedState = {};
   Timer? _timer;
   Duration _remaining = Duration.zero;
+  List<String> _documentationLinks = [];
 
+  bool _isLoadingDocs = false;
   bool _isRincianExpanded = true;
   bool _isPesertaExpanded = true;
   bool _isInfoExpanded = true;
@@ -74,6 +77,11 @@ class _DetailTripPageState extends State<DetailTripPage> {
     // TODO: bisa ganti dengan waktu expired dari API
     if (widget.trip["status"]?.toLowerCase() == "pending") {
       _startCountdown();
+    }
+
+    final booking = widget.trip;
+    if (booking["hasFeedback"] == true || booking["hasDocumentation"] == true) {
+      _fetchDocumentationLinks();
     }
   }
 
@@ -148,6 +156,44 @@ class _DetailTripPageState extends State<DetailTripPage> {
     } else {
       return SmartLink.createShareableLink("/trip");
     }
+  }
+
+  Future<void> _fetchDocumentationLinks() async {
+    final booking = widget.trip;
+    final bookingId = (booking["id"] as num?)?.toInt() ??
+                    (booking["bookingId"] as num?)?.toInt();
+    if (bookingId == null) return;
+
+    setState(() => _isLoadingDocs = true);
+
+    final data = await ApiService.fetchDocumentationLinks(bookingId);
+
+    if (mounted) {
+      setState(() {
+        final raw = data?["documentationLink"];
+        _documentationLinks = raw is List
+            ? List<String>.from(raw.map((e) => e.toString()))
+            : [];
+        _isLoadingDocs = false;
+      });
+    }
+  }
+
+  int _getAverageFeedbackIndex(Map<String, dynamic> booking) {
+    final feedback = booking["feedback"];
+    if (feedback == null) return -1;
+
+    final scores = [
+      (feedback["tourLeaderRating"] as num?)?.toInt() ?? 0,
+      (feedback["tourLeaderServiceRating"] as num?)?.toInt() ?? 0,
+      (feedback["facilityRating"] as num?)?.toInt() ?? 0,
+      (feedback["itineraryRating"] as num?)?.toInt() ?? 0,
+      (feedback["documentationRating"] as num?)?.toInt() ?? 0,
+    ].where((s) => s > 0).toList();
+
+    if (scores.isEmpty) return -1;
+    final avg = scores.reduce((a, b) => a + b) / scores.length;
+    return (avg.round() - 1).clamp(0, 4); // convert to 0-based index
   }
 
   Future<void> _shareTrip(Map<String, dynamic> trip) async {
@@ -950,11 +996,11 @@ Sisa Kuota : $sisaKuota Peserta''';
                   //* Expandable Section: Bantu Kami Jadi Lebih Baik
                   if (tripStatus == "done")
                     _buildExpandableSection(
-                      title: "Bantu Kami Jadi Lebih Baik",
+                      title: booking["hasFeedback"] == true
+                          ? "Bantu Kami Jadi Lebih Baik"
+                          : "Bantu Kami Jadi Lebih Baik",
                       isExpanded: _isFeedbackExpanded,
-                      onTap: () => setState(
-                        () => _isFeedbackExpanded = !_isFeedbackExpanded,
-                      ),
+                      onTap: () => setState(() => _isFeedbackExpanded = !_isFeedbackExpanded),
                       child: _buildFeedbackContent(),
                     ),
 
@@ -1645,19 +1691,166 @@ Sisa Kuota : $sisaKuota Peserta''';
   }
 
   Widget _buildFeedbackContent() {
+    final booking = widget.trip;
+    final bool hasDocumentation = booking["hasDocumentation"] == true;
+    final int avgIndex = _getAverageFeedbackIndex(booking);
+
+    //* After feedback submitted
+    if (hasDocumentation) {
+      final List<String> docs = _documentationLinks;
+
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                const Text(
+                  "Terima Kasih!",
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  "Review kamu membantu traveler lain memilih trip terbaik. Dokumentasi foto perjalananmu siap diunduh.",
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Colors.grey.shade600,
+                    height: 1.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // Average emoji row (read-only)
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: List.generate(5, (index) {
+              final isSelected = index == avgIndex;
+              final List<IconData> icons = [
+                Icons.sentiment_very_dissatisfied,
+                Icons.sentiment_dissatisfied,
+                Icons.sentiment_neutral,
+                Icons.sentiment_satisfied,
+                Icons.sentiment_very_satisfied,
+              ];
+              return Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? const Color(0xFFFFF7CE)
+                      : Colors.grey.shade100,
+                  borderRadius: BorderRadius.circular(14),
+                  border: isSelected
+                      ? Border.all(color: const Color(0xFFFFD604), width: 2)
+                      : null,
+                ),
+                child: Icon(
+                  icons[index],
+                  size: 28,
+                  color: isSelected
+                      ? const Color(0xFF25A6DD)
+                      : Colors.grey.shade400,
+                ),
+              );
+            }),
+          ),
+
+          // Documentation links
+          if (_isLoadingDocs) ...[
+            const SizedBox(height: 20),
+            const Center(
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+          ] else if (docs.isNotEmpty) ...[
+            const SizedBox(height: 20),
+            ...List.generate(docs.length, (i) {
+              final url = docs[i].toString();
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      "Dokumentasi ${i + 1}",
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 14, vertical: 14),
+                            decoration: BoxDecoration(
+                              color: Colors.grey.shade100,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              url,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: Colors.blue.shade400,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        GestureDetector(
+                          onTap: () async {
+                            final uri = Uri.parse(url);
+                            if (await canLaunchUrl(uri)) {
+                              await launchUrl(uri, mode: LaunchMode.externalApplication);
+                            }
+                          },
+                          child: Container(
+                            width: 48,
+                            height: 48,
+                            decoration: BoxDecoration(
+                              color: Colors.blue,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Icon(Icons.arrow_forward,
+                                color: Colors.white, size: 20),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              );
+            }),
+          ],
+        ],
+      );
+    }
+
+    //* Before feedback submitted
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          "Gimana pengalaman kamu trip bersama travel buddies?",
-          style: TextStyle(fontSize: 12),
+        Text(
+          "Gimana pengalaman kamu trip bersama Travel Buddies?",
+          style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
         ),
-        const SizedBox(height: 26),
+        const SizedBox(height: 16),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: List.generate(5, (index) {
-            return _buildEmojiItem(index);
-          }),
+          children: List.generate(5, (index) => _buildEmojiItem(index)),
         ),
       ],
     );
@@ -1675,10 +1868,51 @@ Sisa Kuota : $sisaKuota Peserta''';
     ];
 
     return GestureDetector(
-      onTap: () {
+      onTap: () async {
         setState(() {
           _selectedRating = index;
         });
+
+        // Navigate to feedback page after selecting emoji
+        final booking = widget.trip;
+        final Map<String, dynamic> trip =
+            (booking["trip"] is Map<String, dynamic>) ? booking["trip"] : {};
+        final Map<String, dynamic> tripDate =
+            (booking["tripDate"] is Map<String, dynamic>) ? booking["tripDate"] : {};
+
+        final bookingId = booking["bookingId"] as int? ?? 0;
+        final tripTitle = trip["title"]?.toString() ?? "-";
+        final tripType = trip["type"]?.toString() ?? "open";
+
+        DateTime parsedDate = DateTime.now();
+        try {
+          if (tripDate["date"] != null) {
+            parsedDate = DateTime.parse(tripDate["date"].toString());
+          }
+        } catch (_) {}
+        
+        final result = await Navigator.push<int>(
+          context,
+          MaterialPageRoute(
+            builder: (_) => FeedBack(
+              trip: booking,
+              bookingId: bookingId,
+              tripTitle: tripTitle,
+              tripType: tripType,
+              date: parsedDate,
+            ),
+          ),
+        );
+
+        // Update the displayed emoji to show the average score
+        if (result != null && mounted) {
+          setState(() {
+            (widget.trip)["hasFeedback"] = true;
+            _selectedRating = result;
+          });
+          // Fetch docs now that feedback is submitted
+          _fetchDocumentationLinks();
+        }
       },
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),

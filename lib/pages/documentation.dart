@@ -3,7 +3,6 @@ import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/widgets/nav_bar_xicon.dart';
 import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:url_launcher/url_launcher_string.dart';
 
 class Documentation extends StatefulWidget {
   final int bookingId;
@@ -64,25 +63,6 @@ class _DocumentationState extends State<Documentation> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-
-            //* Header Message
-            Container(
-              padding: const EdgeInsets.all(16),
-              margin: const EdgeInsets.only(bottom: 16),
-              decoration: BoxDecoration(
-                color: Colors.grey.shade100,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: const [
-                  Text("Yuk intip keseruan liburanmu kemarin! 📸", style: TextStyle(fontWeight: FontWeight.w600, fontSize: 20)),
-                  SizedBox(height: 15),
-                  Text("Link dokumentasi foto liburanmu bisa kamu buka lewat tombol di bawah, atau langsung klik link yang ada di bawah ini."),
-                ],
-              ),
-            ),
-
             //* Documentation list
             for (int i = 0; i < documentationLinks.length; i++) ...[
               Text(

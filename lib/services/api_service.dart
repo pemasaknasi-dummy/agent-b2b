@@ -312,13 +312,35 @@ class ApiService {
     }
   }
 
+  //* GET pending feedbacks (bookings that need feedback)
+  static Future<List<dynamic>> getPendingFeedbacks() async {
+    try {
+      await _ensureTokenValid();
+      final token = await _getAccessToken();
+      final url = Uri.parse("$baseUrl/feedbacks/pending-single");
+
+      final response = await http.get(url, headers: _headers(token));
+
+      if (response.statusCode == 200) {
+        final body = jsonDecode(response.body);
+
+        return body["items"] ?? [];
+      }
+
+      return [];
+    } catch (e) {
+      debugPrint("Error fetching pending feedbacks");
+      return [];
+    }
+  }
+
   //* GET Documentation links by bookingId
   static Future<Map<String, dynamic>?> fetchDocumentationLinks(int bookingId) async {
     try {
       await _ensureTokenValid();
       final token = await _getAccessToken();
 
-      final url = Uri.parse("$baseUrl/feedbacks/booking/$bookingId/documentation-link");
+      final url = Uri.parse("$baseUrl/users/bookings/$bookingId");
       final response = await http.get(url, headers: _headers(token));
 
       if (response.statusCode == 200) {

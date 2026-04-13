@@ -1,29 +1,25 @@
 import 'package:flutter/material.dart';
-import 'package:travel_buddies_apps/pages/documentation.dart';
+import 'package:intl/intl.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/widgets/nav_bar_xicon.dart';
 import 'package:travel_buddies_apps/widgets/rating_card.dart';
 import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
 
 class FeedBack extends StatefulWidget {
+  final Map<String, dynamic> trip;
   final int bookingId;
   final String tripTitle;
   final String tripType;
   final DateTime date;
-  final List<dynamic> crews;
-  final String userName;
-  final String userPhone;
   final bool readOnly;
 
   const FeedBack({
     super.key,
+    required this.trip,
     required this.bookingId,
     required this.tripTitle,
     required this.tripType,
     required this.date,
-    required this.crews,
-    required this.userName,
-    required this.userPhone,
     this.readOnly = false,
   });
 
@@ -36,12 +32,14 @@ class _FeedBackState extends State<FeedBack> {
   Map<String, dynamic>? _feedback;
 
   //* Controllers
-  final nameController = TextEditingController();
-  final phoneController = TextEditingController();
   final destinationController = TextEditingController();
   final dateController = TextEditingController();
   final feedbackController = TextEditingController();
   final descRatingController = TextEditingController();
+
+  String formatTanggalIndonesia(DateTime date) {
+    return DateFormat("d MMMM yyyy", "id_ID").format(date);
+  }
 
   //* State
   String tripType = "";
@@ -55,7 +53,8 @@ class _FeedBackState extends State<FeedBack> {
   };
 
   bool get isFormValid {
-    return ratings.values.every((stars) => stars > 0) && feedbackController.text.isNotEmpty;
+    return ratings.values.every((stars) => stars > 0) &&
+          feedbackController.text.trim().isNotEmpty;
   }
 
   @override
@@ -68,10 +67,8 @@ class _FeedBackState extends State<FeedBack> {
 
     //* Pre-fill data from booking
     tripType = widget.tripType;
-    nameController.text = widget.userName;
-    phoneController.text = widget.userPhone;
     destinationController.text = widget.tripTitle;
-    dateController.text = "${widget.date.day}/${widget.date.month}/${widget.date.year}";
+    dateController.text = formatTanggalIndonesia(widget.date);
 
     _loadData();
   }
@@ -91,25 +88,10 @@ class _FeedBackState extends State<FeedBack> {
         destinationController.text = data["trip"]["title"] ?? destinationController.text;
       }
 
-      //* Load user data from bookingParticipants (PIC)
-      if (data["bookingParticipants"] != null && 
-          (data["bookingParticipants"] as List).isNotEmpty) {
-            final picParticipant = (data["bookingParticipants"] as List)
-                .firstWhere(
-                  (p) => p["label"] == "pic",
-                  orElse: () => null,
-                );
-        
-        if (picParticipant != null && picParticipant["user"] != null) {
-          nameController.text = picParticipant["user"]["name"] ?? nameController.text;
-          phoneController.text = picParticipant["user"]["phone"] ?? phoneController.text;
-        }
-      }
-
       //* Load trip date
       if (data["tripDate"]?["date"] != null) {
-        final date = DateTime.parse(data["tripDate"]["date"]);
-        dateController.text = "${date.day}/${date.month}/${date.year}";
+        final date = DateTime.parse(data["tripDate"]["date"].toString());
+        dateController.text = formatTanggalIndonesia(date);
       }
 
       //* Load saved ratings from feedback object
@@ -138,9 +120,33 @@ class _FeedBackState extends State<FeedBack> {
     }
   }
 
-  void _updateRating(String key, int stars) {
-    setState(() {
-      ratings[key] = stars;
+  void _validateForm() {
+    setState(() {});
+  }
+
+  void _updateEmoji(String key, int stars) {
+    ratings[key] = stars;
+    _validateForm();
+  }
+
+  void _showThankYouModal() {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      barrierColor: Colors.black.withOpacity(0.4),
+      builder: (_) => const _ThankYouDialog(),
+    );
+
+    // Auto-dismiss after 3 seconds then navigate back
+    Future.delayed(const Duration(seconds: 3), () {
+      if (mounted) {
+        // Calculate average (1–5 scale), convert to 0-based index for emoji
+        final avg = ratings.values.reduce((a, b) => a + b) / ratings.values.length;
+        final avgIndex = (avg.round() - 1).clamp(0, 4);
+
+        Navigator.of(context).pop();
+        Navigator.of(context).pop(avgIndex);
+      }
     });
   }
 
@@ -159,15 +165,15 @@ class _FeedBackState extends State<FeedBack> {
               padding: const EdgeInsets.all(16),
               margin: const EdgeInsets.only(bottom: 16),
               decoration: BoxDecoration(
-                color: Colors.grey.shade100,
+                color: Colors.blue.shade50,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: const [
-                  Text("Hai Buddies! 🌴", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                  Text("Liburannya seru kan? Yuk, bantu Travel Buddies berkembang dengan kasih review singkat tentang trip kamu kemarin."),
-                  Text("Setelah isi review, kamu bakal dapat link foto liburanmu! ✨"),
+                  Text("Bantu kami jadi lebih baik", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                  Text("Hai Buddies! 🌴"),
+                  Text("Liburannya seru kan? Yuk, bantu Travel Buddies berkembang dengan kasih review singkat tentang trip kamu kemarin. Setelah isi review, kamu bakal dapat link foto liburanmu! ✨"),
                 ],
               ),
             ),
@@ -181,27 +187,9 @@ class _FeedBackState extends State<FeedBack> {
 
             const SizedBox(height: 16),
 
-            //* PIC Name fields
-            _buildReadonlyField(
-              label: "Nama Peserta",
-              controller: nameController,
-              readOnly: true,
-            ),
-
-            const SizedBox(height: 10),
-
-            //* Phone fields
-            _buildReadonlyField(
-              label: "Nomor Peserta",
-              controller: phoneController,
-              readOnly: true,
-            ),
-
-            const SizedBox(height: 10),
-
             //* Destination fields
             _buildReadonlyField(
-              label: "Destinasi",
+              label: "Lokasi Trip",
               controller: destinationController,
               readOnly: true,
             ),
@@ -213,7 +201,6 @@ class _FeedBackState extends State<FeedBack> {
               label: "Tanggal Trip",
               controller: dateController,
               readOnly: true,
-              icon: Icons.calendar_today,
             ),
 
             const SizedBox(height: 20),
@@ -223,7 +210,8 @@ class _FeedBackState extends State<FeedBack> {
               title: "Skor Penampilan Tour Leader*",
               initialRating: ratings["penampilan"] ?? 0,
               readOnly: widget.readOnly,
-              onChanged: (stars) => _updateRating("penampilan", stars),
+              onChanged: (stars) => _updateEmoji("penampilan", stars), 
+              trip: {},
             ),
 
             const SizedBox(height: 20),
@@ -232,7 +220,8 @@ class _FeedBackState extends State<FeedBack> {
               title: "Skor Pelayanan Tour Leader*",
               initialRating: ratings["pelayanan"] ?? 0,
               readOnly: widget.readOnly,
-              onChanged: (stars) => _updateRating("pelayanan", stars),
+              onChanged: (stars) => _updateEmoji("pelayanan", stars),
+              trip: {},
             ),
 
             const SizedBox(height: 20),
@@ -241,7 +230,8 @@ class _FeedBackState extends State<FeedBack> {
               title: "Skor Fasilitas*",
               initialRating: ratings["fasilitas"] ?? 0,
               readOnly: widget.readOnly,
-              onChanged: (stars) => _updateRating("fasilitas", stars),
+              onChanged: (stars) => _updateEmoji("fasilitas", stars),
+              trip: {},
             ),
 
             const SizedBox(height: 20),
@@ -250,7 +240,8 @@ class _FeedBackState extends State<FeedBack> {
               title: "Skor Itinerary*",
               initialRating: ratings["itinerary"] ?? 0,
               readOnly: widget.readOnly,
-              onChanged: (stars) => _updateRating("itinerary", stars),
+              onChanged: (stars) => _updateEmoji("itinerary", stars),
+              trip: {},
             ),
 
             const SizedBox(height: 20),
@@ -259,7 +250,8 @@ class _FeedBackState extends State<FeedBack> {
               title: "Skor Pengalaman Dokumentasi*",
               initialRating: ratings["dokumentasi"] ?? 0,
               readOnly: widget.readOnly,
-              onChanged: (stars) => _updateRating("dokumentasi", stars),
+              onChanged: (stars) => _updateEmoji("dokumentasi", stars),
+              trip: {},
             ),
 
             const SizedBox(height: 20),
@@ -303,22 +295,8 @@ class _FeedBackState extends State<FeedBack> {
                           final result = await ApiService.createFeedback(payload);
 
                           if (result != null) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text("Feedback berhasil dikirim"),
-                                backgroundColor: Colors.green,
-                                behavior: SnackBarBehavior.floating,
-                              ),
-                            );
-
-                            Future.delayed(const Duration(seconds: 1), () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => Documentation(bookingId: widget.bookingId),
-                                ),
-                              );
-                            });
+                            // Show thank-you modal
+                            _showThankYouModal();
                           } else {
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
@@ -440,8 +418,8 @@ class _FeedBackState extends State<FeedBack> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text("Jenis Trip*",
-              style: TextStyle(fontWeight: FontWeight.w500, fontSize: 16)),
+          const Text("Jenis Trip",
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
           const SizedBox(height: 10),
           Row(
             children: [
@@ -476,6 +454,52 @@ class _FeedBackState extends State<FeedBack> {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _ThankYouDialog extends StatelessWidget {
+  const _ThankYouDialog();
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      backgroundColor: Colors.white,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Heart icon
+            const Text(
+              "🩷",
+              style: TextStyle(fontSize: 56),
+            ),
+            const SizedBox(height: 16),
+
+            const Text(
+              "Makasih Ya",
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+
+            Text(
+              "Masukan kamu bantu Travel Buddies jadi lebih baik",
+              style: TextStyle(
+                fontSize: 14,
+                color: Colors.grey.shade600,
+                height: 1.5,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -58,6 +58,7 @@ class ParticipantDataModal extends StatefulWidget {
   final Function(Map<String, dynamic>) onSave;
   final Destination destination;
   final Trip trip;
+  final int price;
 
   const ParticipantDataModal({
     super.key,
@@ -65,6 +66,7 @@ class ParticipantDataModal extends StatefulWidget {
     required this.onSave,
     required this.destination,
     required this.trip,
+    required this.price,
   });
 
   @override
@@ -107,6 +109,10 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
   List<ParticipantCategory> get _wnaCategories =>
       _allCategories.where((c) => c.nationality == "WNA").toList();
 
+  bool _isActiveCategory(ParticipantCategory cat) {
+    return cat.customerType == "ADULT";
+  }
+  
   bool _isValidNik(String nik) {
     if (!RegExp(r'^([a-zA-Z0-9]{8,9}|[a-zA-Z0-9]{16})$').hasMatch(nik)) return false;
 
@@ -146,6 +152,13 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
   void initState() {
     super.initState();
 
+    final adult = _allCategories.firstWhere(
+      (c) => c.customerType == "ADULT",
+      orElse: () => _allCategories.first,
+    );
+
+    selectedNationality = adult;
+
     if (widget.initialData != null) {
       nameController.text = widget.initialData!["name"] ?? "";
       ktpController.text = widget.initialData!["noKtp"] ?? "";
@@ -164,6 +177,11 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
           (c) => c.nationality == cachedNationality && c.ageGroup == cachedAgeGroup,
           orElse: () => _wniCategories.first,
         );
+      }
+
+      if (selectedNationality != null &&
+          !_isActiveCategory(selectedNationality!)) {
+        selectedNationality = null;
       }
 
       //* CRITICAL: We need to format the initial `meetingPoint` state 
@@ -560,19 +578,23 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
   //* Individual category radio card
   Widget _buildCategoryCard(ParticipantCategory cat) {
     final isSelected = selectedNationality?.customerType == cat.customerType;
-
-    final formattedPrice = Formatter.formatPrice(cat.price);
+    final isEnabled = _isActiveCategory(cat);
+    final priceText = isEnabled ? Formatter.formatPrice(widget.price) : "-";
 
     return GestureDetector(
-      onTap: () => setState(() => selectedNationality = cat),
+      onTap: isEnabled
+          ? () => setState(() => selectedNationality = cat)
+          : null,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: isEnabled ? Colors.white : Colors.grey.shade100,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
-            color: Colors.grey.shade300,
+            color: isSelected
+                ? Colors.blue
+                : Colors.grey.shade300,
           ),
         ),
         child: Row(
@@ -586,11 +608,15 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: isSelected ? Colors.blue : Colors.grey.shade400,
+                  color: isEnabled
+                      ? (isSelected
+                          ? Colors.blue
+                          : Colors.grey.shade400)
+                      : Colors.grey.shade300,
                   width: 2,
                 ),
               ),
-              child: isSelected
+              child: isSelected && isEnabled
                   ? Center(
                       child: Container(
                         width: 10,
@@ -612,17 +638,19 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
                 children: [
                   Text(
                     cat.ageGroup,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w500,
+                      color: isEnabled ? Colors.black : Colors.grey,
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    formattedPrice,
-                    style: const TextStyle(
+                    priceText,
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
+                      color: isEnabled ? Colors.black : Colors.grey,
                     ),
                   ),
                 ],

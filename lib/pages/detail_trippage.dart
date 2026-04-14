@@ -1428,7 +1428,7 @@ Sisa Kuota : $sisaKuota Peserta''';
                             email: p["email"] ?? "-",
                             phone: p["phone"] ?? "-",
                             meetingPoint: p["meetingPoint"] ?? "-",
-                            customerType: p["customerType"],
+                            // customerType: p["customerType"],
                           );
                         }),
 
@@ -1944,7 +1944,7 @@ Sisa Kuota : $sisaKuota Peserta''';
     required String email,
     required String phone,
     required String meetingPoint,
-    String? customerType,
+    // String? customerType,
   }) {
     final bool isExpanded = _participantExpandedState[index] ?? true;
 
@@ -2025,11 +2025,11 @@ Sisa Kuota : $sisaKuota Peserta''';
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _infoCell(
-                          Icons.flag_circle_outlined,
-                          _mapCustomerTypeLabel(customerType),
-                        ),
-                        const SizedBox(height: 8),
+                        // _infoCell(
+                        //   Icons.flag_circle_outlined,
+                        //   _mapCustomerTypeLabel(customerType),
+                        // ),
+                        // const SizedBox(height: 8),
                         _infoCell(
                           Icons.location_on_outlined,
                           meetingPoint.isNotEmpty ? meetingPoint : "-",
@@ -2062,15 +2062,15 @@ Sisa Kuota : $sisaKuota Peserta''';
     );
   }
 
-  String _mapCustomerTypeLabel(String? customerType) {
-    switch (customerType) {
-      case "ADULT":       return "Dewasa (WNI)";
-      case "CHILD":       return "Anak-Anak (WNI)";
-      case "FOREIGN":     return "Dewasa (WNA)";
-      case "FOREIGNCHILD": return "Anak-Anak (WNA)";
-      default:            return "-";
-    }
-  }
+  // String _mapCustomerTypeLabel(String? customerType) {
+  //   switch (customerType) {
+  //     case "ADULT":       return "Dewasa (WNI)";
+  //     case "CHILD":       return "Anak-Anak (WNI)";
+  //     case "FOREIGN":     return "Dewasa (WNA)";
+  //     case "FOREIGNCHILD": return "Anak-Anak (WNA)";
+  //     default:            return "-";
+  //   }
+  // }
 
   String _formatPhone(String raw) {
     if (raw == "-" || raw.isEmpty) return "-";

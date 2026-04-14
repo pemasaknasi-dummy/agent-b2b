@@ -17,40 +17,40 @@ class ParticipantCategory {
   });
 
   //* Maps a TripPrice from the API into a ParticipantCategory.
-  static ParticipantCategory? fromTripPrice(TripPrice tripPrice) {
-    switch (tripPrice.customerType) {
-      case "ADULT":
-        return ParticipantCategory(
-          customerType: "ADULT",
-          nationality: "WNI",
-          ageGroup: "Dewasa",
-          price: tripPrice.price,
-        );
-      case "CHILD":
-        return ParticipantCategory(
-          customerType: "CHILD",
-          nationality: "WNI",
-          ageGroup: "Anak-Anak (0-2 Thn)",
-          price: tripPrice.price,
-        );
-      case "FOREIGN":
-        return ParticipantCategory(
-          customerType: "FOREIGN",
-          nationality: "WNA",
-          ageGroup: "Dewasa",
-          price: tripPrice.price,
-        );
-      case "FOREIGNCHILD":
-        return ParticipantCategory(
-          customerType: "FOREIGNCHILD",
-          nationality: "WNA",
-          ageGroup: "Anak-Anak (0-2 Thn)",
-          price: tripPrice.price,
-        );
-      default:
-        return null;
-    }
-  }
+  // static ParticipantCategory? fromTripPrice(TripPrice tripPrice) {
+  //   switch (tripPrice.customerType) {
+  //     case "ADULT":
+  //       return ParticipantCategory(
+  //         customerType: "ADULT",
+  //         nationality: "WNI",
+  //         ageGroup: "Dewasa",
+  //         price: tripPrice.price,
+  //       );
+  //     case "CHILD":
+  //       return ParticipantCategory(
+  //         customerType: "CHILD",
+  //         nationality: "WNI",
+  //         ageGroup: "Anak-Anak (0-2 Thn)",
+  //         price: tripPrice.price,
+  //       );
+  //     case "FOREIGN":
+  //       return ParticipantCategory(
+  //         customerType: "FOREIGN",
+  //         nationality: "WNA",
+  //         ageGroup: "Dewasa",
+  //         price: tripPrice.price,
+  //       );
+  //     case "FOREIGNCHILD":
+  //       return ParticipantCategory(
+  //         customerType: "FOREIGNCHILD",
+  //         nationality: "WNA",
+  //         ageGroup: "Anak-Anak (0-2 Thn)",
+  //         price: tripPrice.price,
+  //       );
+  //     default:
+  //       return null;
+  //   }
+  // }
 }
 
 class ParticipantDataModal extends StatefulWidget {
@@ -95,12 +95,34 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
   //* Add selected category state
   ParticipantCategory? selectedNationality;
 
-  //* Build category lists dynamically from trip.tripPrices.
+  //* Statically define categories
   List<ParticipantCategory> get _allCategories {
-    return widget.trip.tripPrices
-        .map((tp) => ParticipantCategory.fromTripPrice(tp))
-        .whereType<ParticipantCategory>()
-        .toList();
+    return [
+      ParticipantCategory(
+        customerType: "ADULT",
+        nationality: "WNI",
+        ageGroup: "Dewasa",
+        price: widget.price,
+      ),
+      ParticipantCategory(
+        customerType: "CHILD",
+        nationality: "WNI",
+        ageGroup: "Anak-Anak (0-2 Thn)",
+        price: 0,
+      ),
+      ParticipantCategory(
+        customerType: "FOREIGN",
+        nationality: "WNA",
+        ageGroup: "Dewasa",
+        price: 0,
+      ),
+      ParticipantCategory(
+        customerType: "FOREIGNCHILD",
+        nationality: "WNA",
+        ageGroup: "Anak-Anak (0-2 Thn)",
+        price: 0,
+      ),
+    ];
   }
  
   List<ParticipantCategory> get _wniCategories =>

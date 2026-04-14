@@ -613,7 +613,9 @@ class _OTPVerificationModalState extends State<OTPVerificationModal> {
                       ),
               ),
             ),
-            const SizedBox(height: 16),
+            
+            //* Keyboard safe spacing
+            SizedBox(height: MediaQuery.of(context).viewInsets.bottom),
           ],
         ),
       ),

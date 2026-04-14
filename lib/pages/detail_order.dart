@@ -201,6 +201,7 @@ class _DetailOrderState extends State<DetailOrder> {
         initialData: index < participants.length ? participants[index] : null,
         destination: widget.trip.destinations.first,
         trip: widget.trip,
+        price: widget.trip.price,
         onSave: (_) {},
       ),
     );
@@ -458,6 +459,7 @@ class _DetailOrderState extends State<DetailOrder> {
   @override
   Widget build(BuildContext context) {
     final trip = widget.trip;
+    final int resolvedPrice = resolveUnitPrice(trip, widget.selectedDate);
     final hasImage = trip.images.isNotEmpty && trip.images.first.url.isNotEmpty;
 
     return PopScope(
@@ -597,6 +599,7 @@ class _DetailOrderState extends State<DetailOrder> {
                                 },
                                 destination: trip.destinations.first,
                                 trip: trip,
+                                price: resolvedPrice,
                               ),
                             );
                           },

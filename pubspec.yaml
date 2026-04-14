@@ -67,6 +67,7 @@ dependencies:
   firebase_app_installations: ^0.3.3
   facebook_app_events: ^0.26.0
   app_tracking_transparency: ^2.0.4
+  firebase_analytics: ^11.0.0
 
 dev_dependencies:
   flutter_launcher_icons: ^0.13.1
@@ -102,6 +103,7 @@ flutter:
   - .env
   - assets/splash.png
   - assets/admin_chat.webp
+  - assets/affiliate_banner.webp
   - assets/akulaku.webp
   - assets/astrapay.webp
   - assets/bjb.svg.webp
@@ -112,6 +114,7 @@ flutter:
   - assets/camera.webp
   - assets/card_promo.webp
   - assets/cimb.webp
+  - assets/coming_soon.webp
   - assets/bca.webp
   - assets/bni.webp
   - assets/bri.webp
@@ -147,6 +150,7 @@ flutter:
   - assets/icons/icon_promo.png
   - assets/icons/icon_banner_promo.png
   - assets/icons/icon_tb.png
+  - assets/icons/icon_crown.webp
   - assets/bg_family_community.png
   - assets/banner_form_family_community.png
   - assets/banner_private.webp

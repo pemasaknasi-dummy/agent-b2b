@@ -102,7 +102,7 @@ class _ParticipantDataState extends State<ParticipantData> {
     final String name = p["name"] ?? "-";
     final String email = p["email"] ?? "-";
     final String phone = _formatPhone(p["phone"]?.toString() ?? "-");
-    final String category = _buildCategory(p);
+    // final String category = _buildCategory(p);
     final String meetingPoint = _extractMeetingPointName(
         p["meetingPoint"]?.toString() ?? "-");
  
@@ -170,8 +170,8 @@ class _ParticipantDataState extends State<ParticipantData> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _infoCell(Icons.flag_circle_outlined, category),
-                    const SizedBox(height: 6),
+                    // _infoCell(Icons.flag_circle_outlined, category),
+                    // const SizedBox(height: 6),
                     _infoCell(Icons.location_on_outlined, meetingPoint),
                   ],
                 ),
@@ -199,15 +199,15 @@ class _ParticipantDataState extends State<ParticipantData> {
     );
   }
  
-  String _buildCategory(Map<String, dynamic> p) {
-    final ageGroup = p["ageGroup"]?.toString();
-    final nationality = p["nationality"]?.toString();
-    if (ageGroup != null && nationality != null) {
-      return "$ageGroup ($nationality)";
-    }
-    if (ageGroup != null) return ageGroup;
-    return "-";
-  }
+  // String _buildCategory(Map<String, dynamic> p) {
+  //   final ageGroup = p["ageGroup"]?.toString();
+  //   final nationality = p["nationality"]?.toString();
+  //   if (ageGroup != null && nationality != null) {
+  //     return "$ageGroup ($nationality)";
+  //   }
+  //   if (ageGroup != null) return ageGroup;
+  //   return "-";
+  // }
  
   String _extractMeetingPointName(String raw) {
     if (raw == "-" || raw.isEmpty) return "-";

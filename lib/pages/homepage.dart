@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:travel_buddies_apps/pages/feedback.dart';
 import 'package:travel_buddies_apps/pages/private_trip.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/widgets/category_cards.dart';
@@ -19,7 +20,7 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  int _selectedIndex = 0;
+  final int _selectedIndex = 0;
   int? _userId;
   String? token;
   bool isLoading = true;
@@ -28,13 +29,13 @@ class _HomePageState extends State<HomePage> {
 
   late final List<Widget> pages;
 
+  List<dynamic> _pendingFeedbacks = [];
+
   Future<void> _fetchData() async {
     await ApiService.get("/categories");
     
     final prefs = await SharedPreferences.getInstance();
     _userId = prefs.getInt("userId");
-
-    // TODO: for debugging get Token
     token = prefs.getString("auth_token");
 
     if (_userId == null) {
@@ -43,6 +44,12 @@ class _HomePageState extends State<HomePage> {
       });
       return;
     }
+
+    final pending = await ApiService.getPendingFeedbacks();
+
+    setState(() {
+      _pendingFeedbacks = pending;
+    });
 
     setState(() {
       isLoading = false;
@@ -134,58 +141,15 @@ class _HomePageState extends State<HomePage> {
           ),
 
           //* Feedback
-          // SliverToBoxAdapter(
-          //   child: isLoading ? const SkeletonBox(width: 100, height: 50) : Container(
-          //     margin: const EdgeInsets.all(16),
-          //     padding: const EdgeInsets.all(10),
-          //     decoration: BoxDecoration(
-          //       borderRadius: BorderRadius.circular(8),
-          //       image: const DecorationImage(
-          //         image: AssetImage("assets/bg_feedback.webp"),
-          //         fit: BoxFit.cover,
-          //       ),
-          //     ),
-          //     child: Row(
-          //       crossAxisAlignment: CrossAxisAlignment.center,
-          //       children: [
-          //         SizedBox(
-          //           width: 230,
-          //           child: Column(
-          //             crossAxisAlignment: CrossAxisAlignment.start,
-          //             children: [
-          //               const Text(
-          //                 "Ceritakan Pengalamanmu",
-          //                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-          //               ),
-          //               const Text(
-          //                 "Bagikan feedback perjalananmu dan dapatkan dokumentasi foto liburan spesial dari Travelbuddies.",
-          //                 style: TextStyle(fontSize: 10),
-          //               ),
-          //               const SizedBox(height: 8),
-          //               ElevatedButton(
-          //                 style: ElevatedButton.styleFrom(
-          //                   backgroundColor: Colors.blue,
-          //                   foregroundColor: Colors.white,
-          //                   shape: RoundedRectangleBorder(
-          //                     borderRadius: BorderRadius.circular(8),
-          //                   ),
-          //                   padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 24),
-          //                 ),
-          //                 onPressed: () => Navigator.pushNamed(context, "feedback"),
-          //                 child: const Text(
-          //                   "Isi Feedback",
-          //                   style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
-          //                 ),
-          //               )
-          //             ],
-          //           ),
-          //         ),
-          //         const SizedBox(width: 5),
-          //         Image.asset("assets/camera.webp"),
-          //       ],
-          //     ),
-          //   ),
-          // ),
+          if (_userId != null && _pendingFeedbacks.isNotEmpty)
+            SliverToBoxAdapter(
+              child: isLoading
+                  ? const SkeletonBox(width: 100, height: 120)
+                  : _FeedbackBanner(
+                      booking: _pendingFeedbacks.first,
+                      onSubmitted: _fetchData,
+                    ),
+            ),
 
           //* Categories
           SliverToBoxAdapter(child: isLoading ? const CategoryCardsSkeleton() : CategoryCards()),
@@ -261,6 +225,112 @@ class _HomePageState extends State<HomePage> {
       ),
 
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+    );
+  }
+}
+
+class _FeedbackBanner extends StatelessWidget {
+  final Map booking;
+  final VoidCallback onSubmitted;
+
+  const _FeedbackBanner({
+    required this.booking,
+    required this.onSubmitted,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final Map<String, dynamic> trip = booking["trip"];
+    final title = trip["title"]?.toString() ?? "";
+    final tripType = trip["type"]?.toString() ?? "";
+    final bookingId = booking["bookingId"];
+    debugPrint("booking ID: $bookingId");
+    final date = DateTime.parse(
+      booking["tripDate"]["date"],
+    );
+
+    return Container(
+      margin: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        image: const DecorationImage(
+          image: AssetImage("assets/bg_feedback.webp"),
+          fit: BoxFit.cover,
+        ),
+      ),
+      child: Row(
+        children: [
+          /// LEFT CONTENT
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  "Ceritakan Pengalamanmu",
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+
+                const SizedBox(height: 5),
+
+                const Text(
+                  "Bagikan feedback perjalananmu dan dapatkan dokumentasi foto liburan spesial dari Travelbuddies.",
+                  style: TextStyle(
+                    fontSize: 11,
+                  ),
+                ),
+
+                const SizedBox(height: 10),
+
+                SizedBox(
+                  height: 40,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xff1E88E5),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    onPressed: () async {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => FeedBack(
+                            trip: trip,
+                            bookingId: bookingId,
+                            tripTitle: title,
+                            tripType: tripType,
+                            date: date,
+                          ),
+                        ),
+                      );
+                    },
+                    child: const Text(
+                      "Isi Feedback",
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(width: 10),
+
+          /// RIGHT IMAGE
+          Image.asset(
+            "assets/camera.webp",
+            height: 80,
+          ),
+        ],
+      ),
     );
   }
 }

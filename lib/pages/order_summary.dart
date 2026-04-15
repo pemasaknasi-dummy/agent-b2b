@@ -630,7 +630,7 @@ class _OrderSummaryState extends State<OrderSummary> {
                       }
                     },
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
                       decoration: BoxDecoration(
                         border: Border.all(color: Colors.grey.shade300),
                         borderRadius: BorderRadius.circular(10),
@@ -641,11 +641,11 @@ class _OrderSummaryState extends State<OrderSummary> {
                           Row(
                             children: [
                               Image.asset(
-                                selectedPayment?["icon"] ?? "assets/icons/icon_wallet.webp", height: 22,
+                                selectedPayment?["icon"] ?? "assets/icons/icon_wallet.webp", height: 20,
                               ),
                               SizedBox(width: 10),
                               Text(
-                                selectedPayment?["name"] ?? "Pilih Metode Pembayaran", style: TextStyle(fontSize: 15),
+                                selectedPayment?["name"] ?? "Pilih Metode Pembayaran",
                               ),
                             ],
                           ),

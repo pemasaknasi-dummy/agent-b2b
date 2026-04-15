@@ -847,9 +847,9 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
             Image.asset("assets/icons/icon_promo.png", height: 30),
             const SizedBox(width: 12),
             const Text(
-              'Promo Tersedia',
+              'Promo',
               style: TextStyle(
-                fontSize: 18,
+                fontSize: 16,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -894,7 +894,7 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
               Image.asset("assets/icons/icon_promo.png", height: 30),
               const SizedBox(width: 12),
               const Text(
-                'Promo Tersedia',
+                'Promo',
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
@@ -911,32 +911,7 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
 
           //* Promo List
           if (_promos.isEmpty && _selectedCodePromo == null)
-            Container(
-              padding: const EdgeInsets.all(32),
-              decoration: BoxDecoration(
-                color: Colors.grey.shade50,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Center(
-                child: Column(
-                  children: [
-                    Icon(
-                      Icons.percent,
-                      size: 48,
-                      color: Colors.grey.shade400,
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      'Tidak ada promo tersedia',
-                      style: TextStyle(
-                        color: Colors.grey.shade600,
-                        fontSize: 14,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            )
+            SizedBox.shrink()
           else
             Column(
               children: promosToShow.map((promo) => _buildPromoItem(promo)).toList(),
@@ -977,86 +952,95 @@ class _ApplicablePromoCardState extends State<ApplicablePromoCard> {
 
           //* Cek Promo Lainnya Button
           if (_promos.isNotEmpty || _promos.isEmpty) ...[
-            const SizedBox(height: 8),
-            IgnorePointer(
-              ignoring: widget.isCodePromoDisabled,
-              child: Opacity(
-                opacity: widget.isCodePromoDisabled ? 0.5 : 1.0,
-                child: InkWell(
-                  onTap: () async {
-                    final result = await Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => PromoPage(
-                          showAppBar: true,
-                          tripId: widget.tripId,
-                          date: widget.date,
-                          participantCount: widget.participantCount,
-                          tripDateId: widget.tripDateId,
-                        ),
-                      ),
-                    );
-                    
-                    //* Handle result from PromoPage (code promo)
-                    if (result != null && result is Map<String, dynamic>) {
-                      // Store the selected code promo
-                      setState(() {
-                        _selectedCodePromo = result;
-                        _selectedPromoId = result['id'] as int?;
-                      });
-                      
-                      // Notify parent
-                      widget.onCodePromoSelected?.call(result);
-                    }
-                  },
-                  child: Container(
-                    width: double.infinity,
-                    height: 56,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.orange.withOpacity(0.3),
-                          blurRadius: 8,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(6),
-                      child: Stack(
-                        children: [
-                          // Background Image
-                          Positioned.fill(
-                            child: Image.asset(
-                              'assets/bg_btn_promo.webp',
-                              fit: BoxFit.cover,
+            // const SizedBox(height: 8),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 0),
+              child: ClipRRect(
+                borderRadius: const BorderRadius.only(
+                  bottomLeft: Radius.circular(16),  // match outer card radius
+                  bottomRight: Radius.circular(16),
+                ),
+                child: IgnorePointer(
+                  ignoring: widget.isCodePromoDisabled,
+                  child: Opacity(
+                    opacity: widget.isCodePromoDisabled ? 0.5 : 1.0,
+                    child: InkWell(
+                      onTap: () async {
+                        final result = await Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => PromoPage(
+                              showAppBar: true,
+                              tripId: widget.tripId,
+                              date: widget.date,
+                              participantCount: widget.participantCount,
+                              tripDateId: widget.tripDateId,
                             ),
                           ),
-                          // Content
-                          Center(
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 16),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: const [
-                                  Text(
-                                    'Cek Promo Lainnya',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  Icon(
-                                    Icons.chevron_right,
-                                    color: Colors.white,
-                                    size: 30,
-                                  ),
-                                ],
+                        );
+                        
+                        //* Handle result from PromoPage (code promo)
+                        if (result != null && result is Map<String, dynamic>) {
+                          // Store the selected code promo
+                          setState(() {
+                            _selectedCodePromo = result;
+                            _selectedPromoId = result['id'] as int?;
+                          });
+                          
+                          // Notify parent
+                          widget.onCodePromoSelected?.call(result);
+                        }
+                      },
+                      child: Container(
+                        width: double.infinity,
+                        height: 56,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.orange.withOpacity(0.3),
+                              blurRadius: 8,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(6),
+                          child: Stack(
+                            children: [
+                              // Background Image
+                              Positioned.fill(
+                                child: Image.asset(
+                                  'assets/bg_btn_promo.webp',
+                                  fit: BoxFit.cover,
+                                ),
                               ),
-                            ),
+                              // Content
+                              Center(
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: const [
+                                      Text(
+                                        'Cek Promo Lainnya',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                      Icon(
+                                        Icons.chevron_right,
+                                        color: Colors.white,
+                                        size: 30,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
                     ),
                   ),

@@ -244,7 +244,6 @@ class _FeedbackBanner extends StatelessWidget {
     final title = trip["title"]?.toString() ?? "";
     final tripType = trip["type"]?.toString() ?? "";
     final bookingId = booking["bookingId"];
-    debugPrint("booking ID: $bookingId");
     final date = DateTime.parse(
       booking["tripDate"]["date"],
     );

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:travel_buddies_apps/pages/feedback_gate.dart';
 import 'package:travel_buddies_apps/services/facebook_tracking_service.dart';
 import 'package:travel_buddies_apps/services/force_update_service.dart';
 import 'package:travel_buddies_apps/widgets/force_update_dialog.dart';
@@ -98,7 +99,10 @@ class _SplashScreenState extends State<SplashScreen> {
 
   Future<void> _navigate() async {
     if (!mounted || _isDisposed) return;
-    Navigator.pushReplacementNamed(context, "/");
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (_) => const FeedbackGate()),
+    );
   }
 
   Future<void> _initApp() async {

@@ -4,11 +4,13 @@ import 'package:flutter/material.dart';
 class NavBarXIcon extends StatelessWidget implements PreferredSizeWidget {
   final String title;
   final bool showBack;
+  final VoidCallback? onClose;
 
   const NavBarXIcon({
     super.key,
     required this.title,
-    this.showBack = true
+    this.showBack = true,
+    this.onClose,
   });
 
   @override
@@ -25,7 +27,7 @@ class NavBarXIcon extends StatelessWidget implements PreferredSizeWidget {
       leading: showBack
           ? IconButton(
               icon: const Icon(CupertinoIcons.clear, color: Colors.black, size: 20),
-              onPressed: () => Navigator.pushNamed(context, "/"),
+              onPressed: onClose ?? () => Navigator.of(context).pop(),
             )
           : null,
     );

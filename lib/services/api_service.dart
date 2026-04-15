@@ -312,6 +312,28 @@ class ApiService {
     }
   }
 
+  //* GET all pending feedbacks
+  static Future<List<dynamic>> getAllPendingFeedbacks() async {
+    try {
+      await _ensureTokenValid();
+      final token = await _getAccessToken();
+      final url = Uri.parse("$baseUrl/feedbacks/pending");
+
+      final response = await http.get(url, headers: _headers(token));
+
+      if (response.statusCode == 200) {
+        final body = jsonDecode(response.body);
+
+        return body["items"] ?? [];
+      }
+
+      return [];
+    } catch (e) {
+      debugPrint("Error fetching pending feedbacks");
+      return [];
+    }
+  }
+
   //* GET pending feedbacks (bookings that need feedback)
   static Future<List<dynamic>> getPendingFeedbacks() async {
     try {

@@ -10,6 +10,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
+import 'package:travel_buddies_apps/services/analytics_service.dart';
 
 class Register extends StatefulWidget {
   const Register({super.key});
@@ -145,6 +146,7 @@ class _RegisterPageState extends State<Register> {
             "registrationToken": registrationToken,
           },
         );
+        AnalyticsService.logSignUp();
         _showMessage("Registrasi berhasil", success: true);
       } else {
         final error = jsonDecode(response.body);

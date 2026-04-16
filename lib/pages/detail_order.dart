@@ -11,6 +11,7 @@ import 'package:travel_buddies_apps/widgets/modals/participant_data_modal.dart';
 import 'package:travel_buddies_apps/widgets/nav_bar.dart';
 import 'package:travel_buddies_apps/widgets/order_bottom_bar.dart';
 import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
+import 'package:travel_buddies_apps/services/analytics_service.dart';
 
 class DetailOrder extends StatefulWidget {
   final Trip trip;
@@ -1112,6 +1113,8 @@ class _DetailOrderState extends State<DetailOrder> {
                           "isPemesan": p["isPemesan"] ?? false,
                         })
                     .toList();
+
+                AnalyticsService.logClickKonfirmasiPemesanan();
 
                 Navigator.push(
                   context,

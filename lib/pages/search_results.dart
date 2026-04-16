@@ -4,6 +4,7 @@ import 'package:travel_buddies_apps/helpers/responsive_helper.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/widgets/nav_bar.dart';
 import 'package:travel_buddies_apps/widgets/trip_card.dart';
+import 'package:travel_buddies_apps/services/analytics_service.dart';
 
 class SearchResults extends StatefulWidget {
   final String? query;
@@ -76,6 +77,8 @@ class _SearchResultsState extends State<SearchResults> {
     } else {
       _fetchTrips(loadMore: false);
     }
+    
+    AnalyticsService.logViewOpenTrip();
   }
 
   @override

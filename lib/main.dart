@@ -23,6 +23,7 @@ import 'package:travel_buddies_apps/screens/splash_screen.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/services/notification_service.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
+import 'package:travel_buddies_apps/services/analytics_service.dart';
 
 //* Add global navigator key
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -65,6 +66,8 @@ void main() async {
     NotificationService.instance.setNavigatorKey(navigatorKey);
     await NotificationService.instance.initialize();
     
+    AnalyticsService.logAppOpen();
+
     runApp(const TravelBuddiesApp());
     
     WidgetsBinding.instance.addPostFrameCallback((_) {

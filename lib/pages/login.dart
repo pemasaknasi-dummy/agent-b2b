@@ -11,6 +11,7 @@ import 'package:travel_buddies_apps/models/trip.dart';
 import 'package:travel_buddies_apps/pages/detail_order.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/services/order_cache_service.dart';
+import 'package:travel_buddies_apps/services/analytics_service.dart';
 
 class Login extends StatefulWidget {
   const Login({super.key});
@@ -182,6 +183,7 @@ class _LoginPageState extends State<Login> {
             debugPrint("userId not found in response: ${data["data"]}");
           }
 
+          AnalyticsService.logLogin(method: 'email');
           _showMessage("Login berhasil!", success: true);
           
           //* Fetch and save FCM Token
@@ -257,6 +259,7 @@ class _LoginPageState extends State<Login> {
             debugPrint("userId not found in response: ${data["data"]}");
           }
 
+          AnalyticsService.logLogin(method: isApple ? "apple" : "google");
           _showMessage("Login berhasil!", success: true);
           
           //* Fetch and save FCM Token

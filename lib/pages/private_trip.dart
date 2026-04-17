@@ -1,9 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:travel_buddies_apps/helpers/responsive_helper.dart';
+import 'package:travel_buddies_apps/services/analytics_service.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
-class PrivateTrip extends StatelessWidget {
+class PrivateTrip extends StatefulWidget {
   const PrivateTrip({super.key});
+
+  @override
+  State<PrivateTrip> createState() => _PrivateTripState();
+}
+
+class _PrivateTripState extends State<PrivateTrip> {
+  @override
+  void initState() {
+    super.initState();
+    AnalyticsService.logViewPrivateTrip();
+  }
 
   @override
   Widget build(BuildContext context) {

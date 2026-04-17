@@ -18,6 +18,7 @@ import 'package:travel_buddies_apps/widgets/order_summary_bottom_bar.dart';
 import 'package:travel_buddies_apps/widgets/participant_data.dart';
 import 'package:travel_buddies_apps/widgets/skeleton_loader.dart'
     show SkeletonOrderSummary, SkeletonOrderSummaryBottomBar;
+import 'package:travel_buddies_apps/services/analytics_service.dart';
 
 class OrderSummary extends StatefulWidget {
   final Trip trip;
@@ -357,8 +358,9 @@ class _OrderSummaryState extends State<OrderSummary> {
         "paymentMethod": selectedPayment?["id"],
       };
 
-      debugPrint("Sending booking payload:");
       debugPrint(const JsonEncoder.withIndent('  ').convert(payload));
+      
+      AnalyticsService.logClickKonfirmasiPembayaran();
 
       final result = await ApiService.createBooking(widget.trip.id, payload);
       if (result == null || result["error"] != null) {
@@ -372,6 +374,12 @@ class _OrderSummaryState extends State<OrderSummary> {
         _showMessage("Tidak ada link pembayaran");
         return;
       }
+      
+      AnalyticsService.logPurchase(
+        transactionId: result["bookingCode"] ?? result["id"]?.toString() ?? "unknown",
+        value: (result["payment"]?["amount"] as num?)?.toDouble() ?? serverTotalAmount.toDouble(),
+        currency: "IDR",
+      );
 
       //* Navigate to in-app WebView
       final success = await Navigator.push(

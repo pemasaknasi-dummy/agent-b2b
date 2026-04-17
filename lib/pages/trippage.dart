@@ -5,6 +5,7 @@ import 'package:travel_buddies_apps/helpers/formatter.dart';
 import 'package:travel_buddies_apps/pages/detail_trippage.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
+import 'package:travel_buddies_apps/services/analytics_service.dart';
 
 class TripPage extends StatefulWidget {
   const TripPage({super.key});
@@ -39,6 +40,8 @@ class _TripPageState extends State<TripPage> {
         _fetchMore();
       }
     });
+    
+    AnalyticsService.logViewTripHistory();
   }
 
   @override

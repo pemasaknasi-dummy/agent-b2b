@@ -15,6 +15,7 @@ import 'package:travel_buddies_apps/widgets/itinerary.dart';
 import 'package:travel_buddies_apps/widgets/modals/calendar_modal.dart';
 import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
 import 'package:travel_buddies_apps/helpers/smart_link.dart';
+import 'package:travel_buddies_apps/services/analytics_service.dart';
 
 class DetailTrip extends StatefulWidget {
   final int? tripId;
@@ -161,6 +162,7 @@ class _DetailTripState extends State<DetailTrip> {
       selectedDate = date;
     });
     _fetchSummaryPrice(date.id);
+    AnalyticsService.logClickPilihJadwal();
   }
 
   @override
@@ -189,7 +191,12 @@ class _DetailTripState extends State<DetailTrip> {
             : null;
 
         if (data is Map<String, dynamic>) {
-          return Trip.fromJson(data);
+          final trip = Trip.fromJson(data);
+          AnalyticsService.logViewDestination(
+            destinationId: trip.id,
+            destinationName: trip.title,
+          );
+          return trip;
         } else {
           throw Exception("Unexpected JSON structure: $decoded");
         }

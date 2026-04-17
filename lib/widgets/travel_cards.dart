@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:travel_buddies_apps/helpers/responsive_helper.dart';
 import 'package:travel_buddies_apps/pages/search_results.dart';
 import 'package:travel_buddies_apps/widgets/trip_card.dart';
+import 'package:travel_buddies_apps/services/analytics_service.dart';
 
 class TravelCards extends StatefulWidget {
   final String title;
@@ -57,6 +58,12 @@ class _TravelCardsState extends State<TravelCards> {
   void initState() {
     super.initState();
     _tripsFuture = fetchTrips();
+    
+    if (widget.filterSection == "popular") {
+      AnalyticsService.logViewPopularDestination();
+    } else if (widget.filterSection == "recommended") {
+      AnalyticsService.logViewRecommendationDestination();
+    }
   }
 
   @override

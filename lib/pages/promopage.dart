@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:travel_buddies_apps/helpers/formatter.dart';
 import 'package:travel_buddies_apps/models/discount_type.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
+import 'package:travel_buddies_apps/services/analytics_service.dart';
 
 class PromoPage extends StatefulWidget {
   final bool showAppBar;
@@ -60,6 +61,8 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
         _currentTabIndex = _tabController.index;
       });
     });
+    
+    AnalyticsService.logViewPromo();
 
     if (widget.showAppBar && widget.tripId != null && widget.date != null) {
       _loadAllPromosWithParams(); // For search view

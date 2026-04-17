@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:travel_buddies_apps/widgets/affiliate_home.dart';
+import 'package:travel_buddies_apps/pages/affiliate_home.dart';
 
 class AffiliateRegistration extends StatefulWidget {
   const AffiliateRegistration({super.key});

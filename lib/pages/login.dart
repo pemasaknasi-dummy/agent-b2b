@@ -183,7 +183,7 @@ class _LoginPageState extends State<Login> {
             debugPrint("userId not found in response: ${data["data"]}");
           }
 
-          AnalyticsService.logLogin();
+          AnalyticsService.logLogin(method: 'email');
           _showMessage("Login berhasil!", success: true);
           
           //* Fetch and save FCM Token
@@ -259,7 +259,7 @@ class _LoginPageState extends State<Login> {
             debugPrint("userId not found in response: ${data["data"]}");
           }
 
-          AnalyticsService.logLogin();
+          AnalyticsService.logLogin(method: isApple ? "apple" : "google");
           _showMessage("Login berhasil!", success: true);
           
           //* Fetch and save FCM Token

@@ -32,7 +32,6 @@ class _FeedbackGateState extends State<FeedbackGate> {
     }
 
     final List<dynamic> feedback = await ApiService.getAllPendingFeedbacks();
-    debugPrint("All Feedback: $feedback");
 
     if (!mounted) return;
 

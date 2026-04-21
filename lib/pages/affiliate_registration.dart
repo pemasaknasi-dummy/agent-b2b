@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:travel_buddies_apps/widgets/affiliate_home.dart';
+import 'package:travel_buddies_apps/pages/affiliate_home.dart';
 
 class AffiliateRegistration extends StatefulWidget {
   const AffiliateRegistration({super.key});
@@ -12,14 +12,30 @@ class AffiliateRegistration extends StatefulWidget {
 class _AffiliateRegistrationState extends State<AffiliateRegistration> {
   final _formKey = GlobalKey<FormState>();
 
+  final TextEditingController _nameController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _followerController = TextEditingController();
 
   String? _selectedSocialMedia;
-  String? _selectedFollower;
+  String? _selectedFollowers;
+  String? _selectedNiche;
+  String? _selectedAvgViews;
+  String? _selectedAvgEngagement;
   bool _agreedToTerms = false;
   bool _isLoading = false;
+
+  bool _isValidPhone(String phone) {
+    return RegExp(r'^\d{10,13}$').hasMatch(phone);
+  }
+
+  bool _isValidEmail(String email) {
+    final emailRegex = RegExp(
+      r'^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$',
+    );
+
+    return emailRegex.hasMatch(email);
+  }
 
   final List<String> _socialMediaOptions = [
     "Instagram",
@@ -39,11 +55,39 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
     "> 100.000",
   ];
 
+  final List<String> _nicheOptions = [
+    "< 1.000",
+    "1.000 – 10.000",
+    "10.000 – 50.000",
+    "50.000 – 100.000",
+    "> 100.000",
+  ];
+
+  final List<String> _avgViewOptions = [
+    "< 1.000",
+    "1.000 – 10.000",
+    "10.000 – 50.000",
+    "50.000 – 100.000",
+    "> 100.000",
+  ];
+
+  final List<String> _avgEngagementOptions = [
+    "< 1.000",
+    "1.000 – 10.000",
+    "10.000 – 50.000",
+    "50.000 – 100.000",
+    "> 100.000",
+  ];
+
   bool get _isFormValid =>
-      _emailController.text.isNotEmpty &&
-      _phoneController.text.isNotEmpty &&
+      _nameController.text.isNotEmpty &&
+      _isValidEmail(_emailController.text) &&
+      _isValidPhone(_phoneController.text) &&
       _selectedSocialMedia != null &&
-      _selectedFollower != null &&
+      _selectedFollowers != null &&
+      _selectedNiche != null &&
+      _selectedAvgViews != null &&
+      _selectedAvgEngagement != null &&
       _agreedToTerms;
 
   @override
@@ -119,23 +163,33 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
                 "Yuk isi form di bawah ini untuk bergabung sebagai Affiliate Travel Buddies.\nSetelah disetujui, kamu akan mendapatkan link referral khusus yang bisa kamu bagikan ke teman, komunitas, atau audiens kamu.",
                 style: TextStyle(
                   fontSize: 14,
-                  color: Colors.grey.shade700,
+                  color: Colors.black87,
                   height: 1.6,
                 ),
               ),
               const SizedBox(height: 24),
 
-              //* Informasi Dasar card
               _buildCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    //* Informasi Dasar
                     const Text(
                       "Informasi Dasar",
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
                       ),
+                    ),
+                    const SizedBox(height: 18),
+
+                    //* Name
+                    _buildFieldLabel("Nama Lengkap"),
+                    const SizedBox(height: 6),
+                    _buildTextField(
+                      controller: _nameController,
+                      hint: "John Doe",
+                      onChanged: (_) => setState(() {}),
                     ),
                     const SizedBox(height: 18),
 
@@ -146,14 +200,15 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
                       controller: _emailController,
                       hint: "johndoe@gmail.com",
                       keyboardType: TextInputType.emailAddress,
+                      isEmail: true,
                       onChanged: (_) => setState(() {}),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      "Gunakan alamat email sesuai di aplikasi jika kamu sudah terdaftar di aplikasi travel buddies",
+                      "Gunakan alamat email sesuai di aplikasi jika kamu sudah terdaftar di aplikasi Travel Buddies",
                       style: TextStyle(
                         fontSize: 12,
-                        color: Colors.grey.shade600,
+                        color: Colors.black87,
                         height: 1.5,
                       ),
                     ),
@@ -164,25 +219,18 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
                     const SizedBox(height: 6),
                     _buildTextField(
                       controller: _phoneController,
-                      hint: "Masukan nomor whatsapp",
+                      hint: "Masukkan nomor whatsapp",
                       keyboardType: TextInputType.phone,
+                      isPhone: true,
                       inputFormatters: [
                         FilteringTextInputFormatter.digitsOnly,
-                        LengthLimitingTextInputFormatter(15),
+                        LengthLimitingTextInputFormatter(13),
                       ],
                       onChanged: (_) => setState(() {}),
                     ),
-                  ],
-                ),
-              ),
+                    const SizedBox(height: 22),
 
-              const SizedBox(height: 16),
-
-              //* Akun Media Sosial card
-              _buildCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+                    //* Social Media
                     const Text(
                       "Akun Media Sosial",
                       style: TextStyle(
@@ -204,111 +252,131 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
                     ),
                     const SizedBox(height: 18),
 
-                    //* Follower count
-                    _buildFieldLabel("Jumlah Follower", required: true),
+                    //* Followers count
+                    _buildFieldLabel("Jumlah Followers", required: true),
                     const SizedBox(height: 6),
                     _buildDropdown(
                       hint: "Pilih salah satu",
-                      value: _selectedFollower,
+                      value: _selectedFollowers,
                       items: _followerOptions,
                       onChanged: (val) =>
-                          setState(() => _selectedFollower = val),
+                          setState(() => _selectedFollowers = val),
+                    ),
+                    const SizedBox(height: 18),
+
+                    //* Niche
+                    _buildFieldLabel("Niche", required: true),
+                    const SizedBox(height: 6),
+                    _buildDropdown(
+                      hint: "Pilih salah satu",
+                      value: _selectedNiche,
+                      items: _nicheOptions,
+                      onChanged: (val) =>
+                          setState(() => _selectedNiche = val),
+                    ),
+                    const SizedBox(height: 18),
+
+                    //* Average views
+                    _buildFieldLabel("Rata - Rata Views", required: true),
+                    const SizedBox(height: 6),
+                    _buildDropdown(
+                      hint: "Pilih salah satu",
+                      value: _selectedAvgViews,
+                      items: _avgViewOptions,
+                      onChanged: (val) =>
+                          setState(() => _selectedAvgViews = val),
+                    ),
+                    const SizedBox(height: 18),
+
+                    //* Average engagement
+                    _buildFieldLabel("Rata - Rata Engagement", required: true),
+                    const SizedBox(height: 6),
+                    _buildDropdown(
+                      hint: "Pilih salah satu",
+                      value: _selectedAvgEngagement,
+                      items: _avgEngagementOptions,
+                      onChanged: (val) =>
+                          setState(() => _selectedAvgEngagement = val),
+                    ),
+                    const SizedBox(height: 22),
+
+                    //* Terms checkbox
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: Checkbox(
+                            value: _agreedToTerms,
+                            onChanged: (val) =>
+                                setState(() => _agreedToTerms = val ?? false),
+                            activeColor: const Color(0xFF1A6FD4),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            side: BorderSide(color: Colors.grey.shade400),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () =>
+                                setState(() => _agreedToTerms = !_agreedToTerms),
+                            child: RichText(
+                              text: TextSpan(
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: Colors.grey.shade800,
+                                  height: 1.5,
+                                ),
+                                children: const [
+                                  TextSpan(text: "Saya setuju dengan Syarat dan Ketentuan dan Kebijakan Privasi"),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 24),
+
+                    //* Submit button
+                    SizedBox(
+                      width: double.infinity,
+                      height: 45,
+                      child: ElevatedButton(
+                        onPressed: _isFormValid ? _onSubmit : null,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF0096F3),
+                          disabledBackgroundColor: Colors.grey.shade300,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                        child: _isLoading
+                            ? const SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(
+                                  color: Colors.white,
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Text(
+                                "Daftar",
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
+                              ),
+                      ),
                     ),
                   ],
-                ),
-              ),
-
-              const SizedBox(height: 16),
-
-              //* Terms checkbox
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  SizedBox(
-                    width: 24,
-                    height: 24,
-                    child: Checkbox(
-                      value: _agreedToTerms,
-                      onChanged: (val) =>
-                          setState(() => _agreedToTerms = val ?? false),
-                      activeColor: const Color(0xFF1A6FD4),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      side: BorderSide(color: Colors.grey.shade400),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () =>
-                          setState(() => _agreedToTerms = !_agreedToTerms),
-                      child: RichText(
-                        text: TextSpan(
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: Colors.grey.shade800,
-                            height: 1.5,
-                          ),
-                          children: const [
-                            TextSpan(text: "Saya setuju dengan "),
-                            TextSpan(
-                              text: "Syarat dan Ketentuan",
-                              style: TextStyle(
-                                color: Color(0xFF1A6FD4),
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                            TextSpan(text: " dan "),
-                            TextSpan(
-                              text: "Kebijakan Privasi",
-                              style: TextStyle(
-                                color: Color(0xFF1A6FD4),
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 24),
-
-              //* Submit button
-              SizedBox(
-                width: double.infinity,
-                height: 45,
-                child: ElevatedButton(
-                  onPressed: _isFormValid ? _onSubmit : null,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF0096F3),
-                    disabledBackgroundColor: Colors.grey.shade300,
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  child: _isLoading
-                      ? const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(
-                            color: Colors.white,
-                            strokeWidth: 2,
-                          ),
-                        )
-                      : const Text(
-                          "Daftar",
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                        ),
                 ),
               ),
 
@@ -327,7 +395,7 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
                       TextSpan(
                         text: "travelbuddies",
                         style: TextStyle(
-                          color: Color(0xFF1A6FD4),
+                          color: Color(0xFF25A6DD),
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -384,7 +452,14 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
     TextInputType keyboardType = TextInputType.text,
     List<TextInputFormatter>? inputFormatters,
     void Function(String)? onChanged,
+    bool isEmail = false,
+    bool isPhone = false,
   }) {
+    final isInvalidEmail = isEmail && controller.text.isNotEmpty &&
+        !RegExp(r'^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$').hasMatch(controller.text);
+    final isInvalidPhone = isPhone && controller.text.isNotEmpty &&
+        !RegExp(r'^\d{10,13}$').hasMatch(controller.text);
+
     return TextField(
       controller: controller,
       keyboardType: keyboardType,
@@ -415,6 +490,11 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
           borderRadius: BorderRadius.circular(10),
           borderSide: const BorderSide(color: Color(0xFF1A6FD4)),
         ),
+        errorText: isInvalidEmail
+            ? "Format email tidak valid"
+            : isInvalidPhone
+                ? "Nomor handphone harus 10-13 digit"
+                : null,
       ),
     );
   }

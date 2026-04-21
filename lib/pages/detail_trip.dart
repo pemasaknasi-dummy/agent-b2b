@@ -761,7 +761,7 @@ class _DetailTripState extends State<DetailTrip> {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16.0),
                     child: const Text(
-                      "Fasilitas Include",
+                      "Include",
                       style: TextStyle(
                           fontSize: 16, fontWeight: FontWeight.bold),
                     ),
@@ -783,7 +783,7 @@ class _DetailTripState extends State<DetailTrip> {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16.0),
                     child: const Text(
-                      "Fasilitas Exclude",
+                      "Exclude",
                       style: TextStyle(
                           fontSize: 16, fontWeight: FontWeight.bold),
                     ),
@@ -971,9 +971,6 @@ class ListItem extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: Colors.grey.shade200,
-      ),
       child: Text(text),
     );
   }

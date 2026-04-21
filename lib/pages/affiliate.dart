@@ -62,90 +62,35 @@ class _AffiliateState extends State<Affiliate> {
       ),
       body: SingleChildScrollView(
         //* Empty state Affiliate Program
-        // padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-        // child: Column(
-        //   children: [
-        //     //* Hero Banner
-        //     Container(
-        //       width: double.infinity,
-        //       decoration: BoxDecoration(
-        //         color: Colors.white,
-        //         borderRadius: BorderRadius.circular(12),
-        //       ),
-        //       padding: const EdgeInsets.fromLTRB(24, 28, 24, 32),
-        //       child: Column(
-        //         children: [
-        //           //* Image Banner
-        //           Container(
-        //             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-        //             child: Image.asset(
-        //               "assets/coming_soon.webp", height: 250,
-        //             ),
-        //           ),
-        //           const SizedBox(height: 20),
-
-        //           //* Title
-        //           const Text(
-        //             "COMING SOON",
-        //             textAlign: TextAlign.center,
-        //             style: TextStyle(
-        //               color: Colors.black,
-        //               fontSize: 20,
-        //               fontWeight: FontWeight.bold,
-        //               height: 1.35,
-        //             ),
-        //           ),
-        //           const SizedBox(height: 12),
-
-        //           //* Subtitle
-        //           Text(
-        //             "Kami sedang membangun program afiliasi yang dirancang khusus content creator, dan komunitas. Dapatkan komisi dari setiap booking yang berasal dari rekomendasi Anda.",
-        //             textAlign: TextAlign.center,
-        //             style: TextStyle(
-        //               color: Colors.black,
-        //               height: 1.6,
-        //             ),
-        //           ),
-        //         ],
-        //       ),
-        //     ),
-        //   ],
-        // ),
-
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
         child: Column(
           children: [
             //* Hero Banner
             Container(
               width: double.infinity,
-              color: const Color(0xFF1A6FD4),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+              ),
               padding: const EdgeInsets.fromLTRB(24, 28, 24, 32),
               child: Column(
                 children: [
-                  //* Badge
+                  //* Image Banner
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFE8550A),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: const Text(
-                      "Affiliate Program",
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                      ),
+                    child: Image.asset(
+                      "assets/coming_soon.webp", height: 250,
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 20),
 
                   //* Title
                   const Text(
-                    "Bagikan Inspirasi Perjalanan, dan Nikmati Keuntungannya",
+                    "COMING SOON",
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 22,
+                      color: Colors.black,
+                      fontSize: 20,
                       fontWeight: FontWeight.bold,
                       height: 1.35,
                     ),
@@ -154,256 +99,311 @@ class _AffiliateState extends State<Affiliate> {
 
                   //* Subtitle
                   Text(
-                    "Bagikan pengalaman perjalanan luar biasa dan dapatkan komisi setiap kali seseorang memesan trip melalui link afiliasi kamu.",
+                    "Kami sedang membangun program afiliasi yang dirancang khusus content creator, dan komunitas. Dapatkan komisi dari setiap booking yang berasal dari rekomendasi Anda.",
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: Colors.white,
-                      height: 1.6,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-
-                  //* CTA Button
-                  ElevatedButton.icon(
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const AffiliateRegistration(),
-                        ),
-                      );
-                    },
-                    icon: const SizedBox.shrink(),
-                    label: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: const [
-                        Text(
-                          "Bergabung Sekarang",
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 14,
-                          ),
-                        ),
-                        SizedBox(width: 8),
-                        Icon(Icons.arrow_forward,
-                            color: Colors.white, size: 16),
-                      ],
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF25A6DD),
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 24, vertical: 10),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            //* Steps Section
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: Colors.white,
-              ),
-              child: Column(
-                children: [
-                  const Text(
-                    "Maksimalkan Pendapatanmu dengan Program Afiliasi Travel Buddies",
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      height: 1.4,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-
-                  //* Timeline steps
-                  _buildTimeline(steps: [
-                    _StepData(
-                      title: "Daftar",
-                      description:
-                          "Dapatkan info promo terbaru dan penawaran eksklusif dari kami.",
-                    ),
-                    _StepData(
-                      title: "Promosikan tautan affiliate",
-                      description:
-                          "Promosikan Produk Travel Buddies dengan mudah",
-                    ),
-                    _StepData(
-                      title: "Dapatkan Komisi",
-                      description:
-                          "Dapatkan reward untuk setiap pemesanan yang berhasil melalui link referral kamu.",
-                    ),
-                  ]),
-                ],
-              ),
-            ),
-
-            //* Why Join Section
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: Colors.white,
-              ),
-              child: Column(
-                children: [
-                  const Text(
-                    "Kenapa Gabung Program Afiliasi Travel Buddies?",
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      height: 1.4,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    "Baik kamu content creator, pemilik website, atau mengelola platform cashback, Program Afiliasi kami membantu kamu mendapatkan penghasilan lebih. Nikmati komisi kompetitif, keuntungan eksklusif, dan integrasi yang mudah.",
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 13,
                       color: Colors.black,
                       height: 1.6,
                     ),
                   ),
-                  const SizedBox(height: 20),
-
-                  _buildBenefitCard(
-                    icon: Icons.bar_chart_rounded,
-                    title: "Komisi Kompetitif",
-                    description:
-                        "Dapatkan hingga 10% komisi untuk setiap pemesanan trip yang berhasil melalui link afiliasi kamu.",
-                  ),
-                  const SizedBox(height: 12),
-                  _buildBenefitCard(
-                    icon: Icons.star_outline_rounded,
-                    title: "Keuntungan Eksklusif",
-                    description:
-                        "Akses promo spesial, penawaran early-bird, dan deal eksklusif khusus afiliasi.",
-                  ),
-                  const SizedBox(height: 12),
-                  _buildBenefitCard(
-                    icon: Icons.support_agent,
-                    title: "Dukungan Khusus",
-                    description:
-                        "Tim support afiliasi kami selalu siap membantu kamu memaksimalkan pendapatan.",
-                  ),
-                ],
-              ),
-            ),
-
-            //* Bottom CTA
-            Container(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
-              decoration: BoxDecoration(
-                color: Colors.white,
-              ),
-              child: SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: ElevatedButton(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const AffiliateRegistration(),
-                      ),
-                    );
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF25A6DD),
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    elevation: 0,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: const [
-                      Text(
-                        "Gabung Sekarang",
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      SizedBox(width: 8),
-                      Icon(Icons.arrow_forward,
-                          color: Colors.white, size: 18),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-
-            //* FAQ
-            Container(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 40),
-              decoration: BoxDecoration(
-                color: Colors.white,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    "Pertanyaan yang Sering Diajukan",
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    "Baik kamu content creator, pemilik website, atau mengelola platform cashback, Program Afiliasi kami membantu kamu mendapatkan penghasilan lebih. Nikmati komisi kompetitif, keuntungan eksklusif, dan integrasi yang mudah.",
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: Colors.grey.shade600,
-                      height: 1.6,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
- 
-                  //* FAQ cards
-                  ...List.generate(_faqs.length, (i) {
-                    final isExpanded = _expandedFaq.contains(i);
-                    return Container(
-                      margin: const EdgeInsets.only(bottom: 12),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.12),
-                            blurRadius: 8,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: _buildFaqCard(
-                        data: _faqs[i],
-                        isExpanded: isExpanded,
-                        onToggle: () => setState(() {
-                          if (isExpanded) {
-                            _expandedFaq.remove(i);
-                          } else {
-                            _expandedFaq.add(i);
-                          }
-                        }),
-                      ),
-                    );
-                  }),
                 ],
               ),
             ),
           ],
         ),
+
+        // child: Column(
+        //   children: [
+        //     //* Hero Banner
+        //     Container(
+        //       width: double.infinity,
+        //       color: const Color(0xFF1A6FD4),
+        //       padding: const EdgeInsets.fromLTRB(24, 28, 24, 32),
+        //       child: Column(
+        //         children: [
+        //           //* Badge
+        //           Container(
+        //             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+        //             decoration: BoxDecoration(
+        //               color: const Color(0xFFE8550A),
+        //               borderRadius: BorderRadius.circular(999),
+        //             ),
+        //             child: const Text(
+        //               "Affiliate Program",
+        //               style: TextStyle(
+        //                 color: Colors.white,
+        //                 fontSize: 12,
+        //                 fontWeight: FontWeight.w500,
+        //               ),
+        //             ),
+        //           ),
+        //           const SizedBox(height: 16),
+
+        //           //* Title
+        //           const Text(
+        //             "Bagikan Inspirasi Perjalanan, dan Nikmati Keuntungannya",
+        //             textAlign: TextAlign.center,
+        //             style: TextStyle(
+        //               color: Colors.white,
+        //               fontSize: 22,
+        //               fontWeight: FontWeight.bold,
+        //               height: 1.35,
+        //             ),
+        //           ),
+        //           const SizedBox(height: 12),
+
+        //           //* Subtitle
+        //           Text(
+        //             "Bagikan pengalaman perjalanan luar biasa dan dapatkan komisi setiap kali seseorang memesan trip melalui link afiliasi kamu.",
+        //             textAlign: TextAlign.center,
+        //             style: TextStyle(
+        //               color: Colors.white,
+        //               height: 1.6,
+        //             ),
+        //           ),
+        //           const SizedBox(height: 24),
+
+        //           //* CTA Button
+        //           ElevatedButton.icon(
+        //             onPressed: () {
+        //               Navigator.push(
+        //                 context,
+        //                 MaterialPageRoute(
+        //                   builder: (context) => const AffiliateRegistration(),
+        //                 ),
+        //               );
+        //             },
+        //             icon: const SizedBox.shrink(),
+        //             label: Row(
+        //               mainAxisSize: MainAxisSize.min,
+        //               children: const [
+        //                 Text(
+        //                   "Bergabung Sekarang",
+        //                   style: TextStyle(
+        //                     color: Colors.white,
+        //                     fontSize: 14,
+        //                   ),
+        //                 ),
+        //                 SizedBox(width: 8),
+        //                 Icon(Icons.arrow_forward,
+        //                     color: Colors.white, size: 16),
+        //               ],
+        //             ),
+        //             style: ElevatedButton.styleFrom(
+        //               backgroundColor: const Color(0xFF25A6DD),
+        //               foregroundColor: Colors.white,
+        //               shape: RoundedRectangleBorder(
+        //                 borderRadius: BorderRadius.circular(12),
+        //               ),
+        //               padding: const EdgeInsets.symmetric(
+        //                   horizontal: 24, vertical: 10),
+        //             ),
+        //           ),
+        //         ],
+        //       ),
+        //     ),
+
+        //     //* Steps Section
+        //     Container(
+        //       padding: const EdgeInsets.all(20),
+        //       decoration: BoxDecoration(
+        //         color: Colors.white,
+        //       ),
+        //       child: Column(
+        //         children: [
+        //           const Text(
+        //             "Maksimalkan Pendapatanmu dengan Program Afiliasi Travel Buddies",
+        //             textAlign: TextAlign.center,
+        //             style: TextStyle(
+        //               fontSize: 16,
+        //               fontWeight: FontWeight.bold,
+        //               height: 1.4,
+        //             ),
+        //           ),
+        //           const SizedBox(height: 24),
+
+        //           //* Timeline steps
+        //           _buildTimeline(steps: [
+        //             _StepData(
+        //               title: "Daftar",
+        //               description:
+        //                   "Dapatkan info promo terbaru dan penawaran eksklusif dari kami.",
+        //             ),
+        //             _StepData(
+        //               title: "Promosikan tautan affiliate",
+        //               description:
+        //                   "Promosikan Produk Travel Buddies dengan mudah",
+        //             ),
+        //             _StepData(
+        //               title: "Dapatkan Komisi",
+        //               description:
+        //                   "Dapatkan reward untuk setiap pemesanan yang berhasil melalui link referral kamu.",
+        //             ),
+        //           ]),
+        //         ],
+        //       ),
+        //     ),
+
+        //     //* Why Join Section
+        //     Container(
+        //       padding: const EdgeInsets.all(20),
+        //       decoration: BoxDecoration(
+        //         color: Colors.white,
+        //       ),
+        //       child: Column(
+        //         children: [
+        //           const Text(
+        //             "Kenapa Gabung Program Afiliasi Travel Buddies?",
+        //             textAlign: TextAlign.center,
+        //             style: TextStyle(
+        //               fontSize: 16,
+        //               fontWeight: FontWeight.bold,
+        //               height: 1.4,
+        //             ),
+        //           ),
+        //           const SizedBox(height: 8),
+        //           Text(
+        //             "Baik kamu content creator, pemilik website, atau mengelola platform cashback, Program Afiliasi kami membantu kamu mendapatkan penghasilan lebih. Nikmati komisi kompetitif, keuntungan eksklusif, dan integrasi yang mudah.",
+        //             textAlign: TextAlign.center,
+        //             style: TextStyle(
+        //               fontSize: 13,
+        //               color: Colors.black,
+        //               height: 1.6,
+        //             ),
+        //           ),
+        //           const SizedBox(height: 20),
+
+        //           _buildBenefitCard(
+        //             icon: Icons.bar_chart_rounded,
+        //             title: "Komisi Kompetitif",
+        //             description:
+        //                 "Dapatkan hingga 10% komisi untuk setiap pemesanan trip yang berhasil melalui link afiliasi kamu.",
+        //           ),
+        //           const SizedBox(height: 12),
+        //           _buildBenefitCard(
+        //             icon: Icons.star_outline_rounded,
+        //             title: "Keuntungan Eksklusif",
+        //             description:
+        //                 "Akses promo spesial, penawaran early-bird, dan deal eksklusif khusus afiliasi.",
+        //           ),
+        //           const SizedBox(height: 12),
+        //           _buildBenefitCard(
+        //             icon: Icons.support_agent,
+        //             title: "Dukungan Khusus",
+        //             description:
+        //                 "Tim support afiliasi kami selalu siap membantu kamu memaksimalkan pendapatan.",
+        //           ),
+        //         ],
+        //       ),
+        //     ),
+
+        //     //* Bottom CTA
+        //     Container(
+        //       padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+        //       decoration: BoxDecoration(
+        //         color: Colors.white,
+        //       ),
+        //       child: SizedBox(
+        //         width: double.infinity,
+        //         height: 52,
+        //         child: ElevatedButton(
+        //           onPressed: () {
+        //             Navigator.push(
+        //               context,
+        //               MaterialPageRoute(
+        //                 builder: (context) => const AffiliateRegistration(),
+        //               ),
+        //             );
+        //           },
+        //           style: ElevatedButton.styleFrom(
+        //             backgroundColor: const Color(0xFF25A6DD),
+        //             foregroundColor: Colors.white,
+        //             shape: RoundedRectangleBorder(
+        //               borderRadius: BorderRadius.circular(12),
+        //             ),
+        //             elevation: 0,
+        //           ),
+        //           child: Row(
+        //             mainAxisSize: MainAxisSize.min,
+        //             children: const [
+        //               Text(
+        //                 "Gabung Sekarang",
+        //                 style: TextStyle(
+        //                   color: Colors.white,
+        //                   fontSize: 16,
+        //                   fontWeight: FontWeight.bold,
+        //                 ),
+        //               ),
+        //               SizedBox(width: 8),
+        //               Icon(Icons.arrow_forward,
+        //                   color: Colors.white, size: 18),
+        //             ],
+        //           ),
+        //         ),
+        //       ),
+        //     ),
+
+        //     //* FAQ
+        //     Container(
+        //       padding: const EdgeInsets.fromLTRB(16, 0, 16, 40),
+        //       decoration: BoxDecoration(
+        //         color: Colors.white,
+        //       ),
+        //       child: Column(
+        //         crossAxisAlignment: CrossAxisAlignment.start,
+        //         children: [
+        //           const Text(
+        //             "Pertanyaan yang Sering Diajukan",
+        //             style: TextStyle(
+        //               fontSize: 18,
+        //               fontWeight: FontWeight.bold,
+        //             ),
+        //           ),
+        //           const SizedBox(height: 8),
+        //           Text(
+        //             "Baik kamu content creator, pemilik website, atau mengelola platform cashback, Program Afiliasi kami membantu kamu mendapatkan penghasilan lebih. Nikmati komisi kompetitif, keuntungan eksklusif, dan integrasi yang mudah.",
+        //             style: TextStyle(
+        //               fontSize: 13,
+        //               color: Colors.grey.shade600,
+        //               height: 1.6,
+        //             ),
+        //           ),
+        //           const SizedBox(height: 16),
+ 
+        //           //* FAQ cards
+        //           ...List.generate(_faqs.length, (i) {
+        //             final isExpanded = _expandedFaq.contains(i);
+        //             return Container(
+        //               margin: const EdgeInsets.only(bottom: 12),
+        //               decoration: BoxDecoration(
+        //                 color: Colors.white,
+        //               borderRadius: BorderRadius.circular(12),
+        //                 boxShadow: [
+        //                   BoxShadow(
+        //                     color: Colors.black.withOpacity(0.12),
+        //                     blurRadius: 8,
+        //                     offset: const Offset(0, 2),
+        //                   ),
+        //                 ],
+        //               ),
+        //               child: _buildFaqCard(
+        //                 data: _faqs[i],
+        //                 isExpanded: isExpanded,
+        //                 onToggle: () => setState(() {
+        //                   if (isExpanded) {
+        //                     _expandedFaq.remove(i);
+        //                   } else {
+        //                     _expandedFaq.add(i);
+        //                   }
+        //                 }),
+        //               ),
+        //             );
+        //           }),
+        //         ],
+        //       ),
+        //     ),
+        //   ],
+        // ),
       ),
     );
   }

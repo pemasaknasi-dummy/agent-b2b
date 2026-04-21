@@ -12,6 +12,8 @@ class FeedBack extends StatefulWidget {
   final String tripType;
   final DateTime date;
   final bool readOnly;
+  final VoidCallback? onSubmitted;
+  final VoidCallback? onClose;
 
   const FeedBack({
     super.key,
@@ -21,6 +23,8 @@ class FeedBack extends StatefulWidget {
     required this.tripType,
     required this.date,
     this.readOnly = false,
+    this.onSubmitted,
+    this.onClose,
   });
 
   @override
@@ -140,12 +144,15 @@ class _FeedBackState extends State<FeedBack> {
     // Auto-dismiss after 3 seconds then navigate back
     Future.delayed(const Duration(seconds: 3), () {
       if (mounted) {
-        // Calculate average (1–5 scale), convert to 0-based index for emoji
-        final avg = ratings.values.reduce((a, b) => a + b) / ratings.values.length;
-        final avgIndex = (avg.round() - 1).clamp(0, 4);
+        Navigator.of(context, rootNavigator: false).pop();
 
-        Navigator.of(context).pop();
-        Navigator.of(context).pop(avgIndex);
+        if (widget.onSubmitted != null) {
+          widget.onSubmitted!();
+        } else {
+          final avg = ratings.values.reduce((a, b) => a + b) / ratings.values.length;
+          final avgIndex = (avg.round() - 1).clamp(0, 4);
+          Navigator.of(context).pop(avgIndex);
+        }
       }
     });
   }
@@ -153,7 +160,10 @@ class _FeedBackState extends State<FeedBack> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: NavBarXIcon(title: widget.readOnly ? "Detail Feedback" : "Feedback"),
+      appBar: NavBarXIcon(
+        title: widget.readOnly ? "Detail Feedback" : "Feedback",
+        onClose: widget.onClose,
+      ),
       body: _isLoading
           ? const SkeletonFeedback()
           : SingleChildScrollView(

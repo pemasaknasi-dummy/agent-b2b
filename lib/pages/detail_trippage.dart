@@ -1813,8 +1813,12 @@ Sisa Kuota : $sisaKuota Peserta''';
                         GestureDetector(
                           onTap: () async {
                             final uri = Uri.parse(url);
-                            if (await canLaunchUrl(uri)) {
-                              await launchUrl(uri, mode: LaunchMode.externalApplication);
+                            try {
+                              await launchUrl(uri, mode: LaunchMode.inAppBrowserView);
+                              debugPrint("Berhasil: $uri");
+                            } catch (_) {
+                              await launchUrl(uri, mode: LaunchMode.platformDefault);
+                              debugPrint("Gagal: $uri");
                             }
                           },
                           child: Container(

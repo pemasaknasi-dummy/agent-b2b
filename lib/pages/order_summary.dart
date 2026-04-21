@@ -18,6 +18,7 @@ import 'package:travel_buddies_apps/widgets/order_summary_bottom_bar.dart';
 import 'package:travel_buddies_apps/widgets/participant_data.dart';
 import 'package:travel_buddies_apps/widgets/skeleton_loader.dart'
     show SkeletonOrderSummary, SkeletonOrderSummaryBottomBar;
+import 'package:travel_buddies_apps/services/analytics_service.dart';
 
 class OrderSummary extends StatefulWidget {
   final Trip trip;
@@ -357,8 +358,9 @@ class _OrderSummaryState extends State<OrderSummary> {
         "paymentMethod": selectedPayment?["id"],
       };
 
-      debugPrint("Sending booking payload:");
       debugPrint(const JsonEncoder.withIndent('  ').convert(payload));
+      
+      AnalyticsService.logClickKonfirmasiPembayaran();
 
       final result = await ApiService.createBooking(widget.trip.id, payload);
       if (result == null || result["error"] != null) {
@@ -372,6 +374,12 @@ class _OrderSummaryState extends State<OrderSummary> {
         _showMessage("Tidak ada link pembayaran");
         return;
       }
+      
+      AnalyticsService.logPurchase(
+        transactionId: result["bookingCode"] ?? result["id"]?.toString() ?? "unknown",
+        value: (result["payment"]?["amount"] as num?)?.toDouble() ?? serverTotalAmount.toDouble(),
+        currency: "IDR",
+      );
 
       //* Navigate to in-app WebView
       final success = await Navigator.push(
@@ -630,7 +638,7 @@ class _OrderSummaryState extends State<OrderSummary> {
                       }
                     },
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
                       decoration: BoxDecoration(
                         border: Border.all(color: Colors.grey.shade300),
                         borderRadius: BorderRadius.circular(10),
@@ -641,11 +649,11 @@ class _OrderSummaryState extends State<OrderSummary> {
                           Row(
                             children: [
                               Image.asset(
-                                selectedPayment?["icon"] ?? "assets/icons/icon_wallet.webp", height: 22,
+                                selectedPayment?["icon"] ?? "assets/icons/icon_wallet.webp", height: 20,
                               ),
                               SizedBox(width: 10),
                               Text(
-                                selectedPayment?["name"] ?? "Pilih Metode Pembayaran", style: TextStyle(fontSize: 15),
+                                selectedPayment?["name"] ?? "Pilih Metode Pembayaran",
                               ),
                             ],
                           ),

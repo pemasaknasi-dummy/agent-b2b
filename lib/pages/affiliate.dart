@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-// import 'package:travel_buddies_apps/widgets/affiliate_registration.dart';
 
 class Affiliate extends StatefulWidget {
   const Affiliate({super.key});
@@ -61,6 +60,7 @@ class _AffiliateState extends State<Affiliate> {
         ),
       ),
       body: SingleChildScrollView(
+        //* Empty state Affiliate Program
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
         child: Column(
           children: [
@@ -111,7 +111,7 @@ class _AffiliateState extends State<Affiliate> {
           ],
         ),
 
-        // Column(
+        // child: Column(
         //   children: [
         //     //* Hero Banner
         //     Container(
@@ -407,7 +407,7 @@ class _AffiliateState extends State<Affiliate> {
     );
   }
 
-  // FAQ Card
+  //* FAQ Card
   // Widget _buildFaqCard({
   //   required _FaqData data,
   //   required bool isExpanded,
@@ -478,7 +478,7 @@ class _AffiliateState extends State<Affiliate> {
   //   );
   // }
 
-  // Timeline builder
+  //* Timeline builder
   // Widget _buildTimeline({required List<_StepData> steps}) {
   //   return Row(
   //     crossAxisAlignment: CrossAxisAlignment.start,
@@ -550,73 +550,73 @@ class _AffiliateState extends State<Affiliate> {
   //   );
   // }
 
-//   Widget _dot() {
-//     return Container(
-//       width: 12,
-//       height: 12,
-//       decoration: const BoxDecoration(
-//         color: Color(0xFFE8550A),
-//         shape: BoxShape.circle,
-//       ),
-//     );
-//   }
+  // Widget _dot() {
+  //   return Container(
+  //     width: 12,
+  //     height: 12,
+  //     decoration: const BoxDecoration(
+  //       color: Color(0xFFE8550A),
+  //       shape: BoxShape.circle,
+  //     ),
+  //   );
+  // }
 
-//   // Benefit card
-//   Widget _buildBenefitCard({
-//     required IconData icon,
-//     required String title,
-//     required String description,
-//   }) {
-//     return Container(
-//       padding: const EdgeInsets.all(14),
-//       decoration: BoxDecoration(
-//         borderRadius: BorderRadius.circular(12),
-//         border: Border.all(color: Colors.grey.shade300),
-//       ),
-//       child: Row(
-//         crossAxisAlignment: CrossAxisAlignment.start,
-//         children: [
-//           Container(
-//             width: 40,
-//             height: 40,
-//             decoration: BoxDecoration(
-//               color: const Color(0xFF25A6DD),
-//               borderRadius: BorderRadius.circular(10),
-//             ),
-//             child: Icon(icon, color: Colors.white, size: 25),
-//           ),
-//           const SizedBox(width: 12),
-//           Expanded(
-//             child: Column(
-//               crossAxisAlignment: CrossAxisAlignment.start,
-//               children: [
-//                 Text(
-//                   title,
-//                   style: const TextStyle(
-//                     fontWeight: FontWeight.bold,
-//                     fontSize: 14,
-//                     color: Color(0xFF1A6FD4),
-//                   ),
-//                 ),
-//                 const SizedBox(height: 4),
-//                 Text(
-//                   description,
-//                   style: TextStyle(
-//                     fontSize: 13,
-//                     color: Colors.grey.shade600,
-//                     height: 1.5,
-//                   ),
-//                 ),
-//               ],
-//             ),
-//           ),
-//         ],
-//       ),
-//     );
-//   }
+  //* Benefit card
+  // Widget _buildBenefitCard({
+  //   required IconData icon,
+  //   required String title,
+  //   required String description,
+  // }) {
+  //   return Container(
+  //     padding: const EdgeInsets.all(14),
+  //     decoration: BoxDecoration(
+  //       borderRadius: BorderRadius.circular(12),
+  //       border: Border.all(color: Colors.grey.shade300),
+  //     ),
+  //     child: Row(
+  //       crossAxisAlignment: CrossAxisAlignment.start,
+  //       children: [
+  //         Container(
+  //           width: 40,
+  //           height: 40,
+  //           decoration: BoxDecoration(
+  //             color: const Color(0xFF25A6DD),
+  //             borderRadius: BorderRadius.circular(10),
+  //           ),
+  //           child: Icon(icon, color: Colors.white, size: 25),
+  //         ),
+  //         const SizedBox(width: 12),
+  //         Expanded(
+  //           child: Column(
+  //             crossAxisAlignment: CrossAxisAlignment.start,
+  //             children: [
+  //               Text(
+  //                 title,
+  //                 style: const TextStyle(
+  //                   fontWeight: FontWeight.bold,
+  //                   fontSize: 14,
+  //                   color: Color(0xFF1A6FD4),
+  //                 ),
+  //               ),
+  //               const SizedBox(height: 4),
+  //               Text(
+  //                 description,
+  //                 style: TextStyle(
+  //                   fontSize: 13,
+  //                   color: Colors.grey.shade600,
+  //                   height: 1.5,
+  //                 ),
+  //               ),
+  //             ],
+  //           ),
+  //         ),
+  //       ],
+  //     ),
+  //   );
+  // }
 }
 
-// Data mode
+//* Data mode
 // class _StepData {
 //   final String title;
 //   final String description;
@@ -629,7 +629,7 @@ class _AffiliateState extends State<Affiliate> {
 //   const _FaqData({required this.question, required this.answer});
 // }
 
-// Dashed line painter
+// //* Dashed line painter
 // class _DashedLinePainter extends CustomPainter {
 //   @override
 //   void paint(Canvas canvas, Size size) {

@@ -15,6 +15,7 @@ import 'package:travel_buddies_apps/widgets/itinerary.dart';
 import 'package:travel_buddies_apps/widgets/modals/calendar_modal.dart';
 import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
 import 'package:travel_buddies_apps/helpers/smart_link.dart';
+import 'package:travel_buddies_apps/services/analytics_service.dart';
 
 class DetailTrip extends StatefulWidget {
   final int? tripId;
@@ -161,6 +162,7 @@ class _DetailTripState extends State<DetailTrip> {
       selectedDate = date;
     });
     _fetchSummaryPrice(date.id);
+    AnalyticsService.logClickPilihJadwal();
   }
 
   @override
@@ -189,7 +191,12 @@ class _DetailTripState extends State<DetailTrip> {
             : null;
 
         if (data is Map<String, dynamic>) {
-          return Trip.fromJson(data);
+          final trip = Trip.fromJson(data);
+          AnalyticsService.logViewDestination(
+            destinationId: trip.id,
+            destinationName: trip.title,
+          );
+          return trip;
         } else {
           throw Exception("Unexpected JSON structure: $decoded");
         }
@@ -754,7 +761,7 @@ class _DetailTripState extends State<DetailTrip> {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16.0),
                     child: const Text(
-                      "Fasilitas Include",
+                      "Include",
                       style: TextStyle(
                           fontSize: 16, fontWeight: FontWeight.bold),
                     ),
@@ -776,7 +783,7 @@ class _DetailTripState extends State<DetailTrip> {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16.0),
                     child: const Text(
-                      "Fasilitas Exclude",
+                      "Exclude",
                       style: TextStyle(
                           fontSize: 16, fontWeight: FontWeight.bold),
                     ),
@@ -964,9 +971,6 @@ class ListItem extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: Colors.grey.shade200,
-      ),
       child: Text(text),
     );
   }

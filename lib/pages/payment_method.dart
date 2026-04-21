@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:travel_buddies_apps/widgets/nav_bar.dart';
 import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
+import 'package:travel_buddies_apps/services/analytics_service.dart';
 
 class PaymentMethod extends StatefulWidget {
   const PaymentMethod({super.key});
@@ -205,6 +206,7 @@ class _PaymentMethodState extends State<PaymentMethod> {
   }) {
     return InkWell(
       onTap: () => {
+        AnalyticsService.logClickLanjutkanPembayaran(),
         setState(() => selectedMethod = id),
         Navigator.pop(context, {
           "id": id,

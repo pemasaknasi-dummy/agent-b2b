@@ -10,6 +10,7 @@ import 'package:travel_buddies_apps/widgets/header.dart';
 import 'package:travel_buddies_apps/widgets/login_prompt_card.dart';
 import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
 import 'package:travel_buddies_apps/widgets/travel_cards.dart';
+import 'package:travel_buddies_apps/services/analytics_service.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class HomePage extends StatefulWidget {
@@ -60,6 +61,7 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     _fetchData();
+    AnalyticsService.logViewHomepage();
   }
 
   @override
@@ -244,7 +246,6 @@ class _FeedbackBanner extends StatelessWidget {
     final title = trip["title"]?.toString() ?? "";
     final tripType = trip["type"]?.toString() ?? "";
     final bookingId = booking["bookingId"];
-    debugPrint("booking ID: $bookingId");
     final date = DateTime.parse(
       booking["tripDate"]["date"],
     );

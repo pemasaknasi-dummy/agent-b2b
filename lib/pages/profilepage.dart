@@ -7,7 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:travel_buddies_apps/helpers/formatter.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/services/auth_service.dart';
-import 'package:travel_buddies_apps/widgets/affiliate.dart';
+import 'package:travel_buddies_apps/pages/affiliate.dart';
 import 'package:travel_buddies_apps/widgets/app_info.dart';
 import 'package:travel_buddies_apps/widgets/modals/email_change_modal.dart';
 import 'package:travel_buddies_apps/widgets/profile_empty_state.dart';

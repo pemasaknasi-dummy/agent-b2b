@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:travel_buddies_apps/pages/affiliate_registration.dart';
 
 class Affiliate extends StatefulWidget {
   const Affiliate({super.key});
@@ -9,30 +8,30 @@ class Affiliate extends StatefulWidget {
 }
 
 class _AffiliateState extends State<Affiliate> {
-  final Set<int> _expandedFaq = {0, 1, 2, 3};
+  // final Set<int> _expandedFaq = {0, 1, 2, 3};
  
-  final List<_FaqData> _faqs = const [
-    _FaqData(
-      question: "Bagaimana cara melacak pendapatan saya?",
-      answer:
-          "Kamu bisa memantau semua metrik performa termasuk klik, pemesanan, dan komisi melalui dashboard afiliasi.",
-    ),
-    _FaqData(
-      question: "Apakah saya mendapat komisi untuk pemesanan yang dibatalkan?",
-      answer:
-          "Komisi hanya dibayarkan untuk pemesanan yang berhasil dan tidak dibatalkan.",
-    ),
-    _FaqData(
-      question: "Kapan saya akan menerima komisi?",
-      answer:
-          "Pembayaran diproses setiap minggu berdasarkan pemesanan yang telah selesai.",
-    ),
-    _FaqData(
-      question: "Platform media sosial apa saja yang didukung?",
-      answer:
-          "Kami mendukung afiliasi dari Instagram, TikTok, YouTube, Twitter, dan platform media sosial lainnya. Kamu bisa membagikan link afiliasi di mana saja.",
-    ),
-  ];
+  // final List<_FaqData> _faqs = const [
+  //   _FaqData(
+  //     question: "Bagaimana cara melacak pendapatan saya?",
+  //     answer:
+  //         "Kamu bisa memantau semua metrik performa termasuk klik, pemesanan, dan komisi melalui dashboard afiliasi.",
+  //   ),
+  //   _FaqData(
+  //     question: "Apakah saya mendapat komisi untuk pemesanan yang dibatalkan?",
+  //     answer:
+  //         "Komisi hanya dibayarkan untuk pemesanan yang berhasil dan tidak dibatalkan.",
+  //   ),
+  //   _FaqData(
+  //     question: "Kapan saya akan menerima komisi?",
+  //     answer:
+  //         "Pembayaran diproses setiap minggu berdasarkan pemesanan yang telah selesai.",
+  //   ),
+  //   _FaqData(
+  //     question: "Platform media sosial apa saja yang didukung?",
+  //     answer:
+  //         "Kami mendukung afiliasi dari Instagram, TikTok, YouTube, Twitter, dan platform media sosial lainnya. Kamu bisa membagikan link afiliasi di mana saja.",
+  //   ),
+  // ];
 
   @override
   Widget build(BuildContext context) {
@@ -409,250 +408,250 @@ class _AffiliateState extends State<Affiliate> {
   }
 
   //* FAQ Card
-  Widget _buildFaqCard({
-    required _FaqData data,
-    required bool isExpanded,
-    required VoidCallback onToggle,
-  }) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.grey.shade200),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          //* Header: question + toggle icon
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 12, 0),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Text(
-                    data.question,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                      height: 1.4,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                GestureDetector(
-                  onTap: onToggle,
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Icon(
-                      isExpanded ? Icons.close : Icons.add,
-                      size: 20,
-                      color: Colors.black87,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
+  // Widget _buildFaqCard({
+  //   required _FaqData data,
+  //   required bool isExpanded,
+  //   required VoidCallback onToggle,
+  // }) {
+  //   return Container(
+  //     decoration: BoxDecoration(
+  //       color: Colors.white,
+  //       borderRadius: BorderRadius.circular(14),
+  //       border: Border.all(color: Colors.grey.shade200),
+  //     ),
+  //     child: Column(
+  //       crossAxisAlignment: CrossAxisAlignment.start,
+  //       children: [
+  //         //* Header: question + toggle icon
+  //         Padding(
+  //           padding: const EdgeInsets.fromLTRB(16, 16, 12, 0),
+  //           child: Row(
+  //             crossAxisAlignment: CrossAxisAlignment.start,
+  //             children: [
+  //               Expanded(
+  //                 child: Text(
+  //                   data.question,
+  //                   style: const TextStyle(
+  //                     fontSize: 15,
+  //                     fontWeight: FontWeight.bold,
+  //                     height: 1.4,
+  //                   ),
+  //                 ),
+  //               ),
+  //               const SizedBox(width: 8),
+  //               GestureDetector(
+  //                 onTap: onToggle,
+  //                 child: Padding(
+  //                   padding: const EdgeInsets.only(top: 2),
+  //                   child: Icon(
+  //                     isExpanded ? Icons.close : Icons.add,
+  //                     size: 20,
+  //                     color: Colors.black87,
+  //                   ),
+  //                 ),
+  //               ),
+  //             ],
+  //           ),
+  //         ),
  
-          //* Answer (visible when expanded)
-          AnimatedCrossFade(
-            firstChild: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-              child: Text(
-                data.answer,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.grey.shade600,
-                  height: 1.6,
-                ),
-              ),
-            ),
-            secondChild: const SizedBox(height: 16),
-            crossFadeState: isExpanded
-                ? CrossFadeState.showFirst
-                : CrossFadeState.showSecond,
-            duration: const Duration(milliseconds: 200),
-          ),
-        ],
-      ),
-    );
-  }
+  //         //* Answer (visible when expanded)
+  //         AnimatedCrossFade(
+  //           firstChild: Padding(
+  //             padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+  //             child: Text(
+  //               data.answer,
+  //               style: TextStyle(
+  //                 fontSize: 14,
+  //                 color: Colors.grey.shade600,
+  //                 height: 1.6,
+  //               ),
+  //             ),
+  //           ),
+  //           secondChild: const SizedBox(height: 16),
+  //           crossFadeState: isExpanded
+  //               ? CrossFadeState.showFirst
+  //               : CrossFadeState.showSecond,
+  //           duration: const Duration(milliseconds: 200),
+  //         ),
+  //       ],
+  //     ),
+  //   );
+  // }
 
   //* Timeline builder
-  Widget _buildTimeline({required List<_StepData> steps}) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        //* Left: dots + dashed line
-        SizedBox(
-          width: 24,
-          child: Column(
-            children: List.generate(steps.length, (i) {
-              final isLast = i == steps.length - 1;
-              return Column(
-                children: [
-                  _dot(),
-                  if (!isLast)
-                    Container(
-                      width: 2,
-                      height: 115,
-                      margin: const EdgeInsets.symmetric(vertical: 4),
-                      child: CustomPaint(painter: _DashedLinePainter()),
-                    ),
-                ],
-              );
-            }),
-          ),
-        ),
-        const SizedBox(width: 12),
+  // Widget _buildTimeline({required List<_StepData> steps}) {
+  //   return Row(
+  //     crossAxisAlignment: CrossAxisAlignment.start,
+  //     children: [
+  //       //* Left: dots + dashed line
+  //       SizedBox(
+  //         width: 24,
+  //         child: Column(
+  //           children: List.generate(steps.length, (i) {
+  //             final isLast = i == steps.length - 1;
+  //             return Column(
+  //               children: [
+  //                 _dot(),
+  //                 if (!isLast)
+  //                   Container(
+  //                     width: 2,
+  //                     height: 115,
+  //                     margin: const EdgeInsets.symmetric(vertical: 4),
+  //                     child: CustomPaint(painter: _DashedLinePainter()),
+  //                   ),
+  //               ],
+  //             );
+  //           }),
+  //         ),
+  //       ),
+  //       const SizedBox(width: 12),
 
-        //* Right: step cards
-        Expanded(
-          child: Column(
-            children: List.generate(steps.length, (i) {
-              final isLast = i == steps.length - 1;
-              return Padding(
-                padding: EdgeInsets.only(bottom: isLast ? 0 : 20),
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: Colors.blue.shade50,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        steps[i].title,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 15,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        steps[i].description,
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: Colors.black87,
-                          height: 1.5,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            }),
-          ),
-        ),
-      ],
-    );
-  }
+  //       //* Right: step cards
+  //       Expanded(
+  //         child: Column(
+  //           children: List.generate(steps.length, (i) {
+  //             final isLast = i == steps.length - 1;
+  //             return Padding(
+  //               padding: EdgeInsets.only(bottom: isLast ? 0 : 20),
+  //               child: Container(
+  //                 width: double.infinity,
+  //                 padding: const EdgeInsets.all(14),
+  //                 decoration: BoxDecoration(
+  //                   color: Colors.blue.shade50,
+  //                   borderRadius: BorderRadius.circular(12),
+  //                 ),
+  //                 child: Column(
+  //                   crossAxisAlignment: CrossAxisAlignment.start,
+  //                   children: [
+  //                     Text(
+  //                       steps[i].title,
+  //                       style: const TextStyle(
+  //                         fontWeight: FontWeight.bold,
+  //                         fontSize: 15,
+  //                       ),
+  //                     ),
+  //                     const SizedBox(height: 4),
+  //                     Text(
+  //                       steps[i].description,
+  //                       style: TextStyle(
+  //                         fontSize: 13,
+  //                         color: Colors.black87,
+  //                         height: 1.5,
+  //                       ),
+  //                     ),
+  //                   ],
+  //                 ),
+  //               ),
+  //             );
+  //           }),
+  //         ),
+  //       ),
+  //     ],
+  //   );
+  // }
 
-  Widget _dot() {
-    return Container(
-      width: 12,
-      height: 12,
-      decoration: const BoxDecoration(
-        color: Color(0xFFE8550A),
-        shape: BoxShape.circle,
-      ),
-    );
-  }
+  // Widget _dot() {
+  //   return Container(
+  //     width: 12,
+  //     height: 12,
+  //     decoration: const BoxDecoration(
+  //       color: Color(0xFFE8550A),
+  //       shape: BoxShape.circle,
+  //     ),
+  //   );
+  // }
 
   //* Benefit card
-  Widget _buildBenefitCard({
-    required IconData icon,
-    required String title,
-    required String description,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade300),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: const Color(0xFF25A6DD),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(icon, color: Colors.white, size: 25),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                    color: Color(0xFF1A6FD4),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  description,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: Colors.grey.shade600,
-                    height: 1.5,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  // Widget _buildBenefitCard({
+  //   required IconData icon,
+  //   required String title,
+  //   required String description,
+  // }) {
+  //   return Container(
+  //     padding: const EdgeInsets.all(14),
+  //     decoration: BoxDecoration(
+  //       borderRadius: BorderRadius.circular(12),
+  //       border: Border.all(color: Colors.grey.shade300),
+  //     ),
+  //     child: Row(
+  //       crossAxisAlignment: CrossAxisAlignment.start,
+  //       children: [
+  //         Container(
+  //           width: 40,
+  //           height: 40,
+  //           decoration: BoxDecoration(
+  //             color: const Color(0xFF25A6DD),
+  //             borderRadius: BorderRadius.circular(10),
+  //           ),
+  //           child: Icon(icon, color: Colors.white, size: 25),
+  //         ),
+  //         const SizedBox(width: 12),
+  //         Expanded(
+  //           child: Column(
+  //             crossAxisAlignment: CrossAxisAlignment.start,
+  //             children: [
+  //               Text(
+  //                 title,
+  //                 style: const TextStyle(
+  //                   fontWeight: FontWeight.bold,
+  //                   fontSize: 14,
+  //                   color: Color(0xFF1A6FD4),
+  //                 ),
+  //               ),
+  //               const SizedBox(height: 4),
+  //               Text(
+  //                 description,
+  //                 style: TextStyle(
+  //                   fontSize: 13,
+  //                   color: Colors.grey.shade600,
+  //                   height: 1.5,
+  //                 ),
+  //               ),
+  //             ],
+  //           ),
+  //         ),
+  //       ],
+  //     ),
+  //   );
+  // }
 }
 
 //* Data mode
-class _StepData {
-  final String title;
-  final String description;
-  const _StepData({required this.title, required this.description});
-}
+// class _StepData {
+//   final String title;
+//   final String description;
+//   const _StepData({required this.title, required this.description});
+// }
 
-class _FaqData {
-  final String question;
-  final String answer;
-  const _FaqData({required this.question, required this.answer});
-}
+// class _FaqData {
+//   final String question;
+//   final String answer;
+//   const _FaqData({required this.question, required this.answer});
+// }
 
-//* Dashed line painter
-class _DashedLinePainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = const Color(0xFFE8550A)
-      ..strokeWidth = 2
-      ..style = PaintingStyle.stroke;
+// //* Dashed line painter
+// class _DashedLinePainter extends CustomPainter {
+//   @override
+//   void paint(Canvas canvas, Size size) {
+//     final paint = Paint()
+//       ..color = const Color(0xFFE8550A)
+//       ..strokeWidth = 2
+//       ..style = PaintingStyle.stroke;
 
-    const dashHeight = 5.0;
-    const dashSpace = 4.0;
-    double startY = 0;
+//     const dashHeight = 5.0;
+//     const dashSpace = 4.0;
+//     double startY = 0;
 
-    while (startY < size.height) {
-      canvas.drawLine(
-        Offset(size.width / 2, startY),
-        Offset(size.width / 2, startY + dashHeight),
-        paint,
-      );
-      startY += dashHeight + dashSpace;
-    }
-  }
+//     while (startY < size.height) {
+//       canvas.drawLine(
+//         Offset(size.width / 2, startY),
+//         Offset(size.width / 2, startY + dashHeight),
+//         paint,
+//       );
+//       startY += dashHeight + dashSpace;
+//     }
+//   }
 
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
+//   @override
+//   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+// }

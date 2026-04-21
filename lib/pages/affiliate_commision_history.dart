@@ -67,7 +67,7 @@ class AffiliateCommissionHistory extends StatelessWidget {
                     onTap: () => Navigator.pop(context),
                     child: const Icon(Icons.close, size: 22, color: Colors.black),
                   ),
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       "Rincian Penarikan",
                       textAlign: TextAlign.center,
@@ -203,7 +203,7 @@ class AffiliateCommissionHistory extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Row(
-                children: const [
+                children: [
                   Expanded(
                     flex: 3,
                     child: Text(
@@ -299,11 +299,15 @@ Widget _buildDetailRow(
     padding: const EdgeInsets.symmetric(vertical: 10),
     child: Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: const TextStyle(fontSize: 14, color: Colors.black87),
+        Flexible(
+          child: Text(
+            label,
+            style: const TextStyle(fontSize: 14, color: Colors.black87),
+          ),
         ),
+        const SizedBox(width: 16),
         Text(
           value,
           style: TextStyle(

@@ -464,25 +464,23 @@ class _AffiliateHomeState extends State<AffiliateHome> with SingleTickerProvider
   }
 
   Widget _buildStatItem(Widget icon, String value, String label, Color bgColor) {
-    return Expanded(
-      child: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: bgColor,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: icon,
+    return Column(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: bgColor,
+            borderRadius: BorderRadius.circular(12),
           ),
-          const SizedBox(height: 6),
-          Text(value,
-              style:
-                  const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-          Text(label,
-              style: const TextStyle(fontSize: 12, color: Colors.black54)),
-        ],
-      ),
+          child: icon,
+        ),
+        const SizedBox(height: 6),
+        Text(value,
+            style:
+                const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+        Text(label,
+            style: const TextStyle(fontSize: 12, color: Colors.black54)),
+      ],
     );
   }
 

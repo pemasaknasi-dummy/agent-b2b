@@ -1,43 +1,34 @@
 // ignore_for_file: deprecated_member_use
 
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:travel_buddies_apps/helpers/formatter.dart';
 import 'package:travel_buddies_apps/pages/affiliate_commision.dart';
 import 'package:travel_buddies_apps/pages/affiliate_link_detail.dart';
 import 'package:travel_buddies_apps/pages/affiliate_trip_assign.dart';
+import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/widgets/travel_cards.dart';
 
 class AffiliateHome extends StatefulWidget {
-  const AffiliateHome({super.key});
+  final bool isApproved;
+  const AffiliateHome({super.key, this.isApproved = false});
 
   @override
   State<AffiliateHome> createState() => _AffiliateHomeState();
 }
 
-class _AffiliateHomeState extends State<AffiliateHome> with SingleTickerProviderStateMixin {
+class _AffiliateHomeState extends State<AffiliateHome>
+    with SingleTickerProviderStateMixin {
   bool _isRegistered = false;
+  bool _isLoading = true;
   late AnimationController _fadeController;
   late Animation<double> _fadeAnimation;
 
-  final List<Map<String, dynamic>> _affiliateLinks = [
-    {
-      'title': 'Open Trip Labuan Bajo 3D2N',
-      'commission': 'Rp 187.000',
-      'clicks': 30,
-      'bought': 28,
-    },
-    {
-      'title': 'Open Trip Labuan Bajo 3D2N',
-      'commission': 'Rp 205.000',
-      'clicks': 30,
-      'bought': 28,
-    },
-    {
-      'title': 'Open Trip Labuan Bajo 3D2N',
-      'commission': 'Rp 87.000',
-      'clicks': 30,
-      'bought': 28,
-    },
-  ];
+  //* Dashboard data from API
+  Map<String, dynamic> _commission = {};
+  Map<String, dynamic> _globalPerformance = {};
+  List<dynamic> _linkPerformance = [];
 
   @override
   void initState() {
@@ -51,18 +42,64 @@ class _AffiliateHomeState extends State<AffiliateHome> with SingleTickerProvider
       curve: Curves.easeInOut,
     );
 
-    Future.delayed(const Duration(seconds: 5), () {
-      if (!mounted) return;
-      setState(() => _isRegistered = true);
-      _fadeController.forward();
-      _showSuccessModal();
-    });
+    if (widget.isApproved) {
+      _isRegistered = true;
+      _fetchDashboard();
+      _checkAndShowSuccessModal();
+    } else {
+      _isLoading = false;
+    }
   }
 
   @override
   void dispose() {
     _fadeController.dispose();
     super.dispose();
+  }
+
+  Future<void> _fetchDashboard() async {
+    try {
+      final response = await ApiService.get("/affiliate/dashboard");
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+
+        if (mounted) {
+          setState(() {
+            _commission = data["commission"] ?? {};
+            _globalPerformance = data["globalPerformance"] ?? {};
+            _linkPerformance = data["linkPerformance"] ?? [];
+            _isLoading = false;
+          });
+          _fadeController.forward();
+        }
+      } else {
+        if (mounted) {
+          setState(() => _isLoading = false);
+          _fadeController.forward();
+        }
+      }
+    } catch (e) {
+      debugPrint("Error fetching affiliate dashboard: $e");
+      if (mounted) {
+        setState(() => _isLoading = false);
+        _fadeController.forward();
+      }
+    }
+  }
+
+  Future<void> _checkAndShowSuccessModal() async {
+    final prefs = await SharedPreferences.getInstance();
+    final alreadyShown =
+        prefs.getBool("affiliate_success_modal_shown") ?? false;
+    if (alreadyShown || !mounted) return;
+
+    //* Mark as shown so it won't appear again
+    await prefs.setBool("affiliate_success_modal_shown", true);
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _showSuccessModal();
+    });
   }
 
   void _showSuccessModal() {
@@ -95,7 +132,10 @@ class _AffiliateHomeState extends State<AffiliateHome> with SingleTickerProvider
 
               //* Banner image
               Center(
-                child: Image.asset("assets/affiliate_regis_success.webp", height: 160),
+                child: Image.asset(
+                  "assets/affiliate_regis_success.webp",
+                  height: 160,
+                ),
               ),
               const SizedBox(height: 16),
 
@@ -109,7 +149,11 @@ class _AffiliateHomeState extends State<AffiliateHome> with SingleTickerProvider
               //* Subtitle
               const Text(
                 "Sekarang, setiap paket trip Travel Buddies yang kamu bagikan akan otomatis terdaftar sebagai link afiliasi. Siap mulai mengumpulkan komisi dan reward dari setiap paket yang kamu bagikan?",
-                style: TextStyle(fontSize: 14, height: 1.5, color: Colors.black87),
+                style: TextStyle(
+                  fontSize: 14,
+                  height: 1.5,
+                  color: Colors.black87,
+                ),
               ),
               const SizedBox(height: 24),
 
@@ -165,7 +209,18 @@ class _AffiliateHomeState extends State<AffiliateHome> with SingleTickerProvider
           child: Container(color: Colors.grey.shade300, height: 1),
         ),
       ),
-      body: _isRegistered ? _buildRegisteredBody() : _buildProcessingBody(),
+      body: _isRegistered
+          ? (_isLoading ? _buildLoadingBody() : _buildRegisteredBody())
+          : _buildProcessingBody(),
+    );
+  }
+
+  //* Loading State
+  Widget _buildLoadingBody() {
+    return const Center(
+      child: CircularProgressIndicator(
+        valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF1565C0)),
+      ),
     );
   }
 
@@ -211,17 +266,6 @@ class _AffiliateHomeState extends State<AffiliateHome> with SingleTickerProvider
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Colors.black, height: 1.6),
                 ),
-                const SizedBox(height: 20),
-                const SizedBox(
-                  width: 28,
-                  height: 28,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.5,
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                      Color(0xFF1565C0),
-                    ),
-                  ),
-                ),
               ],
             ),
           ),
@@ -252,18 +296,23 @@ class _AffiliateHomeState extends State<AffiliateHome> with SingleTickerProvider
             const SizedBox(height: 25),
 
             // Affiliate Link Performance
-            Container(
-              margin: EdgeInsets.symmetric(horizontal: 16),
-              child: const Text(
-                "Performa Link Affiliasimu",
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            if (_linkPerformance.isNotEmpty) ...[
+              Container(
+                margin: EdgeInsets.symmetric(horizontal: 16),
+                child: const Text(
+                  "Performa Link Affiliasimu",
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
               ),
-            ),
-            const SizedBox(height: 20),
-            ..._affiliateLinks.map(_buildAffiliateLinkCard),
+              const SizedBox(height: 20),
+              ..._linkPerformance.map(_buildAffiliateLinkCard),
+            ],
 
             // Recommendations
-            TravelCards(title: "Yang Bisa Kamu Rekomendasikan", filterSection: "recommended"),
+            TravelCards(
+              title: "Yang Bisa Kamu Rekomendasikan",
+              filterSection: "recommended",
+            ),
             const SizedBox(height: 16),
           ],
         ),
@@ -272,15 +321,15 @@ class _AffiliateHomeState extends State<AffiliateHome> with SingleTickerProvider
   }
 
   Widget _buildCommissionBanner() {
+    final total = _commission["availableBalance"] ?? 0;
+    final pending = _commission["pendingRevenue"] ?? 0;
+
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 16),
       width: double.infinity,
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [
-            Color(0XFF167CFB),
-            Color(0XFF0061E3),
-          ],
+          colors: [Color(0XFF167CFB), Color(0XFF0061E3)],
           begin: Alignment.centerLeft,
           end: Alignment.centerRight,
         ),
@@ -294,13 +343,16 @@ class _AffiliateHomeState extends State<AffiliateHome> with SingleTickerProvider
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  "Estimasi Komisi",
-                  style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                  "Komisi Kamu",
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
                 const SizedBox(height: 4),
-                const Text(
-                  "Rp 1.375.000",
-                  style: TextStyle(
+                Text(
+                  Formatter.formatPriceWithDecimal(total),
+                  style: const TextStyle(
                     color: Colors.white,
                     fontSize: 22,
                     fontWeight: FontWeight.bold,
@@ -317,14 +369,20 @@ class _AffiliateHomeState extends State<AffiliateHome> with SingleTickerProvider
                       ),
                       const SizedBox(width: 5),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.white24,
                           borderRadius: BorderRadius.circular(20),
                         ),
-                        child: const Text(
-                          "Rp 650.000",
-                          style: TextStyle(color: Colors.white, fontSize: 12),
+                        child: Text(
+                          Formatter.formatPriceWithDecimal(pending),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                          ),
                         ),
                       ),
                     ],
@@ -338,7 +396,9 @@ class _AffiliateHomeState extends State<AffiliateHome> with SingleTickerProvider
               GestureDetector(
                 onTap: () => Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (_) => const AffiliateCommission()),
+                  MaterialPageRoute(
+                    builder: (_) => const AffiliateCommission(),
+                  ),
                 ),
                 child: Container(
                   padding: const EdgeInsets.all(8),
@@ -347,7 +407,8 @@ class _AffiliateHomeState extends State<AffiliateHome> with SingleTickerProvider
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Image.asset(
-                    "assets/icons/icon_withdrawal.webp", height: 25,
+                    "assets/icons/icon_withdrawal.webp",
+                    height: 25,
                   ),
                 ),
               ),
@@ -364,6 +425,13 @@ class _AffiliateHomeState extends State<AffiliateHome> with SingleTickerProvider
   }
 
   Widget _buildPerformaGlobal() {
+    final bookings = _globalPerformance["bookings"] ?? 0;
+    final purchases = _globalPerformance["purchases"] ?? 0;
+    final conversionRate = _globalPerformance["conversionRate"] ?? 0;
+    final conversionStr = conversionRate is double
+        ? "${conversionRate.toStringAsFixed(1)}%"
+        : "$conversionRate%";
+
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
@@ -383,76 +451,96 @@ class _AffiliateHomeState extends State<AffiliateHome> with SingleTickerProvider
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 25, vertical: 16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(22),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.15),
-                        blurRadius: 4,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: _buildStatItem(
-                    Image.asset(
-                      "assets/icons/icon_cursor.webp",
-                      width: 20,
-                      height: 20,
-                      fit: BoxFit.cover,
+                Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 16,
                     ),
-                    "230", "Booking",
-                    Color(0XFFEAF3FF)
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(22),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.15),
+                          blurRadius: 4,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: _buildStatItem(
+                      Image.asset(
+                        "assets/icons/icon_cursor.webp",
+                        width: 20,
+                        height: 20,
+                        fit: BoxFit.cover,
+                      ),
+                      "$bookings",
+                      "Booking",
+                      Color(0XFFEAF3FF),
+                    ),
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 25, vertical: 16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(22),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.15),
-                        blurRadius: 4,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: _buildStatItem(
-                    Image.asset(
-                      "assets/icons/icon_purchase.webp",
-                      width: 20,
-                      height: 20,
-                      fit: BoxFit.cover,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 16,
                     ),
-                    "84", "Pembelian",
-                    Color(0XFFE7FFED)
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(22),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.15),
+                          blurRadius: 4,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: _buildStatItem(
+                      Image.asset(
+                        "assets/icons/icon_purchase.webp",
+                        width: 20,
+                        height: 20,
+                        fit: BoxFit.cover,
+                      ),
+                      "$purchases",
+                      "Pembelian",
+                      Color(0XFFE7FFED),
+                    ),
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 25, vertical: 16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(22),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.15),
-                        blurRadius: 4,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: _buildStatItem(
-                    Image.asset(
-                      "assets/icons/icon_conversion.webp",
-                      width: 20,
-                      height: 20,
-                      fit: BoxFit.contain,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 16,
                     ),
-                    "6.7%", "Konversi",
-                    Color(0XFFFFF8EA)
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(22),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.15),
+                          blurRadius: 4,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: _buildStatItem(
+                      Image.asset(
+                        "assets/icons/icon_conversion.webp",
+                        width: 20,
+                        height: 20,
+                        fit: BoxFit.contain,
+                      ),
+                      conversionStr,
+                      "Konversi",
+                      Color(0XFFFFF8EA),
+                    ),
                   ),
                 ),
               ],
@@ -463,7 +551,12 @@ class _AffiliateHomeState extends State<AffiliateHome> with SingleTickerProvider
     );
   }
 
-  Widget _buildStatItem(Widget icon, String value, String label, Color bgColor) {
+  Widget _buildStatItem(
+    Widget icon,
+    String value,
+    String label,
+    Color bgColor,
+  ) {
     return Column(
       children: [
         Container(
@@ -475,11 +568,14 @@ class _AffiliateHomeState extends State<AffiliateHome> with SingleTickerProvider
           child: icon,
         ),
         const SizedBox(height: 6),
-        Text(value,
-            style:
-                const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-        Text(label,
-            style: const TextStyle(fontSize: 12, color: Colors.black54)),
+        Text(
+          value,
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+        ),
+        Text(
+          label,
+          style: const TextStyle(fontSize: 12, color: Colors.black54),
+        ),
       ],
     );
   }
@@ -522,7 +618,7 @@ class _AffiliateHomeState extends State<AffiliateHome> with SingleTickerProvider
             const SizedBox(width: 10),
             const Text(
               "4 Trip Assign",
-              style: TextStyle(fontWeight: FontWeight.w500)
+              style: TextStyle(fontWeight: FontWeight.w500),
             ),
             const Spacer(),
             Container(
@@ -539,11 +635,16 @@ class _AffiliateHomeState extends State<AffiliateHome> with SingleTickerProvider
     );
   }
 
-  Widget _buildAffiliateLinkCard(Map<String, dynamic> item) {
+  Widget _buildAffiliateLinkCard(dynamic item) {
+    final title = item['tripTitle'] ?? '-';
+    final estimatedCommission = item['estimatedCommission'] ?? 0;
+    final clicks = item['clicks'] ?? 0;
+    final bought = item['bought'] ?? item['purchases'] ?? 0;
+
     return GestureDetector(
       onTap: () => Navigator.push(
         context,
-        MaterialPageRoute(builder: (_) => const AffiliateLinkDetail()),
+        MaterialPageRoute(builder: (_) => AffiliateLinkDetail(linkData: item)),
       ),
       child: Container(
         margin: const EdgeInsets.only(bottom: 10, left: 16, right: 16),
@@ -566,20 +667,34 @@ class _AffiliateHomeState extends State<AffiliateHome> with SingleTickerProvider
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    item['title'],
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)
+                    title,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    ),
                   ),
                   const SizedBox(height: 4),
                   Row(
                     children: [
-                      Text("Estimasi Komisi",
-                        style: const TextStyle(fontSize: 12, color: Colors.black87)),
+                      Text(
+                        "Komisi Kamu",
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Colors.black87,
+                        ),
+                      ),
                       const SizedBox(width: 5),
-                      Text("${item['commission']}",
-                        style: const TextStyle(fontSize: 12, color: Colors.black, fontWeight: FontWeight.bold)),
+                      Text(
+                        Formatter.formatPriceWithDecimal(estimatedCommission),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Colors.black,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ],
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 20),
                   Row(
                     children: [
                       Image.asset(
@@ -590,8 +705,11 @@ class _AffiliateHomeState extends State<AffiliateHome> with SingleTickerProvider
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        "${item['clicks']} Klik",
-                        style: const TextStyle(fontSize: 12, color: Colors.black87)
+                        "$clicks Klik",
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Colors.black87,
+                        ),
                       ),
                       const SizedBox(width: 14),
                       Image.asset(
@@ -602,8 +720,11 @@ class _AffiliateHomeState extends State<AffiliateHome> with SingleTickerProvider
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        "${item['bought']} Dibeli",
-                        style: const TextStyle(fontSize: 12, color: Colors.black87)
+                        "$bought Dibeli",
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Colors.black87,
+                        ),
                       ),
                     ],
                   ),

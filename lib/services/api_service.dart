@@ -1,3 +1,5 @@
+// ignore_for_file: use_build_context_synchronously
+
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -28,7 +30,9 @@ class ApiService {
     await prefs.setString("refresh_token", refreshToken);
     await prefs.setInt(
       "token_expiry",
-      DateTime.now().add(Duration(minutes: expiresInMinutes)).millisecondsSinceEpoch,
+      DateTime.now()
+          .add(Duration(minutes: expiresInMinutes))
+          .millisecondsSinceEpoch,
     );
   }
 
@@ -75,7 +79,9 @@ class ApiService {
         //* Auto logout when context is available
         if (context != null) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            Navigator.of(context).pushNamedAndRemoveUntil("login", (r) => false);
+            Navigator.of(
+              context,
+            ).pushNamedAndRemoveUntil("login", (r) => false);
           });
         }
 
@@ -120,8 +126,9 @@ class ApiService {
           //* optional auto redirect if in UI context
           if (context != null) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
-              Navigator.of(context)
-                  .pushNamedAndRemoveUntil("login", (r) => false);
+              Navigator.of(
+                context,
+              ).pushNamedAndRemoveUntil("login", (r) => false);
             });
           }
         } else {
@@ -139,7 +146,7 @@ class ApiService {
     final token = prefs.getString("auth_token");
     final userId = prefs.getInt("userId");
 
-    // TODO: Debug Token and UserId loaded
+    // Todo: Debug Token and UserId loaded
     if (token != null && userId != null) {
       debugPrint("Token and userId loaded successfully");
     } else {
@@ -181,7 +188,9 @@ class ApiService {
         final data = jsonDecode(response.body);
         return data["data"] ?? data;
       } else {
-        debugPrint("Failed to load user: ${response.statusCode} - ${response.body}");
+        debugPrint(
+          "Failed to load user: ${response.statusCode} - ${response.body}",
+        );
         return null;
       }
     } catch (e) {
@@ -235,12 +244,12 @@ class ApiService {
       await _ensureTokenValid();
       final token = await _getAccessToken();
 
-      final uri = Uri.parse(
-        "$baseUrl/users/booking-history"
-      ).replace(queryParameters: {
-        "page": page.toString(),
-        "pageSize": pageSize.toString(),
-      });
+      final uri = Uri.parse("$baseUrl/users/booking-history").replace(
+        queryParameters: {
+          "page": page.toString(),
+          "pageSize": pageSize.toString(),
+        },
+      );
 
       final response = await http.get(uri, headers: _headers(token));
 
@@ -304,7 +313,9 @@ class ApiService {
         return null;
       }
 
-      debugPrint("Failed to fetch feedback: ${response.statusCode} → ${response.body}");
+      debugPrint(
+        "Failed to fetch feedback: ${response.statusCode} → ${response.body}",
+      );
       return null;
     } catch (e) {
       debugPrint("Error fetching feedback");
@@ -357,7 +368,9 @@ class ApiService {
   }
 
   //* GET Documentation links by bookingId
-  static Future<Map<String, dynamic>?> fetchDocumentationLinks(int bookingId) async {
+  static Future<Map<String, dynamic>?> fetchDocumentationLinks(
+    int bookingId,
+  ) async {
     try {
       await _ensureTokenValid();
       final token = await _getAccessToken();
@@ -374,7 +387,9 @@ class ApiService {
         return null; //* No documentation yet
       }
 
-      debugPrint("Failed to fetch documentation links: ${response.statusCode} → ${response.body}");
+      debugPrint(
+        "Failed to fetch documentation links: ${response.statusCode} → ${response.body}",
+      );
       return null;
     } catch (e) {
       debugPrint("Error fetching documentation links");
@@ -405,17 +420,23 @@ class ApiService {
     String endpoint, {
     Map<String, String>? queryParameters,
   }) async {
-    final uri = Uri.parse("$baseUrl$endpoint").replace(
-      queryParameters: queryParameters,
+    final uri = Uri.parse(
+      "$baseUrl$endpoint",
+    ).replace(queryParameters: queryParameters);
+    return http.get(
+      uri,
+      headers: {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+      },
     );
-    return http.get(uri, headers: {
-      "Content-Type": "application/json",
-      "Accept": "application/json",
-    });
   }
 
   //* Generic POST
-  static Future<http.Response> post(String endpoint, {Map<String, dynamic>? body}) async {
+  static Future<http.Response> post(
+    String endpoint, {
+    Map<String, dynamic>? body,
+  }) async {
     await _ensureTokenValid();
     final token = await _getAccessToken();
     final url = Uri.parse("$baseUrl$endpoint");
@@ -442,7 +463,10 @@ class ApiService {
   }
 
   //* Generic PUT
-  static Future<http.Response> put(String endpoint, Map<String, dynamic> body) async {
+  static Future<http.Response> put(
+    String endpoint,
+    Map<String, dynamic> body,
+  ) async {
     await _ensureTokenValid();
     final token = await _getAccessToken();
     final url = Uri.parse("$baseUrl$endpoint");
@@ -486,7 +510,7 @@ class ApiService {
 
     return response;
   }
-  
+
   //* Upload
   static Future<String?> uploadPhoto(File file, int userId) async {
     await _ensureTokenValid();
@@ -495,11 +519,13 @@ class ApiService {
 
     final request = http.MultipartRequest('POST', url);
     request.headers['Authorization'] = 'Bearer $token';
-    request.files.add(await http.MultipartFile.fromPath(
-      'file',
-      file.path,
-      filename: basename(file.path),
-    ));
+    request.files.add(
+      await http.MultipartFile.fromPath(
+        'file',
+        file.path,
+        filename: basename(file.path),
+      ),
+    );
 
     final response = await request.send();
     final responseBody = await response.stream.bytesToString();
@@ -521,12 +547,15 @@ class ApiService {
       }
     }
 
-    print("Upload failed: ${response.statusCode} $responseBody");
+    debugPrint("Upload failed: ${response.statusCode} $responseBody");
     return null;
   }
 
   //* Create booking & process payment
-  static Future<Map<String, dynamic>?> createBooking(int tripId, Map<String, dynamic> payload) async {
+  static Future<Map<String, dynamic>?> createBooking(
+    int tripId,
+    Map<String, dynamic> payload,
+  ) async {
     try {
       await _ensureTokenValid();
       final token = await _getAccessToken();
@@ -559,7 +588,9 @@ class ApiService {
   }
 
   //* Create Feedback
-  static Future<Map<String, dynamic>?> createFeedback(Map<String, dynamic> payload) async {
+  static Future<Map<String, dynamic>?> createFeedback(
+    Map<String, dynamic> payload,
+  ) async {
     try {
       await _ensureTokenValid();
       final token = await _getAccessToken();
@@ -576,7 +607,9 @@ class ApiService {
         return jsonDecode(response.body);
       }
 
-      debugPrint("Failed to create feedback: ${response.statusCode} → ${response.body}");
+      debugPrint(
+        "Failed to create feedback: ${response.statusCode} → ${response.body}",
+      );
       return null;
     } catch (e) {
       debugPrint("Error creating feedback");
@@ -585,12 +618,14 @@ class ApiService {
   }
 
   //* Create Private Trip Lead (Family & Community Form)
-  static Future<http.Response> createPrivateTripLead(Map<String, dynamic> payload) async {
+  static Future<http.Response> createPrivateTripLead(
+    Map<String, dynamic> payload,
+  ) async {
     await _ensureTokenValid();
     final token = await _getAccessToken();
     final url = Uri.parse("$baseUrl/leads-private-trip/");
 
-    print("Sending Private Trip Lead: $payload");
+    debugPrint("Sending Private Trip Lead: $payload");
 
     var response = await http.post(
       url,
@@ -615,7 +650,9 @@ class ApiService {
   }
 
   //* Get summary price for order (add-ons, promo, slots)
-  static Future<Map<String, dynamic>?> getSummaryPrice(Map<String, dynamic> body) async {
+  static Future<Map<String, dynamic>?> getSummaryPrice(
+    Map<String, dynamic> body,
+  ) async {
     try {
       await _ensureTokenValid();
       final token = await _getAccessToken();
@@ -644,7 +681,9 @@ class ApiService {
         return data is Map<String, dynamic> ? data : null;
       }
 
-      debugPrint("Failed to get summary price: ${response.statusCode} → ${response.body}");
+      debugPrint(
+        "Failed to get summary price: ${response.statusCode} → ${response.body}",
+      );
       return null;
     } catch (e) {
       debugPrint("Error fetching summary price: $e");
@@ -668,10 +707,7 @@ class ApiService {
       final response = await http.post(
         url,
         headers: _headers(accessToken),
-        body: jsonEncode({
-          "token": token,
-          "deviceType": deviceType,
-        }),
+        body: jsonEncode({"token": token, "deviceType": deviceType}),
       );
 
       return response.statusCode == 200 || response.statusCode == 201;
@@ -697,5 +733,4 @@ class ApiService {
       return {"error": "Respon server tidak valid"};
     }
   }
-
 }

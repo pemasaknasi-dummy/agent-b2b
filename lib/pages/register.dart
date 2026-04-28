@@ -1,3 +1,5 @@
+// ignore_for_file: use_build_context_synchronously, deprecated_member_use
+
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -35,34 +37,36 @@ class _RegisterPageState extends State<Register> {
   }
 
   bool isValidPassword(String password) {
-    final regex = RegExp(
-      r'^(?=.*[\d\W]).{8,}$'
-    );
+    final regex = RegExp(r'^(?=.*[\d\W]).{8,}$');
     return regex.hasMatch(password);
   }
-
 
   //* Controllers
   final TextEditingController fullNameController = TextEditingController();
   final TextEditingController emailController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
-  final TextEditingController confirmPasswordController = TextEditingController();
+  final TextEditingController confirmPasswordController =
+      TextEditingController();
 
   bool isLoading = false;
 
   //* Google Sign-In instances
   final GoogleSignIn _googleSignIn = GoogleSignIn(
     scopes: ['email', 'profile'],
-    serverClientId: Platform.isAndroid 
-      ? "37814036552-dbi80884dc3s7771d9l4ilc1laodeii3.apps.googleusercontent.com"
-      : null,
+    serverClientId: Platform.isAndroid
+        ? "37814036552-dbi80884dc3s7771d9l4ilc1laodeii3.apps.googleusercontent.com"
+        : null,
   );
 
   //* Generate nonce for Apple Sign-In security
   String generateNonce([int length = 32]) {
-    const charset = '0123456789ABCDEFGHIJKLMNOPQRSTUVXYZabcdefghijklmnopqrstuvwxyz-._';
+    const charset =
+        '0123456789ABCDEFGHIJKLMNOPQRSTUVXYZabcdefghijklmnopqrstuvwxyz-._';
     final random = Random.secure();
-    return List.generate(length, (_) => charset[random.nextInt(charset.length)]).join();
+    return List.generate(
+      length,
+      (_) => charset[random.nextInt(charset.length)],
+    ).join();
   }
 
   //* Generate SHA256 hash of the nonce
@@ -98,16 +102,26 @@ class _RegisterPageState extends State<Register> {
     if (passwordController.text.isEmpty) {
       setState(() => passwordError = "Password wajib diisi");
     } else if (!isValidPassword(passwordController.text)) {
-      setState(() => passwordError = "Password minimal 8 karakter dan mengandung angka atau simbol");
+      setState(
+        () => passwordError =
+            "Password minimal 8 karakter dan mengandung angka atau simbol",
+      );
     }
 
     if (confirmPasswordController.text.isEmpty) {
       setState(() => confirmPasswordError = "Confirm Password wajib diisi");
     } else if (confirmPasswordController.text != passwordController.text) {
-      setState(() => confirmPasswordError = "Password dan konfirmasi password harus sama");
+      setState(
+        () => confirmPasswordError =
+            "Password dan konfirmasi password harus sama",
+      );
     }
 
-    if (fullNameError != null || emailError != null || passwordError != null || confirmPasswordError != null) return;
+    if (fullNameError != null ||
+        emailError != null ||
+        passwordError != null ||
+        confirmPasswordError != null)
+      return;
 
     if (!agreeToTerms) {
       _showMessage("Harap setujui syarat & ketentuan");
@@ -136,7 +150,7 @@ class _RegisterPageState extends State<Register> {
       final registrationToken = data["registrationToken"]?.toString();
 
       if (response.statusCode == 200 || response.statusCode == 201) {
-        // TODO: navigate to OTP page
+        // Todo: navigate to OTP page
         Navigator.pushNamed(
           context,
           "otp",
@@ -158,12 +172,14 @@ class _RegisterPageState extends State<Register> {
     }
   }
 
-  Future<void> sendTokenToBackend(String idToken, {bool isApple = false, Map<String, dynamic>? appleUserInfo}) async {
+  Future<void> sendTokenToBackend(
+    String idToken, {
+    bool isApple = false,
+    Map<String, dynamic>? appleUserInfo,
+  }) async {
     final endpoint = isApple ? "/auth/apple" : "/auth/google";
 
-    Map<String, dynamic> body = {
-      "idToken": idToken,
-    };
+    Map<String, dynamic> body = {"idToken": idToken};
 
     //* Add Apple user info if provided
     if (isApple && appleUserInfo != null) {
@@ -193,7 +209,9 @@ class _RegisterPageState extends State<Register> {
           await prefs.setString("refresh_token", refreshToken);
           await prefs.setInt(
             "token_expiry",
-            DateTime.now().add(const Duration(minutes: 15)).millisecondsSinceEpoch,
+            DateTime.now()
+                .add(const Duration(minutes: 15))
+                .millisecondsSinceEpoch,
           );
 
           //* Store user ID safely
@@ -204,6 +222,10 @@ class _RegisterPageState extends State<Register> {
           } else {
             debugPrint("userId not found in response: ${data["data"]}");
           }
+
+          //* Store affiliate status
+          final isAffiliate = data["data"]?["isAffiliate"] == true;
+          await prefs.setBool("isAffiliate", isAffiliate);
 
           _showMessage("Login berhasil!", success: true);
           Navigator.pushReplacementNamed(context, "/");
@@ -226,7 +248,7 @@ class _RegisterPageState extends State<Register> {
     try {
       //* Sign out first to ensure clean state
       await _googleSignIn.signOut();
-      
+
       final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
 
       if (googleUser == null) {
@@ -234,8 +256,9 @@ class _RegisterPageState extends State<Register> {
         setState(() => isGoogleLoading = false);
         return;
       }
-      
-      final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
+
+      final GoogleSignInAuthentication googleAuth =
+          await googleUser.authentication;
       final String? idToken = googleAuth.idToken;
 
       if (idToken == null) {
@@ -263,7 +286,7 @@ class _RegisterPageState extends State<Register> {
     try {
       //* Check if Apple Sign-In is available
       final isAvailable = await SignInWithApple.isAvailable();
-      
+
       if (!isAvailable) {
         _showMessage("Apple Sign-In tidak tersedia di perangkat ini");
         setState(() => isAppleLoading = false);
@@ -306,9 +329,9 @@ class _RegisterPageState extends State<Register> {
           "name": {
             "firstName": credential.givenName ?? "",
             "lastName": credential.familyName ?? "",
-          }
+          },
         };
-        
+
         //* Optionally include email if available
         if (credential.email != null) {
           userInfo["email"] = credential.email;
@@ -316,20 +339,27 @@ class _RegisterPageState extends State<Register> {
 
         debugPrint("User info prepared: $userInfo");
       } else {
-        debugPrint("No user info available (this is normal for returning users)");
+        debugPrint(
+          "No user info available (this is normal for returning users)",
+        );
       }
 
       debugPrint("Sending to backend...");
-      await sendTokenToBackend(identityToken, isApple: true, appleUserInfo: userInfo);
-
+      await sendTokenToBackend(
+        identityToken,
+        isApple: true,
+        appleUserInfo: userInfo,
+      );
     } catch (e) {
       debugPrint("Apple Sign-In Error");
-      
+
       //* Handle user cancellation gracefully
       if (e.toString().contains('AuthorizationErrorCode.canceled')) {
         debugPrint("User canceled Apple Sign-In");
       } else if (e is FormatException) {
-        _showMessage("Format response dari server tidak valid. Cek backend logs.");
+        _showMessage(
+          "Format response dari server tidak valid. Cek backend logs.",
+        );
       } else {
         _showMessage("Login dengan Apple gagal: ${e.toString()}");
       }
@@ -359,7 +389,11 @@ class _RegisterPageState extends State<Register> {
         centerTitle: true,
         title: const Text(
           "Daftar Akun",
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18),
+          style: TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+            fontSize: 18,
+          ),
         ),
         leading: Padding(
           padding: const EdgeInsets.only(left: 16, top: 8, bottom: 8),
@@ -402,7 +436,11 @@ class _RegisterPageState extends State<Register> {
 
                   const Text(
                     "Daftar",
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.white),
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
                   ),
                   const Text(
                     "Silahkan isi detail informasi di bawah ini",
@@ -449,7 +487,9 @@ class _RegisterPageState extends State<Register> {
                     "Konfirmasi Password",
                     obscureConfirmPassword,
                     confirmPasswordController,
-                    () => setState(() => obscureConfirmPassword = !obscureConfirmPassword),
+                    () => setState(
+                      () => obscureConfirmPassword = !obscureConfirmPassword,
+                    ),
                     errorText: confirmPasswordError,
                   ),
 
@@ -472,8 +512,12 @@ class _RegisterPageState extends State<Register> {
                       Expanded(
                         child: RichText(
                           text: TextSpan(
-                            text: "Saya setuju dengan Syarat dan ketentuan dan Kebijakan Privasi",
-                            style: const TextStyle(color: Colors.white, fontSize: 12),
+                            text:
+                                "Saya setuju dengan Syarat dan ketentuan dan Kebijakan Privasi",
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                            ),
                           ),
                         ),
                       ),
@@ -492,11 +536,19 @@ class _RegisterPageState extends State<Register> {
                           borderRadius: BorderRadius.circular(8),
                         ),
                       ),
-                      onPressed: isLoading || isGoogleLoading || isAppleLoading ? null : register,
+                      onPressed: isLoading || isGoogleLoading || isAppleLoading
+                          ? null
+                          : register,
                       child: isLoading
                           ? const CircularProgressIndicator(color: Colors.white)
-                          : const Text("Daftar Akun",
-                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
+                          : const Text(
+                              "Daftar Akun",
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
                     ),
                   ),
                   const SizedBox(height: 20),
@@ -504,7 +556,11 @@ class _RegisterPageState extends State<Register> {
                   //* Divider with text
                   Row(
                     children: [
-                      Expanded(child: Divider(color: Colors.white.withOpacity(0.7))),
+                      Expanded(
+                        child: Divider(
+                          color: Colors.white.withValues(alpha: 0.7),
+                        ),
+                      ),
                       const Padding(
                         padding: EdgeInsets.symmetric(horizontal: 8),
                         child: Text(
@@ -512,7 +568,11 @@ class _RegisterPageState extends State<Register> {
                           style: TextStyle(color: Colors.white, fontSize: 13),
                         ),
                       ),
-                      Expanded(child: Divider(color: Colors.white.withOpacity(0.7))),
+                      Expanded(
+                        child: Divider(
+                          color: Colors.white.withValues(alpha: 0.7),
+                        ),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 20),
@@ -528,17 +588,30 @@ class _RegisterPageState extends State<Register> {
                         ),
                         backgroundColor: Color(0xffdeefff),
                       ),
-                      onPressed: isLoading || isGoogleLoading || isAppleLoading ? null : signInWithGoogle,
+                      onPressed: isLoading || isGoogleLoading || isAppleLoading
+                          ? null
+                          : signInWithGoogle,
                       icon: isGoogleLoading
                           ? const SizedBox(
-                              width: 22, 
-                              height: 22, 
-                              child: CircularProgressIndicator(strokeWidth: 2.0, color: Colors.black)
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.0,
+                                color: Colors.black,
+                              ),
                             )
-                          : Image.asset("assets/icons/icon_google.png", height: 22),
+                          : Image.asset(
+                              "assets/icons/icon_google.png",
+                              height: 22,
+                            ),
                       label: Text(
-                        isGoogleLoading ? "Memproses..." : "Masuk dengan Google",
-                        style: TextStyle(color: Colors.black, fontWeight: FontWeight.w500),
+                        isGoogleLoading
+                            ? "Memproses..."
+                            : "Masuk dengan Google",
+                        style: TextStyle(
+                          color: Colors.black,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
                   ),
@@ -546,7 +619,7 @@ class _RegisterPageState extends State<Register> {
                   const SizedBox(height: 20),
 
                   //* Apple Sign In
-                  if(Platform.isIOS)
+                  if (Platform.isIOS)
                     SizedBox(
                       width: double.infinity,
                       child: OutlinedButton.icon(
@@ -557,17 +630,31 @@ class _RegisterPageState extends State<Register> {
                           ),
                           backgroundColor: Colors.black,
                         ),
-                        onPressed: isLoading || isGoogleLoading || isAppleLoading ? null : signInWithApple,
+                        onPressed:
+                            isLoading || isGoogleLoading || isAppleLoading
+                            ? null
+                            : signInWithApple,
                         icon: isAppleLoading
                             ? const SizedBox(
-                                width: 22, 
-                                height: 22, 
-                                child: CircularProgressIndicator(strokeWidth: 2.0, color: Colors.white)
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.0,
+                                  color: Colors.white,
+                                ),
                               )
-                            : Image.asset("assets/icons/icon_apple.png", height: 25),
+                            : Image.asset(
+                                "assets/icons/icon_apple.png",
+                                height: 25,
+                              ),
                         label: Text(
-                          isAppleLoading ? "Memproses..." : "Masuk dengan Apple",
-                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w500),
+                          isAppleLoading
+                              ? "Memproses..."
+                              : "Masuk dengan Apple",
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ),
                     ),
@@ -614,7 +701,13 @@ class _RegisterPageState extends State<Register> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        Text(
+          label,
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
         const SizedBox(height: 6),
         TextField(
           controller: controller,
@@ -667,7 +760,13 @@ class _RegisterPageState extends State<Register> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        Text(
+          label,
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
         const SizedBox(height: 6),
         TextField(
           controller: controller,

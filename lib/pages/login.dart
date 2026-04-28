@@ -34,9 +34,9 @@ class _LoginPageState extends State<Login> {
   //* Google Sign-In instances
   final GoogleSignIn _googleSignIn = GoogleSignIn(
     scopes: ['email', 'profile'],
-    serverClientId: Platform.isAndroid 
-      ? "37814036552-dbi80884dc3s7771d9l4ilc1laodeii3.apps.googleusercontent.com"
-      : null,
+    serverClientId: Platform.isAndroid
+        ? "37814036552-dbi80884dc3s7771d9l4ilc1laodeii3.apps.googleusercontent.com"
+        : null,
   );
 
   @override
@@ -48,9 +48,13 @@ class _LoginPageState extends State<Login> {
 
   //* Generate nonce for Apple Sign-In security
   String generateNonce([int length = 32]) {
-    const charset = '0123456789ABCDEFGHIJKLMNOPQRSTUVXYZabcdefghijklmnopqrstuvwxyz-._';
+    const charset =
+        '0123456789ABCDEFGHIJKLMNOPQRSTUVXYZabcdefghijklmnopqrstuvwxyz-._';
     final random = Random.secure();
-    return List.generate(length, (_) => charset[random.nextInt(charset.length)]).join();
+    return List.generate(
+      length,
+      (_) => charset[random.nextInt(charset.length)],
+    ).join();
   }
 
   //* Generate SHA256 hash of the nonce
@@ -63,16 +67,16 @@ class _LoginPageState extends State<Login> {
   //* Helper method to check and restore pending order
   Future<void> _checkAndRestorePendingOrder() async {
     final hasPendingOrder = await OrderCacheService.hasPendingOrder();
-    
+
     if (hasPendingOrder && mounted) {
       final orderData = await OrderCacheService.getOrderData();
-      
+
       if (orderData != null) {
         try {
           //* Fetch the trip data
           final tripId = orderData['tripId'] as int;
           final response = await ApiService.get("/trips/$tripId");
-          
+
           if (response.statusCode == 200) {
             final decoded = jsonDecode(response.body);
             final data = (decoded is Map<String, dynamic>)
@@ -81,7 +85,7 @@ class _LoginPageState extends State<Login> {
 
             if (data is Map<String, dynamic>) {
               final trip = Trip.fromJson(data);
-              
+
               //* Find the selected date
               AvailableDate? selectedDate;
               if (orderData['selectedDateId'] != null) {
@@ -93,10 +97,10 @@ class _LoginPageState extends State<Login> {
                   selectedDate = null;
                 }
               }
-              
+
               //* Clear the cache
               await OrderCacheService.clearOrderData();
-              
+
               if (mounted) {
                 //* Navigate back to DetailOrder with cached data
                 Navigator.pushReplacement(
@@ -105,7 +109,8 @@ class _LoginPageState extends State<Login> {
                     builder: (context) => DetailOrder(
                       trip: trip,
                       selectedDate: selectedDate,
-                      cachedPemesanData: orderData['pemesanData'] as Map<String, dynamic>?,
+                      cachedPemesanData:
+                          orderData['pemesanData'] as Map<String, dynamic>?,
                       cachedParticipants: (orderData['participants'] as List?)
                           ?.map((e) => e as Map<String, dynamic>)
                           .toList(),
@@ -113,8 +118,11 @@ class _LoginPageState extends State<Login> {
                     ),
                   ),
                 );
-                
-                _showMessage("Data pesanan Anda telah dipulihkan", success: true);
+
+                _showMessage(
+                  "Data pesanan Anda telah dipulihkan",
+                  success: true,
+                );
               }
               return;
             }
@@ -125,7 +133,7 @@ class _LoginPageState extends State<Login> {
         }
       }
     }
-    
+
     //* Normal navigation if no pending order or error occurred
     if (mounted) {
       Navigator.pushReplacementNamed(context, "/");
@@ -151,7 +159,6 @@ class _LoginPageState extends State<Login> {
     setState(() => isLoading = true);
 
     try {
-
       final body = {
         "email": emailController.text.trim(),
         "password": passwordController.text,
@@ -171,7 +178,9 @@ class _LoginPageState extends State<Login> {
           await prefs.setString("refresh_token", refreshToken);
           await prefs.setInt(
             "token_expiry",
-            DateTime.now().add(const Duration(minutes: 15)).millisecondsSinceEpoch,
+            DateTime.now()
+                .add(const Duration(minutes: 15))
+                .millisecondsSinceEpoch,
           );
 
           //* Store user ID safely
@@ -183,12 +192,17 @@ class _LoginPageState extends State<Login> {
             debugPrint("userId not found in response: ${data["data"]}");
           }
 
+          //* Store affiliate status
+          final isAffiliate = data["data"]?["isAffiliate"] == true;
+          await prefs.setBool("isAffiliate", isAffiliate);
+
           AnalyticsService.logLogin(method: 'email');
           _showMessage("Login berhasil!", success: true);
-          
+
           //* Fetch and save FCM Token
           try {
-            final String? fcmToken = await FirebaseMessaging.instance.getToken();
+            final String? fcmToken = await FirebaseMessaging.instance
+                .getToken();
             if (fcmToken != null) {
               await ApiService.saveFcmToken(fcmToken);
             }
@@ -212,13 +226,15 @@ class _LoginPageState extends State<Login> {
     }
   }
 
-  Future<void> sendTokenToBackend(String idToken, {bool isApple = false, Map<String, dynamic>? appleUserInfo}) async {
+  Future<void> sendTokenToBackend(
+    String idToken, {
+    bool isApple = false,
+    Map<String, dynamic>? appleUserInfo,
+  }) async {
     final endpoint = isApple ? "/auth/apple" : "/auth/google";
-    
-    Map<String, dynamic> body = {
-      "idToken": idToken,
-    };
-    
+
+    Map<String, dynamic> body = {"idToken": idToken};
+
     //* Add Apple user info if provided
     if (isApple && appleUserInfo != null) {
       body["user"] = appleUserInfo;
@@ -247,7 +263,9 @@ class _LoginPageState extends State<Login> {
           await prefs.setString("refresh_token", refreshToken);
           await prefs.setInt(
             "token_expiry",
-            DateTime.now().add(const Duration(minutes: 15)).millisecondsSinceEpoch,
+            DateTime.now()
+                .add(const Duration(minutes: 15))
+                .millisecondsSinceEpoch,
           );
 
           //* Store user ID safely
@@ -259,12 +277,17 @@ class _LoginPageState extends State<Login> {
             debugPrint("userId not found in response: ${data["data"]}");
           }
 
+          //* Store affiliate status
+          final isAffiliate = data["data"]?["isAffiliate"] == true;
+          await prefs.setBool("isAffiliate", isAffiliate);
+
           AnalyticsService.logLogin(method: isApple ? "apple" : "google");
           _showMessage("Login berhasil!", success: true);
-          
+
           //* Fetch and save FCM Token
           try {
-            final String? fcmToken = await FirebaseMessaging.instance.getToken();
+            final String? fcmToken = await FirebaseMessaging.instance
+                .getToken();
             if (fcmToken != null) {
               await ApiService.saveFcmToken(fcmToken);
             }
@@ -280,17 +303,17 @@ class _LoginPageState extends State<Login> {
       } else {
         //* Handle error response
         String errorMessage = "Login gagal";
-        
+
         try {
           final error = jsonDecode(response.body);
           errorMessage = error["error"] ?? error["message"] ?? response.body;
         } catch (e) {
           //* If response is not JSON, use raw body
-          errorMessage = response.body.isNotEmpty 
-              ? "Login gagal: ${response.body}" 
+          errorMessage = response.body.isNotEmpty
+              ? "Login gagal: ${response.body}"
               : "Login gagal (Status ${response.statusCode})";
         }
-        
+
         debugPrint("Login error: $errorMessage");
         _showMessage(errorMessage);
       }
@@ -306,7 +329,7 @@ class _LoginPageState extends State<Login> {
     try {
       //* Sign out first to ensure clean state
       await _googleSignIn.signOut();
-      
+
       final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
 
       if (googleUser == null) {
@@ -314,8 +337,9 @@ class _LoginPageState extends State<Login> {
         setState(() => isGoogleLoading = false);
         return;
       }
-      
-      final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
+
+      final GoogleSignInAuthentication googleAuth =
+          await googleUser.authentication;
       final String? idToken = googleAuth.idToken;
 
       if (idToken == null) {
@@ -324,11 +348,9 @@ class _LoginPageState extends State<Login> {
 
       debugPrint("Got ID Token, sending to backend...");
       await sendTokenToBackend(idToken, isApple: false);
-
     } catch (e) {
       debugPrint("Error: $e");
       _showMessage("Login gagal");
-
     } finally {
       setState(() => isGoogleLoading = false);
     }
@@ -345,7 +367,7 @@ class _LoginPageState extends State<Login> {
     try {
       //* Check if Apple Sign-In is available
       final isAvailable = await SignInWithApple.isAvailable();
-      
+
       if (!isAvailable) {
         _showMessage("Apple Sign-In tidak tersedia di perangkat ini");
         setState(() => isAppleLoading = false);
@@ -388,9 +410,9 @@ class _LoginPageState extends State<Login> {
           "name": {
             "firstName": credential.givenName ?? "",
             "lastName": credential.familyName ?? "",
-          }
+          },
         };
-        
+
         //* Optionally include email if available
         if (credential.email != null) {
           userInfo["email"] = credential.email;
@@ -398,21 +420,28 @@ class _LoginPageState extends State<Login> {
 
         debugPrint("User info prepared: $userInfo");
       } else {
-        debugPrint("No user info available (this is normal for returning users)");
+        debugPrint(
+          "No user info available (this is normal for returning users)",
+        );
       }
 
       debugPrint("Sending to backend...");
-      await sendTokenToBackend(identityToken, isApple: true, appleUserInfo: userInfo);
-
+      await sendTokenToBackend(
+        identityToken,
+        isApple: true,
+        appleUserInfo: userInfo,
+      );
     } catch (e) {
       debugPrint("Apple Sign-In Error");
       debugPrint("Error type");
-      
+
       //* Handle user cancellation gracefully
       if (e.toString().contains('AuthorizationErrorCode.canceled')) {
         debugPrint("User canceled Apple Sign-In");
       } else if (e is FormatException) {
-        _showMessage("Format response dari server tidak valid. Cek backend logs.");
+        _showMessage(
+          "Format response dari server tidak valid. Cek backend logs.",
+        );
       } else {
         _showMessage("Login dengan Apple gagal");
       }
@@ -442,7 +471,11 @@ class _LoginPageState extends State<Login> {
         centerTitle: true,
         title: const Text(
           "Masuk Akun",
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18),
+          style: TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+            fontSize: 18,
+          ),
         ),
         leading: Padding(
           padding: const EdgeInsets.only(left: 16, top: 8, bottom: 8),
@@ -488,12 +521,7 @@ class _LoginPageState extends State<Login> {
                   //* Logo
                   Center(
                     child: Column(
-                      children: [
-                        Image.asset(
-                          "assets/splash.png",
-                          height: 140,
-                        ),
-                      ],
+                      children: [Image.asset("assets/splash.png", height: 140)],
                     ),
                   ),
                   const SizedBox(height: 20),
@@ -532,7 +560,8 @@ class _LoginPageState extends State<Login> {
                             style: TextStyle(color: Colors.white),
                           ),
                           GestureDetector(
-                            onTap: () => Navigator.pushNamed(context, "register"),
+                            onTap: () =>
+                                Navigator.pushNamed(context, "register"),
                             child: const Text(
                               "Daftar",
                               style: TextStyle(
@@ -546,7 +575,8 @@ class _LoginPageState extends State<Login> {
 
                       //* Forgot password link
                       GestureDetector(
-                        onTap: () => Navigator.pushNamed(context, "forgotPassword"),
+                        onTap: () =>
+                            Navigator.pushNamed(context, "forgotPassword"),
                         child: Align(
                           alignment: Alignment.centerRight,
                           child: Text(
@@ -575,7 +605,9 @@ class _LoginPageState extends State<Login> {
                           borderRadius: BorderRadius.circular(8),
                         ),
                       ),
-                      onPressed: isLoading || isGoogleLoading || isAppleLoading ? null : login,
+                      onPressed: isLoading || isGoogleLoading || isAppleLoading
+                          ? null
+                          : login,
                       child: isLoading
                           ? const CircularProgressIndicator(color: Colors.white)
                           : const Text(
@@ -593,7 +625,11 @@ class _LoginPageState extends State<Login> {
                   //* Divider with text
                   Row(
                     children: [
-                      Expanded(child: Divider(color: Colors.white.withOpacity(0.7))),
+                      Expanded(
+                        child: Divider(
+                          color: Colors.white.withValues(alpha: 0.7),
+                        ),
+                      ),
                       const Padding(
                         padding: EdgeInsets.symmetric(horizontal: 8),
                         child: Text(
@@ -601,7 +637,11 @@ class _LoginPageState extends State<Login> {
                           style: TextStyle(color: Colors.white, fontSize: 13),
                         ),
                       ),
-                      Expanded(child: Divider(color: Colors.white.withOpacity(0.7))),
+                      Expanded(
+                        child: Divider(
+                          color: Colors.white.withValues(alpha: 0.7),
+                        ),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 20),
@@ -617,24 +657,37 @@ class _LoginPageState extends State<Login> {
                         ),
                         backgroundColor: Color(0xffdeefff),
                       ),
-                      onPressed: isLoading || isGoogleLoading || isAppleLoading ? null : signInWithGoogle,
+                      onPressed: isLoading || isGoogleLoading || isAppleLoading
+                          ? null
+                          : signInWithGoogle,
                       icon: isGoogleLoading
                           ? const SizedBox(
-                              width: 22, 
-                              height: 22, 
-                              child: CircularProgressIndicator(strokeWidth: 2.0, color: Colors.black)
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.0,
+                                color: Colors.black,
+                              ),
                             )
-                          : Image.asset("assets/icons/icon_google.png", height: 22),
+                          : Image.asset(
+                              "assets/icons/icon_google.png",
+                              height: 22,
+                            ),
                       label: Text(
-                        isGoogleLoading ? "Memproses..." : "Masuk dengan Google",
-                        style: TextStyle(color: Colors.black, fontWeight: FontWeight.w500),
+                        isGoogleLoading
+                            ? "Memproses..."
+                            : "Masuk dengan Google",
+                        style: TextStyle(
+                          color: Colors.black,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
                   ),
                   const SizedBox(height: 20),
 
                   //* Apple Sign In
-                  if(Platform.isIOS)
+                  if (Platform.isIOS)
                     SizedBox(
                       width: double.infinity,
                       child: OutlinedButton.icon(
@@ -645,17 +698,31 @@ class _LoginPageState extends State<Login> {
                           ),
                           backgroundColor: Colors.black,
                         ),
-                        onPressed: isLoading || isGoogleLoading || isAppleLoading ? null : signInWithApple,
+                        onPressed:
+                            isLoading || isGoogleLoading || isAppleLoading
+                            ? null
+                            : signInWithApple,
                         icon: isAppleLoading
                             ? const SizedBox(
-                                width: 22, 
-                                height: 22, 
-                                child: CircularProgressIndicator(strokeWidth: 2.0, color: Colors.white)
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.0,
+                                  color: Colors.white,
+                                ),
                               )
-                            : Image.asset("assets/icons/icon_apple.png", height: 25),
+                            : Image.asset(
+                                "assets/icons/icon_apple.png",
+                                height: 25,
+                              ),
                         label: Text(
-                          isAppleLoading ? "Memproses..." : "Masuk dengan Apple",
-                          style: TextStyle(color: Colors.white, fontWeight: FontWeight.w500),
+                          isAppleLoading
+                              ? "Memproses..."
+                              : "Masuk dengan Apple",
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ),
                     ),
@@ -679,7 +746,13 @@ class _LoginPageState extends State<Login> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        Text(
+          label,
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
         const SizedBox(height: 6),
         TextField(
           controller: controller,
@@ -728,11 +801,17 @@ class _LoginPageState extends State<Login> {
     TextEditingController controller,
     VoidCallback onToggle, {
     String? errorText,
-    }) {
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        Text(
+          label,
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
         const SizedBox(height: 6),
         TextField(
           controller: controller,

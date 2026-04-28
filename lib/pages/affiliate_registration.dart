@@ -1,6 +1,11 @@
+// ignore_for_file: use_build_context_synchronously
+
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:travel_buddies_apps/pages/affiliate_home.dart';
+import 'package:travel_buddies_apps/services/api_service.dart';
 
 class AffiliateRegistration extends StatefulWidget {
   const AffiliateRegistration({super.key});
@@ -13,18 +18,21 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
   final _formKey = GlobalKey<FormState>();
 
   final TextEditingController _nameController = TextEditingController();
+  final TextEditingController _usernameController = TextEditingController();
+  final TextEditingController _linkSocialMediaController =
+      TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _followerController = TextEditingController();
+  final TextEditingController _avgViewController = TextEditingController();
+  final TextEditingController _avgEngagementController =
+      TextEditingController();
 
   String? _selectedSocialMedia;
-  String? _selectedFollowers;
   String? _selectedNiche;
-  String? _selectedAvgViews;
-  String? _selectedAvgEngagement;
+
   bool _agreedToTerms = false;
   bool _isLoading = false;
-
   bool _isValidPhone(String phone) {
     return RegExp(r'^\d{10,13}$').hasMatch(phone);
   }
@@ -42,52 +50,31 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
     "TikTok",
     "YouTube",
     "Facebook",
-    "Twitter / X",
-    "Blog / Website",
-    "Lainnya",
-  ];
-
-  final List<String> _followerOptions = [
-    "< 1.000",
-    "1.000 – 10.000",
-    "10.000 – 50.000",
-    "50.000 – 100.000",
-    "> 100.000",
+    "X (Twitter)",
   ];
 
   final List<String> _nicheOptions = [
-    "< 1.000",
-    "1.000 – 10.000",
-    "10.000 – 50.000",
-    "50.000 – 100.000",
-    "> 100.000",
-  ];
-
-  final List<String> _avgViewOptions = [
-    "< 1.000",
-    "1.000 – 10.000",
-    "10.000 – 50.000",
-    "50.000 – 100.000",
-    "> 100.000",
-  ];
-
-  final List<String> _avgEngagementOptions = [
-    "< 1.000",
-    "1.000 – 10.000",
-    "10.000 – 50.000",
-    "50.000 – 100.000",
-    "> 100.000",
+    "Travel",
+    "Foods",
+    "Sport",
+    "Style / Fashion",
+    "Beauty",
+    "Automotive",
+    "Lifestyle",
+    "Others",
   ];
 
   bool get _isFormValid =>
       _nameController.text.isNotEmpty &&
+      _usernameController.text.isNotEmpty &&
+      _linkSocialMediaController.text.isNotEmpty &&
       _isValidEmail(_emailController.text) &&
       _isValidPhone(_phoneController.text) &&
+      _followerController.text.isNotEmpty &&
+      _avgEngagementController.text.isNotEmpty &&
+      _avgViewController.text.isNotEmpty &&
       _selectedSocialMedia != null &&
-      _selectedFollowers != null &&
       _selectedNiche != null &&
-      _selectedAvgViews != null &&
-      _selectedAvgEngagement != null &&
       _agreedToTerms;
 
   @override
@@ -98,21 +85,64 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
     super.dispose();
   }
 
-  void _onSubmit() {
+  Future<void> onSubmit() async {
     if (!_isFormValid) return;
 
     setState(() => _isLoading = true);
-    
-    // TODO: wire up API call
-    Future.delayed(const Duration(seconds: 2), () {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => AffiliateHome(),
+
+    try {
+      final response = await ApiService.post(
+        "/affiliate/applications",
+        body: {
+          "fullName": _nameController.text.trim(),
+          "email": _emailController.text.trim(),
+          "phone": _phoneController.text.trim(),
+          "socialMediaAccount": _usernameController.text.trim(),
+          "platform": _selectedSocialMedia,
+          "usernameLink": _linkSocialMediaController.text.trim(),
+          "followersCount": int.parse(_followerController.text.trim()),
+          "niche": _selectedNiche,
+          "rangeViews": int.parse(_avgViewController.text.trim()),
+          "rangeEngagement": _avgEngagementController.text.trim(),
+        },
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        //* Save local flag so profile page knows user has applied
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setBool("affiliate_applied", true);
+
+        _showMessage("Pendaftaran berhasil!", success: true);
+        Future.delayed(const Duration(seconds: 2), () {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const AffiliateHome(isApproved: false),
+            ),
+          );
+          if (mounted) setState(() => _isLoading = false);
+        });
+      } else {
+        final data = json.decode(response.body);
+        _showMessage(data["message"] ?? "Gagal mendaftar");
+      }
+    } catch (e) {
+      _showMessage("Terjadi kesalahan. Silahkan coba lagi");
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  void _showMessage(String message, {bool success = false}) {
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: success ? Colors.green : Colors.red,
+          behavior: SnackBarBehavior.floating,
         ),
       );
-      if (mounted) setState(() => _isLoading = false);
-    });
+    }
   }
 
   @override
@@ -148,7 +178,6 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-
               //* Page title + description
               const Text(
                 "Bergabung Menjadi\nAffiliate Travel Buddies",
@@ -183,12 +212,22 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
                     ),
                     const SizedBox(height: 18),
 
-                    //* Name
-                    _buildFieldLabel("Nama Lengkap"),
+                    //* Fullname
+                    _buildFieldLabel("Nama Lengkap", required: true),
                     const SizedBox(height: 6),
                     _buildTextField(
                       controller: _nameController,
-                      hint: "John Doe",
+                      hint: "Masukkan Nama Lengkap",
+                      onChanged: (_) => setState(() {}),
+                    ),
+                    const SizedBox(height: 18),
+
+                    //* Username
+                    _buildFieldLabel("Username", required: true),
+                    const SizedBox(height: 6),
+                    _buildTextField(
+                      controller: _usernameController,
+                      hint: "Masukkan Username",
                       onChanged: (_) => setState(() {}),
                     ),
                     const SizedBox(height: 18),
@@ -198,7 +237,7 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
                     const SizedBox(height: 6),
                     _buildTextField(
                       controller: _emailController,
-                      hint: "johndoe@gmail.com",
+                      hint: "Masukkan Alamat Email",
                       keyboardType: TextInputType.emailAddress,
                       isEmail: true,
                       onChanged: (_) => setState(() {}),
@@ -215,11 +254,14 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
                     const SizedBox(height: 18),
 
                     //* Phone
-                    _buildFieldLabel("Nomor HP (WhatsApp Aktif)", required: true),
+                    _buildFieldLabel(
+                      "Nomor HP (WhatsApp Aktif)",
+                      required: true,
+                    ),
                     const SizedBox(height: 6),
                     _buildTextField(
                       controller: _phoneController,
-                      hint: "Masukkan nomor whatsapp",
+                      hint: "Masukkan Nomor WhatsApp",
                       keyboardType: TextInputType.phone,
                       isPhone: true,
                       inputFormatters: [
@@ -244,7 +286,7 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
                     _buildFieldLabel("Tipe Sosial Media", required: true),
                     const SizedBox(height: 6),
                     _buildDropdown(
-                      hint: "Pilih salah satu",
+                      hint: "Pilih Salah Satu",
                       value: _selectedSocialMedia,
                       items: _socialMediaOptions,
                       onChanged: (val) =>
@@ -252,15 +294,25 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
                     ),
                     const SizedBox(height: 18),
 
-                    //* Followers count
+                    //* Link/URL Social Media
+                    _buildFieldLabel("Link/URL Social Media", required: true),
+                    const SizedBox(height: 6),
+                    _buildTextField(
+                      controller: _linkSocialMediaController,
+                      hint: "Masukkan Link/URL Social Media",
+                      onChanged: (_) => setState(() {}),
+                    ),
+                    const SizedBox(height: 18),
+
+                    //* Followers Count
                     _buildFieldLabel("Jumlah Followers", required: true),
                     const SizedBox(height: 6),
-                    _buildDropdown(
-                      hint: "Pilih salah satu",
-                      value: _selectedFollowers,
-                      items: _followerOptions,
-                      onChanged: (val) =>
-                          setState(() => _selectedFollowers = val),
+                    _buildTextField(
+                      controller: _followerController,
+                      keyboardType: TextInputType.phone,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      hint: "Masukkan Jumlah Followers",
+                      onChanged: (_) => setState(() {}),
                     ),
                     const SizedBox(height: 18),
 
@@ -268,35 +320,34 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
                     _buildFieldLabel("Niche", required: true),
                     const SizedBox(height: 6),
                     _buildDropdown(
-                      hint: "Pilih salah satu",
+                      hint: "Pilih Salah Satu",
                       value: _selectedNiche,
                       items: _nicheOptions,
-                      onChanged: (val) =>
-                          setState(() => _selectedNiche = val),
+                      onChanged: (val) => setState(() => _selectedNiche = val),
                     ),
                     const SizedBox(height: 18),
 
                     //* Average views
                     _buildFieldLabel("Rata - Rata Views", required: true),
                     const SizedBox(height: 6),
-                    _buildDropdown(
-                      hint: "Pilih salah satu",
-                      value: _selectedAvgViews,
-                      items: _avgViewOptions,
-                      onChanged: (val) =>
-                          setState(() => _selectedAvgViews = val),
+                    _buildTextField(
+                      controller: _avgViewController,
+                      keyboardType: TextInputType.phone,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      hint: "Masukkan Rata-Rata Views",
+                      onChanged: (_) => setState(() {}),
                     ),
                     const SizedBox(height: 18),
 
                     //* Average engagement
                     _buildFieldLabel("Rata - Rata Engagement", required: true),
                     const SizedBox(height: 6),
-                    _buildDropdown(
-                      hint: "Pilih salah satu",
-                      value: _selectedAvgEngagement,
-                      items: _avgEngagementOptions,
-                      onChanged: (val) =>
-                          setState(() => _selectedAvgEngagement = val),
+                    _buildTextField(
+                      controller: _avgEngagementController,
+                      keyboardType: TextInputType.phone,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      hint: "Masukkan Rata-Rata Engagement",
+                      onChanged: (_) => setState(() {}),
                     ),
                     const SizedBox(height: 22),
 
@@ -321,8 +372,9 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: GestureDetector(
-                            onTap: () =>
-                                setState(() => _agreedToTerms = !_agreedToTerms),
+                            onTap: () => setState(
+                              () => _agreedToTerms = !_agreedToTerms,
+                            ),
                             child: RichText(
                               text: TextSpan(
                                 style: TextStyle(
@@ -331,7 +383,10 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
                                   height: 1.5,
                                 ),
                                 children: const [
-                                  TextSpan(text: "Saya setuju dengan Syarat dan Ketentuan dan Kebijakan Privasi"),
+                                  TextSpan(
+                                    text:
+                                        "Saya setuju dengan Syarat dan Ketentuan dan Kebijakan Privasi",
+                                  ),
                                 ],
                               ),
                             ),
@@ -347,7 +402,7 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
                       width: double.infinity,
                       height: 45,
                       child: ElevatedButton(
-                        onPressed: _isFormValid ? _onSubmit : null,
+                        onPressed: _isFormValid ? onSubmit : null,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF0096F3),
                           disabledBackgroundColor: Colors.grey.shade300,
@@ -386,10 +441,7 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
               Center(
                 child: RichText(
                   text: TextSpan(
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: Colors.grey.shade600,
-                    ),
+                    style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
                     children: const [
                       TextSpan(text: "Made by "),
                       TextSpan(
@@ -411,7 +463,7 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
     );
   }
 
-  //  Helpers
+  //* Helpers
   Widget _buildCard({required Widget child}) {
     return Container(
       width: double.infinity,
@@ -430,17 +482,10 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
       children: [
         Text(
           label,
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-          ),
+          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
         ),
         if (required) ...[
-          const SizedBox(width: 3),
-          const Text(
-            "*",
-            style: TextStyle(color: Colors.red, fontSize: 14),
-          ),
+          const Text("*", style: TextStyle(color: Colors.red, fontSize: 14)),
         ],
       ],
     );
@@ -455,9 +500,15 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
     bool isEmail = false,
     bool isPhone = false,
   }) {
-    final isInvalidEmail = isEmail && controller.text.isNotEmpty &&
-        !RegExp(r'^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$').hasMatch(controller.text);
-    final isInvalidPhone = isPhone && controller.text.isNotEmpty &&
+    final isInvalidEmail =
+        isEmail &&
+        controller.text.isNotEmpty &&
+        !RegExp(
+          r'^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$',
+        ).hasMatch(controller.text);
+    final isInvalidPhone =
+        isPhone &&
+        controller.text.isNotEmpty &&
         !RegExp(r'^\d{10,13}$').hasMatch(controller.text);
 
     return TextField(
@@ -468,10 +519,7 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
       style: const TextStyle(fontSize: 14),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: TextStyle(
-          color: Colors.grey.shade400,
-          fontSize: 14,
-        ),
+        hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 14),
         filled: true,
         fillColor: Colors.grey.shade50,
         contentPadding: const EdgeInsets.symmetric(
@@ -479,22 +527,22 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
           vertical: 14,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide(color: Colors.grey.shade300),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide(color: Colors.grey.shade300),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(8),
           borderSide: const BorderSide(color: Color(0xFF1A6FD4)),
         ),
         errorText: isInvalidEmail
             ? "Format email tidak valid"
             : isInvalidPhone
-                ? "Nomor handphone harus 10-13 digit"
-                : null,
+            ? "Nomor handphone harus 10-13 digit"
+            : null,
       ),
     );
   }
@@ -522,23 +570,25 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
           vertical: 14,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide(color: Colors.grey.shade300),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide(color: Colors.grey.shade300),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(8),
           borderSide: const BorderSide(color: Color(0xFF1A6FD4)),
         ),
       ),
       items: items
-          .map((item) => DropdownMenuItem(
-                value: item,
-                child: Text(item, style: const TextStyle(fontSize: 14)),
-              ))
+          .map(
+            (item) => DropdownMenuItem(
+              value: item,
+              child: Text(item, style: const TextStyle(fontSize: 14)),
+            ),
+          )
           .toList(),
       onChanged: onChanged,
     );

@@ -1,9 +1,14 @@
+// ignore_for_file: use_build_context_synchronously
+
 import 'dart:convert';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:readmore/readmore.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:travel_buddies_apps/helpers/formatter.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/models/trip.dart';
@@ -23,7 +28,10 @@ class DetailTrip extends StatefulWidget {
   final String? date;
 
   const DetailTrip({super.key, this.tripId, this.identifier, this.date})
-      : assert(tripId != null || identifier != null, 'Either tripId or identifier must be provided');
+    : assert(
+        tripId != null || identifier != null,
+        'Either tripId or identifier must be provided',
+      );
 
   @override
   State<DetailTrip> createState() => _DetailTripState();
@@ -63,7 +71,7 @@ class _DetailTripState extends State<DetailTrip> {
 
   int get serverTotalAmount =>
       (_summaryPriceData?['totalAmount'] as num?)?.toInt() ?? 0;
- 
+
   int get serverDiscount =>
       (_summaryPriceData?['discountValue'] as num?)?.toInt() ?? 0;
 
@@ -71,7 +79,7 @@ class _DetailTripState extends State<DetailTrip> {
       _summaryPriceData != null ? serverTotalAmount : calculatedPrice;
 
   Future<void> _fetchSummaryPrice(int tripDateId) async {
-     if (tripId == null) return;
+    if (tripId == null) return;
 
     setState(() {
       _isLoadingSummaryPrice = true;
@@ -101,18 +109,18 @@ class _DetailTripState extends State<DetailTrip> {
     DateTime? date,
   }) async {
     try {
-      final params = <String, String>{
-        'tripId': tripId.toString(),
-      };
+      final params = <String, String>{'tripId': tripId.toString()};
 
       // Add date only if provided
       if (date != null) {
         params['date'] = date.toUtc().toIso8601String();
       }
 
-      final queryString = params.entries.map((e) => "${e.key}=${e.value}").join("&");
+      final queryString = params.entries
+          .map((e) => "${e.key}=${e.value}")
+          .join("&");
       final response = await ApiService.get('/promos/applicable?$queryString');
-  
+
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body);
         final promos = decoded['promos'] as List<dynamic>;
@@ -172,7 +180,7 @@ class _DetailTripState extends State<DetailTrip> {
     final lookupId = widget.identifier ?? widget.tripId.toString();
     _tripFuture = fetchTrip(lookupId);
   }
-  
+
   String formatIndoDate(DateTime date) {
     return DateFormat("d MMM", "id_ID").format(date);
   }
@@ -201,7 +209,9 @@ class _DetailTripState extends State<DetailTrip> {
           throw Exception("Unexpected JSON structure: $decoded");
         }
       } else {
-        throw Exception("Failed to fetch trip detail: ${response.reasonPhrase}");
+        throw Exception(
+          "Failed to fetch trip detail: ${response.reasonPhrase}",
+        );
       }
     } catch (e) {
       debugPrint("exception $e");
@@ -231,17 +241,317 @@ class _DetailTripState extends State<DetailTrip> {
   }
 
   Future<void> _shareTrip(Trip trip) async {
-    final box = context.findRenderObject();
+    //* Check if user is an affiliate
+    final prefs = await SharedPreferences.getInstance();
+    final isAffiliate = prefs.getBool("isAffiliate") ?? false;
 
-    //* Use web URL for sharing - most compatible across messaging apps
-    final shareableLink = _createShareableLink(trip);
+    if (isAffiliate) {
+      //* Call affiliate links API to get tracked share link
+      await _shareAsAffiliate(trip);
+    } else {
+      //* Default share for non-affiliates
+      final shareableLink = _createShareableLink(trip);
+      final shareText =
+          "Yuk cek trip ini dari Travel Buddies!\n${trip.title}\n\n$shareableLink";
+      final box = context.findRenderObject();
+      await Share.share(
+        shareText,
+        sharePositionOrigin:
+            (box as RenderBox).localToGlobal(Offset.zero) & box.size,
+      );
+      await _incrementShareCount(trip.id);
+    }
+  }
 
-    await Share.share(
-      "Yuk cek trip ini dari Travel Buddies!\n${trip.title}\n\n$shareableLink",
-      sharePositionOrigin: (box as RenderBox).localToGlobal(Offset.zero) & box.size,
+  Future<void> _shareAsAffiliate(Trip trip) async {
+    //* Show loading dialog
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(
+        child: CircularProgressIndicator(
+          valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFFE5E00)),
+        ),
+      ),
     );
 
-    await _incrementShareCount(trip.id);
+    try {
+      final response = await ApiService.post(
+        "/affiliate/links",
+        body: {"tripId": trip.id},
+      );
+
+      //* Close loading dialog
+      if (mounted) Navigator.pop(context);
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = jsonDecode(response.body);
+
+        final sharedLink =
+            data["sharedLink"]?.toString() ?? _createShareableLink(trip);
+        final estimatedCommission =
+            (data["estimatedCommission"] as num?)?.toInt() ?? 0;
+        final tripTitle = data["tripTitle"]?.toString() ?? trip.title;
+
+        if (mounted) {
+          _showAffiliateShareSheet(
+            trip: trip,
+            tripTitle: tripTitle,
+            shareableLink: sharedLink,
+            estimatedCommission: estimatedCommission,
+          );
+        }
+      } else {
+        debugPrint("Affiliate link API failed: ${response.statusCode}");
+        //* Fallback to normal share if API fails
+        if (mounted) {
+          final shareableLink = _createShareableLink(trip);
+          final shareText =
+              "Yuk cek trip ini dari Travel Buddies!\n${trip.title}\n\n$shareableLink";
+          final box = context.findRenderObject();
+          await Share.share(
+            shareText,
+            sharePositionOrigin:
+                (box as RenderBox).localToGlobal(Offset.zero) & box.size,
+          );
+          await _incrementShareCount(trip.id);
+        }
+      }
+    } catch (e) {
+      debugPrint("Error creating affiliate link: $e");
+      //* Close loading dialog if still showing
+      if (mounted) Navigator.pop(context);
+
+      //* Fallback to normal share
+      if (mounted) {
+        final shareableLink = _createShareableLink(trip);
+        final shareText =
+            "Yuk cek trip ini dari Travel Buddies!\n${trip.title}\n\n$shareableLink";
+        final box = context.findRenderObject();
+        await Share.share(
+          shareText,
+          sharePositionOrigin:
+              (box as RenderBox).localToGlobal(Offset.zero) & box.size,
+        );
+        await _incrementShareCount(trip.id);
+      }
+    }
+  }
+
+  void _showAffiliateShareSheet({
+    required Trip trip,
+    required String tripTitle,
+    required String shareableLink,
+    required int estimatedCommission,
+  }) {
+    final shareText =
+        "Yuk cek trip ini dari Travel Buddies!\n$tripTitle\n\n$shareableLink";
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 30),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              //* Header with close button
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  GestureDetector(
+                    onTap: () => Navigator.pop(context),
+                    child: const Icon(
+                      Icons.close,
+                      size: 24,
+                      color: Colors.black,
+                    ),
+                  ),
+                  const Text(
+                    "Bagikan aktivitas ini",
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(width: 24), //* Spacer for centering
+                ],
+              ),
+              const SizedBox(height: 20),
+
+              //* Trip title
+              Text(
+                "$tripTitle ${trip.days} Hari",
+                style: const TextStyle(fontSize: 15, color: Colors.black87),
+              ),
+
+              //* Commission estimate (only if > 0)
+              if (estimatedCommission > 0) ...[
+                const SizedBox(height: 4),
+                RichText(
+                  text: TextSpan(
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.black,
+                    ),
+                    children: [
+                      const TextSpan(text: "Estimasi komisi yang didapatkan "),
+                      TextSpan(
+                        text: Formatter.formatPrice(estimatedCommission),
+                        style: const TextStyle(
+                          color: Color(0xFFFE5E00),
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 16),
+
+              //* Shareable link box
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade100,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: Colors.grey.shade300),
+                ),
+                child: Text(
+                  shareableLink,
+                  style: const TextStyle(fontSize: 13, color: Colors.black87),
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              //* Share buttons row
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  _buildShareButton(
+                    icon: "assets/icons/icon_whatsapp.webp",
+                    label: "Whatsapp",
+                    onTap: () async {
+                      Navigator.pop(context);
+                      final url =
+                          "https://wa.me/?text=${Uri.encodeComponent(shareText)}";
+                      if (await canLaunchUrl(Uri.parse(url))) {
+                        await launchUrl(
+                          Uri.parse(url),
+                          mode: LaunchMode.externalApplication,
+                        );
+                      }
+                      await _incrementShareCount(trip.id);
+                    },
+                  ),
+                  _buildShareButton(
+                    icon: null,
+                    iconWidget: const Icon(
+                      Icons.facebook,
+                      size: 26,
+                      color: Color(0xFF1877F2),
+                    ),
+                    label: "Facebook",
+                    onTap: () async {
+                      Navigator.pop(context);
+                      final url =
+                          "https://www.facebook.com/sharer/sharer.php?u=${Uri.encodeComponent(shareableLink)}";
+                      if (await canLaunchUrl(Uri.parse(url))) {
+                        await launchUrl(
+                          Uri.parse(url),
+                          mode: LaunchMode.externalApplication,
+                        );
+                      }
+                      await _incrementShareCount(trip.id);
+                    },
+                  ),
+                  _buildShareButton(
+                    icon: null,
+                    iconWidget: const Icon(
+                      Icons.close,
+                      size: 24,
+                      color: Colors.black87,
+                    ),
+                    label: "X",
+                    onTap: () async {
+                      Navigator.pop(context);
+                      final url =
+                          "https://twitter.com/intent/tweet?text=${Uri.encodeComponent(shareText)}";
+                      if (await canLaunchUrl(Uri.parse(url))) {
+                        await launchUrl(
+                          Uri.parse(url),
+                          mode: LaunchMode.externalApplication,
+                        );
+                      }
+                      await _incrementShareCount(trip.id);
+                    },
+                  ),
+                  _buildShareButton(
+                    icon: null,
+                    iconWidget: const Icon(
+                      Icons.link,
+                      size: 24,
+                      color: Colors.black54,
+                    ),
+                    label: "Salin Tautan",
+                    onTap: () async {
+                      Navigator.pop(context);
+                      await Clipboard.setData(
+                        ClipboardData(text: shareableLink),
+                      );
+                      _showMessage("Link berhasil disalin!", success: true);
+                      await _incrementShareCount(trip.id);
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 25),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildShareButton({
+    String? icon,
+    Widget? iconWidget,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Column(
+        children: [
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: Colors.grey.shade100,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: Colors.grey.shade300),
+            ),
+            child: Center(
+              child:
+                  iconWidget ??
+                  (icon != null
+                      ? Image.asset(icon, width: 26, height: 26)
+                      : const SizedBox()),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            label,
+            style: const TextStyle(fontSize: 11, color: Colors.black54),
+          ),
+        ],
+      ),
+    );
   }
 
   String formatTripDateRange(DateTime startDate, int durationDays) {
@@ -258,8 +568,18 @@ class _DetailTripState extends State<DetailTrip> {
 
   String formatMonth(DateTime date) {
     const months = [
-      "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
-      "Jul", "Agu", "Sep", "Okt", "Nov", "Des"
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "Mei",
+      "Jun",
+      "Jul",
+      "Agu",
+      "Sep",
+      "Okt",
+      "Nov",
+      "Des",
     ];
     return months[date.month - 1];
   }
@@ -295,13 +615,14 @@ class _DetailTripState extends State<DetailTrip> {
             tripId = trip.id;
           }
 
-          calculatedPrice = (selectedDate?.price != null && selectedDate!.price! > 0)
+          calculatedPrice =
+              (selectedDate?.price != null && selectedDate!.price! > 0)
               ? selectedDate!.price!
               : (trip.promoPrice != null &&
-                      trip.promoPrice! > 0 &&
-                      trip.promoPrice! < trip.price
-                  ? trip.promoPrice!
-                  : trip.price);
+                        trip.promoPrice! > 0 &&
+                        trip.promoPrice! < trip.price
+                    ? trip.promoPrice!
+                    : trip.price);
 
           return Scaffold(
             appBar: AppBar(
@@ -366,14 +687,20 @@ class _DetailTripState extends State<DetailTrip> {
                             onPressed: () {
                               if (trip.images.isEmpty) {
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text("Tidak ada foto tersedia.")),
+                                  const SnackBar(
+                                    content: Text("Tidak ada foto tersedia."),
+                                  ),
                                 );
                                 return;
                               }
 
                               //* Extract flattened URLs and titles
-                              final allImages = trip.images.map((img) => img.url).toList();
-                              final allTitles = trip.images.map((img) => img.title).toList();
+                              final allImages = trip.images
+                                  .map((img) => img.url)
+                                  .toList();
+                              final allTitles = trip.images
+                                  .map((img) => img.title)
+                                  .toList();
 
                               Navigator.push(
                                 context,
@@ -453,54 +780,59 @@ class _DetailTripState extends State<DetailTrip> {
                       ),
                       builder: (context, snapshot) {
                         // Show loading indicator
-                        if (snapshot.connectionState == ConnectionState.waiting) {
+                        if (snapshot.connectionState ==
+                            ConnectionState.waiting) {
                           return const Padding(
                             padding: EdgeInsets.all(16.0),
                             child: Center(
                               child: SizedBox(
                                 width: 24,
                                 height: 24,
-                                child: CircularProgressIndicator(strokeWidth: 2),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
                               ),
                             ),
                           );
                         }
-                    
+
                         // Handle errors
                         if (snapshot.hasError) {
                           debugPrint("Error loading promos: ${snapshot.error}");
                           return const SizedBox.shrink();
                         }
-                    
+
                         // Get all promos from response
                         final allPromos = snapshot.data ?? [];
-                        
+
                         // Show ALL promos (both applicable and non-applicable)
                         // The backend handles filtering by date
                         final promosToShow = allPromos;
-                    
+
                         // Hide if no promos at all
                         if (promosToShow.isEmpty) {
                           return const SizedBox.shrink();
                         }
-                    
+
                         // Build promo cards
                         final promoCards = promosToShow.map((promo) {
                           final promoName = promo['name'] ?? '';
                           final usagePeriodFrom = promo['usagePeriodFrom'];
                           final usagePeriodTo = promo['usagePeriodTo'];
-                          
+
                           // Use Formatter methods
-                          final discountLabel = Formatter.formatApiPromoDiscount(promo);
-                          final promoPeriod = Formatter.formatPromoPeriodShort(usagePeriodFrom, usagePeriodTo);
-                          
+                          final discountLabel =
+                              Formatter.formatApiPromoDiscount(promo);
+                          final promoPeriod = Formatter.formatPromoPeriodShort(
+                            usagePeriodFrom,
+                            usagePeriodTo,
+                          );
+
                           return PromoCard(
                             promoName: promoName,
                             title: Text(
                               promoName,
-                              style: TextStyle(
-                                color: Colors.black,
-                              ),
+                              style: TextStyle(color: Colors.black),
                             ),
                             description: RichText(
                               text: TextSpan(
@@ -519,12 +851,10 @@ class _DetailTripState extends State<DetailTrip> {
                             ),
                           );
                         }).toList();
-                    
+
                         return Column(
                           children: [
-                            FlashPromoSlider(
-                              promos: promoCards,
-                            ),
+                            FlashPromoSlider(promos: promoCards),
                             const SizedBox(height: 16),
                           ],
                         );
@@ -583,7 +913,10 @@ class _DetailTripState extends State<DetailTrip> {
                       children: [
                         const Text(
                           "Ketersediaan Jadwal",
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                         const SizedBox(height: 8),
                         Wrap(
@@ -591,18 +924,33 @@ class _DetailTripState extends State<DetailTrip> {
                           children: [
                             ...(() {
                               final now = DateTime.now();
-                              final upcomingDates = trip.availableDates
-                                  .where((d) => !d.date.isBefore(DateTime(now.year, now.month, now.day)))
-                                  .toList()
-                                ..sort((a, b) => a.date.compareTo(b.date));
+                              final upcomingDates =
+                                  trip.availableDates
+                                      .where(
+                                        (d) => !d.date.isBefore(
+                                          DateTime(
+                                            now.year,
+                                            now.month,
+                                            now.day,
+                                          ),
+                                        ),
+                                      )
+                                      .toList()
+                                    ..sort((a, b) => a.date.compareTo(b.date));
 
-                              final visibleDates = upcomingDates.take(3).toList();
+                              final visibleDates = upcomingDates
+                                  .take(3)
+                                  .toList();
 
                               if (selectedDate != null &&
-                                  !visibleDates.any((d) =>
-                                      d.date.year == selectedDate!.date.year &&
-                                      d.date.month == selectedDate!.date.month &&
-                                      d.date.day == selectedDate!.date.day)) {
+                                  !visibleDates.any(
+                                    (d) =>
+                                        d.date.year ==
+                                            selectedDate!.date.year &&
+                                        d.date.month ==
+                                            selectedDate!.date.month &&
+                                        d.date.day == selectedDate!.date.day,
+                                  )) {
                                 visibleDates.add(selectedDate!);
                               }
 
@@ -623,7 +971,9 @@ class _DetailTripState extends State<DetailTrip> {
                                       fontWeight: FontWeight.w500,
                                     ),
                                   ),
-                                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 2,
+                                  ),
                                   selected: selectedDate?.date == date.date,
                                   showCheckmark: false,
                                   onSelected: (_) => _onDateSelected(date),
@@ -638,14 +988,19 @@ class _DetailTripState extends State<DetailTrip> {
                             })(),
 
                             ActionChip(
-                              padding: const EdgeInsets.symmetric(horizontal: 2),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 2,
+                              ),
                               avatar: const Icon(
                                 Icons.calendar_today,
                                 size: 12,
                                 color: Colors.black,
                               ),
                               onPressed: () async {
-                                final picked = await openCalendarModal(context, trip);
+                                final picked = await openCalendarModal(
+                                  context,
+                                  trip,
+                                );
 
                                 if (picked != null) {
                                   _onDateSelected(picked);
@@ -681,7 +1036,9 @@ class _DetailTripState extends State<DetailTrip> {
                         const Text(
                           "Sisa Kuota",
                           style: TextStyle(
-                              fontSize: 16, fontWeight: FontWeight.bold),
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                         const SizedBox(height: 8),
                         Builder(
@@ -691,7 +1048,9 @@ class _DetailTripState extends State<DetailTrip> {
                                 padding: const EdgeInsets.all(12),
                                 decoration: BoxDecoration(
                                   color: Colors.blue.shade50,
-                                  border: Border.all(color: Colors.blue.shade50),
+                                  border: Border.all(
+                                    color: Colors.blue.shade50,
+                                  ),
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Text(
@@ -763,7 +1122,9 @@ class _DetailTripState extends State<DetailTrip> {
                     child: const Text(
                       "Include",
                       style: TextStyle(
-                          fontSize: 16, fontWeight: FontWeight.bold),
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -785,7 +1146,9 @@ class _DetailTripState extends State<DetailTrip> {
                     child: const Text(
                       "Exclude",
                       style: TextStyle(
-                          fontSize: 16, fontWeight: FontWeight.bold),
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -807,32 +1170,41 @@ class _DetailTripState extends State<DetailTrip> {
                     child: const Text(
                       "Meeting Point",
                       style: TextStyle(
-                          fontSize: 16, fontWeight: FontWeight.bold),
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 8),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16.0),
                     child: Column(
-                      children: trip.destinations.isNotEmpty &&
-                                trip.destinations[0].destinationMeetingPoints.isNotEmpty
-                            ? trip.destinations[0].destinationMeetingPoints.map((meepo) {
-                                //* Check if time exists and is not empty
-                                final hasTime = meepo.time.isNotEmpty;
-                                final location = meepo.meetingPoint?.location ?? '';
-                                
-                                return ListItem(
-                                  hasTime 
+                      children:
+                          trip.destinations.isNotEmpty &&
+                              trip
+                                  .destinations[0]
+                                  .destinationMeetingPoints
+                                  .isNotEmpty
+                          ? trip.destinations[0].destinationMeetingPoints.map((
+                              meepo,
+                            ) {
+                              //* Check if time exists and is not empty
+                              final hasTime = meepo.time.isNotEmpty;
+                              final location =
+                                  meepo.meetingPoint?.location ?? '';
+
+                              return ListItem(
+                                hasTime
                                     ? "• ${meepo.time} WIB - $location"
-                                    : "• $location"
-                                );
-                              }).toList()
-                      : [
-                          const Text(
-                            "No meeting points available",
-                            style: TextStyle(color: Colors.grey),
-                          )
-                        ],
+                                    : "• $location",
+                              );
+                            }).toList()
+                          : [
+                              const Text(
+                                "No meeting points available",
+                                style: TextStyle(color: Colors.grey),
+                              ),
+                            ],
                     ),
                   ),
 
@@ -848,45 +1220,52 @@ class _DetailTripState extends State<DetailTrip> {
             bottomNavigationBar: _isLoadingSummaryPrice
                 ? _buildLoadingBottomBar()
                 : DetailBottomBar(
-                  title: "Harga",
-                  price: _summaryPriceData != null
-                      ? Formatter.formatPrice(serverTotalAmount)
-                      : Formatter.formatPrice(calculatedPrice),
-                  promoPrice: null,
-                  paxText: "/Pax",
-                  buttonText: "Selanjutnya",
-                  onNext: (selectedDate != null && selectedDate!.remaining > 0)
-                      ? () async {
-                        final result = await Navigator.push<Map<String, dynamic>>(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => DetailOrder(
-                              trip: trip,
-                              selectedDate: selectedDate,
-                              cachedPemesanData: _cachedPemesanData,
-                              cachedParticipants: _cachedParticipants,
-                              cachedTotalOrder: _cachedTotalOrder,
-                            ),
-                          ),
-                        );
+                    title: "Harga",
+                    price: _summaryPriceData != null
+                        ? Formatter.formatPrice(serverTotalAmount)
+                        : Formatter.formatPrice(calculatedPrice),
+                    promoPrice: null,
+                    paxText: "/Pax",
+                    buttonText: "Selanjutnya",
+                    onNext:
+                        (selectedDate != null && selectedDate!.remaining > 0)
+                        ? () async {
+                            final result =
+                                await Navigator.push<Map<String, dynamic>>(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => DetailOrder(
+                                      trip: trip,
+                                      selectedDate: selectedDate,
+                                      cachedPemesanData: _cachedPemesanData,
+                                      cachedParticipants: _cachedParticipants,
+                                      cachedTotalOrder: _cachedTotalOrder,
+                                    ),
+                                  ),
+                                );
 
-                        // Save returned cache when user navigates back
-                        if (result != null) {
-                          setState(() {
-                            _cachedPemesanData = result['pemesanData'];
-                            _cachedParticipants = result['participants'] != null
-                                ? List<Map<String, dynamic>>.from(result['participants'])
-                                : null;
-                            _cachedTotalOrder = result['totalOrder'];
-                          });
-                        }
-                      }
-                      : () {
-                        selectedDate == null
-                            ? _showMessage("Silahkan pilih tanggal terlebih dahulu")
-                            : _showMessage("Kuota habis untuk tanggal ini");
-                      },
-                ),
+                            // Save returned cache when user navigates back
+                            if (result != null) {
+                              setState(() {
+                                _cachedPemesanData = result['pemesanData'];
+                                _cachedParticipants =
+                                    result['participants'] != null
+                                    ? List<Map<String, dynamic>>.from(
+                                        result['participants'],
+                                      )
+                                    : null;
+                                _cachedTotalOrder = result['totalOrder'];
+                              });
+                            }
+                          }
+                        : () {
+                            selectedDate == null
+                                ? _showMessage(
+                                    "Silahkan pilih tanggal terlebih dahulu",
+                                  )
+                                : _showMessage("Kuota habis untuk tanggal ini");
+                          },
+                  ),
           );
         },
       ),
@@ -948,8 +1327,7 @@ class _DetailTripState extends State<DetailTrip> {
                   height: 20,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    valueColor:
-                        AlwaysStoppedAnimation<Color>(Colors.grey),
+                    valueColor: AlwaysStoppedAnimation<Color>(Colors.grey),
                   ),
                 ),
               ),

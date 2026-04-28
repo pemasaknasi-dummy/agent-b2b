@@ -19,6 +19,25 @@ class Formatter {
     return formatter.format(value);
   }
 
+  static String formatPriceWithDecimal(dynamic number) {
+    num value = 0;
+
+    if (number is num) {
+      value = number;
+    } else if (number is String) {
+      value = num.tryParse(number) ?? 0;
+    }
+
+    final hasDecimal = value is double && value % 1 != 0;
+
+    final formatter = NumberFormat.currency(
+      locale: "id",
+      symbol: "Rp ",
+      decimalDigits: hasDecimal ? 1 : 0,
+    );
+    return formatter.format(value);
+  }
+
   static String formatPriceShort(dynamic price) {
     final priceValue = price is int ? price.toDouble() : (price as double);
     if (priceValue >= 1000000) {
@@ -91,7 +110,7 @@ class Formatter {
     final discountMode = promo['discountMode'];
     final discountValue = promo['discountValue'];
     final maximumDiscount = promo['maximumDiscount'];
-    
+
     if (discountMode == 'fix-amount') {
       return formatPrice(discountValue);
     } else if (discountMode == 'percentage') {
@@ -104,20 +123,20 @@ class Formatter {
       }
       return percentageText;
     }
-    
+
     return "";
   }
 
   static String formatPromoPeriod(String? fromDate, String? toDate) {
     if (fromDate == null || toDate == null) return "";
-    
+
     try {
       final from = DateTime.parse(fromDate);
       final to = DateTime.parse(toDate);
-      
+
       final fromFormatted = DateFormat("d MMMM yyyy", "id_ID").format(from);
       final toFormatted = DateFormat("d MMMM yyyy", "id_ID").format(to);
-      
+
       return "$fromFormatted – $toFormatted";
     } catch (e) {
       return "";
@@ -126,11 +145,11 @@ class Formatter {
 
   static String formatPromoPeriodShort(String? fromDate, String? toDate) {
     if (fromDate == null || toDate == null) return "";
-    
+
     try {
       final from = DateTime.parse(fromDate);
       final to = DateTime.parse(toDate);
-      
+
       if (from.year == to.year) {
         // Same year - show year only once
         final fromFormatted = DateFormat("d MMM", "id_ID").format(from);

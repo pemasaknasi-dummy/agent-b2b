@@ -100,7 +100,8 @@ class _AffiliateCommissionHistoryState
   void _showWithdrawalDetail(BuildContext context, Map<String, dynamic> item) {
     final status = item['status']?.toString() ?? '';
     final isFailed = _isFailed(status);
-    final failReason = item['failReason']?.toString() ?? 'Rekening tidak valid';
+    final rejectionReason =
+        item['rejectionReason']?.toString() ?? 'Rekening tidak valid';
 
     showModalBottomSheet(
       context: context,
@@ -212,7 +213,7 @@ class _AffiliateCommissionHistoryState
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    failReason,
+                                    rejectionReason,
                                     style: const TextStyle(
                                       color: Colors.red,
                                       fontWeight: FontWeight.bold,
@@ -312,7 +313,8 @@ class _AffiliateCommissionHistoryState
                   const SizedBox(height: 16),
 
                   //* Table Header
-                  const Padding(
+                  Container(
+                    color: Colors.grey.shade50,
                     padding: EdgeInsets.symmetric(vertical: 8),
                     child: Row(
                       children: [

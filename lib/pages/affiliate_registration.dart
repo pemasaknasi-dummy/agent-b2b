@@ -222,16 +222,6 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
                     ),
                     const SizedBox(height: 18),
 
-                    //* Username
-                    _buildFieldLabel("Username", required: true),
-                    const SizedBox(height: 6),
-                    _buildTextField(
-                      controller: _usernameController,
-                      hint: "Masukkan Username",
-                      onChanged: (_) => setState(() {}),
-                    ),
-                    const SizedBox(height: 18),
-
                     //* Email
                     _buildFieldLabel("Alamat Email", required: true),
                     const SizedBox(height: 6),
@@ -300,6 +290,16 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
                     _buildTextField(
                       controller: _linkSocialMediaController,
                       hint: "Masukkan Link/URL Social Media",
+                      onChanged: (_) => setState(() {}),
+                    ),
+                    const SizedBox(height: 18),
+
+                    //* Username
+                    _buildFieldLabel("Username", required: true),
+                    const SizedBox(height: 6),
+                    _buildTextField(
+                      controller: _usernameController,
+                      hint: "Masukkan Username Social Media",
                       onChanged: (_) => setState(() {}),
                     ),
                     const SizedBox(height: 18),

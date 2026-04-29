@@ -6,7 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:travel_buddies_apps/helpers/formatter.dart';
 import 'package:travel_buddies_apps/pages/affiliate_commision.dart';
 import 'package:travel_buddies_apps/pages/affiliate_link_detail.dart';
-import 'package:travel_buddies_apps/pages/affiliate_trip_assign.dart';
+import 'package:travel_buddies_apps/pages/affiliate_link_list.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/widgets/travel_cards.dart';
 
@@ -186,7 +186,7 @@ class _AffiliateHomeState extends State<AffiliateHome>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Colors.grey.shade100,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
@@ -283,19 +283,19 @@ class _AffiliateHomeState extends State<AffiliateHome>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Commission Banner
+            //* Commission Banner
             _buildCommissionBanner(),
             const SizedBox(height: 16),
 
-            // Global Performance
+            //* Global Performance
             _buildPerformaGlobal(),
-            const SizedBox(height: 12),
+            const SizedBox(height: 20),
 
             // Trip Assign
-            _buildTripAssign(),
-            const SizedBox(height: 25),
+            // _buildTripAssign(),
+            // const SizedBox(height: 25),
 
-            // Affiliate Link Performance
+            //* Affiliate Link Performance
             if (_linkPerformance.isNotEmpty) ...[
               Container(
                 margin: EdgeInsets.symmetric(horizontal: 16),
@@ -304,11 +304,55 @@ class _AffiliateHomeState extends State<AffiliateHome>
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
               ),
-              const SizedBox(height: 20),
-              ..._linkPerformance.map(_buildAffiliateLinkCard),
+              const SizedBox(height: 10),
+
+              //* Sort by bought/purchases descending, limit to 3
+              ...(List<dynamic>.from(_linkPerformance)..sort((a, b) {
+                    final boughtA = (a['bought'] ?? a['purchases'] ?? 0) as num;
+                    final boughtB = (b['bought'] ?? b['purchases'] ?? 0) as num;
+                    return boughtB.compareTo(boughtA);
+                  }))
+                  .take(3)
+                  .map(_buildAffiliateLinkCard),
+
+              //* "Lihat Semua" button
+              if (_linkPerformance.length > 3)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => AffiliateLinkList(
+                            linkPerformance: _linkPerformance,
+                          ),
+                        ),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF0088FF),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        elevation: 0,
+                      ),
+                      child: const Text(
+                        "Lihat Semua",
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 10),
             ],
 
-            // Recommendations
+            //* Recommendations
             TravelCards(
               title: "Yang Bisa Kamu Rekomendasikan",
               filterSection: "recommended",
@@ -435,7 +479,7 @@ class _AffiliateHomeState extends State<AffiliateHome>
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Colors.grey.shade100,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
@@ -445,7 +489,7 @@ class _AffiliateHomeState extends State<AffiliateHome>
             "Performa Global",
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 5),
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 5),
             child: Row(
@@ -580,60 +624,60 @@ class _AffiliateHomeState extends State<AffiliateHome>
     );
   }
 
-  Widget _buildTripAssign() {
-    return GestureDetector(
-      onTap: () => Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const AffiliateTripAssign()),
-      ),
-      child: Container(
-        margin: EdgeInsets.symmetric(horizontal: 16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.15),
-              blurRadius: 4,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: Colors.blue.shade50,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Image.asset(
-                "assets/icons/icon_trip_assign.webp",
-                width: 20,
-                height: 20,
-                fit: BoxFit.contain,
-              ),
-            ),
-            const SizedBox(width: 10),
-            const Text(
-              "4 Trip Assign",
-              style: TextStyle(fontWeight: FontWeight.w500),
-            ),
-            const Spacer(),
-            Container(
-              padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(
-                color: Colors.blue.shade50,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: const Icon(Icons.chevron_right, color: Color(0xFF1B75BC)),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  // Widget _buildTripAssign() {
+  //   return GestureDetector(
+  //     onTap: () => Navigator.push(
+  //       context,
+  //       MaterialPageRoute(builder: (_) => const AffiliateTripAssign()),
+  //     ),
+  //     child: Container(
+  //       margin: EdgeInsets.symmetric(horizontal: 16),
+  //       decoration: BoxDecoration(
+  //         color: Colors.white,
+  //         borderRadius: BorderRadius.circular(12),
+  //         boxShadow: [
+  //           BoxShadow(
+  //             color: Colors.black.withOpacity(0.15),
+  //             blurRadius: 4,
+  //             offset: const Offset(0, 2),
+  //           ),
+  //         ],
+  //       ),
+  //       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+  //       child: Row(
+  //         children: [
+  //           Container(
+  //             padding: const EdgeInsets.all(8),
+  //             decoration: BoxDecoration(
+  //               color: Colors.blue.shade50,
+  //               borderRadius: BorderRadius.circular(8),
+  //             ),
+  //             child: Image.asset(
+  //               "assets/icons/icon_trip_assign.webp",
+  //               width: 20,
+  //               height: 20,
+  //               fit: BoxFit.contain,
+  //             ),
+  //           ),
+  //           const SizedBox(width: 10),
+  //           const Text(
+  //             "4 Trip Assign",
+  //             style: TextStyle(fontWeight: FontWeight.w500),
+  //           ),
+  //           const Spacer(),
+  //           Container(
+  //             padding: const EdgeInsets.all(3),
+  //             decoration: BoxDecoration(
+  //               color: Colors.blue.shade50,
+  //               borderRadius: BorderRadius.circular(10),
+  //             ),
+  //             child: const Icon(Icons.chevron_right, color: Color(0xFF1B75BC)),
+  //           ),
+  //         ],
+  //       ),
+  //     ),
+  //   );
+  // }
 
   Widget _buildAffiliateLinkCard(dynamic item) {
     final title = item['tripTitle'] ?? '-';

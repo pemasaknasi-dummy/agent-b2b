@@ -18,7 +18,11 @@ class SmartLink {
   static const String customScheme = "travelbuddies";
   
   static String createShareableLink(String path) {
-    return "$deepLinkDomain/smart_link_redirect.html?path=${Uri.encodeComponent(path)}";
+    //* Use direct path for proper Android App Links / iOS Universal Links
+    //* e.g., https://travelbuddies.co.id/trip/<slug>
+    //* Android intercepts this via intent filter (autoVerify + assetlinks.json)
+    //* Falls back to the website if app is not installed
+    return "$deepLinkDomain$path";
   }
   
   static String createCustomSchemeLink(String path) {

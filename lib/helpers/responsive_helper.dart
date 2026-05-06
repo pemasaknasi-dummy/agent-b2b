@@ -26,40 +26,40 @@ class ResponsiveHelper {
   //* Grid configuration
   static int getCrossAxisCount(BuildContext context) {
     final width = MediaQuery.of(context).size.width;
-    
-    if (width >= desktopBreakpoint) return 4;  // iPad Pro
-    if (width >= tabletBreakpoint) return 3;   // iPad
-    if (width >= mobileBreakpoint) return 2;   // Large phones
-    return 2;                                   // iPhone
+
+    if (width >= desktopBreakpoint) return 4; // iPad Pro
+    if (width >= tabletBreakpoint) return 3; // iPad
+    if (width >= mobileBreakpoint) return 2; // Large phones
+    return 2; // iPhone
   }
-  
+
   static double getChildAspectRatio(BuildContext context) {
     final width = MediaQuery.of(context).size.width;
-    
-    if (width >= desktopBreakpoint) return 0.68;  // iPad Pro
-    if (width >= tabletBreakpoint) return 0.63;   // iPad
-    if (width >= mobileBreakpoint) return 0.58;   // Large phones
-    return 0.55;                                   // iPhone
+
+    if (width >= desktopBreakpoint) return 0.58; // iPad Pro
+    if (width >= tabletBreakpoint) return 0.54; // iPad
+    if (width >= mobileBreakpoint) return 0.50; // Large phones
+    return 0.48; // iPhone
   }
 
   static double getChildAspectRatioPrivate(BuildContext context) {
     final width = MediaQuery.of(context).size.width;
-    
-    if (width >= desktopBreakpoint) return 2.12;  // iPad Pro
-    if (width >= tabletBreakpoint) return 2.07;   // iPad
-    if (width >= mobileBreakpoint) return 2.03;   // Large phones
-    return 2;                                   // iPhone
+
+    if (width >= desktopBreakpoint) return 2.12; // iPad Pro
+    if (width >= tabletBreakpoint) return 2.07; // iPad
+    if (width >= mobileBreakpoint) return 2.03; // Large phones
+    return 2; // iPhone
   }
-  
+
   static double getItemHeight(BuildContext context) {
     final width = MediaQuery.of(context).size.width;
-    
-    if (width >= desktopBreakpoint) return 360;  // iPad Pro
-    if (width >= tabletBreakpoint) return 300;   // iPad
-    if (width >= mobileBreakpoint) return 320;   // Large phones
-    return 300;                                   // iPhone
+
+    if (width >= desktopBreakpoint) return 360; // iPad Pro
+    if (width >= tabletBreakpoint) return 300; // iPad
+    if (width >= mobileBreakpoint) return 320; // Large phones
+    return 300; // iPhone
   }
-  
+
   static double getSpacing(BuildContext context) {
     final width = MediaQuery.of(context).size.width;
     return width >= tabletBreakpoint ? 16.0 : 12.0;
@@ -72,19 +72,19 @@ class ResponsiveHelper {
   ) {
     final screenWidth = MediaQuery.of(context).size.width;
     final crossAxisCount = getCrossAxisCount(context);
-    
+
     final horizontalPadding = 32.0;
     final spacing = (crossAxisCount - 1) * getSpacing(context);
     final availableWidth = screenWidth - horizontalPadding - spacing;
     final itemWidth = availableWidth / crossAxisCount;
-    
+
     return itemWidth / desiredHeight;
   }
 
   //* Responsive padding
   static EdgeInsets getScreenPadding(BuildContext context) {
     final width = MediaQuery.of(context).size.width;
-    
+
     if (width >= desktopBreakpoint) {
       return const EdgeInsets.symmetric(horizontal: 24, vertical: 16);
     } else if (width >= tabletBreakpoint) {
@@ -97,7 +97,7 @@ class ResponsiveHelper {
   //* Responsive font sizes
   static double getTitleFontSize(BuildContext context) {
     final width = MediaQuery.of(context).size.width;
-    
+
     if (width >= desktopBreakpoint) return 24;
     if (width >= tabletBreakpoint) return 20;
     return 18;
@@ -105,7 +105,7 @@ class ResponsiveHelper {
 
   static double getBodyFontSize(BuildContext context) {
     final width = MediaQuery.of(context).size.width;
-    
+
     if (width >= desktopBreakpoint) return 16;
     if (width >= tabletBreakpoint) return 15;
     return 14;

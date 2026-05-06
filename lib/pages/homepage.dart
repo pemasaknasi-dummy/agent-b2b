@@ -9,6 +9,7 @@ import 'package:travel_buddies_apps/widgets/category_cards.dart';
 import 'package:travel_buddies_apps/widgets/header.dart';
 import 'package:travel_buddies_apps/widgets/login_prompt_card.dart';
 import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
+import 'package:travel_buddies_apps/widgets/top_trips_section.dart';
 import 'package:travel_buddies_apps/widgets/travel_cards.dart';
 import 'package:travel_buddies_apps/services/analytics_service.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -156,6 +157,11 @@ class _HomePageState extends State<HomePage> {
           //* Categories
           SliverToBoxAdapter(child: isLoading ? const CategoryCardsSkeleton() : CategoryCards()),
           const SliverToBoxAdapter(child: SizedBox(height: 16)),
+
+          //* Trip Pilihan Minggu Ini
+          SliverToBoxAdapter(
+            child: isLoading ? const TravelCardsSkeleton() : const TopTripsSection(),
+          ),
 
           //* Travel Cards
           SliverToBoxAdapter(

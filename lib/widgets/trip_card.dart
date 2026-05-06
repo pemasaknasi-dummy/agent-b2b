@@ -6,10 +6,7 @@ import 'package:travel_buddies_apps/pages/detail_trip.dart';
 class TripCard extends StatelessWidget {
   final Map<String, dynamic> trip;
 
-  const TripCard({
-    super.key,
-    required this.trip,
-  });
+  const TripCard({super.key, required this.trip});
 
   String formatViews(dynamic views) {
     int number = (views is int) ? views : int.tryParse(views.toString()) ?? 0;
@@ -23,9 +20,27 @@ class TripCard extends StatelessWidget {
     }
 
     if (number >= 1000000) {
-      return formatNumber(number / 1000000, "M");
+      return formatNumber(number / 1000000, "jt");
     } else if (number >= 1000) {
-      return formatNumber(number / 1000, "K");
+      return formatNumber(number / 1000, "rb");
+    } else {
+      return number.toString();
+    }
+  }
+
+  String formatSocialProof(dynamic count) {
+    int number = (count is int) ? count : int.tryParse(count.toString()) ?? 0;
+
+    if (number >= 1000000) {
+      final val = number / 1000000;
+      String str = val.toStringAsFixed(1);
+      if (str.endsWith('.0')) str = str.substring(0, str.length - 2);
+      return "${str}jt+";
+    } else if (number >= 1000) {
+      final val = number / 1000;
+      String str = val.toStringAsFixed(1);
+      if (str.endsWith('.0')) str = str.substring(0, str.length - 2);
+      return "${str}rb+";
     } else {
       return number.toString();
     }
@@ -36,64 +51,107 @@ class TripCard extends StatelessWidget {
     return '${text.substring(0, maxChars)}...';
   }
 
-  String? buildPromoLabel(List<dynamic>? promos) {
-    if (promos == null || promos.isEmpty) return null;
+  //* Determine availability status from API fields
+  Map<String, dynamic> _getAvailabilityStatus() {
+    final bool hasAvailable = trip['hasAvailableDateThisWeek'] == true;
 
-    final firstName = promos.first['name'] as String?;
-    if (firstName == null || firstName.isEmpty) return null;
+    if (!hasAvailable) {
+      return {
+        'text': 'Trip Tidak Tersedia',
+        'icon': Icons.person_outline,
+        'bgColor': const Color(0xFFE8EDF2),
+        'textColor': const Color(0xFF5A6A7A),
+        'iconColor': const Color(0xFF5A6A7A),
+      };
+    }
 
-    final extraCount = promos.length - 1;
-    return extraCount > 0 ? '$firstName (+$extraCount)' : firstName;
+    final int quota =
+        int.tryParse(trip['quotaThisWeek']?.toString() ?? '0') ?? 0;
+
+    if (quota <= 0) {
+      return {
+        'text': 'Trip Sudah Penuh',
+        'icon': Icons.person_outline,
+        'bgColor': Colors.grey,
+        'textColor': Colors.white,
+        'iconColor': Colors.white,
+      };
+    } else if (quota <= 5) {
+      return {
+        'text': 'Kuota Tinggal $quota',
+        'icon': Icons.person_outline,
+        'bgColor': const Color(0XFFFFD604),
+        'textColor': Colors.black,
+        'iconColor': Colors.black,
+      };
+    } else {
+      return {
+        'text': 'Available',
+        'icon': Icons.person_outline,
+        'bgColor': Colors.green,
+        'textColor': Colors.white,
+        'iconColor': Colors.white,
+      };
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final title = trip["title"] ?? "Untitled Trip";
+    final subtitle = trip["subtitle"]?.toString() ?? "";
     final imageUrl = trip["image"];
-    final categories = (trip["categories"] as List?)
-            ?.map((cat) => cat?["name"]?.toString() ?? "")
-            .where((name) => name.isNotEmpty)
-            .toList() ??
-        [];
     final views = trip["views"]?.toString() ?? "0";
+    final days = trip['days']?.toString() ?? "0";
 
     final promoPriceStr = trip["promoPrice"]?.toString();
     final priceStr = trip["price"]?.toString();
 
-    final int? promoPrice =
-        promoPriceStr != null ? int.tryParse(promoPriceStr) : null;
+    final int? promoPrice = promoPriceStr != null
+        ? int.tryParse(promoPriceStr)
+        : null;
     final int? price = priceStr != null ? int.tryParse(priceStr) : null;
 
     final promos = trip['promos'] as List<dynamic>?;
     final promoLabel = PromoHelper.buildPromoLabel(promos);
+
+    final availability = _getAvailabilityStatus();
+
+    //* Rating and social proof from API
+    final rating = trip['rating'];
+    final totalOrdered = trip['buyers'];
 
     return GestureDetector(
       onTap: () {
         final tripId = int.tryParse(trip["id"].toString()) ?? 0;
         Navigator.push(
           context,
-          MaterialPageRoute(
-            builder: (context) => DetailTrip(tripId: tripId),
-          ),
+          MaterialPageRoute(builder: (context) => DetailTrip(tripId: tripId)),
         );
       },
       child: Container(
         decoration: BoxDecoration(
           color: Colors.white,
-          border: Border.all(color: Colors.black26),
           borderRadius: BorderRadius.circular(12),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.06),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            //* Image
+            //* Image Section
             Stack(
               children: [
                 ClipRRect(
-                  borderRadius:
-                      const BorderRadius.vertical(top: Radius.circular(12)),
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(12),
+                  ),
                   child: AspectRatio(
-                    aspectRatio: 4 / 4,
+                    aspectRatio: 4 / 3.5,
                     child: imageUrl != null && imageUrl.isNotEmpty
                         ? Image.network(
                             imageUrl,
@@ -113,125 +171,273 @@ class TripCard extends StatelessWidget {
                   ),
                 ),
 
-                //* Promo badge
-                if (promoLabel != null)
-                  Positioned(
-                    top: 8,
-                    left: 8,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFF3B5C),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        promoLabel,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
-
-                //* Duration
+                //* Views badge (top right)
                 Positioned(
-                  bottom: 8,
-                  right: 8,
+                  top: 10,
+                  right: 10,
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 8, vertical: 4),
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withOpacity(0.55),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.visibility_outlined,
+                          color: Colors.white,
+                          size: 12,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          "${formatViews(views)} Dilihat",
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                //* Duration badge (bottom right)
+                Positioned(
+                  bottom: 10,
+                  right: 10,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
                     decoration: BoxDecoration(
                       color: const Color(0XFFFE5E00),
                       borderRadius: BorderRadius.circular(6),
                     ),
-                    child: Text(
-                      "${trip['days'] ?? 0} Hari",
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                      ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.access_time,
+                          color: Colors.white,
+                          size: 12,
+                        ),
+                        const SizedBox(width: 3),
+                        Text(
+                          "$days Hari",
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
               ],
             ),
 
-            //* Content
+            //* Content Section
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.all(10),
+                padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (categories.isNotEmpty)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 6, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: Colors.grey.shade200,
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          categories.first,
-                          style: const TextStyle(fontSize: 10),
-                        ),
-                      ),
-
-                    const SizedBox(height: 4),
-
-                    Text(
-                      truncate(title, 20),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          fontSize: 13, fontWeight: FontWeight.w600),
-                    ),
-
-                    const SizedBox(height: 4),
-
-                    Text(
-                      "${formatViews(views)} kali dilihat",
-                      style:
-                          TextStyle(fontSize: 11, color: Colors.grey.shade600),
-                    ),
-
-                    const Spacer(),
-
-                    if (promoPrice != null &&
-                        price != null &&
-                        promoPrice < price)
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                    //* Promo label
+                    if (promoLabel != null) ...[
+                      Row(
                         children: [
-                          Text(
-                            Formatter.formatPrice(price),
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: Colors.grey,
-                              decoration: TextDecoration.lineThrough,
-                            ),
-                          ),
-                          Text(
-                            Formatter.formatPrice(promoPrice),
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.bold,
+                          const Text("🔥 ", style: TextStyle(fontSize: 11)),
+                          Expanded(
+                            child: Text(
+                              promoLabel,
+                              style: const TextStyle(
+                                color: Color(0XFFFE5E00),
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
                         ],
-                      )
-                    else
+                      ),
+                      const SizedBox(height: 3),
+                    ],
+
+                    //* "Cek jadwal lainnya >" link
+                    GestureDetector(
+                      onTap: () {
+                        final tripId = int.tryParse(trip["id"].toString()) ?? 0;
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => DetailTrip(tripId: tripId),
+                          ),
+                        );
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade100,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: const Text(
+                          "Cek jadwal lainnya >",
+                          style: TextStyle(
+                            color: Colors.black,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 4),
+
+                    //* Availability status badge
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: availability['bgColor'],
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            availability['icon'],
+                            size: 11,
+                            color: availability['iconColor'],
+                          ),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              availability['text'],
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: availability['textColor'],
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 5),
+
+                    //* Trip title
+                    Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.black,
+                      ),
+                    ),
+
+                    //* Subtitle
+                    if (subtitle.isNotEmpty) ...[
+                      const SizedBox(height: 1),
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: Colors.grey.shade600,
+                        ),
+                      ),
+                    ],
+
+                    const Spacer(),
+
+                    //* Rating + Social proof
+                    if (rating != null || totalOrdered != null) ...[
+                      Row(
+                        children: [
+                          if (rating != null) ...[
+                            const Icon(
+                              Icons.star,
+                              color: Color(0xFFFF9A03),
+                              size: 14,
+                            ),
+                            const SizedBox(width: 2),
+                            Text(
+                              double.tryParse(
+                                    rating.toString(),
+                                  )?.toStringAsFixed(1) ??
+                                  "0",
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFFFF9A03),
+                              ),
+                            ),
+                          ],
+                          if (rating != null && totalOrdered != null)
+                            Text(
+                              " • ",
+                              style: TextStyle(
+                                fontSize: 10,
+                                color: Colors.grey.shade500,
+                              ),
+                            ),
+                          if (totalOrdered != null)
+                            Expanded(
+                              child: Text(
+                                "${formatSocialProof(totalOrdered)} user membeli",
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  color: Colors.black54,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 5),
+                    ],
+
+                    //* Price section
+                    if (promoPrice != null &&
+                        price != null &&
+                        promoPrice < price) ...[
+                      Text(
+                        Formatter.formatPrice(promoPrice),
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black,
+                        ),
+                      ),
+                    ] else ...[
                       Text(
                         Formatter.formatPrice(price ?? 0),
                         style: const TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.bold,
+                          color: Colors.black,
                         ),
                       ),
+                    ],
                   ],
                 ),
               ),

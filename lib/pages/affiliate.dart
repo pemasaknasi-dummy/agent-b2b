@@ -9,7 +9,7 @@ class Affiliate extends StatefulWidget {
 
 class _AffiliateState extends State<Affiliate> {
   // final Set<int> _expandedFaq = {0, 1, 2, 3};
- 
+
   // final List<_FaqData> _faqs = const [
   //   _FaqData(
   //     question: "Bagaimana cara melacak pendapatan saya?",
@@ -76,10 +76,11 @@ class _AffiliateState extends State<Affiliate> {
                 children: [
                   //* Image Banner
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-                    child: Image.asset(
-                      "assets/coming_soon.webp", height: 250,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 5,
                     ),
+                    child: Image.asset("assets/coming_soon.webp", height: 250),
                   ),
                   const SizedBox(height: 20),
 
@@ -100,10 +101,7 @@ class _AffiliateState extends State<Affiliate> {
                   Text(
                     "Kami sedang membangun program afiliasi yang dirancang khusus content creator, dan komunitas. Dapatkan komisi dari setiap booking yang berasal dari rekomendasi Anda.",
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: Colors.black,
-                      height: 1.6,
-                    ),
+                    style: TextStyle(color: Colors.black, height: 1.6),
                   ),
                 ],
               ),
@@ -368,7 +366,7 @@ class _AffiliateState extends State<Affiliate> {
         //             ),
         //           ),
         //           const SizedBox(height: 16),
- 
+
         //           //* FAQ cards
         //           ...List.generate(_faqs.length, (i) {
         //             final isExpanded = _expandedFaq.contains(i);
@@ -453,7 +451,7 @@ class _AffiliateState extends State<Affiliate> {
   //             ],
   //           ),
   //         ),
- 
+
   //         //* Answer (visible when expanded)
   //         AnimatedCrossFade(
   //           firstChild: Padding(
@@ -478,7 +476,7 @@ class _AffiliateState extends State<Affiliate> {
   //   );
   // }
 
-  //* Timeline builder
+  // //* Timeline builder
   // Widget _buildTimeline({required List<_StepData> steps}) {
   //   return Row(
   //     crossAxisAlignment: CrossAxisAlignment.start,
@@ -561,7 +559,7 @@ class _AffiliateState extends State<Affiliate> {
   //   );
   // }
 
-  //* Benefit card
+  // //* Benefit card
   // Widget _buildBenefitCard({
   //   required IconData icon,
   //   required String title,

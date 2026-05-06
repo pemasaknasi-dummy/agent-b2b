@@ -1,3 +1,5 @@
+// ignore_for_file: prefer_final_fields
+
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -33,11 +35,7 @@ class DetailTripPage extends StatefulWidget implements PreferredSizeWidget {
   final Map<String, dynamic> trip;
   final bool showBack;
 
-  const DetailTripPage({
-    super.key,
-    required this.trip,
-    this.showBack = true,
-  });
+  const DetailTripPage({super.key, required this.trip, this.showBack = true});
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
@@ -83,6 +81,14 @@ class _DetailTripPageState extends State<DetailTripPage> {
     if (booking["hasFeedback"] == true || booking["hasDocumentation"] == true) {
       _fetchDocumentationLinks();
     }
+
+    // Initialize selected rating from existing feedback data
+    if (booking["hasFeedback"] == true) {
+      final avgIdx = _getAverageFeedbackIndex(booking);
+      if (avgIdx >= 0) {
+        _selectedRating = avgIdx;
+      }
+    }
   }
 
   void _startCountdown() {
@@ -101,16 +107,16 @@ class _DetailTripPageState extends State<DetailTripPage> {
     try {
       //* Get createdAt from trip data
       final createdAtString = widget.trip["createdAt"];
-      
+
       if (createdAtString != null && createdAtString.toString().isNotEmpty) {
         //* Parse createdAt and add 45 minutes
         final createdAt = DateTime.parse(createdAtString.toString());
         final expiryTime = createdAt.add(const Duration(minutes: 45));
-        
+
         //* Calculate remaining time
         final now = DateTime.now();
         final remaining = expiryTime.difference(now);
-        
+
         setState(() {
           _remaining = remaining.isNegative ? Duration.zero : remaining;
         });
@@ -160,8 +166,9 @@ class _DetailTripPageState extends State<DetailTripPage> {
 
   Future<void> _fetchDocumentationLinks() async {
     final booking = widget.trip;
-    final bookingId = (booking["id"] as num?)?.toInt() ??
-                    (booking["bookingId"] as num?)?.toInt();
+    final bookingId =
+        (booking["id"] as num?)?.toInt() ??
+        (booking["bookingId"] as num?)?.toInt();
     if (bookingId == null) return;
 
     setState(() => _isLoadingDocs = true);
@@ -202,8 +209,9 @@ class _DetailTripPageState extends State<DetailTripPage> {
 
     await Share.share(
       "Yuk cek trip ini dari Travel Buddies!\n${trip["title"] ?? "-"}\n\n$shareableLink",
-      sharePositionOrigin:
-          (box is RenderBox) ? box.localToGlobal(Offset.zero) & box.size : Rect.zero,
+      sharePositionOrigin: (box is RenderBox)
+          ? box.localToGlobal(Offset.zero) & box.size
+          : Rect.zero,
     );
 
     await _incrementShareCount(trip["id"]);
@@ -211,10 +219,13 @@ class _DetailTripPageState extends State<DetailTripPage> {
 
   Future<void> _openWhatsApp() async {
     final booking = widget.trip;
-    final Map<String, dynamic> trip =
-        (booking["trip"] is Map<String, dynamic>) ? booking["trip"] : {};
+    final Map<String, dynamic> trip = (booking["trip"] is Map<String, dynamic>)
+        ? booking["trip"]
+        : {};
     final Map<String, dynamic> tripDate =
-        (booking["tripDate"] is Map<String, dynamic>) ? booking["tripDate"] : {};
+        (booking["tripDate"] is Map<String, dynamic>)
+        ? booking["tripDate"]
+        : {};
 
     // Order ID
     final orderId = booking["orderId"]?.toString() ?? "-";
@@ -233,7 +244,9 @@ class _DetailTripPageState extends State<DetailTripPage> {
     final namaTrip = trip["title"]?.toString() ?? "-";
 
     // Tanggal Trip
-    final tanggalTrip = Formatter.formatIndonesianDate(tripDate["date"]?.toString());
+    final tanggalTrip = Formatter.formatIndonesianDate(
+      tripDate["date"]?.toString(),
+    );
 
     // Status Pembayaran
     final paymentStatus = (booking["status"] ?? "").toString().toLowerCase();
@@ -283,28 +296,32 @@ class _DetailTripPageState extends State<DetailTripPage> {
       final quantity = (map["quantity"] as num?)?.toInt() ?? 1;
 
       if (name.contains("promo") || name.contains("diskon")) {
-        final displayName = map["name"]
-            .toString()
-            .replaceFirst(RegExp(r'^Promo:\s*', caseSensitive: false), '');
+        final displayName = map["name"].toString().replaceFirst(
+          RegExp(r'^Promo:\s*', caseSensitive: false),
+          '',
+        );
         final amount = (price * quantity).abs();
         discountLines.add("${Formatter.formatPrice(amount)} - $displayName");
       } else if (name.contains("cashback")) {
-        final displayName = map["name"]
-            .toString()
-            .replaceFirst(RegExp(r'^Cashback:\s*', caseSensitive: false), '');
+        final displayName = map["name"].toString().replaceFirst(
+          RegExp(r'^Cashback:\s*', caseSensitive: false),
+          '',
+        );
         final amount = (price * quantity).abs();
         discountLines.add("${Formatter.formatPrice(amount)} - $displayName");
       } else if (name.contains("voucher")) {
-        final displayName = map["name"]
-            .toString()
-            .replaceFirst(RegExp(r'^Voucher:\s*', caseSensitive: false), '');
+        final displayName = map["name"].toString().replaceFirst(
+          RegExp(r'^Voucher:\s*', caseSensitive: false),
+          '',
+        );
         final amount = (price * quantity).abs();
         discountLines.add("${Formatter.formatPrice(amount)} - $displayName");
       }
     }
 
-    final diskonPromo =
-        discountLines.isNotEmpty ? discountLines.join(", ") : "-";
+    final diskonPromo = discountLines.isNotEmpty
+        ? discountLines.join(", ")
+        : "-";
 
     // Status Keberangkatan
     final tripStatus = (tripDate["status"] ?? "").toString().toLowerCase();
@@ -332,7 +349,8 @@ class _DetailTripPageState extends State<DetailTripPage> {
     final int sisaKuota = quota - booked;
 
     // Build message
-    final message = '''
+    final message =
+        '''
     Halo mindies aku mau tanya tentang :
 
 Order ID : $orderId
@@ -351,13 +369,16 @@ Status Keberangkatan : $statusKeberangkatan
 Sisa Kuota : $sisaKuota Peserta''';
 
     final encodedMessage = Uri.encodeComponent(message);
-    final uri = Uri.parse("whatsapp://send?phone=6281382471642&text=$encodedMessage");
+    final uri = Uri.parse(
+      "whatsapp://send?phone=6281382471642&text=$encodedMessage",
+    );
 
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     } else {
       final fallbackUri = Uri.parse(
-          "https://wa.me/6281382471642?text=$encodedMessage");
+        "https://wa.me/6281382471642?text=$encodedMessage",
+      );
       await launchUrl(fallbackUri, mode: LaunchMode.externalApplication);
     }
   }
@@ -375,25 +396,30 @@ Sisa Kuota : $sisaKuota Peserta''';
     final paymentMethodId = booking["payment"]?["method"];
     final paymentMethodLabel = _mapPaymentMethod(paymentMethodId);
     final paymentMethodName = _formatPaymentMethod(paymentMethodId);
-    final participants = (booking["bookingParticipants"] as List?)
-          ?.map<Map<String, dynamic>>((bp) {
-        final participant = bp["participant"] ?? {};
-        final meeting = bp["meetingPoints"] ?? {};
+    final participants =
+        (booking["bookingParticipants"] as List?)?.map<Map<String, dynamic>>((
+          bp,
+        ) {
+          final participant = bp["participant"] ?? {};
+          final meeting = bp["meetingPoints"] ?? {};
 
-        return {
-          "name": participant["name"],
-          "email": participant["email"],
-          "phone": participant["phone"],
-          "meetingPoint": meeting["location"],
-          "meetingTime": meeting["time"],
-          "customerType": bp["customerType"],
-        };
-      }).toList() ??
-      [];
-    final Map<String, dynamic> trip =
-        (booking["trip"] is Map<String, dynamic>) ? booking["trip"] : {};
+          return {
+            "name": participant["name"],
+            "email": participant["email"],
+            "phone": participant["phone"],
+            "meetingPoint": meeting["location"],
+            "meetingTime": meeting["time"],
+            "customerType": bp["customerType"],
+          };
+        }).toList() ??
+        [];
+    final Map<String, dynamic> trip = (booking["trip"] is Map<String, dynamic>)
+        ? booking["trip"]
+        : {};
     final Map<String, dynamic> tripDate =
-        (booking["tripDate"] is Map<String, dynamic>) ? booking["tripDate"] : {};
+        (booking["tripDate"] is Map<String, dynamic>)
+        ? booking["tripDate"]
+        : {};
     final int booked = int.tryParse(tripDate["booked"].toString()) ?? 0;
     final int slots = int.tryParse(booking["slots"].toString()) ?? 1;
     final String status = booking["status"] ?? "";
@@ -404,7 +430,8 @@ Sisa Kuota : $sisaKuota Peserta''';
 
     //* additionalOrder and additionalPrices are needed for display
     final additionalOrder = booking["additionalOrder"] as List<dynamic>? ?? [];
-    final additionalPrices = (trip["destinations"] != null &&
+    final additionalPrices =
+        (trip["destinations"] != null &&
             (trip["destinations"] as List).isNotEmpty)
         ? (trip["destinations"][0]["additional_prices"] as List<dynamic>? ?? [])
         : <dynamic>[];
@@ -424,34 +451,35 @@ Sisa Kuota : $sisaKuota Peserta''';
     final List<Map<String, dynamic>> voucherCashbackItems = [];
 
     for (var i = 0; i < items.length; i++) {
-  final map = Map<String, dynamic>.from(items[i] as Map);
-  final rawName = (map["name"]?.toString() ?? "").trim();
-  final nameLower = rawName.toLowerCase();
-  final price = (map["price"] as num?)?.toInt() ?? 0;
+      final map = Map<String, dynamic>.from(items[i] as Map);
+      final rawName = (map["name"]?.toString() ?? "").trim();
+      final nameLower = rawName.toLowerCase();
+      final price = (map["price"] as num?)?.toInt() ?? 0;
 
-  if (nameLower == "unique number") {
-    // handled separately via uniqueNumberItem
-    continue;
-  } else if (nameLower.startsWith("cashback")) {
-    cashbackDiscountItems.add(map);
-  } else if (nameLower.startsWith("voucher")) {
-    voucherCashbackItems.add(map);
-  } else if (nameLower.startsWith("promo") ||
-      price < 0 ||
-      nameLower.contains("diskon")) {
-    promoDiscountItems.add(map);
-  } else if (i == 0 ||
-      RegExp(r'\((?:ADULT|CHILD|FOREIGN|FOREIGNCHILD)\)',
-              caseSensitive: false)
-          .hasMatch(rawName) ||
-      _isTripItem(rawName, trip["title"]?.toString())) {
-    // First item is always base trip; subsequent items matching trip title
-    // pattern (with or without customerType suffix) are also trip items
-    tripItems.add(map);
-  } else {
-    additionalItems.add(map);
-  }
-}
+      if (nameLower == "unique number") {
+        // handled separately via uniqueNumberItem
+        continue;
+      } else if (nameLower.startsWith("cashback")) {
+        cashbackDiscountItems.add(map);
+      } else if (nameLower.startsWith("voucher")) {
+        voucherCashbackItems.add(map);
+      } else if (nameLower.startsWith("promo") ||
+          price < 0 ||
+          nameLower.contains("diskon")) {
+        promoDiscountItems.add(map);
+      } else if (i == 0 ||
+          RegExp(
+            r'\((?:ADULT|CHILD|FOREIGN|FOREIGNCHILD)\)',
+            caseSensitive: false,
+          ).hasMatch(rawName) ||
+          _isTripItem(rawName, trip["title"]?.toString())) {
+        // First item is always base trip; subsequent items matching trip title
+        // pattern (with or without customerType suffix) are also trip items
+        tripItems.add(map);
+      } else {
+        additionalItems.add(map);
+      }
+    }
 
     //* Use amount from API if available, otherwise calculate manually
     int finalPrice;
@@ -490,7 +518,27 @@ Sisa Kuota : $sisaKuota Peserta''';
     final paymentStatus = (status).toString().toLowerCase();
     final tripStatus = (tripDate['status'] ?? '').toString().toLowerCase();
     final DateTime tripDateParsed = DateTime.parse(tripDate["date"]);
-    final DateTime decisionDate = tripDateParsed.subtract(const Duration(days: 2));
+    final DateTime decisionDate = tripDateParsed.subtract(
+      const Duration(days: 2),
+    );
+
+    //* Calculate feedback availability time (H-6 jam dari 00:00 WIB)
+    final int tripDays = (trip["days"] as num?)?.toInt() ?? 1;
+    final DateTime lastTripDay = DateTime(
+      tripDateParsed.year,
+      tripDateParsed.month,
+      tripDateParsed.day + (tripDays - 2),
+      18,
+      0,
+      0, // 18:00 WIB (6 jam sebelum 00:00)
+    );
+    final DateTime now = DateTime.now();
+    final bool isTripDone = tripStatus == "done";
+    final bool isTripDepart = tripStatus == "depart";
+    final bool isWithinFeedbackTime = now.isAfter(lastTripDay);
+    final bool canShowFeedback =
+        paymentStatus == "paid" &&
+        (isTripDone || (isTripDepart && isWithinFeedbackTime));
 
     late String headerBadgeText;
     late Color headerBadgeBgColor;
@@ -590,7 +638,10 @@ Sisa Kuota : $sisaKuota Peserta''';
         title: Text(
           trip["title"] ?? "-",
           style: const TextStyle(
-              color: Colors.black, fontWeight: FontWeight.bold, fontSize: 16),
+            color: Colors.black,
+            fontWeight: FontWeight.bold,
+            fontSize: 16,
+          ),
         ),
         leading: widget.showBack
             ? IconButton(
@@ -613,7 +664,7 @@ Sisa Kuota : $sisaKuota Peserta''';
                       borderRadius: BorderRadius.circular(16),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.08),
+                          color: Colors.black.withValues(alpha: 0.08),
                           blurRadius: 8,
                           offset: const Offset(0, 2),
                         ),
@@ -627,29 +678,33 @@ Sisa Kuota : $sisaKuota Peserta''';
                           children: [
                             // Background Image
                             ClipRRect(
-                              borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-                              child: (trip["image"] != null &&
-                                    trip["image"].toString().isNotEmpty)
-                                ? Image.network(
-                                    trip["image"],
-                                    width: double.infinity,
-                                    height: 150,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (context, error, stackTrace) {
-                                      return Image.asset(
-                                        "assets/empty_image.webp",
-                                        width: double.infinity,
-                                        height: 150,
-                                        fit: BoxFit.cover,
-                                      );
-                                    },
-                                  )
-                                : Image.asset(
-                                    "assets/empty_image.webp",
-                                    width: double.infinity,
-                                    height: 150,
-                                    fit: BoxFit.cover,
-                                  ),
+                              borderRadius: const BorderRadius.vertical(
+                                top: Radius.circular(16),
+                              ),
+                              child:
+                                  (trip["image"] != null &&
+                                      trip["image"].toString().isNotEmpty)
+                                  ? Image.network(
+                                      trip["image"],
+                                      width: double.infinity,
+                                      height: 150,
+                                      fit: BoxFit.cover,
+                                      errorBuilder:
+                                          (context, error, stackTrace) {
+                                            return Image.asset(
+                                              "assets/empty_image.webp",
+                                              width: double.infinity,
+                                              height: 150,
+                                              fit: BoxFit.cover,
+                                            );
+                                          },
+                                    )
+                                  : Image.asset(
+                                      "assets/empty_image.webp",
+                                      width: double.infinity,
+                                      height: 150,
+                                      fit: BoxFit.cover,
+                                    ),
                             ),
 
                             // Dark overlay gradient
@@ -663,8 +718,8 @@ Sisa Kuota : $sisaKuota Peserta''';
                                   begin: Alignment.topCenter,
                                   end: Alignment.bottomCenter,
                                   colors: [
-                                    Colors.black.withOpacity(0.3),
-                                    Colors.black.withOpacity(0.6),
+                                    Colors.black.withValues(alpha: 0.3),
+                                    Colors.black.withValues(alpha: 0.6),
                                   ],
                                 ),
                               ),
@@ -687,7 +742,9 @@ Sisa Kuota : $sisaKuota Peserta''';
                                     ),
                                     decoration: BoxDecoration(
                                       color: headerBadgeBgColor,
-                                      border: Border.all(color: headerBadgeTextColor),
+                                      border: Border.all(
+                                        color: headerBadgeTextColor,
+                                      ),
                                       borderRadius: BorderRadius.circular(20),
                                     ),
                                     child: Row(
@@ -796,10 +853,12 @@ Sisa Kuota : $sisaKuota Peserta''';
                             children: [
                               //* Date and Participants
                               Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
                                 children: [
                                   Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         "Tanggal Trip",
@@ -839,9 +898,9 @@ Sisa Kuota : $sisaKuota Peserta''';
                                   ),
                                 ],
                               ),
-                              
+
                               const SizedBox(height: 12),
-                              
+
                               //* Progress Bar
                               ClipRRect(
                                 borderRadius: BorderRadius.circular(4),
@@ -850,14 +909,16 @@ Sisa Kuota : $sisaKuota Peserta''';
                                   minHeight: 8,
                                   backgroundColor: Colors.grey.shade200,
                                   valueColor: AlwaysStoppedAnimation<Color>(
-                                    isFull ? const Color(0xFF34C759) : const Color(0xFFFE5E00),
+                                    isFull
+                                        ? const Color(0xFF34C759)
+                                        : const Color(0xFFFE5E00),
                                   ),
                                 ),
                               ),
-                              
+
                               if (!isFull) ...[
                                 const SizedBox(height: 8),
-                                
+
                                 //* Additional Participants Text
                                 RichText(
                                   text: TextSpan(
@@ -866,7 +927,9 @@ Sisa Kuota : $sisaKuota Peserta''';
                                       color: Colors.black87,
                                     ),
                                     children: [
-                                      const TextSpan(text: "Trip ini membutuhkan "),
+                                      const TextSpan(
+                                        text: "Trip ini membutuhkan ",
+                                      ),
                                       TextSpan(
                                         text: "${quota - booked} peserta",
                                         style: const TextStyle(
@@ -879,9 +942,9 @@ Sisa Kuota : $sisaKuota Peserta''';
                                   ),
                                 ),
                               ],
-                              
+
                               const SizedBox(height: 16),
-                              
+
                               //* Payment Status
                               Container(
                                 padding: const EdgeInsets.all(12),
@@ -903,8 +966,8 @@ Sisa Kuota : $sisaKuota Peserta''';
                                         status == "PAID"
                                             ? Icons.check_circle
                                             : status == "PENDING"
-                                                ? Icons.access_time
-                                                : Icons.cancel,
+                                            ? Icons.access_time
+                                            : Icons.cancel,
                                         color: paymentStatusColor,
                                         size: 30,
                                       ),
@@ -912,7 +975,8 @@ Sisa Kuota : $sisaKuota Peserta''';
                                     const SizedBox(width: 6),
                                     Expanded(
                                       child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
                                         children: [
                                           const Text(
                                             'Status Pembayaran',
@@ -935,12 +999,15 @@ Sisa Kuota : $sisaKuota Peserta''';
                                     ),
                                     // Price
                                     Text(
-                                      status.toLowerCase() != "pending" && status.toLowerCase() != "paid"
+                                      status.toLowerCase() != "pending" &&
+                                              status.toLowerCase() != "paid"
                                           ? "Rp -"
                                           : Formatter.formatPrice(finalPrice),
                                       style: TextStyle(
                                         fontWeight: FontWeight.bold,
-                                        color: status.toLowerCase() != "pending" && status.toLowerCase() != "paid"
+                                        color:
+                                            status.toLowerCase() != "pending" &&
+                                                status.toLowerCase() != "paid"
                                             ? const Color(0xFFFE5E00)
                                             : Colors.black,
                                       ),
@@ -948,12 +1015,13 @@ Sisa Kuota : $sisaKuota Peserta''';
                                   ],
                                 ),
                               ),
-                              
+
                               const SizedBox(height: 16),
-                              
+
                               //* Payment Method
                               Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   const Text(
@@ -994,13 +1062,14 @@ Sisa Kuota : $sisaKuota Peserta''';
                   ),
 
                   //* Expandable Section: Bantu Kami Jadi Lebih Baik
-                  if (tripStatus == "done")
+                  //* H-6 jam dari 00:00 WIB hari terakhir trip
+                  if (canShowFeedback)
                     _buildExpandableSection(
-                      title: booking["hasFeedback"] == true
-                          ? "Bantu Kami Jadi Lebih Baik"
-                          : "Bantu Kami Jadi Lebih Baik",
+                      title: "Bantu Kami Jadi Lebih Baik",
                       isExpanded: _isFeedbackExpanded,
-                      onTap: () => setState(() => _isFeedbackExpanded = !_isFeedbackExpanded),
+                      onTap: () => setState(
+                        () => _isFeedbackExpanded = !_isFeedbackExpanded,
+                      ),
                       child: _buildFeedbackContent(),
                     ),
 
@@ -1008,7 +1077,9 @@ Sisa Kuota : $sisaKuota Peserta''';
                   _buildExpandableSection(
                     title: "Rincian Harga",
                     isExpanded: _isRincianExpanded,
-                    onTap: () => setState(() => _isRincianExpanded = !_isRincianExpanded),
+                    onTap: () => setState(
+                      () => _isRincianExpanded = !_isRincianExpanded,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -1038,21 +1109,21 @@ Sisa Kuota : $sisaKuota Peserta''';
                           ...tripItems.map((item) {
                             final name = item["name"]?.toString() ?? "-";
                             final price = (item["price"] as num?)?.toInt() ?? 0;
-                            final quantity = (item["quantity"] as num?)?.toInt() ?? 1;
+                            final quantity =
+                                (item["quantity"] as num?)?.toInt() ?? 1;
                             final lineTotal = price * quantity;
-                            
+
                             return Padding(
                               padding: const EdgeInsets.only(bottom: 6),
                               child: Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
                                 children: [
                                   Expanded(
                                     child: Text.rich(
                                       TextSpan(
                                         children: [
-                                          TextSpan(
-                                            text: name,
-                                          ),
+                                          TextSpan(text: name),
                                           if (quantity > 0)
                                             TextSpan(
                                               text: " (x$quantity)",
@@ -1111,14 +1182,17 @@ Sisa Kuota : $sisaKuota Peserta''';
                           ...List.generate(additionalOrder.length, (index) {
                             final item = additionalOrder[index];
                             final name = item["name"]?.toString() ?? "-";
-                            final quantity = (item["quantity"] as num?)?.toInt() ?? 1;
+                            final quantity =
+                                (item["quantity"] as num?)?.toInt() ?? 1;
                             final additionalId = item["additionalId"];
                             final matching = additionalPrices.firstWhere(
                               (p) => p["additionalId"] == additionalId,
                               orElse: () => null,
                             );
 
-                            final pPromo = parseIntSafe(matching?["promoPrice"]);
+                            final pPromo = parseIntSafe(
+                              matching?["promoPrice"],
+                            );
                             final pBase = parseIntSafe(matching?["price"]);
                             final unitPrice = (pPromo > 0) ? pPromo : pBase;
                             final totalAddOnsPrice = unitPrice * quantity;
@@ -1130,9 +1204,7 @@ Sisa Kuota : $sisaKuota Peserta''';
                                   child: Text.rich(
                                     TextSpan(
                                       children: [
-                                        TextSpan(
-                                          text: name,
-                                        ),
+                                        TextSpan(text: name),
                                         if (quantity > 0)
                                           TextSpan(
                                             text: " (x$quantity)",
@@ -1150,8 +1222,12 @@ Sisa Kuota : $sisaKuota Peserta''';
                                   ),
                                 ),
                                 Text(
-                                  totalAddOnsPrice == 0 ? "Rp -" : Formatter.formatPrice(totalAddOnsPrice),
-                                  style: const TextStyle(fontWeight: FontWeight.bold),
+                                  totalAddOnsPrice == 0
+                                      ? "Rp -"
+                                      : Formatter.formatPrice(totalAddOnsPrice),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
                               ],
                             );
@@ -1169,8 +1245,12 @@ Sisa Kuota : $sisaKuota Peserta''';
                                 style: TextStyle(fontWeight: FontWeight.bold),
                               ),
                               Text(
-                                Formatter.formatPrice(parseIntSafe(uniqueNumberItem["price"])),
-                                style: const TextStyle(fontWeight: FontWeight.bold),
+                                Formatter.formatPrice(
+                                  parseIntSafe(uniqueNumberItem["price"]),
+                                ),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ],
                           ),
@@ -1200,21 +1280,29 @@ Sisa Kuota : $sisaKuota Peserta''';
                                 const SizedBox(height: 8),
                                 ...promoDiscountItems.map((item) {
                                   final name = item["name"]?.toString() ?? "-";
-                                  final price = (item["price"] as num?)?.toInt() ?? 0;
-                                  final quantity = (item["quantity"] as num?)?.toInt() ?? 1;
+                                  final price =
+                                      (item["price"] as num?)?.toInt() ?? 0;
+                                  final quantity =
+                                      (item["quantity"] as num?)?.toInt() ?? 1;
                                   final lineTotal = (price * quantity).abs();
 
                                   // Extract promo name (remove "Promo: " prefix if present)
-                                  final displayName = name.replaceFirst(RegExp(r'^Promo:\s*', caseSensitive: false), '');
-                                  
+                                  final displayName = name.replaceFirst(
+                                    RegExp(r'^Promo:\s*', caseSensitive: false),
+                                    '',
+                                  );
+
                                   return Padding(
                                     padding: const EdgeInsets.only(bottom: 4),
                                     child: Row(
-                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
                                       children: [
                                         Expanded(
                                           child: Text(
-                                            quantity > 1 ? "$displayName untuk (x$quantity) Peserta" : displayName,
+                                            quantity > 1
+                                                ? "$displayName untuk (x$quantity) Peserta"
+                                                : displayName,
                                             style: TextStyle(
                                               fontSize: 13,
                                               color: Colors.green.shade700,
@@ -1261,31 +1349,44 @@ Sisa Kuota : $sisaKuota Peserta''';
                                 const SizedBox(height: 8),
                                 ...voucherCashbackItems.map((item) {
                                   final name = item["name"]?.toString() ?? "-";
-                                  final price = (item["price"] as num?)?.toInt() ?? 0;
-                                  final quantity = (item["quantity"] as num?)?.toInt() ?? 1;
+                                  final price =
+                                      (item["price"] as num?)?.toInt() ?? 0;
+                                  final quantity =
+                                      (item["quantity"] as num?)?.toInt() ?? 1;
                                   final lineTotal = price * quantity;
                                   // Backend sends discount as negative; show as positive amount
                                   final displayAmount = lineTotal.abs();
-                                  
+
                                   // Extract voucher name (remove "Voucher: " prefix if present)
-                                  final displayName = name.replaceFirst(RegExp(r'^Voucher:\s*', caseSensitive: false), '');
-                                  
+                                  final displayName = name.replaceFirst(
+                                    RegExp(
+                                      r'^Voucher:\s*',
+                                      caseSensitive: false,
+                                    ),
+                                    '',
+                                  );
+
                                   // Extract percentage if present in name (e.g., "10%")
                                   String displayText = displayName;
-                                  final percentMatch = RegExp(r'(\d+)%').firstMatch(displayName);
+                                  final percentMatch = RegExp(
+                                    r'(\d+)%',
+                                  ).firstMatch(displayName);
                                   if (percentMatch != null) {
                                     percentMatch.group(1);
                                     displayText = displayName;
                                   }
-                                  
+
                                   return Padding(
                                     padding: const EdgeInsets.only(bottom: 4),
                                     child: Row(
-                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
                                       children: [
                                         Expanded(
                                           child: Text(
-                                            quantity > 1 ? "$displayText untuk (x$quantity) Peserta" : displayText,
+                                            quantity > 1
+                                                ? "$displayText untuk (x$quantity) Peserta"
+                                                : displayText,
                                             style: TextStyle(
                                               fontSize: 13,
                                               color: Colors.green.shade700,
@@ -1316,7 +1417,9 @@ Sisa Kuota : $sisaKuota Peserta''';
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
                               color: Colors.green.shade50,
-                              borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
+                              borderRadius: BorderRadius.vertical(
+                                top: Radius.circular(8),
+                              ),
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1332,23 +1435,34 @@ Sisa Kuota : $sisaKuota Peserta''';
                                 const SizedBox(height: 8),
                                 ...cashbackDiscountItems.map((item) {
                                   final name = item["name"]?.toString() ?? "-";
-                                  final price = (item["price"] as num?)?.toInt() ?? 0;
-                                  final quantity = (item["quantity"] as num?)?.toInt() ?? 1;
+                                  final price =
+                                      (item["price"] as num?)?.toInt() ?? 0;
+                                  final quantity =
+                                      (item["quantity"] as num?)?.toInt() ?? 1;
                                   final lineTotal = price * quantity;
                                   // Backend sends voucher as negative (discount); show as positive "cashback akan didapatkan"
                                   final displayAmount = lineTotal.abs();
-                                  
+
                                   // Extract cashback name (remove "Cashback: " prefix if present)
-                                  final displayName = name.replaceFirst(RegExp(r'^Cashback:\s*', caseSensitive: false), '');
-                                  
+                                  final displayName = name.replaceFirst(
+                                    RegExp(
+                                      r'^Cashback:\s*',
+                                      caseSensitive: false,
+                                    ),
+                                    '',
+                                  );
+
                                   return Padding(
                                     padding: const EdgeInsets.only(bottom: 4),
                                     child: Row(
-                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
                                       children: [
                                         Expanded(
                                           child: Text(
-                                            quantity > 1 ? "$displayName untuk (x$quantity) Peserta" : displayName,
+                                            quantity > 1
+                                                ? "$displayName untuk (x$quantity) Peserta"
+                                                : displayName,
                                             style: TextStyle(
                                               fontSize: 13,
                                               color: Colors.green.shade700,
@@ -1376,7 +1490,9 @@ Sisa Kuota : $sisaKuota Peserta''';
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
                               color: const Color(0xFFFFD604),
-                              borderRadius: BorderRadius.vertical(bottom: Radius.circular(8)),
+                              borderRadius: BorderRadius.vertical(
+                                bottom: Radius.circular(8),
+                              ),
                             ),
                             child: const Text(
                               "Penggunaan cashback hanya bisa digunakan untuk pembelian selanjutnya.",
@@ -1396,9 +1512,7 @@ Sisa Kuota : $sisaKuota Peserta''';
                           children: [
                             const Text(
                               "Total Harga",
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                              ),
+                              style: TextStyle(fontWeight: FontWeight.bold),
                             ),
                             Text(
                               Formatter.formatPrice(finalPrice),
@@ -1416,7 +1530,9 @@ Sisa Kuota : $sisaKuota Peserta''';
                   _buildExpandableSection(
                     title: "Peserta Dalam Pesanan Ini",
                     isExpanded: _isPesertaExpanded,
-                    onTap: () => setState(() => _isPesertaExpanded = !_isPesertaExpanded),
+                    onTap: () => setState(
+                      () => _isPesertaExpanded = !_isPesertaExpanded,
+                    ),
                     child: Column(
                       children: [
                         ...List.generate(participants.length, (index) {
@@ -1435,21 +1551,21 @@ Sisa Kuota : $sisaKuota Peserta''';
                         const Text(
                           "Pastikan data sudah sesuai ya! ✨",
                           textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.black54,
-                          ),
+                          style: TextStyle(fontSize: 12, color: Colors.black54),
                         ),
                       ],
                     ),
                   ),
 
-                  if (paymentStatus != "expired" && tripStatus != "depart" && tripStatus != "done")
+                  if (paymentStatus != "expired" &&
+                      tripStatus != "depart" &&
+                      tripStatus != "done")
                     //* Expandable Section: Informasi Trip
                     _buildExpandableSection(
                       title: "Informasi Trip",
                       isExpanded: _isInfoExpanded,
-                      onTap: () => setState(() => _isInfoExpanded = !_isInfoExpanded),
+                      onTap: () =>
+                          setState(() => _isInfoExpanded = !_isInfoExpanded),
                       child: Column(
                         children: [
                           _buildInfoItem(
@@ -1459,7 +1575,8 @@ Sisa Kuota : $sisaKuota Peserta''';
                             title: "Pemberitahuan Keputusan Trip",
                             description: Text.rich(
                               TextSpan(
-                                text: "Kami akan menginformasikan keputusan trip ini di tanggal ",
+                                text:
+                                    "Kami akan menginformasikan keputusan trip ini di tanggal ",
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: Colors.grey.shade700,
@@ -1467,10 +1584,12 @@ Sisa Kuota : $sisaKuota Peserta''';
                                 ),
                                 children: [
                                   TextSpan(
-                                    text: Formatter.formatDateOfBirth(decisionDate),
+                                    text: Formatter.formatDateOfBirth(
+                                      decisionDate,
+                                    ),
                                     style: const TextStyle(
                                       fontWeight: FontWeight.bold,
-                                      color: Colors.black
+                                      color: Colors.black,
                                     ),
                                   ),
                                 ],
@@ -1497,16 +1616,23 @@ Sisa Kuota : $sisaKuota Peserta''';
                     ),
 
                   //* Expandable Section: Bantu agar trip ini berjalan
-                  if (paymentStatus != "expired" && tripStatus != "depart" && tripStatus != "done" && tripStatus != "cancel")
+                  if (paymentStatus != "expired" &&
+                      tripStatus != "depart" &&
+                      tripStatus != "done" &&
+                      tripStatus != "cancel")
                     _buildExpandableSection(
                       title: "Bantu Agar Trip Ini Berjalan",
                       isExpanded: _isShareExpanded,
-                      onTap: () => setState(() => _isShareExpanded = !_isShareExpanded),
+                      onTap: () =>
+                          setState(() => _isShareExpanded = !_isShareExpanded),
                       child: Column(
                         children: [
                           Text(
                             "Yuk, bantu share ke teman-teman kamu supaya kuota trip cepat terpenuhi.",
-                            style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: Colors.grey.shade600,
+                            ),
                           ),
                           const SizedBox(height: 12),
                           SizedBox(
@@ -1542,7 +1668,9 @@ Sisa Kuota : $sisaKuota Peserta''';
                       ),
                     ),
 
-                  SizedBox(height: status.toLowerCase() == "pending" ? 190 : 140),
+                  SizedBox(
+                    height: status.toLowerCase() == "pending" ? 190 : 140,
+                  ),
                 ],
               ),
             ),
@@ -1572,14 +1700,13 @@ Sisa Kuota : $sisaKuota Peserta''';
                   ),
                   onPressed: () async {
                     final xenditUrl = booking["payment"]?["xenditInvoiceUrl"];
-                    
+
                     if (xenditUrl != null && xenditUrl.toString().isNotEmpty) {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => PaymentWebView(
-                            paymentUrl: xenditUrl.toString(),
-                          ),
+                          builder: (context) =>
+                              PaymentWebView(paymentUrl: xenditUrl.toString()),
                         ),
                       );
                     } else {
@@ -1615,7 +1742,11 @@ Sisa Kuota : $sisaKuota Peserta''';
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.start,
                   children: const [
-                    Icon(FontAwesomeIcons.whatsapp, color: Colors.white, size: 20),
+                    Icon(
+                      FontAwesomeIcons.whatsapp,
+                      color: Colors.white,
+                      size: 20,
+                    ),
                     SizedBox(width: 8),
                     Text(
                       "Hubungi Admin",
@@ -1647,7 +1778,7 @@ Sisa Kuota : $sisaKuota Peserta''';
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 4,
             offset: const Offset(0, 2),
           ),
@@ -1692,11 +1823,11 @@ Sisa Kuota : $sisaKuota Peserta''';
 
   Widget _buildFeedbackContent() {
     final booking = widget.trip;
-    final bool hasDocumentation = booking["hasDocumentation"] == true;
+    final bool hasFeedback = booking["hasFeedback"] == true;
     final int avgIndex = _getAverageFeedbackIndex(booking);
 
     //* After feedback submitted
-    if (hasDocumentation) {
+    if (hasFeedback) {
       final List<String> docs = _documentationLinks;
 
       return Column(
@@ -1710,10 +1841,7 @@ Sisa Kuota : $sisaKuota Peserta''';
                 const Text(
                   "Terima Kasih!",
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 6),
                 Text(
@@ -1734,7 +1862,8 @@ Sisa Kuota : $sisaKuota Peserta''';
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: List.generate(5, (index) {
-              final isSelected = index == avgIndex;
+              final displayIndex = avgIndex >= 0 ? avgIndex : _selectedRating;
+              final isSelected = index == displayIndex;
               final List<IconData> icons = [
                 Icons.sentiment_very_dissatisfied,
                 Icons.sentiment_dissatisfied,
@@ -1768,9 +1897,7 @@ Sisa Kuota : $sisaKuota Peserta''';
           // Documentation links
           if (_isLoadingDocs) ...[
             const SizedBox(height: 20),
-            const Center(
-              child: CircularProgressIndicator(strokeWidth: 2),
-            ),
+            const Center(child: CircularProgressIndicator(strokeWidth: 2)),
           ] else if (docs.isNotEmpty) ...[
             const SizedBox(height: 20),
             ...List.generate(docs.length, (i) {
@@ -1793,7 +1920,9 @@ Sisa Kuota : $sisaKuota Peserta''';
                         Expanded(
                           child: Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 14, vertical: 14),
+                              horizontal: 14,
+                              vertical: 14,
+                            ),
                             decoration: BoxDecoration(
                               color: Colors.grey.shade100,
                               borderRadius: BorderRadius.circular(10),
@@ -1814,10 +1943,16 @@ Sisa Kuota : $sisaKuota Peserta''';
                           onTap: () async {
                             final uri = Uri.parse(url);
                             try {
-                              await launchUrl(uri, mode: LaunchMode.inAppBrowserView);
+                              await launchUrl(
+                                uri,
+                                mode: LaunchMode.inAppBrowserView,
+                              );
                               debugPrint("Berhasil: $uri");
                             } catch (_) {
-                              await launchUrl(uri, mode: LaunchMode.platformDefault);
+                              await launchUrl(
+                                uri,
+                                mode: LaunchMode.platformDefault,
+                              );
                               debugPrint("Gagal: $uri");
                             }
                           },
@@ -1828,8 +1963,11 @@ Sisa Kuota : $sisaKuota Peserta''';
                               color: Colors.blue,
                               borderRadius: BorderRadius.circular(10),
                             ),
-                            child: const Icon(Icons.arrow_forward,
-                                color: Colors.white, size: 20),
+                            child: const Icon(
+                              Icons.arrow_forward,
+                              color: Colors.white,
+                              size: 20,
+                            ),
                           ),
                         ),
                       ],
@@ -1838,6 +1976,56 @@ Sisa Kuota : $sisaKuota Peserta''';
                 ),
               );
             }),
+          ] else ...[
+            //* Empty state: documentation not available yet
+            const SizedBox(height: 24),
+            Center(
+              child: Column(
+                children: [
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Icon(
+                        Icons.description_outlined,
+                        size: 56,
+                        color: Colors.grey.shade400,
+                      ),
+                      Positioned(
+                        bottom: -2,
+                        right: -2,
+                        child: Container(
+                          padding: const EdgeInsets.all(2),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.error_outline,
+                            size: 20,
+                            color: Colors.grey.shade400,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    "Dokumentasi Belum Tersedia",
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    "Tautan dokumentasi sedang diproses\ndan akan muncul di sini setelah selesai.",
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Colors.grey.shade600,
+                      height: 1.5,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ],
         ],
       );
@@ -1882,7 +2070,9 @@ Sisa Kuota : $sisaKuota Peserta''';
         final Map<String, dynamic> trip =
             (booking["trip"] is Map<String, dynamic>) ? booking["trip"] : {};
         final Map<String, dynamic> tripDate =
-            (booking["tripDate"] is Map<String, dynamic>) ? booking["tripDate"] : {};
+            (booking["tripDate"] is Map<String, dynamic>)
+            ? booking["tripDate"]
+            : {};
 
         final bookingId = booking["bookingId"] as int? ?? 0;
         final tripTitle = trip["title"]?.toString() ?? "-";
@@ -1894,7 +2084,7 @@ Sisa Kuota : $sisaKuota Peserta''';
             parsedDate = DateTime.parse(tripDate["date"].toString());
           }
         } catch (_) {}
-        
+
         final result = await Navigator.push<int>(
           context,
           MaterialPageRoute(
@@ -1916,6 +2106,11 @@ Sisa Kuota : $sisaKuota Peserta''';
           });
           // Fetch docs now that feedback is submitted
           _fetchDocumentationLinks();
+        } else if (mounted) {
+          // User came back without submitting — clear selection
+          setState(() {
+            _selectedRating = null;
+          });
         }
       },
       child: AnimatedContainer(
@@ -1923,9 +2118,7 @@ Sisa Kuota : $sisaKuota Peserta''';
         width: 60,
         height: 60,
         decoration: BoxDecoration(
-          color: isSelected
-              ? const Color(0xFFFFF7CE)
-              : Colors.grey.shade200,
+          color: isSelected ? const Color(0xFFFFF7CE) : Colors.grey.shade200,
           borderRadius: BorderRadius.circular(16),
           border: isSelected
               ? Border.all(color: const Color(0xFFFFD604), width: 2)
@@ -1934,9 +2127,7 @@ Sisa Kuota : $sisaKuota Peserta''';
         child: Icon(
           icons[index],
           size: 30,
-          color: isSelected
-              ? const Color(0xFF25A6DD)
-              : Colors.grey.shade600,
+          color: isSelected ? const Color(0xFF25A6DD) : Colors.grey.shade600,
         ),
       ),
     );
@@ -2121,7 +2312,7 @@ Sisa Kuota : $sisaKuota Peserta''';
                 ),
               ),
               const SizedBox(height: 4),
-              description
+              description,
             ],
           ),
         ),

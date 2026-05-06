@@ -1,3 +1,5 @@
+// ignore_for_file: prefer_final_fields
+
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -78,6 +80,14 @@ class _DetailTripPageState extends State<DetailTripPage> {
     final booking = widget.trip;
     if (booking["hasFeedback"] == true || booking["hasDocumentation"] == true) {
       _fetchDocumentationLinks();
+    }
+
+    // Initialize selected rating from existing feedback data
+    if (booking["hasFeedback"] == true) {
+      final avgIdx = _getAverageFeedbackIndex(booking);
+      if (avgIdx >= 0) {
+        _selectedRating = avgIdx;
+      }
     }
   }
 
@@ -518,14 +528,16 @@ Sisa Kuota : $sisaKuota Peserta''';
       tripDateParsed.year,
       tripDateParsed.month,
       tripDateParsed.day + (tripDays - 2),
-      18, 0, 0, // 18:00 WIB (6 jam sebelum 00:00)
+      18,
+      0,
+      0, // 18:00 WIB (6 jam sebelum 00:00)
     );
     final DateTime now = DateTime.now();
     final bool isTripDone = tripStatus == "done";
     final bool isTripDepart = tripStatus == "depart";
     final bool isWithinFeedbackTime = now.isAfter(lastTripDay);
-    final bool canShowFeedback = paymentStatus == "paid" &&
-        booking["hasFeedback"] != true &&
+    final bool canShowFeedback =
+        paymentStatus == "paid" &&
         (isTripDone || (isTripDepart && isWithinFeedbackTime));
 
     late String headerBadgeText;
@@ -652,7 +664,7 @@ Sisa Kuota : $sisaKuota Peserta''';
                       borderRadius: BorderRadius.circular(16),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.08),
+                          color: Colors.black.withValues(alpha: 0.08),
                           blurRadius: 8,
                           offset: const Offset(0, 2),
                         ),
@@ -706,8 +718,8 @@ Sisa Kuota : $sisaKuota Peserta''';
                                   begin: Alignment.topCenter,
                                   end: Alignment.bottomCenter,
                                   colors: [
-                                    Colors.black.withOpacity(0.3),
-                                    Colors.black.withOpacity(0.6),
+                                    Colors.black.withValues(alpha: 0.3),
+                                    Colors.black.withValues(alpha: 0.6),
                                   ],
                                 ),
                               ),
@@ -1766,7 +1778,7 @@ Sisa Kuota : $sisaKuota Peserta''';
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 4,
             offset: const Offset(0, 2),
           ),
@@ -1811,11 +1823,11 @@ Sisa Kuota : $sisaKuota Peserta''';
 
   Widget _buildFeedbackContent() {
     final booking = widget.trip;
-    final bool hasDocumentation = booking["hasDocumentation"] == true;
+    final bool hasFeedback = booking["hasFeedback"] == true;
     final int avgIndex = _getAverageFeedbackIndex(booking);
 
     //* After feedback submitted
-    if (hasDocumentation) {
+    if (hasFeedback) {
       final List<String> docs = _documentationLinks;
 
       return Column(
@@ -1850,7 +1862,8 @@ Sisa Kuota : $sisaKuota Peserta''';
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: List.generate(5, (index) {
-              final isSelected = index == avgIndex;
+              final displayIndex = avgIndex >= 0 ? avgIndex : _selectedRating;
+              final isSelected = index == displayIndex;
               final List<IconData> icons = [
                 Icons.sentiment_very_dissatisfied,
                 Icons.sentiment_dissatisfied,
@@ -1963,6 +1976,56 @@ Sisa Kuota : $sisaKuota Peserta''';
                 ),
               );
             }),
+          ] else ...[
+            //* Empty state: documentation not available yet
+            const SizedBox(height: 24),
+            Center(
+              child: Column(
+                children: [
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Icon(
+                        Icons.description_outlined,
+                        size: 56,
+                        color: Colors.grey.shade400,
+                      ),
+                      Positioned(
+                        bottom: -2,
+                        right: -2,
+                        child: Container(
+                          padding: const EdgeInsets.all(2),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.error_outline,
+                            size: 20,
+                            color: Colors.grey.shade400,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    "Dokumentasi Belum Tersedia",
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    "Tautan dokumentasi sedang diproses\ndan akan muncul di sini setelah selesai.",
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Colors.grey.shade600,
+                      height: 1.5,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ],
         ],
       );
@@ -2043,6 +2106,11 @@ Sisa Kuota : $sisaKuota Peserta''';
           });
           // Fetch docs now that feedback is submitted
           _fetchDocumentationLinks();
+        } else if (mounted) {
+          // User came back without submitting — clear selection
+          setState(() {
+            _selectedRating = null;
+          });
         }
       },
       child: AnimatedContainer(

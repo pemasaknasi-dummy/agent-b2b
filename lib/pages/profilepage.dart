@@ -10,7 +10,6 @@ import 'package:travel_buddies_apps/helpers/formatter.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/services/auth_service.dart';
 import 'package:travel_buddies_apps/pages/affiliate.dart';
-import 'package:travel_buddies_apps/pages/affiliate_home.dart';
 import 'package:travel_buddies_apps/widgets/app_info.dart';
 import 'package:travel_buddies_apps/widgets/modals/email_change_modal.dart';
 import 'package:travel_buddies_apps/widgets/profile_empty_state.dart';
@@ -637,70 +636,77 @@ class _ProfilePageState extends State<ProfilePage> {
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: GestureDetector(
                       onTap: () async {
-                        //* Check affiliate application status then navigate
-                        try {
-                          final response = await ApiService.get(
-                            "/affiliate/applications/me",
-                          );
-                          if (!mounted) return;
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const Affiliate(),
+                          ),
+                        );
 
-                          if (response.statusCode == 200) {
-                            final rawBody = response.body;
-                            final body = json.decode(rawBody);
-                            //* Handle both direct response and wrapped in "data" field
-                            final data = body is Map && body.containsKey("data")
-                                ? body["data"]
-                                : body;
-                            final String status =
-                                (data is Map ? (data["status"] ?? "") : "")
-                                    .toString()
-                                    .toLowerCase();
+                        // //* Check affiliate application status then navigate
+                        // try {
+                        //   final response = await ApiService.get(
+                        //     "/affiliate/applications/me",
+                        //   );
+                        //   if (!mounted) return;
 
-                            if (status == "approved") {
-                              //* Approved → go to AffiliateHome with success modal
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) =>
-                                      const AffiliateHome(isApproved: true),
-                                ),
-                              );
-                            } else if (status == "pending") {
-                              //* Pending/other → go to AffiliateHome processing state
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) =>
-                                      const AffiliateHome(isApproved: false),
-                                ),
-                              );
-                            } else {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => const Affiliate(),
-                                ),
-                              );
-                            }
-                          } else {
-                            //* Fallback → go to Affiliate landing page
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => const Affiliate(),
-                              ),
-                            );
-                          }
-                        } catch (e) {
-                          if (!mounted) return;
-                          //* On error → go to Affiliate landing page
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const Affiliate(),
-                            ),
-                          );
-                        }
+                        //   if (response.statusCode == 200) {
+                        //     final rawBody = response.body;
+                        //     final body = json.decode(rawBody);
+                        //     //* Handle both direct response and wrapped in "data" field
+                        //     final data = body is Map && body.containsKey("data")
+                        //         ? body["data"]
+                        //         : body;
+                        //     final String status =
+                        //         (data is Map ? (data["status"] ?? "") : "")
+                        //             .toString()
+                        //             .toLowerCase();
+
+                        //     if (status == "approved") {
+                        //       //* Approved → go to AffiliateHome with success modal
+                        //       Navigator.push(
+                        //         context,
+                        //         MaterialPageRoute(
+                        //           builder: (context) =>
+                        //               const AffiliateHome(isApproved: true),
+                        //         ),
+                        //       );
+                        //     } else if (status == "pending") {
+                        //       //* Pending/other → go to AffiliateHome processing state
+                        //       Navigator.push(
+                        //         context,
+                        //         MaterialPageRoute(
+                        //           builder: (context) =>
+                        //               const AffiliateHome(isApproved: false),
+                        //         ),
+                        //       );
+                        //     } else {
+                        //       Navigator.push(
+                        //         context,
+                        //         MaterialPageRoute(
+                        //           builder: (context) => const Affiliate(),
+                        //         ),
+                        //       );
+                        //     }
+                        //   } else {
+                        //     //* Fallback → go to Affiliate landing page
+                        //     Navigator.push(
+                        //       context,
+                        //       MaterialPageRoute(
+                        //         builder: (context) => const Affiliate(),
+                        //       ),
+                        //     );
+                        //   }
+                        // } catch (e) {
+                        //   if (!mounted) return;
+                        //   //* On error → go to Affiliate landing page
+                        //   Navigator.push(
+                        //     context,
+                        //     MaterialPageRoute(
+                        //       builder: (context) => const Affiliate(),
+                        //     ),
+                        //   );
+                        // }
                       },
                       child: Container(
                         padding: const EdgeInsets.all(16),

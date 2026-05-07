@@ -48,6 +48,8 @@ class _DetailTripState extends State<DetailTrip> {
   Map<String, dynamic>? _summaryPriceData;
   List<Map<String, dynamic>>? _cachedParticipants;
   int? _cachedTotalOrder;
+  int _currentImageIndex = 0;
+  Future<List<Map<String, dynamic>>>? _promosFuture;
 
   bool _isLoadingSummaryPrice = false;
   bool isExceptionDate(PromoTrip promoTrip, AvailableDate? selectedDate) {
@@ -168,6 +170,9 @@ class _DetailTripState extends State<DetailTrip> {
   void _onDateSelected(AvailableDate date) {
     setState(() {
       selectedDate = date;
+      if (tripId != null) {
+        _promosFuture = fetchApplicablePromos(tripId: tripId!, date: date.date);
+      }
     });
     _fetchSummaryPrice(date.id);
     AnalyticsService.logClickPilihJadwal();
@@ -613,6 +618,12 @@ class _DetailTripState extends State<DetailTrip> {
 
           if (tripId != trip.id) {
             tripId = trip.id;
+            if (trip.promoTrips.isNotEmpty) {
+              _promosFuture = fetchApplicablePromos(
+                tripId: trip.id,
+                date: selectedDate?.date,
+              );
+            }
           }
 
           calculatedPrice =
@@ -625,17 +636,48 @@ class _DetailTripState extends State<DetailTrip> {
                     : trip.price);
 
           return Scaffold(
+            extendBodyBehindAppBar: true,
             appBar: AppBar(
-              backgroundColor: Colors.white,
+              backgroundColor: Colors.transparent,
+              elevation: 0,
               scrolledUnderElevation: 0,
-              leading: IconButton(
-                icon: const Icon(Icons.arrow_back),
-                onPressed: () => Navigator.of(context).pop(),
+              leading: Padding(
+                padding: const EdgeInsets.only(
+                  left: 8.0,
+                  top: 4.0,
+                  bottom: 4.0,
+                ),
+                child: Container(
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                  ),
+                  child: IconButton(
+                    icon: const Icon(Icons.arrow_back, color: Colors.black),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ),
               ),
               actions: [
-                IconButton(
-                  icon: const Icon(Icons.share_outlined),
-                  onPressed: () => _shareTrip(trip),
+                Padding(
+                  padding: const EdgeInsets.only(
+                    right: 16.0,
+                    top: 4.0,
+                    bottom: 4.0,
+                  ),
+                  child: Container(
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                    ),
+                    child: IconButton(
+                      icon: const Icon(
+                        Icons.share_outlined,
+                        color: Colors.black,
+                      ),
+                      onPressed: () => _shareTrip(trip),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -645,46 +687,91 @@ class _DetailTripState extends State<DetailTrip> {
                 children: [
                   //* Top Image Banner
                   SizedBox(
-                    height: 300,
+                    height: MediaQuery.of(context).size.height * 0.45,
                     child: Stack(
                       children: [
-                        //* Banner Image
+                        //* Banner Image Slider
                         Positioned.fill(
-                          child: ClipRRect(
-                            borderRadius: const BorderRadius.only(
-                              bottomLeft: Radius.circular(0),
-                              bottomRight: Radius.circular(0),
-                            ),
-                            child: trip.images.isNotEmpty
-                                ? Image.network(
-                                    trip.images.first.url,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) => Image.asset(
-                                      "assets/empty_image.webp",
-                                      width: double.infinity,
+                          child: trip.images.isNotEmpty
+                              ? PageView.builder(
+                                  itemCount: trip.images.length,
+                                  onPageChanged: (index) {
+                                    setState(() {
+                                      _currentImageIndex = index;
+                                    });
+                                  },
+                                  itemBuilder: (context, index) {
+                                    return Image.network(
+                                      trip.images[index].url,
                                       fit: BoxFit.cover,
-                                    ),
-                                  )
-                                : Image.asset(
-                                    "assets/empty_image.webp",
-                                    width: double.infinity,
-                                    fit: BoxFit.cover,
-                                  ),
+                                      errorBuilder: (_, __, ___) => Image.asset(
+                                        "assets/empty_image.webp",
+                                        width: double.infinity,
+                                        fit: BoxFit.cover,
+                                      ),
+                                    );
+                                  },
+                                )
+                              : Image.asset(
+                                  "assets/empty_image.webp",
+                                  width: double.infinity,
+                                  fit: BoxFit.cover,
+                                ),
+                        ),
+
+                        //* Gradient for better visibility of icons (optional, adding a slight top gradient)
+                        Positioned(
+                          top: 0,
+                          left: 0,
+                          right: 0,
+                          height: 100,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [
+                                  Colors.black.withOpacity(0.4),
+                                  Colors.transparent,
+                                ],
+                              ),
+                            ),
                           ),
                         ),
 
-                        //* Gallery Button
-                        Positioned(
-                          bottom: 40,
-                          right: 16,
-                          child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0XFFFE5E00),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
+                        //* Dots Indicator
+                        if (trip.images.length > 1)
+                          Positioned(
+                            bottom: 20,
+                            left: 0,
+                            right: 0,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: List.generate(
+                                trip.images.length,
+                                (index) => Container(
+                                  margin: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                  ),
+                                  width: _currentImageIndex == index ? 8 : 6,
+                                  height: _currentImageIndex == index ? 8 : 6,
+                                  decoration: BoxDecoration(
+                                    color: _currentImageIndex == index
+                                        ? Colors.white
+                                        : Colors.white.withOpacity(0.5),
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
                               ),
                             ),
-                            onPressed: () {
+                          ),
+
+                        //* Gallery Button
+                        Positioned(
+                          bottom: 20,
+                          right: 16,
+                          child: InkWell(
+                            onTap: () {
                               if (trip.images.isEmpty) {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   const SnackBar(
@@ -694,7 +781,6 @@ class _DetailTripState extends State<DetailTrip> {
                                 return;
                               }
 
-                              //* Extract flattened URLs and titles
                               final allImages = trip.images
                                   .map((img) => img.url)
                                   .toList();
@@ -712,11 +798,33 @@ class _DetailTripState extends State<DetailTrip> {
                                 ),
                               );
                             },
-                            child: const Text(
-                              "Semua Foto",
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withOpacity(0.6),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.image_outlined,
+                                    color: Colors.white,
+                                    size: 16,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  const Text(
+                                    "Gallery",
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w500,
+                                      fontSize: 14,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ),
@@ -726,58 +834,37 @@ class _DetailTripState extends State<DetailTrip> {
                   ),
 
                   //* Title & Subtitle Container (No overlap, natural flow)
-                  Transform.translate(
-                    offset: const Offset(0, -30),
-                    child: Container(
-                      width: double.infinity,
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.only(
-                          topLeft: Radius.circular(30),
-                          topRight: Radius.circular(30),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(16.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          "${trip.title} ${trip.days} Hari",
+                          style: const TextStyle(fontSize: 16),
                         ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black38,
-                            blurRadius: 6,
-                            offset: Offset(0, -2),
+                        const SizedBox(height: 8),
+                        Text(
+                          trip.subtitle,
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
                           ),
-                        ],
-                      ),
-                      padding: const EdgeInsets.all(16.0),
-                      child: Column(
-                        children: [
-                          Text(
-                            "${trip.title} ${trip.days} Hari",
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(fontSize: 16),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            trip.subtitle,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            trip.location,
-                            style: const TextStyle(color: Colors.grey),
-                          ),
-                        ],
-                      ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          trip.location,
+                          style: const TextStyle(color: Colors.grey),
+                        ),
+                      ],
                     ),
                   ),
 
                   //* Promo Card (only after date selected)
                   if (trip.promoTrips.isNotEmpty) ...[
                     FutureBuilder<List<Map<String, dynamic>>>(
-                      future: fetchApplicablePromos(
-                        tripId: trip.id,
-                        date: selectedDate?.date,
-                      ),
+                      future: _promosFuture,
                       builder: (context, snapshot) {
                         // Show loading indicator
                         if (snapshot.connectionState ==
@@ -854,13 +941,23 @@ class _DetailTripState extends State<DetailTrip> {
 
                         return Column(
                           children: [
-                            FlashPromoSlider(promos: promoCards),
+                            Divider(
+                              color: Colors.grey.shade200,
+                              thickness: 5,
+                              height: 1,
+                            ),
+
                             const SizedBox(height: 16),
+                            FlashPromoSlider(promos: promoCards),
                           ],
                         );
                       },
                     ),
                   ],
+
+                  const SizedBox(height: 16),
+
+                  Divider(color: Colors.grey.shade200, thickness: 5, height: 1),
 
                   //* Deskripsi
                   Container(
@@ -869,12 +966,29 @@ class _DetailTripState extends State<DetailTrip> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          "Deskripsi",
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF25A6DD),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Icon(
+                                Icons.article_outlined,
+                                color: Colors.white,
+                                size: 20,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            const Text(
+                              "Deskripsi",
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 8),
                         ReadMoreText(
@@ -905,20 +1019,113 @@ class _DetailTripState extends State<DetailTrip> {
 
                   const SizedBox(height: 16),
 
+                  Divider(color: Colors.grey.shade200, thickness: 5, height: 1),
+
                   //* Schedule
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    padding: const EdgeInsets.all(16),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          "Ketersediaan Jadwal",
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF25A6DD),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Icon(
+                                Icons.calendar_today_outlined,
+                                color: Colors.white,
+                                size: 20,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            const Text(
+                              "Ketersediaan Jadwal",
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 8),
+
+                        Builder(
+                          builder: (_) {
+                            if (selectedDate == null) {
+                              return Container(
+                                padding: const EdgeInsets.all(8),
+                                decoration: BoxDecoration(
+                                  color: Colors.blue.shade50,
+                                  border: Border.all(
+                                    color: Colors.blue.shade50,
+                                  ),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Text(
+                                  "Silahkan Pilih Tanggal",
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w500,
+                                    color: Colors.black,
+                                  ),
+                                ),
+                              );
+                            }
+
+                            //* Get remaining and quota
+                            final remaining = selectedDate!.remaining;
+
+                            //* Condition logic
+                            String statusText;
+                            Color textColor;
+                            Color bgColor;
+                            Color borderColor;
+
+                            if (remaining <= 0) {
+                              //* Red background when no quota
+                              statusText = "Kuota Tidak Tersedia";
+                              textColor = Colors.red;
+                              bgColor = Colors.red.shade100;
+                              borderColor = Colors.red.shade50;
+                            } else if (remaining <= 5) {
+                              //* Light blue when low quota
+                              statusText = "$remaining Peserta Tersisa";
+                              textColor = Colors.black;
+                              bgColor = const Color(0xffE0F3FF);
+                              borderColor = Colors.blue.shade50;
+                            } else {
+                              //* Blue tone when normal
+                              statusText = "Kuota Tersedia";
+                              textColor = Colors.black;
+                              bgColor = const Color(0xffE0F3FF);
+                              borderColor = Colors.blue.shade50;
+                            }
+
+                            return Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: bgColor,
+                                border: Border.all(color: borderColor),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                statusText,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w500,
+                                  color: textColor,
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+
+                        const SizedBox(height: 8),
+
                         Wrap(
                           spacing: 5,
                           children: [
@@ -988,12 +1195,9 @@ class _DetailTripState extends State<DetailTrip> {
                             })(),
 
                             ActionChip(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 2,
-                              ),
                               avatar: const Icon(
-                                Icons.calendar_today,
-                                size: 12,
+                                Icons.calendar_today_outlined,
+                                size: 14,
                                 color: Colors.black,
                               ),
                               onPressed: () async {
@@ -1015,6 +1219,7 @@ class _DetailTripState extends State<DetailTrip> {
                                     CupertinoIcons.right_chevron,
                                     size: 14,
                                     color: Colors.black,
+                                    fontWeight: FontWeight.bold,
                                   ),
                                 ],
                               ),
@@ -1022,109 +1227,157 @@ class _DetailTripState extends State<DetailTrip> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 16),
                       ],
                     ),
                   ),
 
-                  //* Quota
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          "Sisa Kuota",
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
+                  Divider(color: Colors.grey.shade200, thickness: 5, height: 1),
+                  const SizedBox(height: 16),
+
+                  //* Additional Item
+                  if (trip.additionals.isNotEmpty &&
+                      trip.additionalPrices.isNotEmpty) ...[
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(6),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF25A6DD),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Image.asset(
+                                  "assets/icons/icon_additional.webp",
+                                  height: 20,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              const Text(
+                                "Additional Item",
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
-                        const SizedBox(height: 8),
-                        Builder(
-                          builder: (_) {
-                            if (selectedDate == null) {
+                          const SizedBox(height: 8),
+                          const Text(
+                            "Item yang tersedia di destinasi ini, bisa dibeli di halaman pembayaran",
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: Colors.black87,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          GridView.builder(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            padding: EdgeInsets.zero,
+                            gridDelegate:
+                                const SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: 2,
+                                  childAspectRatio: 1.6,
+                                  crossAxisSpacing: 12,
+                                  mainAxisSpacing: 12,
+                                ),
+                            itemCount: trip.additionals.length,
+                            itemBuilder: (context, index) {
+                              final additional = trip.additionals[index];
+                              final additionalPrice = trip.additionalPrices
+                                  .firstWhere(
+                                    (p) => p.additionalId == additional.id,
+                                    orElse: () => AdditionalPrice(
+                                      additionalId: additional.id,
+                                      price: 0,
+                                      basePrice: 0,
+                                    ),
+                                  );
+
+                              final displayPrice =
+                                  additionalPrice.promoPrice != null &&
+                                      additionalPrice.promoPrice! > 0
+                                  ? additionalPrice.promoPrice!
+                                  : additionalPrice.price;
+
                               return Container(
                                 padding: const EdgeInsets.all(12),
                                 decoration: BoxDecoration(
-                                  color: Colors.blue.shade50,
-                                  border: Border.all(
-                                    color: Colors.blue.shade50,
-                                  ),
-                                  borderRadius: BorderRadius.circular(10),
+                                  color: const Color(0xFFF6F8FD),
+                                  borderRadius: BorderRadius.circular(12),
                                 ),
-                                child: Text(
-                                  "Silahkan pilih tanggal",
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w500,
-                                    color: Colors.black,
-                                  ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      additional.name,
+                                      style: const TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.black,
+                                      ),
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    const SizedBox(height: 6),
+                                    const Text(
+                                      "Harga mulai dari",
+                                      style: TextStyle(color: Colors.black87),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      Formatter.formatPrice(displayPrice),
+                                      style: const TextStyle(
+                                        color: Colors.black,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               );
-                            }
-
-                            //* Get remaining and quota
-                            final remaining = selectedDate!.remaining;
-
-                            //* Condition logic
-                            String statusText;
-                            Color textColor;
-                            Color bgColor;
-                            Color borderColor;
-
-                            if (remaining <= 0) {
-                              //* Red background when no quota
-                              statusText = "Tidak Tersedia";
-                              textColor = Colors.red;
-                              bgColor = Colors.red.shade100;
-                              borderColor = Colors.red.shade50;
-                            } else if (remaining <= 5) {
-                              //* Light blue when low quota
-                              statusText = "$remaining Peserta Tersisa";
-                              textColor = Colors.black;
-                              bgColor = const Color(0xffE0F3FF);
-                              borderColor = Colors.blue.shade50;
-                            } else {
-                              //* Blue tone when normal
-                              statusText = "Tersedia";
-                              textColor = Colors.black;
-                              bgColor = const Color(0xffE0F3FF);
-                              borderColor = Colors.blue.shade50;
-                            }
-
-                            return Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: bgColor,
-                                border: Border.all(color: borderColor),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Text(
-                                statusText,
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w500,
-                                  color: textColor,
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                      ],
+                            },
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 16),
+                    Divider(
+                      color: Colors.grey.shade200,
+                      thickness: 5,
+                      height: 1,
+                    ),
+                  ],
+
                   const SizedBox(height: 16),
 
                   //* Facilities Included
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                    child: const Text(
-                      "Include",
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF25A6DD),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Image.asset(
+                            "assets/icons/icon_include_exclude.webp",
+                            height: 20,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const Text(
+                          "Include",
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -1133,22 +1386,56 @@ class _DetailTripState extends State<DetailTrip> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: trip.inclusions.map((facility) {
-                        return ListItem("• $facility");
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Icon(
+                              Icons.check,
+                              color: Colors.green,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                facility,
+                                style: const TextStyle(fontSize: 14),
+                              ),
+                            ),
+                          ],
+                        );
                       }).toList(),
                     ),
                   ),
 
                   const SizedBox(height: 16),
+                  Divider(color: Colors.grey.shade200, thickness: 5, height: 1),
+                  const SizedBox(height: 16),
 
                   //* Facilities Excluded
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                    child: const Text(
-                      "Exclude",
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF25A6DD),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Image.asset(
+                            "assets/icons/icon_include_exclude.webp",
+                            height: 20,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const Text(
+                          "Exclude",
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -1156,23 +1443,58 @@ class _DetailTripState extends State<DetailTrip> {
                     padding: const EdgeInsets.symmetric(horizontal: 16.0),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      children: trip.exclusions.map((facility) {
-                        return ListItem("• $facility");
+                      children: trip.inclusions.map((facility) {
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Icon(
+                              Icons.close,
+                              color: Colors.red,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                facility,
+                                style: const TextStyle(fontSize: 14),
+                              ),
+                            ),
+                          ],
+                        );
                       }).toList(),
                     ),
                   ),
 
                   const SizedBox(height: 16),
+                  Divider(color: Colors.grey.shade200, thickness: 5, height: 1),
+                  const SizedBox(height: 16),
 
                   //* Meeting Point
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                    child: const Text(
-                      "Meeting Point",
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF25A6DD),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Icon(
+                            Icons.location_on_outlined,
+                            color: Colors.white,
+                            size: 20,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const Text(
+                          "Meeting Point",
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -1193,10 +1515,30 @@ class _DetailTripState extends State<DetailTrip> {
                               final location =
                                   meepo.meetingPoint?.location ?? '';
 
-                              return ListItem(
-                                hasTime
-                                    ? "• ${meepo.time} WIB - $location"
-                                    : "• $location",
+                              return Padding(
+                                padding: const EdgeInsets.all(4.0),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Padding(
+                                      padding: EdgeInsets.only(top: 6.0),
+                                      child: Icon(
+                                        Icons.circle,
+                                        size: 8,
+                                        color: Colors.black,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Text(
+                                        hasTime
+                                            ? "${meepo.time} WIB - $location"
+                                            : location,
+                                        style: const TextStyle(fontSize: 14),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               );
                             }).toList()
                           : [
@@ -1208,6 +1550,8 @@ class _DetailTripState extends State<DetailTrip> {
                     ),
                   ),
 
+                  const SizedBox(height: 16),
+                  Divider(color: Colors.grey.shade200, thickness: 5, height: 1),
                   const SizedBox(height: 16),
 
                   ItinerarySection(itineraries: trip.itineraries),

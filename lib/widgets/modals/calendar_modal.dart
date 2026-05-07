@@ -41,17 +41,16 @@ class _CalendarModalState extends State<CalendarModal> {
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
         final Map<String, String> holidayMap = {};
-        
+
         if (data is Map && data.containsKey('data')) {
           for (var holiday in data['data']) {
-
             //* Only add if isNationalHoliday is true
             if (holiday['isNationalHoliday'] == true) {
-
               //* Parse the date string and format it to YYYY-MM-DD
               String dateStr = holiday['holidayDate'];
               DateTime parsedDate = DateTime.parse(dateStr).toLocal();
-              String formattedDate = "${parsedDate.year}-${parsedDate.month.toString().padLeft(2, '0')}-${parsedDate.day.toString().padLeft(2, '0')}";
+              String formattedDate =
+                  "${parsedDate.year}-${parsedDate.month.toString().padLeft(2, '0')}-${parsedDate.day.toString().padLeft(2, '0')}";
               String name = holiday['holidayName'];
               holidayMap[formattedDate] = name;
             }
@@ -63,29 +62,37 @@ class _CalendarModalState extends State<CalendarModal> {
           isLoadingHolidays = false;
         });
       } else {
-        print("API Error: ${response.statusCode}");
+        debugPrint("API Error: ${response.statusCode}");
         setState(() {
           isLoadingHolidays = false;
         });
       }
     } catch (e) {
-      print('Error fetching holidays');
+      debugPrint('Error fetching holidays');
       setState(() {
         isLoadingHolidays = false;
       });
     }
   }
 
-  void _showDateDetails(DateTime date, AvailableDate? availableDate, String? holiday) {
+  void _showDateDetails(
+    DateTime date,
+    AvailableDate? availableDate,
+    String? holiday,
+  ) {
     //* Calculate the display price
     int displayPrice = _getDisplayPrice(availableDate);
-    bool hasSpecialPrice = availableDate != null && 
-                          availableDate.price != null && 
-                          availableDate.price! > 0;
-    bool hasPromo = widget.trip.promoPrice != null && 
-                   widget.trip.promoPrice! > 0 && 
-                   !hasSpecialPrice;
-    int? originalPrice = (hasSpecialPrice || hasPromo) ? widget.trip.price : null;
+    bool hasSpecialPrice =
+        availableDate != null &&
+        availableDate.price != null &&
+        availableDate.price! > 0;
+    bool hasPromo =
+        widget.trip.promoPrice != null &&
+        widget.trip.promoPrice! > 0 &&
+        !hasSpecialPrice;
+    int? originalPrice = (hasSpecialPrice || hasPromo)
+        ? widget.trip.price
+        : null;
 
     showModalBottomSheet(
       context: context,
@@ -104,12 +111,15 @@ class _CalendarModalState extends State<CalendarModal> {
                 children: [
                   Text(
                     "${date.day} ${_getMonthName(date.month)} ${date.year}",
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   IconButton(
                     onPressed: () => Navigator.pop(context),
                     icon: const Icon(Icons.close),
-                  )
+                  ),
                 ],
               ),
               const Divider(),
@@ -118,22 +128,15 @@ class _CalendarModalState extends State<CalendarModal> {
                   leading: const Icon(Icons.celebration, color: Colors.red),
                   title: const Text(
                     "Hari Libur Nasional",
-                    style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      color: Colors.red,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   subtitle: Text(holiday),
                 ),
               ],
               if (availableDate != null && availableDate.remaining > 0) ...[
-                ListTile(
-                  leading: const Icon(Icons.event_available, color: Colors.green),
-                  title: const Text(
-                    "Tersedia",
-                    style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold),
-                  ),
-                  subtitle: Text(
-                    "Sisa kuota: ${availableDate.remaining} dari ${availableDate.quota}",
-                  ),
-                ),
                 ListTile(
                   leading: const Icon(Icons.attach_money, color: Colors.blue),
                   title: const Text(
@@ -169,12 +172,16 @@ class _CalendarModalState extends State<CalendarModal> {
                     ],
                   ),
                 ),
-              ] else if (availableDate != null && availableDate.remaining == 0) ...[
+              ] else if (availableDate != null &&
+                  availableDate.remaining == 0) ...[
                 ListTile(
                   leading: const Icon(Icons.event_busy, color: Colors.red),
                   title: const Text(
                     "Penuh",
-                    style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      color: Colors.red,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   subtitle: const Text("Kuota sudah habis untuk tanggal ini"),
                 ),
@@ -254,7 +261,7 @@ class _CalendarModalState extends State<CalendarModal> {
     //* Generate all 12 months for the current year
     final now = DateTime.now();
     final currentYear = now.year;
-    
+
     //* Create list of all 12 months starting from current month
     final List<DateTime> sortedMonths = [];
     for (int i = 0; i < 12; i++) {
@@ -271,7 +278,6 @@ class _CalendarModalState extends State<CalendarModal> {
       ),
       child: Column(
         children: [
-
           //* Header
           Padding(
             padding: const EdgeInsets.all(16),
@@ -291,7 +297,7 @@ class _CalendarModalState extends State<CalendarModal> {
             ),
           ),
           const Divider(height: 1),
-          
+
           //* Calendar Content
           Expanded(
             child: isLoadingHolidays
@@ -357,11 +363,18 @@ class _CalendarModalState extends State<CalendarModal> {
               if (index < firstWeekday % 7) return const SizedBox();
 
               int day = index - (firstWeekday % 7) + 1;
-              DateTime currentDay = DateTime(monthDate.year, monthDate.month, day);
-              String dateKey = "${currentDay.year}-${currentDay.month.toString().padLeft(2, '0')}-${currentDay.day.toString().padLeft(2, '0')}";
+              DateTime currentDay = DateTime(
+                monthDate.year,
+                monthDate.month,
+                day,
+              );
+              String dateKey =
+                  "${currentDay.year}-${currentDay.month.toString().padLeft(2, '0')}-${currentDay.day.toString().padLeft(2, '0')}";
 
               final now = DateTime.now();
-              bool isPast = currentDay.isBefore(DateTime(now.year, now.month, now.day));
+              bool isPast = currentDay.isBefore(
+                DateTime(now.year, now.month, now.day),
+              );
               bool isSunday = currentDay.weekday == DateTime.sunday;
               String? holidayName = holidays[dateKey];
               bool isHoliday = holidayName != null;
@@ -379,21 +392,29 @@ class _CalendarModalState extends State<CalendarModal> {
                 availableDate = null;
               }
 
-              bool isAvailable = availableDate != null && availableDate.remaining > 0;
-              bool isFull = availableDate != null && availableDate.remaining == 0;
+              bool isAvailable =
+                  availableDate != null && availableDate.remaining > 0;
+              bool isFull =
+                  availableDate != null && availableDate.remaining == 0;
 
               return InkWell(
-                onTap: isPast ? null : () => _showDateDetails(currentDay, availableDate, holidayName),
+                onTap: isPast
+                    ? null
+                    : () => _showDateDetails(
+                        currentDay,
+                        availableDate,
+                        holidayName,
+                      ),
                 child: Container(
                   margin: const EdgeInsets.all(1),
                   decoration: BoxDecoration(
                     color: isPast
                         ? Colors.grey.withOpacity(0.05)
                         : availableDate == null
-                            ? Colors.grey.shade50
-                            : (isSunday || isHoliday)
-                                ? Colors.red.withOpacity(0.05)
-                                : Colors.transparent,
+                        ? Colors.grey.shade50
+                        : (isSunday || isHoliday)
+                        ? Colors.red.withOpacity(0.05)
+                        : Colors.transparent,
                     border: Border.all(color: Colors.grey.shade200),
                     borderRadius: BorderRadius.circular(4),
                   ),
@@ -409,10 +430,10 @@ class _CalendarModalState extends State<CalendarModal> {
                           color: isPast
                               ? Colors.grey.shade400
                               : availableDate == null
-                                  ? Colors.black26
-                                  : (isSunday || isHoliday)
-                                      ? Colors.red
-                                      : Colors.black87,
+                              ? Colors.black26
+                              : (isSunday || isHoliday)
+                              ? Colors.red
+                              : Colors.black87,
                         ),
                       ),
                       if (isHoliday && !isPast)
@@ -436,13 +457,15 @@ class _CalendarModalState extends State<CalendarModal> {
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Text(
-                              Formatter.formatPriceShort(_getDisplayPrice(availableDate)),
+                              Formatter.formatPriceShort(
+                                _getDisplayPrice(availableDate),
+                              ),
                               style: TextStyle(
-                                color: _hasSpecialPrice(availableDate) 
-                                    ? Colors.orange 
+                                color: _hasSpecialPrice(availableDate)
+                                    ? Colors.orange
                                     : _hasPromoPrice(availableDate)
-                                        ? Colors.red
-                                        : Colors.green,
+                                    ? Colors.red
+                                    : Colors.green,
                                 fontSize: 10,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -450,7 +473,10 @@ class _CalendarModalState extends State<CalendarModal> {
                           ],
                         ),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 2,
+                            vertical: 1,
+                          ),
                           decoration: BoxDecoration(
                             color: Colors.green,
                             borderRadius: BorderRadius.circular(2),
@@ -472,9 +498,11 @@ class _CalendarModalState extends State<CalendarModal> {
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Text(
-                              Formatter.formatPriceShort(_getDisplayPrice(availableDate)),
+                              Formatter.formatPriceShort(
+                                _getDisplayPrice(availableDate),
+                              ),
                               style: TextStyle(
-                                color: _hasSpecialPrice(availableDate) 
+                                color: _hasSpecialPrice(availableDate)
                                     ? Colors.orange.shade300
                                     : _hasPromoPrice(availableDate)
                                     ? Colors.red.shade300
@@ -483,12 +511,13 @@ class _CalendarModalState extends State<CalendarModal> {
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
-                            if (_hasSpecialPrice(availableDate) || _hasPromoPrice(availableDate)) ...[
+                            if (_hasSpecialPrice(availableDate) ||
+                                _hasPromoPrice(availableDate)) ...[
                               const SizedBox(width: 2),
                               Icon(
                                 Icons.local_offer,
                                 size: 6,
-                                color: _hasSpecialPrice(availableDate) 
+                                color: _hasSpecialPrice(availableDate)
                                     ? Colors.orange.shade300
                                     : Colors.red.shade300,
                               ),
@@ -496,7 +525,10 @@ class _CalendarModalState extends State<CalendarModal> {
                           ],
                         ),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 1),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 2,
+                            vertical: 1,
+                          ),
                           decoration: BoxDecoration(
                             color: Colors.red,
                             borderRadius: BorderRadius.circular(2),
@@ -527,8 +559,18 @@ class _CalendarModalState extends State<CalendarModal> {
 
   String _getMonthName(int month) {
     List<String> names = [
-      "Januari", "Februari", "Maret", "April", "Mei", "Juni",
-      "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+      "Januari",
+      "Februari",
+      "Maret",
+      "April",
+      "Mei",
+      "Juni",
+      "Juli",
+      "Agustus",
+      "September",
+      "Oktober",
+      "November",
+      "Desember",
     ];
     return names[month - 1];
   }
@@ -536,31 +578,33 @@ class _CalendarModalState extends State<CalendarModal> {
   //* Get display price with priority: promoPrice > availableDate.price > trip.price
   int _getDisplayPrice(AvailableDate? availableDate) {
     // Priority 1: If availableDate has special price, use it
-    if (availableDate != null && availableDate.price != null && availableDate.price! > 0) {
+    if (availableDate != null &&
+        availableDate.price != null &&
+        availableDate.price! > 0) {
       return availableDate.price!;
     }
-    
+
     // Priority 2: If trip has promo price and no special price, use promo
     if (widget.trip.promoPrice != null && widget.trip.promoPrice! > 0) {
       return widget.trip.promoPrice!;
     }
-    
+
     // Priority 3: Use trip base price as default
     return widget.trip.price;
   }
 
   //* Check if this date has special price
   bool _hasSpecialPrice(AvailableDate? availableDate) {
-    return availableDate != null && 
-           availableDate.price != null && 
-           availableDate.price! > 0;
+    return availableDate != null &&
+        availableDate.price != null &&
+        availableDate.price! > 0;
   }
 
   //* Check if trip has promo price (and date doesn't have special price)
   bool _hasPromoPrice(AvailableDate? availableDate) {
-    return !_hasSpecialPrice(availableDate) && 
-           widget.trip.promoPrice != null && 
-           widget.trip.promoPrice! > 0;
+    return !_hasSpecialPrice(availableDate) &&
+        widget.trip.promoPrice != null &&
+        widget.trip.promoPrice! > 0;
   }
 }
 

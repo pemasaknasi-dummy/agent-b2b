@@ -136,6 +136,8 @@ flutter:
   - assets/trip_active.webp
   - assets/trip_inactive.webp
   - assets/visa.webp
+  - assets/icons/icon_additional.webp
+  - assets/icons/icon_include_exclude.webp
   - assets/icons/icon_alam.webp
   - assets/icons/icon_petualangan.webp
   - assets/icons/icon_budaya.webp

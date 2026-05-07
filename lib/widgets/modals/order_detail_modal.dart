@@ -2,14 +2,13 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:travel_buddies_apps/helpers/formatter.dart';
 import 'package:travel_buddies_apps/models/trip.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 
 class ParticipantCategory {
   final String customerType; // "ADULT", "CHILD", "FOREIGN", "FOREIGNCHILD"
   final String nationality; // "WNI" or "WNA"
-  final String ageGroup;    // "Dewasa" or "Anak-Anak (0-2 Thn)"
+  final String ageGroup; // "Dewasa" or "Anak-Anak (0-2 Thn)"
   final int price;
 
   const ParticipantCategory({
@@ -91,19 +90,20 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
       ),
     ];
   }
- 
+
   List<ParticipantCategory> get _wniCategories =>
       _allCategories.where((c) => c.nationality == "WNI").toList();
- 
+
   List<ParticipantCategory> get _wnaCategories =>
       _allCategories.where((c) => c.nationality == "WNA").toList();
 
   bool _isActiveCategory(ParticipantCategory cat) {
     return cat.customerType == "ADULT";
   }
-  
+
   bool _isValidNik(String nik) {
-    if (!RegExp(r'^([a-zA-Z0-9]{8,9}|[a-zA-Z0-9]{16})$').hasMatch(nik)) return false;
+    if (!RegExp(r'^([a-zA-Z0-9]{8,9}|[a-zA-Z0-9]{16})$').hasMatch(nik))
+      return false;
     return true;
   }
 
@@ -120,13 +120,13 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
   }
 
   bool get isFormValid {
-    final baseValid = 
-    nameController.text.isNotEmpty &&
-    _isValidNik(ktpController.text) &&
-    dobController.text.isNotEmpty &&
-    _isValidPhone(phoneController.text) &&
-    _isValidEmail(emailController.text) &&
-    gender != null;
+    final baseValid =
+        nameController.text.isNotEmpty &&
+        _isValidNik(ktpController.text) &&
+        dobController.text.isNotEmpty &&
+        _isValidPhone(phoneController.text) &&
+        _isValidEmail(emailController.text) &&
+        gender != null;
 
     // Only require category selection if categories are available
     if (_allCategories.isNotEmpty) {
@@ -163,7 +163,9 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
       if (cachedNationality != null && cachedAgeGroup != null) {
         final allCategories = [..._wniCategories, ..._wnaCategories];
         selectedNationality = allCategories.firstWhere(
-          (c) => c.nationality == cachedNationality && c.ageGroup == cachedAgeGroup,
+          (c) =>
+              c.nationality == cachedNationality &&
+              c.ageGroup == cachedAgeGroup,
           orElse: () => _wniCategories.first,
         );
       }
@@ -206,7 +208,8 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
 
           //* Handle both "YYYY-MM-DD" or "DD/MM/YYYY" formats safely
           final rawDob = data["dateOfBirth"].toString();
-          if (data["dateOfBirth"] != null && data["dateOfBirth"].toString().isNotEmpty) {
+          if (data["dateOfBirth"] != null &&
+              data["dateOfBirth"].toString().isNotEmpty) {
             DateTime? dob;
             if (rawDob.contains('-')) {
               dob = DateTime.tryParse(rawDob);
@@ -281,7 +284,8 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
 
     if (picked != null) {
       setState(() {
-        dobController.text = "${picked.day.toString().padLeft(2, '0')}/${picked.month.toString().padLeft(2, '0')}/${picked.year}";
+        dobController.text =
+            "${picked.day.toString().padLeft(2, '0')}/${picked.month.toString().padLeft(2, '0')}/${picked.year}";
       });
     }
   }
@@ -322,10 +326,7 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
           ),
           const Text(
             "Data Pemesan",
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-            ),
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
           const SizedBox(width: 40),
         ],
@@ -372,8 +373,8 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
             const SizedBox(height: 16),
 
             //* Kategori Peserta fields
-            _buildParticipantCategory(),
-            const SizedBox(height: 16),
+            // _buildParticipantCategory(),
+            // const SizedBox(height: 16),
 
             //* Form fields
             _buildTextField(
@@ -389,7 +390,7 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
               ktpController,
               ktpFocus,
               isKtp: true,
-              helper: "Diperuntukkan bagi keperluan pihak asuransi perjalanan"
+              helper: "Diperuntukkan bagi keperluan pihak asuransi perjalanan",
             ),
             const SizedBox(height: 10),
 
@@ -403,8 +404,8 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
               value: gender == "Male"
                   ? "Laki-laki"
                   : gender == "Female"
-                      ? "Perempuan"
-                      : null,
+                  ? "Perempuan"
+                  : null,
               onChanged: (val) {
                 setState(() {
                   if (val == "Laki-laki") {
@@ -440,8 +441,7 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
               width: double.infinity,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor:
-                      isFormValid ? Colors.blue : Colors.grey,
+                  backgroundColor: isFormValid ? Colors.blue : Colors.grey,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(8),
@@ -456,10 +456,10 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
                           "phone": phoneController.text,
                           "email": emailController.text,
                           "gender": gender,
-                          "customerType": selectedNationality?.customerType,
-                          "nationality": selectedNationality?.nationality,
-                          "ageGroup": selectedNationality?.ageGroup,
-                          "categoryPrice": selectedNationality?.price,
+                          // "customerType": selectedNationality?.customerType,
+                          // "nationality": selectedNationality?.nationality,
+                          // "ageGroup": selectedNationality?.ageGroup,
+                          // "categoryPrice": selectedNationality?.price,
                         };
 
                         widget.onSave(data);
@@ -486,151 +486,151 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
   }
 
   //* Participant Category Section
-  Widget _buildParticipantCategory() {
-    //* Show a loading/empty state if tripPrices hasn't loaded yet
-    if (_allCategories.isEmpty) {
-      return const SizedBox.shrink();
-    }
+  // Widget _buildParticipantCategory() {
+  //   //* Show a loading/empty state if tripPrices hasn't loaded yet
+  //   if (_allCategories.isEmpty) {
+  //     return const SizedBox.shrink();
+  //   }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          "Kategori Peserta",
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-        ),
-        const SizedBox(height: 10),
+  //   return Column(
+  //     crossAxisAlignment: CrossAxisAlignment.start,
+  //     children: [
+  //       const Text(
+  //         "Kategori Peserta",
+  //         style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+  //       ),
+  //       const SizedBox(height: 10),
 
-        //* WNI group — only shown if there are WNI prices
-        if (_wniCategories.isNotEmpty) ...[
-          const Text(
-            "Warga Negara Indonesia (WNI)",
-            style: TextStyle(fontSize: 13, color: Colors.black87),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: _wniCategories.map((cat) {
-              final isLast = cat == _wniCategories.last;
-              return Expanded(
-                child: Padding(
-                  padding: EdgeInsets.only(right: isLast ? 0 : 8),
-                  child: _buildCategoryCard(cat),
-                ),
-              );
-            }).toList(),
-          ),
-          const SizedBox(height: 12),
-        ],
+  //       //* WNI group — only shown if there are WNI prices
+  //       if (_wniCategories.isNotEmpty) ...[
+  //         const Text(
+  //           "Warga Negara Indonesia (WNI)",
+  //           style: TextStyle(fontSize: 13, color: Colors.black87),
+  //         ),
+  //         const SizedBox(height: 8),
+  //         Row(
+  //           children: _wniCategories.map((cat) {
+  //             final isLast = cat == _wniCategories.last;
+  //             return Expanded(
+  //               child: Padding(
+  //                 padding: EdgeInsets.only(right: isLast ? 0 : 8),
+  //                 child: _buildCategoryCard(cat),
+  //               ),
+  //             );
+  //           }).toList(),
+  //         ),
+  //         const SizedBox(height: 12),
+  //       ],
 
-        //* WNA group — only shown if there are WNA prices
-        if (_wnaCategories.isNotEmpty) ...[
-          const Text(
-            "Warga Negara Asing (WNA)",
-            style: TextStyle(fontSize: 13, color: Colors.black87),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: _wnaCategories.map((cat) {
-              final isLast = cat == _wnaCategories.last;
-              return Expanded(
-                child: Padding(
-                  padding: EdgeInsets.only(right: isLast ? 0 : 8),
-                  child: _buildCategoryCard(cat),
-                ),
-              );
-            }).toList(),
-          ),
-        ],
-      ],
-    );
-  }
+  //       //* WNA group — only shown if there are WNA prices
+  //       if (_wnaCategories.isNotEmpty) ...[
+  //         const Text(
+  //           "Warga Negara Asing (WNA)",
+  //           style: TextStyle(fontSize: 13, color: Colors.black87),
+  //         ),
+  //         const SizedBox(height: 8),
+  //         Row(
+  //           children: _wnaCategories.map((cat) {
+  //             final isLast = cat == _wnaCategories.last;
+  //             return Expanded(
+  //               child: Padding(
+  //                 padding: EdgeInsets.only(right: isLast ? 0 : 8),
+  //                 child: _buildCategoryCard(cat),
+  //               ),
+  //             );
+  //           }).toList(),
+  //         ),
+  //       ],
+  //     ],
+  //   );
+  // }
 
   //* Individual category radio card
-  Widget _buildCategoryCard(ParticipantCategory cat) {
-    final isSelected = selectedNationality?.customerType == cat.customerType;
-    final isEnabled = _isActiveCategory(cat);
-    final priceText = isEnabled ? Formatter.formatPrice(widget.price) : "-";
+  // Widget _buildCategoryCard(ParticipantCategory cat) {
+  //   final isSelected = selectedNationality?.customerType == cat.customerType;
+  //   final isEnabled = _isActiveCategory(cat);
+  //   final priceText = isEnabled ? Formatter.formatPrice(widget.price) : "-";
 
-    return GestureDetector(
-      onTap: isEnabled
-          ? () => setState(() => selectedNationality = cat)
-          : null,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: isEnabled ? Colors.white : Colors.grey.shade100,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: isSelected
-                ? Colors.blue
-                : Colors.grey.shade300,
-          ),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            //* Radio circle
-            Container(
-              width: 20,
-              height: 20,
-              margin: const EdgeInsets.only(top: 2),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: isEnabled
-                      ? (isSelected
-                          ? Colors.blue
-                          : Colors.grey.shade400)
-                      : Colors.grey.shade300,
-                  width: 2,
-                ),
-              ),
-              child: isSelected && isEnabled
-                  ? Center(
-                      child: Container(
-                        width: 10,
-                        height: 10,
-                        decoration: const BoxDecoration(
-                          color: Colors.blue,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                    )
-                  : null,
-            ),
-            const SizedBox(width: 8),
+  //   return GestureDetector(
+  //     onTap: isEnabled
+  //         ? () => setState(() => selectedNationality = cat)
+  //         : null,
+  //     child: AnimatedContainer(
+  //       duration: const Duration(milliseconds: 150),
+  //       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+  //       decoration: BoxDecoration(
+  //         color: isEnabled ? Colors.white : Colors.grey.shade100,
+  //         borderRadius: BorderRadius.circular(10),
+  //         border: Border.all(
+  //           color: isSelected
+  //               ? Colors.blue
+  //               : Colors.grey.shade300,
+  //         ),
+  //       ),
+  //       child: Row(
+  //         crossAxisAlignment: CrossAxisAlignment.center,
+  //         children: [
+  //           //* Radio circle
+  //           Container(
+  //             width: 20,
+  //             height: 20,
+  //             margin: const EdgeInsets.only(top: 2),
+  //             decoration: BoxDecoration(
+  //               shape: BoxShape.circle,
+  //               border: Border.all(
+  //                 color: isEnabled
+  //                     ? (isSelected
+  //                         ? Colors.blue
+  //                         : Colors.grey.shade400)
+  //                     : Colors.grey.shade300,
+  //                 width: 2,
+  //               ),
+  //             ),
+  //             child: isSelected && isEnabled
+  //                 ? Center(
+  //                     child: Container(
+  //                       width: 10,
+  //                       height: 10,
+  //                       decoration: const BoxDecoration(
+  //                         color: Colors.blue,
+  //                         shape: BoxShape.circle,
+  //                       ),
+  //                     ),
+  //                   )
+  //                 : null,
+  //           ),
+  //           const SizedBox(width: 8),
 
-            //* Label and price
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    cat.ageGroup,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w500,
-                      color: isEnabled ? Colors.black : Colors.grey,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    priceText,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: isEnabled ? Colors.black : Colors.grey,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  //           //* Label and price
+  //           Expanded(
+  //             child: Column(
+  //               crossAxisAlignment: CrossAxisAlignment.start,
+  //               children: [
+  //                 Text(
+  //                   cat.ageGroup,
+  //                   style: TextStyle(
+  //                     fontSize: 11,
+  //                     fontWeight: FontWeight.w500,
+  //                     color: isEnabled ? Colors.black : Colors.grey,
+  //                   ),
+  //                 ),
+  //                 const SizedBox(height: 2),
+  //                 Text(
+  //                   priceText,
+  //                   style: TextStyle(
+  //                     fontSize: 12,
+  //                     fontWeight: FontWeight.bold,
+  //                     color: isEnabled ? Colors.black : Colors.grey,
+  //                   ),
+  //                 ),
+  //               ],
+  //             ),
+  //           ),
+  //         ],
+  //       ),
+  //     ),
+  //   );
+  // }
 
   //* Helper for TextField
   Widget _buildTextField(
@@ -641,8 +641,12 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
     bool isEmail = false,
   }) {
     final isFocused = focusNode.hasFocus;
-    final isInvalidEmail = isEmail && controller.text.isNotEmpty &&
-        !RegExp(r'^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$').hasMatch(controller.text);
+    final isInvalidEmail =
+        isEmail &&
+        controller.text.isNotEmpty &&
+        !RegExp(
+          r'^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$',
+        ).hasMatch(controller.text);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -670,7 +674,9 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
-                borderSide: isFocused ? BorderSide(color: Colors.grey.shade300) : BorderSide.none,
+                borderSide: isFocused
+                    ? BorderSide(color: Colors.grey.shade300)
+                    : BorderSide.none,
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
@@ -712,9 +718,15 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
     bool isPhone = false,
   }) {
     final isFocused = focusNode.hasFocus;
-    final isInvalid = isKtp && controller.text.isNotEmpty &&
-        !RegExp(r'^([a-zA-Z0-9]{8,9}|[a-zA-Z0-9]{16})$').hasMatch(controller.text);
-    final isInvalidPhone = isPhone && controller.text.isNotEmpty &&
+    final isInvalid =
+        isKtp &&
+        controller.text.isNotEmpty &&
+        !RegExp(
+          r'^([a-zA-Z0-9]{8,9}|[a-zA-Z0-9]{16})$',
+        ).hasMatch(controller.text);
+    final isInvalidPhone =
+        isPhone &&
+        controller.text.isNotEmpty &&
         !RegExp(r'^\d{10,13}$').hasMatch(controller.text);
 
     return Padding(
@@ -728,19 +740,15 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
             keyboardType: const TextInputType.numberWithOptions(decimal: false),
             inputFormatters: isKtp
                 ? [
-                    FilteringTextInputFormatter.allow(
-                      RegExp(r'[a-zA-Z0-9]'),
-                    ),
+                    FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9]')),
                     LengthLimitingTextInputFormatter(16),
                   ]
                 : isPhone
-                    ? [
-                        FilteringTextInputFormatter.digitsOnly,
-                        LengthLimitingTextInputFormatter(13),
-                      ]
-                    : [
-                        FilteringTextInputFormatter.digitsOnly,
-                      ],
+                ? [
+                    FilteringTextInputFormatter.digitsOnly,
+                    LengthLimitingTextInputFormatter(13),
+                  ]
+                : [FilteringTextInputFormatter.digitsOnly],
             decoration: InputDecoration(
               labelText: label,
               labelStyle: TextStyle(
@@ -759,7 +767,9 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
-                borderSide: isFocused ? BorderSide(color: Colors.grey.shade300) : BorderSide.none,
+                borderSide: isFocused
+                    ? BorderSide(color: Colors.grey.shade300)
+                    : BorderSide.none,
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
@@ -769,13 +779,14 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
                 borderRadius: BorderRadius.circular(8),
                 borderSide: BorderSide(color: Colors.grey.shade300),
               ),
-              prefixIcon:
-                  icon != null ? Icon(icon, color: Colors.grey.shade300) : null,
+              prefixIcon: icon != null
+                  ? Icon(icon, color: Colors.grey.shade300)
+                  : null,
               errorText: isInvalid
                   ? "Minimal Passport 8 digit, KTP/KIA 16 digit"
                   : isInvalidPhone
-                      ? "Nomor handphone harus 10-13 digit"
-                      : null,
+                  ? "Nomor handphone harus 10-13 digit"
+                  : null,
             ),
           ),
           if (helper != null)
@@ -792,9 +803,7 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
   }
 
   //* Special Date Picker field
-  Widget _buildDateField(
-    FocusNode focusNode,
-  ) {
+  Widget _buildDateField(FocusNode focusNode) {
     final isFocused = focusNode.hasFocus;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -808,10 +817,7 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
             fontSize: 14,
             color: isFocused ? Color(0xFF1976D2) : Colors.grey,
           ),
-          floatingLabelStyle: TextStyle(
-            fontSize: 15,
-            color: Color(0xFF1976D2),
-          ),
+          floatingLabelStyle: TextStyle(fontSize: 15, color: Color(0xFF1976D2)),
           filled: true,
           fillColor: isFocused ? Colors.white : Colors.grey.shade100,
           prefixIcon: Icon(Icons.calendar_today),
@@ -822,7 +828,9 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(8),
-            borderSide: isFocused ? BorderSide(color: Colors.grey.shade300) : BorderSide.none,
+            borderSide: isFocused
+                ? BorderSide(color: Colors.grey.shade300)
+                : BorderSide.none,
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(8),
@@ -836,10 +844,10 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
   //* Helper for Dropdown
   Widget _buildDropdown(
     String label,
-    List<String> options, 
+    List<String> options,
     FocusNode focusNode, {
     String? value,
-    required ValueChanged<String?> onChanged
+    required ValueChanged<String?> onChanged,
   }) {
     final isFocused = focusNode.hasFocus;
     return Padding(
@@ -853,10 +861,7 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
             fontSize: 14,
             color: isFocused ? Color(0xFF1976D2) : Colors.grey,
           ),
-          floatingLabelStyle: TextStyle(
-            fontSize: 15,
-            color: Color(0xFF1976D2),
-          ),
+          floatingLabelStyle: TextStyle(fontSize: 15, color: Color(0xFF1976D2)),
           filled: true,
           fillColor: isFocused ? Colors.white : Colors.grey.shade100,
           border: OutlineInputBorder(
@@ -865,7 +870,9 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(8),
-            borderSide: isFocused ? BorderSide(color: Colors.grey.shade300) : BorderSide.none,
+            borderSide: isFocused
+                ? BorderSide(color: Colors.grey.shade300)
+                : BorderSide.none,
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(8),
@@ -873,8 +880,8 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
           ),
         ),
         items: options
-          .map((value) => DropdownMenuItem(value: value, child: Text(value)))
-          .toList(),
+            .map((value) => DropdownMenuItem(value: value, child: Text(value)))
+            .toList(),
         onChanged: onChanged,
       ),
     );

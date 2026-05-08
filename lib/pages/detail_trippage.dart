@@ -72,7 +72,7 @@ class _DetailTripPageState extends State<DetailTripPage> {
       _participantExpandedState[i] = true;
     }
 
-    // TODO: bisa ganti dengan waktu expired dari API
+    // Todo: bisa ganti dengan waktu expired dari API
     if (widget.trip["status"]?.toLowerCase() == "pending") {
       _startCountdown();
     }
@@ -82,7 +82,7 @@ class _DetailTripPageState extends State<DetailTripPage> {
       _fetchDocumentationLinks();
     }
 
-    // Initialize selected rating from existing feedback data
+    //* Initialize selected rating from existing feedback data
     if (booking["hasFeedback"] == true) {
       final avgIdx = _getAverageFeedbackIndex(booking);
       if (avgIdx >= 0) {
@@ -420,7 +420,7 @@ Sisa Kuota : $sisaKuota Peserta''';
         (booking["tripDate"] is Map<String, dynamic>)
         ? booking["tripDate"]
         : {};
-    final int booked = int.tryParse(tripDate["booked"].toString()) ?? 0;
+    // final int booked = int.tryParse(tripDate["booked"].toString()) ?? 0;
     final int slots = int.tryParse(booking["slots"].toString()) ?? 1;
     final String status = booking["status"] ?? "";
 
@@ -624,9 +624,9 @@ Sisa Kuota : $sisaKuota Peserta''';
         "${_remaining.inMinutes.remainder(60).toString().padLeft(2, '0')}:${_remaining.inSeconds.remainder(60).toString().padLeft(2, '0')}";
 
     //* Calculate progress (booked / total quota)
-    final int quota = tripDate["quota"] ?? 17;
-    final double progress = booked / quota;
-    final bool isFull = booked >= quota;
+    // final int quota = tripDate["quota"] ?? 17;
+    // final double progress = booked / quota;
+    // final bool isFull = booked >= quota;
 
     return Scaffold(
       backgroundColor: Colors.grey.shade100,
@@ -856,92 +856,22 @@ Sisa Kuota : $sisaKuota Peserta''';
                                 mainAxisAlignment:
                                     MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        "Tanggal Trip",
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        _formatDisplayDate(trip["date"]),
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          color: Colors.grey.shade600,
-                                        ),
-                                      ),
-                                    ],
+                                  Text(
+                                    "Tanggal Trip",
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
-
-                                  Column(
-                                    crossAxisAlignment: CrossAxisAlignment.end,
-                                    children: [
-                                      Text(
-                                        "Peserta Trip",
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        "$booked/$quota",
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          color: Colors.grey.shade600,
-                                        ),
-                                      ),
-                                    ],
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    _formatDisplayDate(trip["date"]),
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      color: Colors.black87,
+                                    ),
                                   ),
                                 ],
                               ),
-
-                              const SizedBox(height: 12),
-
-                              //* Progress Bar
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(4),
-                                child: LinearProgressIndicator(
-                                  value: progress,
-                                  minHeight: 8,
-                                  backgroundColor: Colors.grey.shade200,
-                                  valueColor: AlwaysStoppedAnimation<Color>(
-                                    isFull
-                                        ? const Color(0xFF34C759)
-                                        : const Color(0xFFFE5E00),
-                                  ),
-                                ),
-                              ),
-
-                              if (!isFull) ...[
-                                const SizedBox(height: 8),
-
-                                //* Additional Participants Text
-                                RichText(
-                                  text: TextSpan(
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      color: Colors.black87,
-                                    ),
-                                    children: [
-                                      const TextSpan(
-                                        text: "Trip ini membutuhkan ",
-                                      ),
-                                      TextSpan(
-                                        text: "${quota - booked} peserta",
-                                        style: const TextStyle(
-                                          color: Color(0xFFFE5E00),
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                      const TextSpan(text: " lagi!"),
-                                    ],
-                                  ),
-                                ),
-                              ],
 
                               const SizedBox(height: 16),
 

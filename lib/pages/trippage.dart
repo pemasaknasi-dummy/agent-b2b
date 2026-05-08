@@ -40,7 +40,7 @@ class _TripPageState extends State<TripPage> {
         _fetchMore();
       }
     });
-    
+
     AnalyticsService.logViewTripHistory();
   }
 
@@ -76,27 +76,29 @@ class _TripPageState extends State<TripPage> {
     setState(() {
       final items = List<Map<String, dynamic>>.from(res["items"]);
 
-      trips.addAll(items.map((b) {
-        final trip = b["trip"] ?? {};
-        final payment = b["payment"] ?? {};
-        final tripDate = b["tripDate"] ?? {};
+      trips.addAll(
+        items.map((b) {
+          final trip = b["trip"] ?? {};
+          final payment = b["payment"] ?? {};
+          final tripDate = b["tripDate"] ?? {};
 
-        return {
-          "bookingId": b["bookingId"],
-          "id": b["orderId"]?.toString() ?? "-",
-          "title": trip["title"] ?? "Tanpa Judul",
-          "desc": trip["subtitle"] ?? "",
-          "price": payment["amount"] ?? 0,
-          "status": (payment["status"] ?? "pending").toLowerCase(),
-          "statusText": payment["status"] ?? "PENDING",
-          "image": trip["image"] ?? "",
-          "location": trip["location"] ?? "",
-          "date": tripDate["date"] ?? "",
-          "tripDateStatus": (tripDate["status"] ?? "pending").toLowerCase(),
-          "quota": b["quota"] ?? 17,
-          "booked": b["booked"] ?? 0,
-        };
-      }));
+          return {
+            "bookingId": b["bookingId"],
+            "id": b["orderId"]?.toString() ?? "-",
+            "title": trip["title"] ?? "Tanpa Judul",
+            "desc": trip["subtitle"] ?? "",
+            "price": payment["amount"] ?? 0,
+            "status": (payment["status"] ?? "pending").toLowerCase(),
+            "statusText": payment["status"] ?? "PENDING",
+            "image": trip["image"] ?? "",
+            "location": trip["location"] ?? "",
+            "date": tripDate["date"] ?? "",
+            "tripDateStatus": (tripDate["status"] ?? "pending").toLowerCase(),
+            "quota": b["quota"] ?? 17,
+            "booked": b["booked"] ?? 0,
+          };
+        }),
+      );
 
       _hasMore = _currentPage < res["pageCount"];
       _isLoading = false;
@@ -122,27 +124,29 @@ class _TripPageState extends State<TripPage> {
       setState(() {
         final items = List<Map<String, dynamic>>.from(res["items"]);
 
-        trips.addAll(items.map((b) {
-          final trip = b["trip"] ?? {};
-          final payment = b["payment"] ?? {};
-          final tripDate = b["tripDate"] ?? {};
+        trips.addAll(
+          items.map((b) {
+            final trip = b["trip"] ?? {};
+            final payment = b["payment"] ?? {};
+            final tripDate = b["tripDate"] ?? {};
 
-          return {
-            "bookingId": b["bookingId"],
-            "id": b["orderId"]?.toString() ?? "-",
-            "title": trip["title"] ?? "Tanpa Judul",
-            "desc": trip["subtitle"] ?? "",
-            "price": payment["amount"] ?? 0,
-            "status": (payment["status"] ?? "pending").toLowerCase(),
-            "statusText": payment["status"] ?? "PENDING",
-            "image": trip["image"] ?? "",
-            "location": trip["location"] ?? "",
-            "date": tripDate["date"] ?? "",
-            "tripDateStatus": (tripDate["status"] ?? "pending").toLowerCase(),
-            "quota": b["quota"] ?? 0,
-            "booked": b["booked"] ?? 0,
-          };
-        }));
+            return {
+              "bookingId": b["bookingId"],
+              "id": b["orderId"]?.toString() ?? "-",
+              "title": trip["title"] ?? "Tanpa Judul",
+              "desc": trip["subtitle"] ?? "",
+              "price": payment["amount"] ?? 0,
+              "status": (payment["status"] ?? "pending").toLowerCase(),
+              "statusText": payment["status"] ?? "PENDING",
+              "image": trip["image"] ?? "",
+              "location": trip["location"] ?? "",
+              "date": tripDate["date"] ?? "",
+              "tripDateStatus": (tripDate["status"] ?? "pending").toLowerCase(),
+              "quota": b["quota"] ?? 0,
+              "booked": b["booked"] ?? 0,
+            };
+          }),
+        );
 
         _currentPage = nextPage;
         _hasMore = _currentPage < res["pageCount"];
@@ -170,21 +174,20 @@ class _TripPageState extends State<TripPage> {
 
   @override
   Widget build(BuildContext context) {
-    SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      systemNavigationBarColor: Colors.transparent,
-      systemNavigationBarDividerColor: Colors.transparent,
-    ));
+    SystemChrome.setSystemUIOverlayStyle(
+      const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        systemNavigationBarColor: Colors.transparent,
+        systemNavigationBarDividerColor: Colors.transparent,
+      ),
+    );
 
     return Scaffold(
       backgroundColor: Colors.grey.shade100,
       appBar: trips.isEmpty
           ? PreferredSize(
               preferredSize: const Size.fromHeight(5),
-              child: AppBar(
-                backgroundColor: Colors.white,
-                elevation: 0.5,
-              ),
+              child: AppBar(backgroundColor: Colors.white, elevation: 0.5),
             )
           : AppBar(
               scrolledUnderElevation: 0,
@@ -201,10 +204,7 @@ class _TripPageState extends State<TripPage> {
               automaticallyImplyLeading: false,
               bottom: PreferredSize(
                 preferredSize: const Size.fromHeight(1.0),
-                child: Container(
-                  color: Colors.grey.shade300,
-                  height: 1,
-                ),
+                child: Container(color: Colors.grey.shade300, height: 1),
               ),
               centerTitle: true,
             ),
@@ -212,27 +212,24 @@ class _TripPageState extends State<TripPage> {
       body: _isLoading
           ? const SkeletonTripPage()
           : trips.isEmpty
-              ? _buildEmptyState()
-              : ListView.builder(
-                  controller: _scrollController,
-                  padding: const EdgeInsets.all(16),
-                  itemCount: trips.length + (_isLoadingMore ? 1 : 0),
-                  itemBuilder: (context, index) {
-                    if (index == trips.length) {
-                      return const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 16),
-                        child: Center(child: CircularProgressIndicator()),
-                      );
-                    }
+          ? _buildEmptyState()
+          : ListView.builder(
+              controller: _scrollController,
+              padding: const EdgeInsets.all(16),
+              itemCount: trips.length + (_isLoadingMore ? 1 : 0),
+              itemBuilder: (context, index) {
+                if (index == trips.length) {
+                  return const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 16),
+                    child: Center(child: CircularProgressIndicator()),
+                  );
+                }
 
-                    final trip = trips[index];
+                final trip = trips[index];
 
-                    return _buildTripCard(
-                      context: context,
-                      trip: trip,
-                    );
-                  },
-                ),
+                return _buildTripCard(context: context, trip: trip);
+              },
+            ),
     );
   }
 
@@ -265,13 +262,13 @@ class _TripPageState extends State<TripPage> {
     required Map<String, dynamic> trip,
   }) {
     final String title = trip["title"] as String;
-    final String location = trip["location"] as String? ?? trip["desc"] as String;
+    final String location =
+        trip["location"] as String? ?? trip["desc"] as String;
     final String dateStr = trip["date"] as String? ?? "";
-    final int booked = trip["booked"] as int? ?? 0;
-    final int quota = trip["quota"] as int? ?? 17;
     final dynamic price = trip["price"];
     final String status = trip["status"] as String;
-    final String tripDateStatus = trip["tripDateStatus"] as String? ?? "pending";
+    final String tripDateStatus =
+        trip["tripDateStatus"] as String? ?? "pending";
     final String imageUrl = trip["image"] as String? ?? "";
 
     //* Format date from ISO string to readable format
@@ -280,10 +277,22 @@ class _TripPageState extends State<TripPage> {
       try {
         final DateTime parsedDate = DateTime.parse(dateStr);
         final List<String> months = [
-          '', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-          'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+          '',
+          'Januari',
+          'Februari',
+          'Maret',
+          'April',
+          'Mei',
+          'Juni',
+          'Juli',
+          'Agustus',
+          'September',
+          'Oktober',
+          'November',
+          'Desember',
         ];
-        formattedDate = '${months[parsedDate.month]} ${parsedDate.day}, ${parsedDate.year}';
+        formattedDate =
+            '${months[parsedDate.month]} ${parsedDate.day}, ${parsedDate.year}';
       } catch (e) {
         // Keep default if parsing fails
       }
@@ -380,9 +389,7 @@ class _TripPageState extends State<TripPage> {
         if (detail != null && context.mounted) {
           Navigator.push(
             context,
-            MaterialPageRoute(
-              builder: (_) => DetailTripPage(trip: detail),
-            ),
+            MaterialPageRoute(builder: (_) => DetailTripPage(trip: detail)),
           );
         }
       },
@@ -565,41 +572,17 @@ class _TripPageState extends State<TripPage> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Tanggal Trip',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            formattedDate,
-                            style: const TextStyle(
-                              color: Colors.black54,
-                            ),
-                          ),
-                        ],
+                      const Text(
+                        'Tanggal Trip',
+                        style: TextStyle(fontWeight: FontWeight.bold),
                       ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          const Text(
-                            'Peserta Trip',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '$booked/$quota',
-                            style: const TextStyle(
-                              color: Colors.black54,
-                            ),
-                          ),
-                        ],
+                      const SizedBox(height: 4),
+                      Text(
+                        formattedDate,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: Colors.black87,
+                        ),
                       ),
                     ],
                   ),
@@ -627,8 +610,8 @@ class _TripPageState extends State<TripPage> {
                             status == "paid"
                                 ? Icons.check_circle
                                 : status == "pending"
-                                    ? Icons.access_time
-                                    : Icons.cancel,
+                                ? Icons.access_time
+                                : Icons.cancel,
                             color: paymentStatusColor,
                             size: 30,
                           ),
@@ -659,12 +642,15 @@ class _TripPageState extends State<TripPage> {
                         ),
                         // Price
                         Text(
-                          status.toLowerCase() != "pending" && status.toLowerCase() != "paid"
+                          status.toLowerCase() != "pending" &&
+                                  status.toLowerCase() != "paid"
                               ? "Rp -"
                               : Formatter.formatPrice(price),
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
-                            color: status.toLowerCase() != "pending" && status.toLowerCase() != "paid"
+                            color:
+                                status.toLowerCase() != "pending" &&
+                                    status.toLowerCase() != "paid"
                                 ? const Color(0xFFFE5E00)
                                 : Colors.black,
                           ),

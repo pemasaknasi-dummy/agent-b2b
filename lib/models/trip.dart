@@ -17,6 +17,8 @@ class Trip {
   final List<AvailableDate> availableDates;
   final int remainingQuota;
   final String? slug;
+  final List<AdditionalPrice> additionalPrices;
+  final List<AdditionalItem> additionals;
 
   Trip({
     required this.id,
@@ -37,73 +39,144 @@ class Trip {
     required this.availableDates,
     required this.remainingQuota,
     this.slug,
+    required this.additionalPrices,
+    required this.additionals,
   });
 
   factory Trip.fromJson(Map<String, dynamic> json) {
-    final dates = (json['availableDates'] as List?)?.map((d) => AvailableDate.fromJson(d)).toList() ?? [];
+    final dates =
+        (json['availableDates'] as List?)
+            ?.map((d) => AvailableDate.fromJson(d))
+            .toList() ??
+        [];
     final int remaining = json['remaining'] is int
         ? json['remaining']
         : (dates.isNotEmpty ? dates.first.remaining : 0);
 
     return Trip(
-      id: json['id'] is int ? json['id'] : int.tryParse(json['id']?.toString() ?? "0") ?? 0,
+      id: json['id'] is int
+          ? json['id']
+          : int.tryParse(json['id']?.toString() ?? "0") ?? 0,
       title: json['title']?.toString() ?? "",
       subtitle: json['subtitle']?.toString() ?? "",
       description: json['description']?.toString() ?? "",
       location: (json['location']?.toString().isNotEmpty ?? false)
-        ? json['location'].toString()
-        : ((json['destinations'] != null && (json['destinations'] as List).isNotEmpty)
-            ? (json['destinations'][0]['location']?.toString() ?? "")
-            : ""),
+          ? json['location'].toString()
+          : ((json['destinations'] != null &&
+                    (json['destinations'] as List).isNotEmpty)
+                ? (json['destinations'][0]['location']?.toString() ?? "")
+                : ""),
       price: int.tryParse(json['price']?.toString() ?? "0") ?? 0,
       promoPrice: json['promoPrice'] == null
           ? null
           : int.tryParse(json['promoPrice'].toString()),
-      days: json['days'] is int ? json['days'] : int.tryParse(json['days'].toString()) ?? 0,
-      inclusions: (json['inclusions'] as List?)?.map((f) => f.toString()).toList() ?? [],
-      exclusions: (json['exclusions'] as List?)?.map((f) => f.toString()).toList() ?? [],
-      images: (json['images'] as List?)
-        ?.expand((imgGroup) {
-          if (imgGroup is Map) {
-            final Map<String, dynamic> group = Map<String, dynamic>.from(imgGroup);
-            //* Case: nested group format like {"name": "...", "images": ["url1", "url2"]}
-            if (group['images'] is List) {
-              return (group['images'] as List)
-                  .map((url) => ImageItem(
+      days: json['days'] is int
+          ? json['days']
+          : int.tryParse(json['days'].toString()) ?? 0,
+      inclusions:
+          (json['inclusions'] as List?)?.map((f) => f.toString()).toList() ??
+          [],
+      exclusions:
+          (json['exclusions'] as List?)?.map((f) => f.toString()).toList() ??
+          [],
+      images:
+          (json['images'] as List?)?.expand((imgGroup) {
+            if (imgGroup is Map) {
+              final Map<String, dynamic> group = Map<String, dynamic>.from(
+                imgGroup,
+              );
+              //* Case: nested group format like {"name": "...", "images": ["url1", "url2"]}
+              if (group['images'] is List) {
+                return (group['images'] as List)
+                    .map(
+                      (url) => ImageItem(
                         url: url.toString(),
                         title: group['name']?.toString() ?? '',
-                      ))
-                  .toList();
-            } else if (group.containsKey('url')) {
-              //* Case: flat map with "url"
-              return [ImageItem.fromJson(group)];
+                      ),
+                    )
+                    .toList();
+              } else if (group.containsKey('url')) {
+                //* Case: flat map with "url"
+                return [ImageItem.fromJson(group)];
+              }
+            } else if (imgGroup is String) {
+              //* Case: simple string list
+              return [ImageItem(url: imgGroup, title: '')];
             }
-          } else if (imgGroup is String) {
-            //* Case: simple string list
-            return [ImageItem(url: imgGroup, title: '')];
-          }
-          return <ImageItem>[];
-        })
-        .toList() ??
-        [],
-      itineraries: (json['itineraries'] as List<dynamic>?)
+            return <ImageItem>[];
+          }).toList() ??
+          [],
+      itineraries:
+          (json['itineraries'] as List<dynamic>?)
               ?.map((i) => Itinerary.fromJson(i))
               .toList() ??
           [],
-      destinations: (json['destinations'] as List<dynamic>?)
+      destinations:
+          (json['destinations'] as List<dynamic>?)
               ?.map((d) => Destination.fromJson(d))
               .toList() ??
           [],
       tripPrices: (json['tripPrices'] as List<dynamic>? ?? [])
-              .map((e) => TripPrice.fromJson(e as Map<String, dynamic>))
-              .toList(),
-      promoTrips: (json['promoTrips'] as List<dynamic>?)
+          .map((e) => TripPrice.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      promoTrips:
+          (json['promoTrips'] as List<dynamic>?)
               ?.map((p) => PromoTrip.fromJson(p))
               .toList() ??
           [],
       availableDates: dates,
       remainingQuota: remaining,
       slug: json['slug']?.toString(),
+      additionalPrices: () {
+        final Map<int, AdditionalPrice> pricesMap = {};
+        
+        if (json['additional_prices'] is List) {
+          for (var a in json['additional_prices']) {
+            final price = AdditionalPrice.fromJson(a);
+            pricesMap[price.additionalId] = price;
+          }
+        }
+        
+        if (json['destinations'] is List) {
+          for (var d in json['destinations']) {
+            if (d['additional_prices'] is List) {
+              for (var a in d['additional_prices']) {
+                final price = AdditionalPrice.fromJson(a);
+                pricesMap[price.additionalId] = price;
+              }
+            }
+          }
+        }
+        
+        return pricesMap.values.toList();
+      }(),
+      additionals: () {
+        final Map<int, AdditionalItem> itemsMap = {};
+        
+        if (json['additionals'] is List) {
+          for (var a in json['additionals']) {
+            if (a is Map<String, dynamic> && a.containsKey('name')) {
+              final item = AdditionalItem.fromJson(a);
+              itemsMap[item.id] = item;
+            }
+          }
+        }
+        
+        if (json['destinations'] is List) {
+          for (var d in json['destinations']) {
+            if (d['additionals'] is List) {
+              for (var a in d['additionals']) {
+                if (a is Map<String, dynamic> && a.containsKey('name')) {
+                  final item = AdditionalItem.fromJson(a);
+                  itemsMap[item.id] = item;
+                }
+              }
+            }
+          }
+        }
+        
+        return itemsMap.values.toList();
+      }(),
     );
   }
 }
@@ -134,31 +207,35 @@ class Destination {
       subtitle: json['subtitle'] ?? "",
       description: json['description'] ?? "",
       location: json['location'] ?? "",
-      images: (json['images'] as List?)
-        ?.expand((imgGroup) {
-          if (imgGroup is Map) {
-            final Map<String, dynamic> group = Map<String, dynamic>.from(imgGroup);
-            //* Case: nested group format like {"name": "...", "images": ["url1", "url2"]}
-            if (group['images'] is List) {
-              return (group['images'] as List)
-                  .map((url) => ImageItem(
+      images:
+          (json['images'] as List?)?.expand((imgGroup) {
+            if (imgGroup is Map) {
+              final Map<String, dynamic> group = Map<String, dynamic>.from(
+                imgGroup,
+              );
+              //* Case: nested group format like {"name": "...", "images": ["url1", "url2"]}
+              if (group['images'] is List) {
+                return (group['images'] as List)
+                    .map(
+                      (url) => ImageItem(
                         url: url.toString(),
                         title: group['name']?.toString() ?? '',
-                      ))
-                  .toList();
-            } else if (group.containsKey('url')) {
-              //* Case: flat map with "url"
-              return [ImageItem.fromJson(group)];
+                      ),
+                    )
+                    .toList();
+              } else if (group.containsKey('url')) {
+                //* Case: flat map with "url"
+                return [ImageItem.fromJson(group)];
+              }
+            } else if (imgGroup is String) {
+              //* Case: simple string list
+              return [ImageItem(url: imgGroup, title: '')];
             }
-          } else if (imgGroup is String) {
-            //* Case: simple string list
-            return [ImageItem(url: imgGroup, title: '')];
-          }
-          return <ImageItem>[];
-        })
-        .toList() ??
-        [],
-      destinationMeetingPoints: (json['destinationMeetingPoints'] as List?)
+            return <ImageItem>[];
+          }).toList() ??
+          [],
+      destinationMeetingPoints:
+          (json['destinationMeetingPoints'] as List?)
               ?.map((m) => DestinationMeetingPoints.fromJson(m))
               .toList() ??
           [],
@@ -178,7 +255,7 @@ class DestinationMeetingPoints {
     this.destinationId,
     this.meetingPointId,
     required this.time,
-    this.meetingPoint
+    this.meetingPoint,
   });
 
   factory DestinationMeetingPoints.fromJson(Map<String, dynamic> json) {
@@ -200,10 +277,7 @@ class MeetingPoint {
   final int id;
   final String location;
 
-  MeetingPoint({
-    required this.id,
-    required this.location
-  });
+  MeetingPoint({required this.id, required this.location});
 
   factory MeetingPoint.fromJson(Map<String, dynamic> json) {
     return MeetingPoint(
@@ -221,7 +295,8 @@ class Itinerary {
   Itinerary({required this.activities});
   factory Itinerary.fromJson(Map<String, dynamic> json) {
     return Itinerary(
-      activities: (json['activities'] as List?)
+      activities:
+          (json['activities'] as List?)
               ?.map((a) => Activity.fromJson(a))
               .toList() ??
           [],
@@ -234,7 +309,7 @@ class Activity {
   final String activity;
 
   Activity({required this.time, required this.activity});
-  
+
   factory Activity.fromJson(Map<String, dynamic> json) {
     return Activity(
       time: json['time']?.toString() ?? '',
@@ -250,10 +325,7 @@ class ImageItem {
   ImageItem({required this.url, required this.title});
 
   factory ImageItem.fromJson(Map<String, dynamic> json) {
-    return ImageItem(
-      url: json['url'] ?? "",
-      title: json['title'] ?? "",
-    );
+    return ImageItem(url: json['url'] ?? "", title: json['title'] ?? "");
   }
 }
 
@@ -287,13 +359,13 @@ class TripPrice {
   final int id;
   final String customerType;
   final int price;
- 
+
   TripPrice({
     required this.id,
     required this.customerType,
     required this.price,
   });
- 
+
   factory TripPrice.fromJson(Map<String, dynamic> json) {
     return TripPrice(
       id: json['id'] ?? 0,
@@ -333,7 +405,8 @@ class PromoTrip {
       discountMode: json['discountMode']?.toString() ?? "",
       discountValue: json['discountValue']?.toString() ?? "0",
       promo: Promo.fromJson(json['promo'] ?? {}),
-      dailyUsages: (json['dailyUsages'] as List?)
+      dailyUsages:
+          (json['dailyUsages'] as List?)
               ?.map((e) => PromoDailyUsage.fromJson(e))
               .toList() ??
           [],
@@ -346,17 +419,17 @@ class Promo {
   final String name;
   final List<String> exceptionDates;
 
-  Promo({
-    required this.id,
-    required this.name,
-    required this.exceptionDates,
-  });
+  Promo({required this.id, required this.name, required this.exceptionDates});
 
   factory Promo.fromJson(Map<String, dynamic> json) {
     return Promo(
       id: json['id'] ?? 0,
       name: json['name']?.toString() ?? "",
-      exceptionDates: (json['exceptionDates'] as List?)?.map((f) => f.toString()).toList() ?? [],
+      exceptionDates:
+          (json['exceptionDates'] as List?)
+              ?.map((f) => f.toString())
+              .toList() ??
+          [],
     );
   }
 }
@@ -382,8 +455,48 @@ class PromoDailyUsage {
       promoTripId: json['promoTripId'] ?? 0,
       tripDateId: json['tripDateId'] ?? 0,
       usage: int.tryParse(json['usage']?.toString() ?? "0") ?? 0,
-      remaining:
-          int.tryParse(json['remaining']?.toString() ?? "0") ?? 0,
+      remaining: int.tryParse(json['remaining']?.toString() ?? "0") ?? 0,
+    );
+  }
+}
+
+class AdditionalPrice {
+  final int additionalId;
+  final int price;
+  final int basePrice;
+  final int? promoPrice;
+
+  AdditionalPrice({
+    required this.additionalId,
+    required this.price,
+    required this.basePrice,
+    this.promoPrice,
+  });
+
+  factory AdditionalPrice.fromJson(Map<String, dynamic> json) {
+    return AdditionalPrice(
+      additionalId: json['additionalId'] ?? 0,
+      price: int.tryParse(json['price']?.toString() ?? "0") ?? 0,
+      basePrice: int.tryParse(json['basePrice']?.toString() ?? "0") ?? 0,
+      promoPrice: json['promoPrice'] == null
+          ? null
+          : int.tryParse(json['promoPrice'].toString()),
+    );
+  }
+}
+
+class AdditionalItem {
+  final int id;
+  final String name;
+  final String unit;
+
+  AdditionalItem({required this.id, required this.name, required this.unit});
+
+  factory AdditionalItem.fromJson(Map<String, dynamic> json) {
+    return AdditionalItem(
+      id: json['id'] ?? 0,
+      name: json['name']?.toString() ?? "",
+      unit: json['unit']?.toString() ?? "",
     );
   }
 }

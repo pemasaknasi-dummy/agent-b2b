@@ -21,10 +21,29 @@ class ItinerarySection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           //* Title
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(horizontal: 16.0),
-            child: Text("Itinerary",
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF25A6DD),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Icon(
+                    Icons.article_outlined,
+                    color: Colors.white,
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const Text(
+                  "Itinerary",
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 8),
 
@@ -50,7 +69,6 @@ class ItinerarySection extends StatelessWidget {
             height: 280, //* fixed height so TabBarView works
             child: TabBarView(
               children: itineraries.map((itinerary) {
-                
                 return ListView.builder(
                   padding: const EdgeInsets.all(16),
                   itemCount: itinerary.activities.length,
@@ -101,11 +119,7 @@ class TimelineItem extends StatelessWidget {
               ),
             ),
             if (!isLast)
-              Container(
-                width: 2,
-                height: 50,
-                color: Colors.grey.shade300,
-              ),
+              Container(width: 2, height: 50, color: Colors.grey.shade300),
           ],
         ),
 
@@ -119,15 +133,19 @@ class TimelineItem extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 //* Time + description
-                Text(time,
+                Text(
+                  time,
                   style: const TextStyle(
-                    fontWeight: FontWeight.bold, fontSize: 14)),
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14,
+                  ),
+                ),
                 const SizedBox(height: 4),
                 Text(description, style: const TextStyle(fontSize: 14)),
               ],
             ),
           ),
-        )
+        ),
       ],
     );
   }

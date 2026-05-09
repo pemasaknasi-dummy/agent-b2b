@@ -1313,26 +1313,32 @@ class _DetailTripState extends State<DetailTrip> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(
-                                      additional.name,
-                                      style: const TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.bold,
-                                        color: Colors.black,
+                                    Expanded(
+                                      child: Text(
+                                        additional.name,
+                                        style: const TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.black,
+                                        ),
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
                                       ),
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
                                     ),
-                                    const SizedBox(height: 6),
+                                    const SizedBox(height: 4),
                                     const Text(
                                       "Harga mulai dari",
-                                      style: TextStyle(color: Colors.black87),
+                                      style: TextStyle(
+                                        color: Colors.black87,
+                                        fontSize: 13,
+                                      ),
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
                                       Formatter.formatPrice(displayPrice),
                                       style: const TextStyle(
                                         color: Colors.black,
+                                        fontSize: 13,
                                       ),
                                     ),
                                   ],
@@ -1443,7 +1449,7 @@ class _DetailTripState extends State<DetailTrip> {
                     padding: const EdgeInsets.symmetric(horizontal: 16.0),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      children: trip.inclusions.map((facility) {
+                      children: trip.exclusions.map((facility) {
                         return Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [

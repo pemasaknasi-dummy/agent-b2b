@@ -121,6 +121,7 @@ class _OrderSummaryState extends State<OrderSummary> {
     _loadUserId();
     _loadData(); //* simulate API or heavy data
     participantList = List<Map<String, dynamic>>.from(widget.participants);
+    AnalyticsService.logViewOrderSummary(tripId: widget.trip.id);
 
     if (widget.trip.destinations.isNotEmpty) {
       final dest = widget.trip.destinations.first;

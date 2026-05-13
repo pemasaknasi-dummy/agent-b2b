@@ -15,6 +15,7 @@ import 'package:travel_buddies_apps/widgets/modals/email_change_modal.dart';
 import 'package:travel_buddies_apps/widgets/profile_empty_state.dart';
 import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:travel_buddies_apps/services/analytics_service.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -42,6 +43,7 @@ class _ProfilePageState extends State<ProfilePage> {
     super.initState();
     _fetchProfile();
     loadVersion();
+    AnalyticsService.logViewProfile();
   }
 
   Future<void> loadVersion() async {

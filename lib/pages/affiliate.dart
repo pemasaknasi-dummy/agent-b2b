@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:travel_buddies_apps/services/analytics_service.dart';
 
 class Affiliate extends StatefulWidget {
   const Affiliate({super.key});
@@ -32,6 +33,12 @@ class _AffiliateState extends State<Affiliate> {
   //         "Kami mendukung afiliasi dari Instagram, TikTok, YouTube, Twitter, dan platform media sosial lainnya. Kamu bisa membagikan link afiliasi di mana saja.",
   //   ),
   // ];
+
+  @override
+  void initState() {
+    super.initState();
+    AnalyticsService.logViewAffiliate();
+  }
 
   @override
   Widget build(BuildContext context) {

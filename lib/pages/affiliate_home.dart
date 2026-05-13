@@ -8,6 +8,7 @@ import 'package:travel_buddies_apps/pages/affiliate_commision.dart';
 import 'package:travel_buddies_apps/pages/affiliate_link_detail.dart';
 import 'package:travel_buddies_apps/pages/affiliate_link_list.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
+import 'package:travel_buddies_apps/services/analytics_service.dart';
 import 'package:travel_buddies_apps/widgets/travel_cards.dart';
 
 class AffiliateHome extends StatefulWidget {
@@ -49,6 +50,7 @@ class _AffiliateHomeState extends State<AffiliateHome>
     } else {
       _isLoading = false;
     }
+    AnalyticsService.logViewAffiliate();
   }
 
   @override

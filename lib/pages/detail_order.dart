@@ -147,6 +147,7 @@ class _DetailOrderState extends State<DetailOrder> {
       participants = List<Map<String, dynamic>>.from(widget.cachedParticipants!);
     }
     if (widget.cachedTotalOrder != null) totalOrder = widget.cachedTotalOrder!;
+    AnalyticsService.logViewDetailOrder(tripId: widget.trip.id);
   }
 
   @override

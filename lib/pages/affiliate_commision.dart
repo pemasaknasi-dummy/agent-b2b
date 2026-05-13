@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:travel_buddies_apps/helpers/formatter.dart';
 import 'package:travel_buddies_apps/pages/affiliate_commision_history.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
+import 'package:travel_buddies_apps/services/analytics_service.dart';
 
 class AffiliateCommission extends StatefulWidget {
   const AffiliateCommission({super.key});
@@ -27,6 +28,7 @@ class _AffiliateCommissionPageState extends State<AffiliateCommission> {
   void initState() {
     super.initState();
     _fetchCommission();
+    AnalyticsService.logViewAffiliateCommission();
   }
 
   Future<void> _fetchCommission() async {

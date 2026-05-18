@@ -28,8 +28,9 @@ import 'package:travel_buddies_apps/services/analytics_service.dart';
 //* Add global navigator key
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 final FirebaseAnalytics analytics = FirebaseAnalytics.instance;
-final FirebaseAnalyticsObserver observer =
-    FirebaseAnalyticsObserver(analytics: analytics);
+final FirebaseAnalyticsObserver observer = FirebaseAnalyticsObserver(
+  analytics: analytics,
+);
 
 void main() async {
   // Catch all errors
@@ -39,44 +40,47 @@ void main() async {
     debugPrint('Stack trace: ${details.stack}');
   };
 
-  runZonedGuarded(() async {
-    WidgetsFlutterBinding.ensureInitialized();
-    
-    // Your existing initialization code
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-    await dotenv.load(fileName: ".env");
-    await ApiService.initializeAuth();
-    await initializeDateFormatting('id_ID', null);
-    
-    //* Initialise Firebase
-    try {
-      await Firebase.initializeApp(
-        options: DefaultFirebaseOptions.currentPlatform,
-      );
-    } catch (e) {
-      debugPrint("Error initializing Firebase");
-    }
+  runZonedGuarded(
+    () async {
+      WidgetsFlutterBinding.ensureInitialized();
 
-    await getFID();
+      // Your existing initialization code
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+      await dotenv.load(fileName: ".env");
+      await ApiService.initializeAuth();
+      await initializeDateFormatting('id_ID', null);
 
-    //* Register the background handler BEFORE the app starts
-    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+      //* Initialise Firebase
+      try {
+        await Firebase.initializeApp(
+          options: DefaultFirebaseOptions.currentPlatform,
+        );
+      } catch (e) {
+        debugPrint("Error initializing Firebase");
+      }
 
-    //* Initialise notification service
-    NotificationService.instance.setNavigatorKey(navigatorKey);
-    await NotificationService.instance.initialize();
-    
-    AnalyticsService.logAppOpen();
+      await getFID();
 
-    runApp(const TravelBuddiesApp());
-    
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _setupDynamicLinks();
-    });
-  }, (error, stack) {
-    debugPrint('Uncaught error: $error');
-    debugPrint('Stack trace: $stack');
-  });
+      //* Register the background handler BEFORE the app starts
+      FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+
+      //* Initialise notification service
+      NotificationService.instance.setNavigatorKey(navigatorKey);
+      await NotificationService.instance.initialize();
+
+      AnalyticsService.logAppOpen();
+
+      runApp(const TravelBuddiesApp());
+
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _setupDynamicLinks();
+      });
+    },
+    (error, stack) {
+      debugPrint('Uncaught error: $error');
+      debugPrint('Stack trace: $stack');
+    },
+  );
 }
 
 Future<void> getFID() async {
@@ -104,7 +108,7 @@ void _setupDynamicLinks() {
   _appLinks ??= AppLinks();
   //* Handle initial dynamic link when app is launched
   _handleInitialDynamicLink();
-  
+
   //* Listen for deep links while the app is running
   _listenForDynamicLinks();
 }
@@ -113,18 +117,18 @@ void _setupDynamicLinks() {
 Future<void> _handleInitialDynamicLink() async {
   try {
     final uri = await _appLinks?.getInitialLink();
-    
+
     if (uri != null) {
       debugPrint("Initial deep link received: $uri");
 
       //* Mark this URI so the stream listener won't process it again
       _initialLinkHandled = uri;
-      
+
       await FirebaseAuth.instance.authStateChanges().first;
-      
+
       //* Additional delay to allow the UI to rebuild after auth settles
       await Future.delayed(const Duration(milliseconds: 800));
-      
+
       _retryCount = 0;
       _waitForNavigatorAndProcess(uri);
     }
@@ -156,17 +160,23 @@ void _waitForNavigatorAndProcess(Uri uri) {
 
 //* Listen for deep links while the app is running
 void _listenForDynamicLinks() {
-  _appLinks?.uriLinkStream.listen((uri) {
-    //* Skip if this is the same URI already handled by getInitialLink
-    if (_initialLinkHandled != null && uri.toString() == _initialLinkHandled.toString()) {
-      debugPrint("Skipping duplicate deep link (already handled as initial link): $uri");
-      _initialLinkHandled = null;
-      return;
-    }
-    _processDeepLink(uri);
-  }, onError: (error) {
-    debugPrint("Deep Link Failed: $error");
-  });
+  _appLinks?.uriLinkStream.listen(
+    (uri) {
+      //* Skip if this is the same URI already handled by getInitialLink
+      if (_initialLinkHandled != null &&
+          uri.toString() == _initialLinkHandled.toString()) {
+        debugPrint(
+          "Skipping duplicate deep link (already handled as initial link): $uri",
+        );
+        _initialLinkHandled = null;
+        return;
+      }
+      _processDeepLink(uri);
+    },
+    onError: (error) {
+      debugPrint("Deep Link Failed: $error");
+    },
+  );
 }
 
 //* Route Handler
@@ -175,7 +185,9 @@ void _processDeepLink(Uri link) {
     final pathParam = link.queryParameters['path'];
     if (pathParam != null) {
       debugPrint("Smart link detected, extracting path: $pathParam");
-      final innerUri = Uri.parse('travelbuddies://${pathParam.replaceFirst('/', '')}');
+      final innerUri = Uri.parse(
+        'travelbuddies://${pathParam.replaceFirst('/', '')}',
+      );
       return _processDeepLink(innerUri);
     }
     debugPrint("Smart link detected but no path parameter found");
@@ -192,9 +204,9 @@ void _processDeepLink(Uri link) {
       tripIdentifier = link.path.replaceFirst('/', '');
     }
   }
-
   //* Handle HTTPS/Universal link: https://travelbuddies.co.id/trip/<id-or-slug>
-  else if (link.scheme == "https" && link.host.contains("travelbuddies.co.id")) {
+  else if (link.scheme == "https" &&
+      link.host.contains("travelbuddies.co.id")) {
     if (link.pathSegments.length >= 2 && link.pathSegments[0] == "trip") {
       tripIdentifier = link.pathSegments[1];
     }
@@ -231,9 +243,7 @@ class TravelBuddiesApp extends StatelessWidget {
     return MaterialApp(
       navigatorKey: navigatorKey,
 
-      navigatorObservers: [
-        observer,
-      ],
+      navigatorObservers: [observer],
       title: 'Travel Buddies Apps',
       debugShowCheckedModeBanner: false,
       initialRoute: "splash",
@@ -275,7 +285,9 @@ class TravelBuddiesApp extends StatelessWidget {
           case "searchResults":
             return MaterialPageRoute(builder: (_) => SearchResults());
           case "historyOrder":
-            return MaterialPageRoute(builder: (_) => MainScreen(initialIndex: 1));
+            return MaterialPageRoute(
+              builder: (_) => MainScreen(initialIndex: 1),
+            );
           case "privateTrip":
             return MaterialPageRoute(builder: (_) => PrivateTrip());
           case "editProfile":
@@ -284,11 +296,14 @@ class TravelBuddiesApp extends StatelessWidget {
           case "detailTrip":
             final tripId = settings.arguments as int?;
             if (tripId == null) {
-              return MaterialPageRoute(builder: (_) => Scaffold(
-                body: Center(child: Text("No Trip ID provided")),
-              ));
+              return MaterialPageRoute(
+                builder: (_) =>
+                    Scaffold(body: Center(child: Text("No Trip ID provided"))),
+              );
             }
-            return MaterialPageRoute(builder: (_) => DetailTrip(tripId: tripId));
+            return MaterialPageRoute(
+              builder: (_) => DetailTrip(tripId: tripId),
+            );
         }
         return null;
       },
@@ -303,9 +318,9 @@ class AuthWrapper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     //* 1. Initial State/Loading: Show Splash Screen
-    //* We assume the initial async operations (Firebase.initializeApp, dotenv.load, etc.) 
+    //* We assume the initial async operations (Firebase.initializeApp, dotenv.load, etc.)
     //* were handled in main, but the Splash Screen can still be used for initial loading effects.
-    
+
     return StreamBuilder<User?>(
       //* Listen for changes in the user's sign-in state
       stream: FirebaseAuth.instance.authStateChanges(),
@@ -313,7 +328,7 @@ class AuthWrapper extends StatelessWidget {
         //* 2. Waiting State: Firebase is initializing or determining the user state
         if (snapshot.connectionState == ConnectionState.waiting) {
           //* You can show a simple loading indicator or the SplashScreen here
-          return SplashScreen(); 
+          return SplashScreen();
         }
 
         return MainScreen();

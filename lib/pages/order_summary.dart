@@ -27,6 +27,7 @@ class OrderSummary extends StatefulWidget {
   final Map<String, dynamic>? pemesanData;
   final int totalOrder;
   final int totalTripPrice;
+  final bool isPrivateTrip;
 
   const OrderSummary({
     super.key,
@@ -36,6 +37,7 @@ class OrderSummary extends StatefulWidget {
     this.pemesanData,
     required this.totalOrder,
     required this.totalTripPrice,
+    this.isPrivateTrip = false,
   });
 
   @override
@@ -70,20 +72,61 @@ class _OrderSummaryState extends State<OrderSummary> {
   List<Map<String, dynamic>> participantList = [];
 
   int get unitPrice {
+    if (widget.isPrivateTrip) {
+      if (widget.selectedDate != null) {
+        for (var season in widget.trip.seasonalPrices) {
+          if (season.startDate != null && season.endDate != null) {
+            DateTime start = DateTime.parse(season.startDate!.substring(0, 10));
+            DateTime end = DateTime.parse(season.endDate!.substring(0, 10));
+            start = DateTime(start.year, start.month, start.day);
+            end = DateTime(end.year, end.month, end.day);
+            DateTime compareDate = DateTime(
+              widget.selectedDate!.date.year,
+              widget.selectedDate!.date.month,
+              widget.selectedDate!.date.day,
+            );
+
+            if ((compareDate.isAfter(start) ||
+                    compareDate.isAtSameMomentAs(start)) &&
+                (compareDate.isBefore(end) ||
+                    compareDate.isAtSameMomentAs(end))) {
+              if (season.tiers.isNotEmpty) {
+                return season.tiers
+                    .firstWhere(
+                      (t) => t.pax == widget.totalOrder,
+                      orElse: () => season.tiers.last,
+                    )
+                    .price;
+              }
+            }
+          }
+        }
+      }
+      if (widget.trip.guaranteeTiers.isNotEmpty) {
+        return widget.trip.guaranteeTiers
+            .firstWhere(
+              (t) => t.pax == widget.totalOrder,
+              orElse: () => widget.trip.guaranteeTiers.last,
+            )
+            .price;
+      }
+      return widget.trip.privateTripPrice ?? widget.trip.price;
+    }
+
     //* Check if selected date has special price
-    if (widget.selectedDate != null && 
-        widget.selectedDate!.price != null && 
+    if (widget.selectedDate != null &&
+        widget.selectedDate!.price != null &&
         widget.selectedDate!.price! > 0) {
       return widget.selectedDate!.price!;
     }
-    
+
     //* Check if trip has promo price
-    if (widget.trip.promoPrice != null && 
-        widget.trip.promoPrice! > 0 && 
+    if (widget.trip.promoPrice != null &&
+        widget.trip.promoPrice! > 0 &&
         widget.trip.promoPrice! < widget.trip.price) {
       return widget.trip.promoPrice!;
     }
-    
+
     //* Return default price
     return widget.trip.price;
   }
@@ -112,8 +155,10 @@ class _OrderSummaryState extends State<OrderSummary> {
 
   bool get hasServerData => _summaryPriceData != null;
 
-  final List<TextEditingController> pesertaControllers =
-    List.generate(4, (_) => TextEditingController());
+  final List<TextEditingController> pesertaControllers = List.generate(
+    4,
+    (_) => TextEditingController(),
+  );
 
   @override
   void initState() {
@@ -129,7 +174,7 @@ class _OrderSummaryState extends State<OrderSummary> {
 
       String formatMeetingPointDisplay(DestinationMeetingPoints mp) {
         final location = mp.meetingPoint?.location ?? '-';
-        
+
         //* Check if time is null or an empty string
         if (mp.time.isNotEmpty) {
           //* If time exists, display the full format
@@ -188,40 +233,63 @@ class _OrderSummaryState extends State<OrderSummary> {
     final body = <String, dynamic>{
       if (_userId != null) "userId": _userId,
       "tripId": widget.trip.id,
-      "tripDateId": widget.selectedDate!.id,
-      if (_activePromoSource == PromoSource.cashback && _selectedPromoId != null)
+      if (_activePromoSource == PromoSource.cashback &&
+          _selectedPromoId != null)
         "voucherId": _selectedPromoId
       else if (_selectedPromoId != null)
         "promoId": _selectedPromoId,
       "slots": widget.totalOrder,
       "sourceId": 1,
       "participants": widget.participants,
-      "additional_order": selectedAddOns.map((a) => {
-        "name": a["name"] as String,
-        "additionalId": a["id"] as int,
-        "quantity": (a["quantity"] ?? 0) as int,
-      }).toList(),
+      "additional_order": selectedAddOns
+          .map(
+            (a) => {
+              "name": a["name"] as String,
+              "additionalId": a["id"] as int,
+              "quantity": (a["quantity"] ?? 0) as int,
+            },
+          )
+          .toList(),
     };
+
+    if (widget.isPrivateTrip) {
+      if (widget.selectedDate != null) {
+        final d = widget.selectedDate!.date;
+        body["date"] =
+            "${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}";
+      }
+    } else {
+      if (widget.selectedDate != null) {
+        body["tripDateId"] = widget.selectedDate!.id;
+      }
+    }
 
     final result = await ApiService.getSummaryPrice(body);
 
-    if (result != null && _selectedCashback != null && _activePromoSource == PromoSource.cashback) {
+    if (result != null &&
+        _selectedCashback != null &&
+        _activePromoSource == PromoSource.cashback) {
       final items = result['item_details'] as List?;
-      
+
       if (items != null) {
         for (var item in items) {
           final id = item['id']?.toString().toLowerCase() ?? '';
           final price = (item['price'] as num?)?.toInt() ?? 0;
-          final quantity = (item['quantity'] as num?)?.toInt() ?? widget.totalOrder;
-          
+          final quantity =
+              (item['quantity'] as num?)?.toInt() ?? widget.totalOrder;
+
           // Check if this is ANY discount item
-          if (id.contains('promo') || id.contains('voucher') || id.contains('cashback') || price < 0) {
-            final voucherLineAmount = -_selectedCashback!.voucherAmount * quantity;
+          if (id.contains('promo') ||
+              id.contains('voucher') ||
+              id.contains('cashback') ||
+              price < 0) {
+            final voucherLineAmount =
+                -_selectedCashback!.voucherAmount * quantity;
             item['name'] = 'Cashback: ${_selectedCashback!.title}';
             item['id'] = 'voucher-${_selectedCashback!.id}';
             item['price'] = -_selectedCashback!.voucherAmount;
             item['quantity'] = quantity;
-            
+
             final oldTotal = (result['totalAmount'] as num?)?.toInt() ?? 0;
             final oldLineTotal = price * quantity;
             result['totalAmount'] = oldTotal - oldLineTotal + voucherLineAmount;
@@ -263,7 +331,7 @@ class _OrderSummaryState extends State<OrderSummary> {
             participantFinal.add(p); //* pemesan ikut
           }
         } else {
-          participantFinal.add(p);   //* peserta lain masuk
+          participantFinal.add(p); //* peserta lain masuk
         }
       }
 
@@ -332,10 +400,9 @@ class _OrderSummaryState extends State<OrderSummary> {
       }).toList();
 
       //* Add Ons
-      final addOns = selectedAddOns.map((a) => {
-        "additionalId": a["id"],
-        "quantity": a["quantity"],
-      }).toList();
+      final addOns = selectedAddOns
+          .map((a) => {"additionalId": a["id"], "quantity": a["quantity"]})
+          .toList();
 
       //* Detect platform automatically
       String sourcePlatform = 'android';
@@ -345,9 +412,9 @@ class _OrderSummaryState extends State<OrderSummary> {
 
       final payload = {
         "userId": _userId,
-        "tripDateId": widget.selectedDate?.id,
         "slots": participantFinal.length,
-        if (_activePromoSource == PromoSource.cashback && _selectedCashback != null)
+        if (_activePromoSource == PromoSource.cashback &&
+            _selectedCashback != null)
           "voucherId": _selectedCashback!.id
         else
           "promoId": _selectedPromoId,
@@ -359,8 +426,20 @@ class _OrderSummaryState extends State<OrderSummary> {
         "paymentMethod": selectedPayment?["id"],
       };
 
+      if (widget.isPrivateTrip) {
+        if (widget.selectedDate != null) {
+          final d = widget.selectedDate!.date;
+          payload["date"] =
+              "${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}";
+        }
+      } else {
+        if (widget.selectedDate != null) {
+          payload["tripDateId"] = widget.selectedDate!.id;
+        }
+      }
+
       debugPrint(const JsonEncoder.withIndent('  ').convert(payload));
-      
+
       AnalyticsService.logClickKonfirmasiPembayaran();
 
       final result = await ApiService.createBooking(widget.trip.id, payload);
@@ -375,10 +454,13 @@ class _OrderSummaryState extends State<OrderSummary> {
         _showMessage("Tidak ada link pembayaran");
         return;
       }
-      
+
       AnalyticsService.logPurchase(
-        transactionId: result["bookingCode"] ?? result["id"]?.toString() ?? "unknown",
-        value: (result["payment"]?["amount"] as num?)?.toDouble() ?? serverTotalAmount.toDouble(),
+        transactionId:
+            result["bookingCode"] ?? result["id"]?.toString() ?? "unknown",
+        value:
+            (result["payment"]?["amount"] as num?)?.toDouble() ??
+            serverTotalAmount.toDouble(),
         currency: "IDR",
       );
 
@@ -446,130 +528,144 @@ class _OrderSummaryState extends State<OrderSummary> {
 
     return Scaffold(
       backgroundColor: Colors.grey.shade200,
-      appBar: const  NavBar(title: "Ringkasan Pemesanan"),
-      
+      appBar: const NavBar(title: "Ringkasan Pemesanan"),
+
       body: _isLoading
           ? const SkeletonOrderSummary()
           : SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            
-            //* Trip Info Card
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: Image.network(
-                      widget.trip.images.isNotEmpty
-                          ? widget.trip.images.first.url
-                          : "https://picsum.photos/200",
-                      width: 80,
-                      height: 80,
-                      fit: BoxFit.cover,
+                  //* Trip Info Card
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    child: Row(
                       children: [
-                        Container(
-                          padding: const EdgeInsets.all(5),
-                          decoration: BoxDecoration(
-                            color: Colors.grey.shade100,
-                            borderRadius: BorderRadius.circular(8),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: Image.network(
+                            widget.trip.images.isNotEmpty
+                                ? widget.trip.images.first.url
+                                : "https://picsum.photos/200",
+                            width: 80,
+                            height: 80,
+                            fit: BoxFit.cover,
                           ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Icon(Icons.calendar_today, size: 14),
-                              SizedBox(width: 4),
-                              Text(formattedDate),
+                              Container(
+                                padding: const EdgeInsets.all(5),
+                                decoration: BoxDecoration(
+                                  color: Colors.grey.shade100,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.calendar_today, size: 14),
+                                    SizedBox(width: 4),
+                                    Text(formattedDate),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                "${widget.trip.title} ${widget.trip.days} Hari",
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w400,
+                                ),
+                              ),
+                              Text(
+                                widget.trip.subtitle,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
                             ],
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          "${widget.trip.title} ${widget.trip.days} Hari",
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w400),
-                        ),
-                        Text(
-                          widget.trip.subtitle,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ],
                     ),
                   ),
-                ],
-              ),
-            ),
 
-            const SizedBox(height: 16),
+                  const SizedBox(height: 16),
 
-            //* Detail Pemesan
-            if (pemesan != null)
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      "Detail Pemesan",
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(height: 8),
+                  //* Detail Pemesan
+                  if (pemesan != null)
                     Container(
+                      padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: Colors.grey.shade100,
-                        borderRadius: BorderRadius.circular(8),
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          const Text(
+                            "Detail Pemesan",
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Container(
+                            decoration: BoxDecoration(
+                              color: Colors.grey.shade100,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Row(
-                                  children: [
-                                    Container(
-                                      width: 30,
-                                      height: 30,
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFE9EFF6),
-                                        borderRadius: BorderRadius.circular(8),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 12,
+                                  ),
+                                  child: Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Container(
+                                            width: 30,
+                                            height: 30,
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFFE9EFF6),
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                            ),
+                                            child: Icon(
+                                              Icons.person,
+                                              size: 22,
+                                              color: Color(0XFF1B75BC),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Text(
+                                            pemesan["name"] ?? "-",
+                                            style: TextStyle(
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.bold,
+                                              color: Colors.black87,
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                      child: Icon(
-                                        Icons.person,
-                                        size: 22,
-                                        color: Color(0XFF1B75BC),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Text(pemesan["name"] ?? "-",
-                                      style: TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.bold,
-                                        color: Colors.black87,
-                                      ),
-                                    )
-                                  ],
+                                    ],
+                                  ),
                                 ),
                               ],
                             ),
@@ -577,379 +673,412 @@ class _OrderSummaryState extends State<OrderSummary> {
                         ],
                       ),
                     ),
-                  ],
-                ),
-              ),
 
-            const SizedBox(height: 16),
-
-            //* Daftar Peserta
-            if (participantList.isNotEmpty)
-              ParticipantData(participants: participantList),
-
-            const SizedBox(height: 16),
-
-            //* Add On Activities
-            AddOn(
-              destinationId: destinationId,
-              tripId: widget.trip.id,
-              participantCount: widget.totalOrder,
-              onTotalChanged: (int total) {
-                setState(() {
-                  _addOnTotal = total;
-                });
-              },
-              onSelectedAddOnsChanged: (List<Map<String, dynamic>> selected) {
-                setState(() {
-                  selectedAddOns = selected;
-                });
-                _fetchSummaryPrice();
-              },
-            ),
-
-            const SizedBox(height: 16),
-
-            //* Payment Method
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    "Metode Pembayaran",
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                  ),
                   const SizedBox(height: 16),
-                  InkWell(
-                    borderRadius: BorderRadius.circular(10),
-                    onTap: () async {
-                      final result = await Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (context) => const PaymentMethod()),
-                      );
 
-                      if (result != null) {
-                        setState(() {
-                          selectedPayment = Map<String, String>.from(result);
-                        });
-                      }
+                  //* Daftar Peserta
+                  if (participantList.isNotEmpty)
+                    ParticipantData(participants: participantList),
+
+                  const SizedBox(height: 16),
+
+                  //* Add On Activities
+                  AddOn(
+                    destinationId: destinationId,
+                    tripId: widget.trip.id,
+                    participantCount: widget.totalOrder,
+                    onTotalChanged: (int total) {
+                      setState(() {
+                        _addOnTotal = total;
+                      });
                     },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
+                    onSelectedAddOnsChanged:
+                        (List<Map<String, dynamic>> selected) {
+                          setState(() {
+                            selectedAddOns = selected;
+                          });
+                          _fetchSummaryPrice();
+                        },
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  //* Payment Method
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          "Metode Pembayaran",
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        InkWell(
+                          borderRadius: BorderRadius.circular(10),
+                          onTap: () async {
+                            final result = await Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const PaymentMethod(),
+                              ),
+                            );
+
+                            if (result != null) {
+                              setState(() {
+                                selectedPayment = Map<String, String>.from(
+                                  result,
+                                );
+                              });
+                            }
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 14,
+                            ),
+                            decoration: BoxDecoration(
+                              border: Border.all(color: Colors.grey.shade300),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Row(
+                                  children: [
+                                    Image.asset(
+                                      selectedPayment?["icon"] ??
+                                          "assets/icons/icon_wallet.webp",
+                                      height: 20,
+                                    ),
+                                    SizedBox(width: 10),
+                                    Text(
+                                      selectedPayment?["name"] ??
+                                          "Pilih Metode Pembayaran",
+                                    ),
+                                  ],
+                                ),
+                                const Icon(
+                                  Icons.chevron_right,
+                                  color: Colors.grey,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  if (!widget.isPrivateTrip) ...[
+                    Container(
+                      padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        border: Border.all(color: Colors.grey.shade300),
-                        borderRadius: BorderRadius.circular(10),
+                        color: const Color(0xFFE3F2FD),
+                        borderRadius: BorderRadius.circular(8),
                       ),
                       child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
-                          Row(
-                            children: [
-                              Image.asset(
-                                selectedPayment?["icon"] ?? "assets/icons/icon_wallet.webp", height: 20,
-                              ),
-                              SizedBox(width: 10),
-                              Text(
-                                selectedPayment?["name"] ?? "Pilih Metode Pembayaran",
-                              ),
-                            ],
+                          const Icon(
+                            Icons.info_outline,
+                            color: Color(0xFF2F80ED),
+                            size: 20,
                           ),
-                          const Icon(Icons.chevron_right, color: Colors.grey),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              "Gunakan promo atau cashback di setiap transaksi. Pilih keuntungan terbaikmu karena keduanya tidak dapat digabungkan dalam satu pembelian.",
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.grey.shade800,
+                              ),
+                            ),
+                          ),
                         ],
                       ),
                     ),
-                  ),
-                ],
-              ),
-            ),
 
-            const SizedBox(height: 16),
+                    const SizedBox(height: 16),
 
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: const Color(0xFFE3F2FD),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  const Icon(
-                    Icons.info_outline,
-                    color: Color(0xFF2F80ED),
-                    size: 20,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      "Gunakan promo atau cashback di setiap transaksi. Pilih keuntungan terbaikmu karena keduanya tidak dapat digabungkan dalam satu pembelian.",
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.grey.shade800,
+                    if (_userId != null)
+                      CashBackCard(
+                        userId: _userId!,
+                        selectedVoucherId:
+                            _activePromoSource == PromoSource.cashback
+                            ? _selectedPromoId
+                            : null,
+                        onSelected: (CashbackItem? voucher) {
+                          setState(() {
+                            if (voucher == null) {
+                              _clearCashback();
+                              return;
+                            }
+
+                            // Clear other promo sources
+                            _selectedPromo = null;
+                            _selectedApplicablePromo = null;
+
+                            _activePromoSource = PromoSource.cashback;
+                            _selectedPromoId = voucher.id;
+                            _selectedCashback = voucher;
+
+                            // Cashback is ALWAYS fixed amount
+                            _voucherDiscountType = DiscountType.fixed;
+                            _voucherDiscount = voucher.voucherAmount;
+                          });
+
+                          _fetchSummaryPrice();
+                        },
                       ),
+
+                    const SizedBox(height: 16),
+
+                    //* Applicable Promo
+                    ApplicablePromoCard(
+                      tripId: widget.trip.id,
+                      date: widget.selectedDate != null
+                          ? DateFormat(
+                              'yyyy-MM-dd',
+                            ).format(widget.selectedDate!.date)
+                          : null,
+                      participantCount: widget.totalOrder,
+                      tripDateId: widget.selectedDate?.id,
+                      selectedPromoId: _activePromoSource == PromoSource.code
+                          ? _selectedPromoId
+                          : (_activePromoSource == PromoSource.applicable
+                                ? _selectedPromoId
+                                : null),
+                      isDisabled:
+                          _activePromoSource == PromoSource.cashback &&
+                          _selectedCashback != null,
+                      isCodePromoDisabled:
+                          _activePromoSource == PromoSource.applicable &&
+                              _selectedApplicablePromo != null ||
+                          _activePromoSource == PromoSource.cashback &&
+                              _selectedCashback != null,
+
+                      //* Handle promo from PromoPage
+                      onCodePromoSelected: (promo) {
+                        setState(() {
+                          if (promo == null) {
+                            //* Clear all promos
+                            _selectedPromo = null;
+                            _selectedApplicablePromo = null;
+                            _activePromoSource = null;
+                            _selectedPromoId = null;
+                            _voucherDiscount = 0;
+                            _maximumDiscount = null;
+                            _voucherDiscountType = DiscountType.fixed;
+                            return;
+                          }
+
+                          //* CRITICAL: Check if this is a CODE promo or APPLICABLE promo
+                          final isCodePromo = promo['_isCodePromo'] == true;
+
+                          if (isCodePromo) {
+                            // Code Promo Flow
+                            _selectedApplicablePromo = null;
+                            _selectedCashback = null;
+
+                            _activePromoSource = PromoSource.code;
+                            _selectedPromo = promo;
+                            _selectedPromoId = promo['id'] as int?;
+                          } else {
+                            // Applicable Promo Flow
+                            _selectedPromo = null;
+                            _selectedCashback = null;
+
+                            _activePromoSource = PromoSource.applicable;
+                            _selectedApplicablePromo = promo;
+                            _selectedPromoId = promo['id'] as int?;
+                          }
+
+                          // Parse discount details (same for both types)
+                          final discountMode = promo['discountMode']
+                              ?.toString();
+                          _voucherDiscountType = discountMode == 'percentage'
+                              ? DiscountType.percentage
+                              : DiscountType.fixed;
+                          _voucherDiscount =
+                              (promo['discountValue'] as num?)?.toInt() ?? 0;
+
+                          //* Parse maximumDiscount (can be null, string, or number)
+                          final maxDiscount = promo['maximumDiscount'];
+                          if (maxDiscount != null) {
+                            if (maxDiscount is num) {
+                              _maximumDiscount = maxDiscount.toInt();
+                            } else if (maxDiscount is String &&
+                                maxDiscount.isNotEmpty) {
+                              _maximumDiscount = int.tryParse(maxDiscount);
+                            } else {
+                              _maximumDiscount = null;
+                            }
+                          } else {
+                            _maximumDiscount = null;
+                          }
+                        });
+                        _fetchSummaryPrice();
+                      },
+
+                      //* Handle promo selected directly from ApplicablePromoCard list
+                      onPromoSelected: (promo) {
+                        setState(() {
+                          if (promo == null) {
+                            _selectedApplicablePromo = null;
+                            _activePromoSource = null;
+                            _selectedPromoId = null;
+                            _voucherDiscount = 0;
+                            _maximumDiscount = null;
+                            _voucherDiscountType = DiscountType.fixed;
+                            return;
+                          }
+
+                          //* Clear code promo first
+                          _selectedPromo = null;
+                          _selectedCashback = null;
+                          _activePromoSource = PromoSource.applicable;
+
+                          _selectedApplicablePromo = promo;
+                          _selectedPromoId = promo['id'] as int?;
+
+                          final discountMode = promo['discountMode']
+                              ?.toString();
+                          _voucherDiscountType = discountMode == 'percentage'
+                              ? DiscountType.percentage
+                              : DiscountType.fixed;
+                          _voucherDiscount =
+                              (promo['discountValue'] as num?)?.toInt() ?? 0;
+
+                          //* Parse maximumDiscount (can be null, string, or number)
+                          final maxDiscount = promo['maximumDiscount'];
+                          if (maxDiscount != null) {
+                            if (maxDiscount is num) {
+                              _maximumDiscount = maxDiscount.toInt();
+                            } else if (maxDiscount is String &&
+                                maxDiscount.isNotEmpty) {
+                              _maximumDiscount = int.tryParse(maxDiscount);
+                            } else {
+                              _maximumDiscount = null;
+                            }
+                          } else {
+                            _maximumDiscount = null;
+                          }
+                        });
+                        _fetchSummaryPrice();
+                      },
                     ),
-                  ),
+
+                    const SizedBox(height: 16),
+                  ],
                 ],
               ),
             ),
-
-            const SizedBox(height: 16),
-
-            if (_userId != null)
-              CashBackCard(
-                userId: _userId!,
-                selectedVoucherId: _activePromoSource == PromoSource.cashback
-                    ? _selectedPromoId
-                    : null,
-                onSelected: (CashbackItem? voucher) {
-                  setState(() {
-                    if (voucher == null) {
-                      _clearCashback();
-                      return;
-                    }
-
-                    // Clear other promo sources
-                    _selectedPromo = null;
-                    _selectedApplicablePromo = null;
-
-                    _activePromoSource = PromoSource.cashback;
-                    _selectedPromoId = voucher.id;
-                    _selectedCashback = voucher;
-
-                    // Cashback is ALWAYS fixed amount
-                    _voucherDiscountType = DiscountType.fixed;
-                    _voucherDiscount = voucher.voucherAmount;
-                  });
-
-                  _fetchSummaryPrice();
-                },
-              ),
-
-            const SizedBox(height: 16),
-
-            //* Applicable Promo
-            ApplicablePromoCard(
-              tripId: widget.trip.id,
-              date: widget.selectedDate != null 
-                  ? DateFormat('yyyy-MM-dd').format(widget.selectedDate!.date)
-                  : null,
-              participantCount: widget.totalOrder,
-              tripDateId: widget.selectedDate?.id,
-              selectedPromoId: _activePromoSource == PromoSource.code 
-                  ? _selectedPromoId 
-                  : (_activePromoSource == PromoSource.applicable 
-                      ? _selectedPromoId 
-                      : null),
-              isDisabled: _activePromoSource == PromoSource.cashback && _selectedCashback != null,
-              isCodePromoDisabled: _activePromoSource == PromoSource.applicable && _selectedApplicablePromo != null ||
-                                   _activePromoSource == PromoSource.cashback && _selectedCashback != null,
-
-              //* Handle promo from PromoPage
-              onCodePromoSelected: (promo) {
-                setState(() {
-                  if (promo == null) {
-                    //* Clear all promos
-                    _selectedPromo = null;
-                    _selectedApplicablePromo = null;
-                    _activePromoSource = null;
-                    _selectedPromoId = null;
-                    _voucherDiscount = 0;
-                    _maximumDiscount = null;
-                    _voucherDiscountType = DiscountType.fixed;
-                    return;
-                  }
-
-                  //* CRITICAL: Check if this is a CODE promo or APPLICABLE promo
-                  final isCodePromo = promo['_isCodePromo'] == true;
-
-                  if (isCodePromo) {
-                    // Code Promo Flow
-                    _selectedApplicablePromo = null;
-                    _selectedCashback = null;
-                    
-                    _activePromoSource = PromoSource.code;
-                    _selectedPromo = promo;
-                    _selectedPromoId = promo['id'] as int?;
-                    
-                  } else {
-                    // Applicable Promo Flow
-                    _selectedPromo = null;
-                    _selectedCashback = null;
-                    
-                    _activePromoSource = PromoSource.applicable;
-                    _selectedApplicablePromo = promo;
-                    _selectedPromoId = promo['id'] as int?;
-                  }
-
-                  // Parse discount details (same for both types)
-                  final discountMode = promo['discountMode']?.toString();
-                  _voucherDiscountType = discountMode == 'percentage'
-                      ? DiscountType.percentage
-                      : DiscountType.fixed;
-                  _voucherDiscount = (promo['discountValue'] as num?)?.toInt() ?? 0;
-                  
-                  //* Parse maximumDiscount (can be null, string, or number)
-                  final maxDiscount = promo['maximumDiscount'];
-                  if (maxDiscount != null) {
-                    if (maxDiscount is num) {
-                      _maximumDiscount = maxDiscount.toInt();
-                    } else if (maxDiscount is String && maxDiscount.isNotEmpty) {
-                      _maximumDiscount = int.tryParse(maxDiscount);
-                    } else {
-                      _maximumDiscount = null;
-                    }
-                  } else {
-                    _maximumDiscount = null;
-                  }
-                });
-                _fetchSummaryPrice();
-              },
-
-              //* Handle promo selected directly from ApplicablePromoCard list
-              onPromoSelected: (promo) {
-                setState(() {
-                  if (promo == null) {
-                    _selectedApplicablePromo = null;
-                    _activePromoSource = null;
-                    _selectedPromoId = null;
-                    _voucherDiscount = 0;
-                    _maximumDiscount = null;
-                    _voucherDiscountType = DiscountType.fixed;
-                    return;
-                  }
-
-                  //* Clear code promo first
-                  _selectedPromo = null;
-                  _selectedCashback = null;
-                  _activePromoSource = PromoSource.applicable;
-
-                  _selectedApplicablePromo = promo;
-                  _selectedPromoId = promo['id'] as int?;
-
-                  final discountMode = promo['discountMode']?.toString();
-                  _voucherDiscountType = discountMode == 'percentage'
-                      ? DiscountType.percentage
-                      : DiscountType.fixed;
-                  _voucherDiscount = (promo['discountValue'] as num?)?.toInt() ?? 0;
-                  
-                  //* Parse maximumDiscount (can be null, string, or number)
-                  final maxDiscount = promo['maximumDiscount'];
-                  if (maxDiscount != null) {
-                    if (maxDiscount is num) {
-                      _maximumDiscount = maxDiscount.toInt();
-                    } else if (maxDiscount is String && maxDiscount.isNotEmpty) {
-                      _maximumDiscount = int.tryParse(maxDiscount);
-                    } else {
-                      _maximumDiscount = null;
-                    }
-                  } else {
-                    _maximumDiscount = null;
-                  }
-                });
-                _fetchSummaryPrice();
-              },
-            ),
-
-            const SizedBox(height: 16),
-          ],
-        ),
-      ),
 
       bottomNavigationBar: _isLoadingSummaryPrice
           ? const SkeletonOrderSummaryBottomBar()
           : Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              //* Floating Promo Message (appears when promo selected)
-              if (_selectedApplicablePromo != null && _activePromoSource == PromoSource.applicable)
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        Color(0XFF009F0B),
-                        Color(0XFF026FFE),
-                      ],
-                      begin: Alignment.centerLeft,
-                      end: Alignment.centerRight,
-                    ),
-                    borderRadius: BorderRadius.only(
-                      topLeft: Radius.circular(16),
-                      topRight: Radius.circular(16),
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.2),
-                        blurRadius: 8,
-                        offset: const Offset(0, -2),
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                //* Floating Promo Message (appears when promo selected)
+                if (_selectedApplicablePromo != null &&
+                    _activePromoSource == PromoSource.applicable)
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [Color(0XFF009F0B), Color(0XFF026FFE)],
+                        begin: Alignment.centerLeft,
+                        end: Alignment.centerRight,
                       ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      //* Icon
-                      Image.asset("assets/icons/icon_banner_promo.png", height: 30),
+                      borderRadius: BorderRadius.only(
+                        topLeft: Radius.circular(16),
+                        topRight: Radius.circular(16),
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.2),
+                          blurRadius: 8,
+                          offset: const Offset(0, -2),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      children: [
+                        //* Icon
+                        Image.asset(
+                          "assets/icons/icon_banner_promo.png",
+                          height: 30,
+                        ),
 
-                      const SizedBox(width: 5),
-                      
-                      //* Message
-                      Expanded(
-                        child: Text(
-                          rewardBannerMessage,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
+                        const SizedBox(width: 5),
+
+                        //* Message
+                        Expanded(
+                          child: Text(
+                            rewardBannerMessage,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
+
+                //* Bottom Bar
+                OrderSummaryBottomBar(
+                  title: "Total Harga",
+                  buttonPriceDetail: "Detail Harga",
+                  promoPrice: null,
+                  paxText: "/Pax",
+                  buttonText: "Bayar Sekarang",
+                  isLoadingSummaryPrice: _isLoadingSummaryPrice,
+                  summaryPriceData: _summaryPriceData,
+                  onNext: () async {
+                    //* Continue validation for payment
+                    bool hasError = false;
+
+                    if (_showError &&
+                        (selectedPayment == null || selectedPayment!.isEmpty)) {
+                      _showMessage(
+                        "Silahkan pilih metode pembayaran terlebih dahulu",
+                      );
+                    }
+
+                    if (selectedPayment == null || selectedPayment!.isEmpty) {
+                      setState(() => _showError = true);
+                      hasError = true;
+                    } else {
+                      setState(() => _showError = false);
+                    }
+
+                    if (hasError) return;
+                    _showTermsAndConditionsModal(context);
+                  },
+                  trip: widget.trip,
+                  totalPrice: discountedTotal,
+                  selectedAddOns: selectedAddOns,
+                  totalOrder: widget.totalOrder,
+                  voucherDiscount: _voucherDiscount,
+                  voucherDiscountType: _voucherDiscountType,
+                  maximumDiscount: _maximumDiscount,
+                  unitPrice: unitPrice,
+                  selectedDate: widget.selectedDate,
                 ),
-
-              //* Bottom Bar
-              OrderSummaryBottomBar(
-                title: "Total Harga",
-                buttonPriceDetail: "Detail Harga",
-                promoPrice: null,
-                paxText: "/Pax",
-                buttonText: "Bayar Sekarang",
-                isLoadingSummaryPrice: _isLoadingSummaryPrice,
-                summaryPriceData: _summaryPriceData,
-                onNext: () async {
-                  //* Continue validation for payment
-                  bool hasError = false;
-
-                  if (_showError && (selectedPayment == null || selectedPayment!.isEmpty)) {
-                    _showMessage("Silahkan pilih metode pembayaran terlebih dahulu");
-                  }
-
-                  if (selectedPayment == null || selectedPayment!.isEmpty) {
-                    setState(() => _showError = true);
-                    hasError = true;
-                  } else {
-                    setState(() => _showError = false);
-                  }
-                  
-                  if (hasError) return;
-                  _showTermsAndConditionsModal(context);
-                },
-                trip: widget.trip,
-                totalPrice: discountedTotal,
-                selectedAddOns: selectedAddOns,
-                totalOrder: widget.totalOrder,
-                voucherDiscount: _voucherDiscount,
-                voucherDiscountType: _voucherDiscountType,
-                maximumDiscount: _maximumDiscount,
-                unitPrice: unitPrice,
-                selectedDate: widget.selectedDate,
-              ),
-            ],
-          ),
+              ],
+            ),
     );
   }
 }

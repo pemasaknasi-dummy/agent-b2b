@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:travel_buddies_apps/helpers/formatter.dart';
 import 'package:travel_buddies_apps/helpers/promo_helper.dart';
 import 'package:travel_buddies_apps/pages/detail_trip.dart';
@@ -51,6 +52,117 @@ class TripCard extends StatelessWidget {
     return '${text.substring(0, maxChars)}...';
   }
 
+  //* Build schedule info widget based on availability type
+  Widget _buildScheduleInfo(BuildContext context) {
+    final availability = trip['availability'] as Map<String, dynamic>?;
+    final String type = availability?['type']?.toString() ?? 'unavailable';
+
+    // 1) Trip Tidak Tersedia → "Jadwal Tidak Tersedia"
+    if (type == 'unavailable') {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFEBEB),
+          borderRadius: BorderRadius.circular(4),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: const [
+            Icon(Icons.event_busy, size: 12, color: Color(0xFFD32F2F)),
+            SizedBox(width: 4),
+            Text(
+              "Jadwal Tidak Tersedia",
+              style: TextStyle(
+                color: Color(0xFFD32F2F),
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // 2) Trip Sudah Penuh → "Cek Jadwal Lainnya >"
+    if (type == 'full') {
+      return GestureDetector(
+        onTap: () {
+          final tripId = int.tryParse(trip["id"].toString()) ?? 0;
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => DetailTrip(tripId: tripId)),
+          );
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(
+            color: Colors.grey.shade100,
+            borderRadius: BorderRadius.circular(4),
+          ),
+          child: const Text(
+            "Cek Jadwal Lainnya",
+            style: TextStyle(
+              color: Colors.black,
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      );
+    }
+
+    // 3) Available / Limited → calendar icon + date range
+    final dateRange = trip['dateRangeThisWeek'] as Map<String, dynamic>?;
+    String formattedDate = '';
+
+    if (dateRange != null) {
+      try {
+        final startDate = DateTime.parse(dateRange['start'].toString());
+        final endDate = DateTime.parse(dateRange['end'].toString());
+        final startDay = DateFormat('dd').format(startDate);
+        final endDay = DateFormat('dd').format(endDate);
+        final monthYear = DateFormat('MMM yyyy').format(endDate);
+
+        if (startDate.month == endDate.month &&
+            startDate.year == endDate.year) {
+          formattedDate = '$startDay - $endDay $monthYear';
+        } else {
+          final startMonthYear = DateFormat('MMM yyyy').format(startDate);
+          formattedDate = '$startDay $startMonthYear - $endDay $monthYear';
+        }
+      } catch (_) {
+        formattedDate = '';
+      }
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF5F5F5),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.calendar_today, size: 12, color: Colors.black),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              formattedDate,
+              style: TextStyle(
+                color: Colors.black,
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   //* Determine availability status from API fields
   Map<String, dynamic> _getAvailabilityStatus() {
     final bool hasAvailable = trip['hasAvailableDateThisWeek'] == true;
@@ -59,9 +171,9 @@ class TripCard extends StatelessWidget {
       return {
         'text': 'Trip Tidak Tersedia',
         'icon': Icons.person_outline,
-        'bgColor': const Color(0xFFE8EDF2),
-        'textColor': const Color(0xFF5A6A7A),
-        'iconColor': const Color(0xFF5A6A7A),
+        'bgColor': Colors.red,
+        'textColor': Colors.white,
+        'iconColor': Colors.white,
       };
     }
 
@@ -86,7 +198,7 @@ class TripCard extends StatelessWidget {
       };
     } else {
       return {
-        'text': 'Available',
+        'text': 'Trip Tersedia',
         'icon': Icons.person_outline,
         'bgColor': Colors.green,
         'textColor': Colors.white,
@@ -272,36 +384,8 @@ class TripCard extends StatelessWidget {
                       const SizedBox(height: 3),
                     ],
 
-                    //* "Cek jadwal lainnya >" link
-                    GestureDetector(
-                      onTap: () {
-                        final tripId = int.tryParse(trip["id"].toString()) ?? 0;
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => DetailTrip(tripId: tripId),
-                          ),
-                        );
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.grey.shade100,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: const Text(
-                          "Cek jadwal lainnya >",
-                          style: TextStyle(
-                            color: Colors.black,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                    ),
+                    //* Schedule link / info based on availability
+                    _buildScheduleInfo(context),
 
                     const SizedBox(height: 4),
 

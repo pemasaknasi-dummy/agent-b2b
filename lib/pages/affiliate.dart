@@ -62,6 +62,7 @@ class _AffiliateState extends State<Affiliate> {
       body: SingleChildScrollView(
         //* Empty state Affiliate Program
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+
         child: Column(
           children: [
             //* Hero Banner
@@ -108,7 +109,6 @@ class _AffiliateState extends State<Affiliate> {
             ),
           ],
         ),
-
         // child: Column(
         //   children: [
         //     //* Hero Banner
@@ -120,7 +120,10 @@ class _AffiliateState extends State<Affiliate> {
         //         children: [
         //           //* Badge
         //           Container(
-        //             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+        //             padding: const EdgeInsets.symmetric(
+        //               horizontal: 14,
+        //               vertical: 5,
+        //             ),
         //             decoration: BoxDecoration(
         //               color: const Color(0xFFE8550A),
         //               borderRadius: BorderRadius.circular(999),
@@ -153,10 +156,7 @@ class _AffiliateState extends State<Affiliate> {
         //           Text(
         //             "Bagikan pengalaman perjalanan luar biasa dan dapatkan komisi setiap kali seseorang memesan trip melalui link afiliasi kamu.",
         //             textAlign: TextAlign.center,
-        //             style: TextStyle(
-        //               color: Colors.white,
-        //               height: 1.6,
-        //             ),
+        //             style: TextStyle(color: Colors.white, height: 1.6),
         //           ),
         //           const SizedBox(height: 24),
 
@@ -176,14 +176,14 @@ class _AffiliateState extends State<Affiliate> {
         //               children: const [
         //                 Text(
         //                   "Bergabung Sekarang",
-        //                   style: TextStyle(
-        //                     color: Colors.white,
-        //                     fontSize: 14,
-        //                   ),
+        //                   style: TextStyle(color: Colors.white, fontSize: 14),
         //                 ),
         //                 SizedBox(width: 8),
-        //                 Icon(Icons.arrow_forward,
-        //                     color: Colors.white, size: 16),
+        //                 Icon(
+        //                   Icons.arrow_forward,
+        //                   color: Colors.white,
+        //                   size: 16,
+        //                 ),
         //               ],
         //             ),
         //             style: ElevatedButton.styleFrom(
@@ -193,7 +193,9 @@ class _AffiliateState extends State<Affiliate> {
         //                 borderRadius: BorderRadius.circular(12),
         //               ),
         //               padding: const EdgeInsets.symmetric(
-        //                   horizontal: 24, vertical: 10),
+        //                 horizontal: 24,
+        //                 vertical: 10,
+        //               ),
         //             ),
         //           ),
         //         ],
@@ -203,9 +205,7 @@ class _AffiliateState extends State<Affiliate> {
         //     //* Steps Section
         //     Container(
         //       padding: const EdgeInsets.all(20),
-        //       decoration: BoxDecoration(
-        //         color: Colors.white,
-        //       ),
+        //       decoration: BoxDecoration(color: Colors.white),
         //       child: Column(
         //         children: [
         //           const Text(
@@ -220,23 +220,25 @@ class _AffiliateState extends State<Affiliate> {
         //           const SizedBox(height: 24),
 
         //           //* Timeline steps
-        //           _buildTimeline(steps: [
-        //             _StepData(
-        //               title: "Daftar",
-        //               description:
-        //                   "Dapatkan info promo terbaru dan penawaran eksklusif dari kami.",
-        //             ),
-        //             _StepData(
-        //               title: "Promosikan tautan affiliate",
-        //               description:
-        //                   "Promosikan Produk Travel Buddies dengan mudah",
-        //             ),
-        //             _StepData(
-        //               title: "Dapatkan Komisi",
-        //               description:
-        //                   "Dapatkan reward untuk setiap pemesanan yang berhasil melalui link referral kamu.",
-        //             ),
-        //           ]),
+        //           _buildTimeline(
+        //             steps: [
+        //               _StepData(
+        //                 title: "Daftar",
+        //                 description:
+        //                     "Dapatkan info promo terbaru dan penawaran eksklusif dari kami.",
+        //               ),
+        //               _StepData(
+        //                 title: "Promosikan tautan affiliate",
+        //                 description:
+        //                     "Promosikan Produk Travel Buddies dengan mudah",
+        //               ),
+        //               _StepData(
+        //                 title: "Dapatkan Komisi",
+        //                 description:
+        //                     "Dapatkan reward untuk setiap pemesanan yang berhasil melalui link referral kamu.",
+        //               ),
+        //             ],
+        //           ),
         //         ],
         //       ),
         //     ),
@@ -244,9 +246,7 @@ class _AffiliateState extends State<Affiliate> {
         //     //* Why Join Section
         //     Container(
         //       padding: const EdgeInsets.all(20),
-        //       decoration: BoxDecoration(
-        //         color: Colors.white,
-        //       ),
+        //       decoration: BoxDecoration(color: Colors.white),
         //       child: Column(
         //         children: [
         //           const Text(
@@ -297,9 +297,7 @@ class _AffiliateState extends State<Affiliate> {
         //     //* Bottom CTA
         //     Container(
         //       padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
-        //       decoration: BoxDecoration(
-        //         color: Colors.white,
-        //       ),
+        //       decoration: BoxDecoration(color: Colors.white),
         //       child: SizedBox(
         //         width: double.infinity,
         //         height: 52,
@@ -332,8 +330,7 @@ class _AffiliateState extends State<Affiliate> {
         //                 ),
         //               ),
         //               SizedBox(width: 8),
-        //               Icon(Icons.arrow_forward,
-        //                   color: Colors.white, size: 18),
+        //               Icon(Icons.arrow_forward, color: Colors.white, size: 18),
         //             ],
         //           ),
         //         ),
@@ -343,18 +340,13 @@ class _AffiliateState extends State<Affiliate> {
         //     //* FAQ
         //     Container(
         //       padding: const EdgeInsets.fromLTRB(16, 0, 16, 40),
-        //       decoration: BoxDecoration(
-        //         color: Colors.white,
-        //       ),
+        //       decoration: BoxDecoration(color: Colors.white),
         //       child: Column(
         //         crossAxisAlignment: CrossAxisAlignment.start,
         //         children: [
         //           const Text(
         //             "Pertanyaan yang Sering Diajukan",
-        //             style: TextStyle(
-        //               fontSize: 18,
-        //               fontWeight: FontWeight.bold,
-        //             ),
+        //             style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         //           ),
         //           const SizedBox(height: 8),
         //           Text(
@@ -374,7 +366,7 @@ class _AffiliateState extends State<Affiliate> {
         //               margin: const EdgeInsets.only(bottom: 12),
         //               decoration: BoxDecoration(
         //                 color: Colors.white,
-        //               borderRadius: BorderRadius.circular(12),
+        //                 borderRadius: BorderRadius.circular(12),
         //                 boxShadow: [
         //                   BoxShadow(
         //                     color: Colors.black.withOpacity(0.12),

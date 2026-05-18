@@ -343,11 +343,6 @@ class _DetailTripPageState extends State<DetailTripPage> {
         statusKeberangkatan = tripStatus.isNotEmpty ? tripStatus : "-";
     }
 
-    // Sisa Kuota
-    final int quota = tripDate["quota"] ?? 17;
-    final int booked = int.tryParse(tripDate["booked"]?.toString() ?? "0") ?? 0;
-    final int sisaKuota = quota - booked;
-
     // Build message
     final message =
         '''
@@ -365,8 +360,7 @@ Status Pembayaran : $statusPembayaran
 Metode Pembayaran : $metodePembayaran
 Total Harga : $totalHarga
 Diskon/Promo : $diskonPromo
-Status Keberangkatan : $statusKeberangkatan
-Sisa Kuota : $sisaKuota Peserta''';
+Status Keberangkatan : $statusKeberangkatan''';
 
     final encodedMessage = Uri.encodeComponent(message);
     final uri = Uri.parse(

@@ -30,15 +30,15 @@ class DetailTrip extends StatefulWidget {
   final bool isPrivateTrip;
 
   const DetailTrip({
-    super.key, 
-    this.tripId, 
-    this.identifier, 
+    super.key,
+    this.tripId,
+    this.identifier,
     this.date,
     this.isPrivateTrip = false,
   }) : assert(
-        tripId != null || identifier != null,
-        'Either tripId or identifier must be provided',
-      );
+         tripId != null || identifier != null,
+         'Either tripId or identifier must be provided',
+       );
 
   @override
   State<DetailTrip> createState() => _DetailTripState();
@@ -103,7 +103,8 @@ class _DetailTripState extends State<DetailTrip> {
 
     if (widget.isPrivateTrip) {
       if (date != null) {
-        body["date"] = "${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}";
+        body["date"] =
+            "${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}";
       }
     } else {
       if (tripDateId != null) {
@@ -190,8 +191,9 @@ class _DetailTripState extends State<DetailTrip> {
         start = DateTime(start.year, start.month, start.day);
         end = DateTime(end.year, end.month, end.day);
         DateTime compareDate = DateTime(date.year, date.month, date.day);
-        
-        if ((compareDate.isAfter(start) || compareDate.isAtSameMomentAs(start)) && 
+
+        if ((compareDate.isAfter(start) ||
+                compareDate.isAtSameMomentAs(start)) &&
             (compareDate.isBefore(end) || compareDate.isAtSameMomentAs(end))) {
           return season;
         }
@@ -662,11 +664,24 @@ class _DetailTripState extends State<DetailTrip> {
           }
 
           if (widget.isPrivateTrip) {
-            SeasonalPrice? activeSeason = getActiveSeason(trip, selectedDate?.date);
+            SeasonalPrice? activeSeason = getActiveSeason(
+              trip,
+              selectedDate?.date,
+            );
             if (activeSeason != null && activeSeason.tiers.isNotEmpty) {
-              calculatedPrice = activeSeason.tiers.firstWhere((t) => t.pax == 1, orElse: () => activeSeason.tiers.first).price;
+              calculatedPrice = activeSeason.tiers
+                  .firstWhere(
+                    (t) => t.pax == 1,
+                    orElse: () => activeSeason.tiers.first,
+                  )
+                  .price;
             } else if (trip.guaranteeTiers.isNotEmpty) {
-              calculatedPrice = trip.guaranteeTiers.firstWhere((t) => t.pax == 1, orElse: () => trip.guaranteeTiers.first).price;
+              calculatedPrice = trip.guaranteeTiers
+                  .firstWhere(
+                    (t) => t.pax == 1,
+                    orElse: () => trip.guaranteeTiers.first,
+                  )
+                  .price;
             } else {
               calculatedPrice = trip.privateTripPrice ?? trip.price;
             }
@@ -1007,39 +1022,46 @@ class _DetailTripState extends State<DetailTrip> {
 
                   //* Private Trip Pricing Tables
                   if (widget.isPrivateTrip) ...[
-                    Builder(builder: (context) {
-                      SeasonalPrice? activeSeason = getActiveSeason(trip, selectedDate?.date);
-                      
-                      if (activeSeason != null && activeSeason.tiers.isNotEmpty) {
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 16),
-                          child: GuaranteePriceTable(
-                            tiers: activeSeason.tiers,
-                            isHighSeason: true,
-                            title: "Daftar Harga High Season",
-                            subtitle: activeSeason.label != null
-                                ? "Harga khusus untuk periode ${activeSeason.label}."
-                                : (activeSeason.startDate != null
-                                      ? "Harga khusus untuk keberangkatan periode high season."
-                                      : null),
-                          ),
+                    Builder(
+                      builder: (context) {
+                        SeasonalPrice? activeSeason = getActiveSeason(
+                          trip,
+                          selectedDate?.date,
                         );
-                      } else if (trip.guaranteeTiers.isNotEmpty) {
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 16),
-                          child: GuaranteePriceTable(
-                            tiers: trip.guaranteeTiers,
-                            isHighSeason: false,
-                            title: "Daftar Harga Trip Pasti Jalan",
-                            subtitle:
-                                "Makin rame makin murah! Harga akan otomatis menyesuaikan jumlah peserta saat Anda melakukan booking.",
-                          ),
-                        );
-                      }
-                      return const SizedBox();
-                    }),
-                    
-                    if (trip.guaranteeTiers.isNotEmpty || trip.seasonalPrices.isNotEmpty) ...[
+
+                        if (activeSeason != null &&
+                            activeSeason.tiers.isNotEmpty) {
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 16),
+                            child: GuaranteePriceTable(
+                              tiers: activeSeason.tiers,
+                              isHighSeason: true,
+                              title: "Daftar Harga High Season",
+                              subtitle: activeSeason.label != null
+                                  ? "Harga khusus untuk periode ${activeSeason.label}."
+                                  : (activeSeason.startDate != null
+                                        ? "Harga khusus untuk keberangkatan periode high season."
+                                        : null),
+                            ),
+                          );
+                        } else if (trip.guaranteeTiers.isNotEmpty) {
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 16),
+                            child: GuaranteePriceTable(
+                              tiers: trip.guaranteeTiers,
+                              isHighSeason: false,
+                              title: "Daftar Harga Private Trip",
+                              subtitle:
+                                  "Makin rame makin murah! Harga akan otomatis menyesuaikan jumlah peserta saat Anda melakukan booking.",
+                            ),
+                          );
+                        }
+                        return const SizedBox();
+                      },
+                    ),
+
+                    if (trip.guaranteeTiers.isNotEmpty ||
+                        trip.seasonalPrices.isNotEmpty) ...[
                       Divider(
                         color: Colors.grey.shade200,
                         thickness: 5,
@@ -1166,8 +1188,8 @@ class _DetailTripState extends State<DetailTrip> {
                               );
                             }
 
-                            //* Get remaining and quota
-                            final remaining = selectedDate!.remaining;
+                            //* Get remaining and quota (nullable for Private Trip)
+                            final remaining = selectedDate!.remaining ?? 0;
 
                             //* Condition logic
                             String statusText;
@@ -1227,7 +1249,10 @@ class _DetailTripState extends State<DetailTrip> {
                             ...(() {
                               if (widget.isPrivateTrip) {
                                 if (selectedDate != null) {
-                                  final formattedDate = formatTripDateRange(selectedDate!.date, trip.days);
+                                  final formattedDate = formatTripDateRange(
+                                    selectedDate!.date,
+                                    trip.days,
+                                  );
                                   return [
                                     ChoiceChip(
                                       label: Text(
@@ -1237,13 +1262,15 @@ class _DetailTripState extends State<DetailTrip> {
                                           fontWeight: FontWeight.w500,
                                         ),
                                       ),
-                                      padding: const EdgeInsets.symmetric(horizontal: 2),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 2,
+                                      ),
                                       selected: true,
                                       showCheckmark: false,
                                       onSelected: (_) {},
                                       backgroundColor: Colors.blue.shade50,
                                       selectedColor: Colors.blue.shade50,
-                                    )
+                                    ),
                                   ];
                                 }
                                 return <Widget>[];
@@ -1253,13 +1280,15 @@ class _DetailTripState extends State<DetailTrip> {
                               final upcomingDates =
                                   trip.availableDates
                                       .where(
-                                        (d) => !d.date.isBefore(
-                                          DateTime(
-                                            now.year,
-                                            now.month,
-                                            now.day,
-                                          ),
-                                        ),
+                                        (d) =>
+                                            !d.isGuarantee &&
+                                            !d.date.isBefore(
+                                              DateTime(
+                                                now.year,
+                                                now.month,
+                                                now.day,
+                                              ),
+                                            ),
                                       )
                                       .toList()
                                     ..sort((a, b) => a.date.compareTo(b.date));
@@ -1282,7 +1311,7 @@ class _DetailTripState extends State<DetailTrip> {
 
                               return visibleDates.map((date) {
                                 final parsedDate = date.date;
-                                final remaining = date.remaining;
+                                final remaining = date.remaining ?? 0;
                                 final isAvailable = remaining > 0;
                                 final formattedDate = formatTripDateRange(
                                   parsedDate,
@@ -1699,7 +1728,8 @@ class _DetailTripState extends State<DetailTrip> {
                     buttonText: "Selanjutnya",
                     onNext:
                         (selectedDate != null &&
-                            (widget.isPrivateTrip || selectedDate!.remaining > 0))
+                            (widget.isPrivateTrip ||
+                                (selectedDate!.remaining ?? 0) > 0))
                         ? () async {
                             final result =
                                 await Navigator.push<Map<String, dynamic>>(

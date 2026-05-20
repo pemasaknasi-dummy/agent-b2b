@@ -61,7 +61,7 @@ class Trip {
         [];
     final int remaining = json['remaining'] is int
         ? json['remaining']
-        : (dates.isNotEmpty ? dates.first.remaining : 0);
+        : (dates.isNotEmpty ? (dates.first.remaining ?? 0) : 0);
 
     return Trip(
       id: json['id'] is int
@@ -355,25 +355,28 @@ class ImageItem {
 class AvailableDate {
   final int id;
   final DateTime date;
-  final int quota;
-  final int remaining;
+  final int? quota;
+  final int? remaining;
   final int? price;
+  final bool isGuarantee;
 
   AvailableDate({
     required this.id,
     required this.date,
-    required this.quota,
-    required this.remaining,
+    this.quota,
+    this.remaining,
     this.price,
+    this.isGuarantee = false,
   });
 
   factory AvailableDate.fromJson(Map<String, dynamic> json) {
     return AvailableDate(
       id: json['id'] ?? 0,
       date: DateTime.tryParse(json['date']?.toString() ?? "") ?? DateTime.now(),
-      quota: int.tryParse(json['quota']?.toString() ?? "0") ?? 0,
-      remaining: int.tryParse(json['remaining']?.toString() ?? "0") ?? 0,
-      price: int.tryParse(json['price']?.toString() ?? "0") ?? 0,
+      quota: json['quota'] == null ? null : int.tryParse(json['quota'].toString()),
+      remaining: json['remaining'] == null ? null : int.tryParse(json['remaining'].toString()),
+      price: json['price'] == null ? null : int.tryParse(json['price'].toString()),
+      isGuarantee: json['isGuarantee'] == true,
     );
   }
 }

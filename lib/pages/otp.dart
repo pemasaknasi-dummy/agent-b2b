@@ -1,3 +1,5 @@
+// ignore_for_file: use_build_context_synchronously
+
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -88,11 +90,7 @@ class _OtpState extends State<Otp> {
 
       if (widget.mode == "forgot-password") {
         //* Prepare body for forgot-password mode
-        body = {
-          "email": widget.email,
-          "otp": code,
-          "mode": "forgot-password",
-        };
+        body = {"email": widget.email, "otp": code, "mode": "forgot-password"};
       } else {
         //* Prepare body for registration mode
         body = {
@@ -104,7 +102,7 @@ class _OtpState extends State<Otp> {
 
       //* Call verify-otp API
       final response = await ApiService.post("/auth/verify-otp", body: body);
-      
+
       //* Parse response
       dynamic data;
       try {
@@ -117,16 +115,13 @@ class _OtpState extends State<Otp> {
       //* Handle success
       if (response.statusCode == 200 || response.statusCode == 201) {
         _showMessage("OTP berhasil diverifikasi", success: true);
-        
+
         if (widget.mode == "forgot-password") {
           //* Navigate to reset password page
           Navigator.pushNamed(
             context,
             "resetPassword",
-            arguments: {
-              "email": widget.email,
-              "otp": code,
-            },
+            arguments: {"email": widget.email, "otp": code},
           );
         } else {
           //* Navigate to login after successful registration
@@ -135,25 +130,25 @@ class _OtpState extends State<Otp> {
       } else {
         //* Handle error responses
         String errorMessage = "OTP tidak valid";
-        
+
         if (data is Map) {
           errorMessage = data["message"] ?? data["error"] ?? errorMessage;
         }
-        
+
         _showMessage(errorMessage);
-        
+
         //* Optionally clear OTP fields on error
         for (var controller in _controllers) {
           controller.clear();
         }
-        
+
         //* Focus on first field
         if (_focusNodes.isNotEmpty) {
           FocusScope.of(context).requestFocus(_focusNodes[0]);
         }
       }
     } catch (e) {
-      print("OTP verification error");
+      debugPrint("OTP verification error");
       _showMessage("Terjadi kesalahan");
     } finally {
       if (mounted) {
@@ -199,7 +194,7 @@ class _OtpState extends State<Otp> {
         _showMessage(data["message"] ?? "Gagal mengirim OTP");
       }
     } catch (e) {
-      print("OTP verification error");
+      debugPrint("OTP verification error");
       _showMessage("Terjadi kesalahan");
     } finally {
       if (mounted) {
@@ -234,22 +229,26 @@ class _OtpState extends State<Otp> {
         centerTitle: true,
         title: const Text(
           "Kode OTP",
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18),
+          style: TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+            fontSize: 18,
+          ),
         ),
         automaticallyImplyLeading: false,
       ),
       body: Container(
         width: double.infinity,
-          height: double.infinity,
-          decoration: BoxDecoration(
-            color: const Color(0XFF25A6DD),
-            image: const DecorationImage(
-              image: AssetImage("assets/bg_auth.webp"),
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.bottomCenter,
-              opacity: 0.2,
-            ),
+        height: double.infinity,
+        decoration: BoxDecoration(
+          color: const Color(0XFF25A6DD),
+          image: const DecorationImage(
+            image: AssetImage("assets/bg_auth.webp"),
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.bottomCenter,
+            opacity: 0.2,
           ),
+        ),
 
         //* Content
         child: SafeArea(
@@ -260,7 +259,10 @@ class _OtpState extends State<Otp> {
             },
             child: Center(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 16,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
@@ -272,7 +274,7 @@ class _OtpState extends State<Otp> {
                         boxShadow: [
                           BoxShadow(
                             blurRadius: 10,
-                            color: Colors.black.withOpacity(0.1),
+                            color: Colors.black.withValues(alpha: 0.1),
                           ),
                         ],
                       ),
@@ -314,10 +316,14 @@ class _OtpState extends State<Otp> {
                                   ),
                                   onChanged: (value) {
                                     if (value.isNotEmpty && index < 5) {
-                                      FocusScope.of(context).requestFocus(_focusNodes[index + 1]);
+                                      FocusScope.of(
+                                        context,
+                                      ).requestFocus(_focusNodes[index + 1]);
                                     }
                                     if (value.isEmpty && index > 0) {
-                                      FocusScope.of(context).requestFocus(_focusNodes[index - 1]);
+                                      FocusScope.of(
+                                        context,
+                                      ).requestFocus(_focusNodes[index - 1]);
                                     }
                                   },
                                 ),
@@ -332,15 +338,23 @@ class _OtpState extends State<Otp> {
                             child: ElevatedButton(
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: Colors.black,
-                                padding: const EdgeInsets.symmetric(vertical: 14),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 14,
+                                ),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                               ),
                               onPressed: isLoading ? null : verifyOtp,
                               child: isLoading
-                                  ? const CircularProgressIndicator(strokeWidth: 2, color: Colors.white)
-                                  : const Text("Verifikasi", style: TextStyle(color: Colors.white)),
+                                  ? const CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    )
+                                  : const Text(
+                                      "Verifikasi",
+                                      style: TextStyle(color: Colors.white),
+                                    ),
                             ),
                           ),
                           const SizedBox(height: 16),
@@ -350,9 +364,14 @@ class _OtpState extends State<Otp> {
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               TextButton(
-                                onPressed: (resendCountdown == 0 && !isLoading) ? resendOtp : null,
+                                onPressed: (resendCountdown == 0 && !isLoading)
+                                    ? resendOtp
+                                    : null,
                                 child: resendCountdown == 0
-                                    ? const Text("Kirim Ulang", style: TextStyle(color: Colors.blue))
+                                    ? const Text(
+                                        "Kirim Ulang",
+                                        style: TextStyle(color: Colors.blue),
+                                      )
                                     : RichText(
                                         text: TextSpan(
                                           style: const TextStyle(
@@ -360,7 +379,10 @@ class _OtpState extends State<Otp> {
                                             color: Colors.black,
                                           ),
                                           children: [
-                                            const TextSpan(text: "Tidak menerima kode? Kirim ulang "),
+                                            const TextSpan(
+                                              text:
+                                                  "Tidak menerima kode? Kirim ulang ",
+                                            ),
                                             TextSpan(
                                               text: formatTime(resendCountdown),
                                               style: const TextStyle(

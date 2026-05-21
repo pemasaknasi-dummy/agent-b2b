@@ -257,7 +257,7 @@ class TravelBuddiesApp extends StatelessWidget {
         }
         if (settings.name == "resetPassword") {
           return MaterialPageRoute(
-            settings: RouteSettings(name: "resetPassword"),
+            settings: settings,
             builder: (_) => ResetPassword(),
           );
         }

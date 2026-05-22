@@ -95,8 +95,13 @@ Future<void> getFID() async {
 //* Dee Links
 AppLinks? _appLinks;
 
-//* Track the initial link to prevent double processing
-Uri? _initialLinkHandled;
+//* Deduplication: track last processed identifier + time to prevent double navigation
+String? _lastProcessedIdentifier;
+DateTime? _lastProcessedTime;
+const Duration _deduplicateCooldown = Duration(seconds: 3);
+
+//* Flag to suppress stream events while initial link is being processed
+bool _isProcessingInitialLink = false;
 
 //* Store pending URI and retry count
 Uri? _pendingUri;
@@ -121,8 +126,8 @@ Future<void> _handleInitialDynamicLink() async {
     if (uri != null) {
       debugPrint("Initial deep link received: $uri");
 
-      //* Mark this URI so the stream listener won't process it again
-      _initialLinkHandled = uri;
+      //* Suppress stream events while we process the initial link
+      _isProcessingInitialLink = true;
 
       await FirebaseAuth.instance.authStateChanges().first;
 
@@ -131,6 +136,11 @@ Future<void> _handleInitialDynamicLink() async {
 
       _retryCount = 0;
       _waitForNavigatorAndProcess(uri);
+
+      //* Release suppression after a short window
+      Future.delayed(const Duration(seconds: 3), () {
+        _isProcessingInitialLink = false;
+      });
     }
   } catch (e) {
     debugPrint("Error handling initial deep link");
@@ -162,13 +172,11 @@ void _waitForNavigatorAndProcess(Uri uri) {
 void _listenForDynamicLinks() {
   _appLinks?.uriLinkStream.listen(
     (uri) {
-      //* Skip if this is the same URI already handled by getInitialLink
-      if (_initialLinkHandled != null &&
-          uri.toString() == _initialLinkHandled.toString()) {
+      //* Skip stream events while initial link is still being processed
+      if (_isProcessingInitialLink) {
         debugPrint(
-          "Skipping duplicate deep link (already handled as initial link): $uri",
+          "Skipping stream deep link (initial link still processing): $uri",
         );
-        _initialLinkHandled = null;
         return;
       }
       _processDeepLink(uri);
@@ -183,28 +191,46 @@ void _listenForDynamicLinks() {
 void _processDeepLink(Uri link) {
   if (link.path.contains('smart_link_redirect.html')) {
     final pathParam = link.queryParameters['path'];
-    if (pathParam != null) {
+    if (pathParam != null && pathParam.isNotEmpty && pathParam != '/') {
       debugPrint("Smart link detected, extracting path: $pathParam");
       final innerUri = Uri.parse(
         'travelbuddies://${pathParam.replaceFirst('/', '')}',
       );
       return _processDeepLink(innerUri);
     }
-    debugPrint("Smart link detected but no path parameter found");
+    debugPrint("Smart link detected but no valid path parameter found");
     return;
   }
 
   String? tripIdentifier;
 
   //* Handle custom scheme: travelbuddies://trip/<id-or-slug>
-  if (link.scheme == "travelbuddies" && link.host == "trip") {
-    if (link.pathSegments.isNotEmpty) {
-      tripIdentifier = link.pathSegments.first;
-    } else if (link.path.isNotEmpty) {
-      tripIdentifier = link.path.replaceFirst('/', '');
+  if (link.scheme == "travelbuddies") {
+    if (link.host == "trip") {
+      //* travelbuddies://trip/slug  → host="trip", pathSegments=["slug"]
+      if (link.pathSegments.isNotEmpty) {
+        tripIdentifier = link.pathSegments.first;
+      } else if (link.path.isNotEmpty) {
+        tripIdentifier = link.path.replaceFirst('/', '');
+      }
+    } else if (link.host.isEmpty && link.path.contains('/trip/')) {
+      //* travelbuddies:///trip/slug  → host="", path="/trip/slug"
+      final segments = link.pathSegments;
+      final tripIdx = segments.indexOf('trip');
+      if (tripIdx != -1 && tripIdx + 1 < segments.length) {
+        tripIdentifier = segments[tripIdx + 1];
+      }
+    } else if (link.host.isNotEmpty && link.host != "trip") {
+      //* travelbuddies://some-slug (host treated as slug, no path)
+      //* or travelbuddies://trip (host="trip" but no path segments — edge case)
+      final combined = '${link.host}${link.path}';
+      if (combined.startsWith('trip/')) {
+        tripIdentifier = combined.replaceFirst('trip/', '');
+      }
     }
   }
   //* Handle HTTPS/Universal link: https://travelbuddies.co.id/trip/<id-or-slug>
+  //* Also handles staging: https://banana.travelbuddies.co.id/trip/<id-or-slug>
   else if (link.scheme == "https" &&
       link.host.contains("travelbuddies.co.id")) {
     if (link.pathSegments.length >= 2 && link.pathSegments[0] == "trip") {
@@ -221,7 +247,17 @@ void _processDeepLink(Uri link) {
 }
 
 Future<void> _openTripFromIdentifier(String identifier) async {
-  debugPrint("Navigating to trip detail with identifier: $identifier");
+  //* Deduplication: skip if same identifier was processed within the cooldown window
+  final now = DateTime.now();
+  if (_lastProcessedIdentifier == identifier &&
+      _lastProcessedTime != null &&
+      now.difference(_lastProcessedTime!) < _deduplicateCooldown) {
+    debugPrint("Skipping duplicate navigation to trip: $identifier");
+    return;
+  }
+
+  _lastProcessedIdentifier = identifier;
+  _lastProcessedTime = now;
 
   if (navigatorKey.currentState != null && navigatorKey.currentState!.mounted) {
     navigatorKey.currentState!.push(

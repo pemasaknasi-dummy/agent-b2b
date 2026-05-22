@@ -358,6 +358,7 @@ class _AffiliateHomeState extends State<AffiliateHome>
             TravelCards(
               title: "Yang Bisa Kamu Rekomendasikan",
               filterSection: "recommended",
+              isAffiliate: true,
             ),
             const SizedBox(height: 16),
           ],

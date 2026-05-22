@@ -28,6 +28,7 @@ class DetailTrip extends StatefulWidget {
   final String? identifier;
   final String? date;
   final bool isPrivateTrip;
+  final bool isAffiliate;
 
   const DetailTrip({
     super.key,
@@ -35,6 +36,7 @@ class DetailTrip extends StatefulWidget {
     this.identifier,
     this.date,
     this.isPrivateTrip = false,
+    this.isAffiliate = false,
   }) : assert(
          tripId != null || identifier != null,
          'Either tripId or identifier must be provided',
@@ -282,7 +284,22 @@ class _DetailTripState extends State<DetailTrip> {
     return SmartLink.createShareableLink(deepLinkPath);
   }
 
-  Future<void> _shareTrip(Trip trip) async {
+  Future<void> _shareTrip(Trip trip, {bool forceDefault = false}) async {
+    //* If forceDefault is true, always use default share (e.g. from trip card on homepage)
+    if (forceDefault) {
+      final shareableLink = _createShareableLink(trip);
+      final shareText =
+          "Yuk cek trip ini dari Travel Buddies!\n${trip.title}\n\n$shareableLink";
+      final box = context.findRenderObject();
+      await Share.share(
+        shareText,
+        sharePositionOrigin:
+            (box as RenderBox).localToGlobal(Offset.zero) & box.size,
+      );
+      await _incrementShareCount(trip.id);
+      return;
+    }
+
     //* Check if user is an affiliate
     final prefs = await SharedPreferences.getInstance();
     final isAffiliate = prefs.getBool("isAffiliate") ?? false;
@@ -329,17 +346,24 @@ class _DetailTripState extends State<DetailTrip> {
       if (response.statusCode == 200 || response.statusCode == 201) {
         final data = jsonDecode(response.body);
 
-        final sharedLink =
+        final apiLink =
             data["sharedLink"]?.toString() ?? _createShareableLink(trip);
         final estimatedCommission =
             (data["estimatedCommission"] as num?)?.toInt() ?? 0;
         final tripTitle = data["tripTitle"]?.toString() ?? trip.title;
 
+        //* Transform the affiliate link to use production smart_link_redirect.html
+        //* so the deep link works properly. The staging domain (banana.travelbuddies.co.id)
+        //* redirects to travelbuddies:// without the path, breaking deep links.
+        //* We preserve the affiliate ref code (?r=...) for tracking.
+        final shareableLink = _transformAffiliateLink(apiLink);
+
         if (mounted) {
           _showAffiliateShareSheet(
             trip: trip,
             tripTitle: tripTitle,
-            shareableLink: sharedLink,
+            displayLink: apiLink,
+            shareableLink: shareableLink,
             estimatedCommission: estimatedCommission,
           );
         }
@@ -380,9 +404,47 @@ class _DetailTripState extends State<DetailTrip> {
     }
   }
 
+  //* Transform affiliate link from API (any domain) to production smart_link_redirect.html
+  //* format so deep links work. The affiliate ref code (?r=...) is preserved.
+  //*
+  //* Input:  https://banana.travelbuddies.co.id/trip/slug?r=refcode
+  //* Output: https://travelbuddies.co.id/smart_link_redirect.html?path=/trip/slug&r=refcode
+  String _transformAffiliateLink(String apiLink) {
+    try {
+      final uri = Uri.parse(apiLink);
+
+      //* Extract /trip/<slug> path
+      final path = uri.path; //* e.g. /trip/ngetrip-ke-dieng-bcd9
+
+      if (path.isEmpty || !path.contains('/trip/')) {
+        return apiLink; //* Can't transform, return original
+      }
+
+      //* Preserve affiliate ref code and any other query params
+      final queryParams = Map<String, String>.from(uri.queryParameters);
+
+      //* Build production smart_link_redirect URL
+      final transformedUri = Uri(
+        scheme: 'https',
+        host: 'travelbuddies.co.id',
+        path: '/smart_link_redirect.html',
+        queryParameters: {
+          'path': path,
+          ...queryParams,
+        },
+      );
+
+      return transformedUri.toString();
+    } catch (e) {
+      debugPrint("Error transforming affiliate link: $e");
+      return apiLink; //* Return original if transformation fails
+    }
+  }
+
   void _showAffiliateShareSheet({
     required Trip trip,
     required String tripTitle,
+    required String displayLink,
     required String shareableLink,
     required int estimatedCommission,
   }) {
@@ -465,7 +527,7 @@ class _DetailTripState extends State<DetailTrip> {
                   border: Border.all(color: Colors.grey.shade300),
                 ),
                 child: Text(
-                  shareableLink,
+                  displayLink,
                   style: const TextStyle(fontSize: 13, color: Colors.black87),
                 ),
               ),
@@ -736,7 +798,10 @@ class _DetailTripState extends State<DetailTrip> {
                         Icons.share_outlined,
                         color: Colors.black,
                       ),
-                      onPressed: () => _shareTrip(trip),
+                      onPressed: () => _shareTrip(
+                        trip,
+                        forceDefault: !widget.isAffiliate,
+                      ),
                     ),
                   ),
                 ),

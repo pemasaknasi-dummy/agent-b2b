@@ -22,14 +22,16 @@ import 'package:travel_buddies_apps/screens/main_screen.dart';
 import 'package:travel_buddies_apps/screens/splash_screen.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/services/notification_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:travel_buddies_apps/services/analytics_service.dart';
 
 //* Add global navigator key
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 final FirebaseAnalytics analytics = FirebaseAnalytics.instance;
-final FirebaseAnalyticsObserver observer =
-    FirebaseAnalyticsObserver(analytics: analytics);
+final FirebaseAnalyticsObserver observer = FirebaseAnalyticsObserver(
+  analytics: analytics,
+);
 
 void main() async {
   // Catch all errors
@@ -39,44 +41,47 @@ void main() async {
     debugPrint('Stack trace: ${details.stack}');
   };
 
-  runZonedGuarded(() async {
-    WidgetsFlutterBinding.ensureInitialized();
-    
-    // Your existing initialization code
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-    await dotenv.load(fileName: ".env");
-    await ApiService.initializeAuth();
-    await initializeDateFormatting('id_ID', null);
-    
-    //* Initialise Firebase
-    try {
-      await Firebase.initializeApp(
-        options: DefaultFirebaseOptions.currentPlatform,
-      );
-    } catch (e) {
-      debugPrint("Error initializing Firebase");
-    }
+  runZonedGuarded(
+    () async {
+      WidgetsFlutterBinding.ensureInitialized();
 
-    await getFID();
+      // Your existing initialization code
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+      await dotenv.load(fileName: ".env");
+      await ApiService.initializeAuth();
+      await initializeDateFormatting('id_ID', null);
 
-    //* Register the background handler BEFORE the app starts
-    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+      //* Initialise Firebase
+      try {
+        await Firebase.initializeApp(
+          options: DefaultFirebaseOptions.currentPlatform,
+        );
+      } catch (e) {
+        debugPrint("Error initializing Firebase");
+      }
 
-    //* Initialise notification service
-    NotificationService.instance.setNavigatorKey(navigatorKey);
-    await NotificationService.instance.initialize();
-    
-    AnalyticsService.logAppOpen();
+      await getFID();
 
-    runApp(const TravelBuddiesApp());
-    
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _setupDynamicLinks();
-    });
-  }, (error, stack) {
-    debugPrint('Uncaught error: $error');
-    debugPrint('Stack trace: $stack');
-  });
+      //* Register the background handler BEFORE the app starts
+      FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+
+      //* Initialise notification service
+      NotificationService.instance.setNavigatorKey(navigatorKey);
+      await NotificationService.instance.initialize();
+
+      AnalyticsService.logAppOpen();
+
+      runApp(const TravelBuddiesApp());
+
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _setupDynamicLinks();
+      });
+    },
+    (error, stack) {
+      debugPrint('Uncaught error: $error');
+      debugPrint('Stack trace: $stack');
+    },
+  );
 }
 
 Future<void> getFID() async {
@@ -91,8 +96,13 @@ Future<void> getFID() async {
 //* Dee Links
 AppLinks? _appLinks;
 
-//* Track the initial link to prevent double processing
-Uri? _initialLinkHandled;
+//* Deduplication: track last processed identifier + time to prevent double navigation
+String? _lastProcessedIdentifier;
+DateTime? _lastProcessedTime;
+const Duration _deduplicateCooldown = Duration(seconds: 3);
+
+//* Flag to suppress stream events while initial link is being processed
+bool _isProcessingInitialLink = false;
 
 //* Store pending URI and retry count
 Uri? _pendingUri;
@@ -104,7 +114,7 @@ void _setupDynamicLinks() {
   _appLinks ??= AppLinks();
   //* Handle initial dynamic link when app is launched
   _handleInitialDynamicLink();
-  
+
   //* Listen for deep links while the app is running
   _listenForDynamicLinks();
 }
@@ -113,20 +123,25 @@ void _setupDynamicLinks() {
 Future<void> _handleInitialDynamicLink() async {
   try {
     final uri = await _appLinks?.getInitialLink();
-    
+
     if (uri != null) {
       debugPrint("Initial deep link received: $uri");
 
-      //* Mark this URI so the stream listener won't process it again
-      _initialLinkHandled = uri;
-      
+      //* Suppress stream events while we process the initial link
+      _isProcessingInitialLink = true;
+
       await FirebaseAuth.instance.authStateChanges().first;
-      
+
       //* Additional delay to allow the UI to rebuild after auth settles
       await Future.delayed(const Duration(milliseconds: 800));
-      
+
       _retryCount = 0;
       _waitForNavigatorAndProcess(uri);
+
+      //* Release suppression after a short window
+      Future.delayed(const Duration(seconds: 3), () {
+        _isProcessingInitialLink = false;
+      });
     }
   } catch (e) {
     debugPrint("Error handling initial deep link");
@@ -156,45 +171,69 @@ void _waitForNavigatorAndProcess(Uri uri) {
 
 //* Listen for deep links while the app is running
 void _listenForDynamicLinks() {
-  _appLinks?.uriLinkStream.listen((uri) {
-    //* Skip if this is the same URI already handled by getInitialLink
-    if (_initialLinkHandled != null && uri.toString() == _initialLinkHandled.toString()) {
-      debugPrint("Skipping duplicate deep link (already handled as initial link): $uri");
-      _initialLinkHandled = null;
-      return;
-    }
-    _processDeepLink(uri);
-  }, onError: (error) {
-    debugPrint("Deep Link Failed: $error");
-  });
+  _appLinks?.uriLinkStream.listen(
+    (uri) {
+      //* Skip stream events while initial link is still being processed
+      if (_isProcessingInitialLink) {
+        debugPrint(
+          "Skipping stream deep link (initial link still processing): $uri",
+        );
+        return;
+      }
+      _processDeepLink(uri);
+    },
+    onError: (error) {
+      debugPrint("Deep Link Failed: $error");
+    },
+  );
 }
 
 //* Route Handler
 void _processDeepLink(Uri link) {
   if (link.path.contains('smart_link_redirect.html')) {
     final pathParam = link.queryParameters['path'];
-    if (pathParam != null) {
+    if (pathParam != null && pathParam.isNotEmpty && pathParam != '/') {
       debugPrint("Smart link detected, extracting path: $pathParam");
-      final innerUri = Uri.parse('travelbuddies://${pathParam.replaceFirst('/', '')}');
+      final innerUri = Uri.parse(
+        'travelbuddies://${pathParam.replaceFirst('/', '')}',
+      ).replace(queryParameters: link.queryParameters);
       return _processDeepLink(innerUri);
     }
-    debugPrint("Smart link detected but no path parameter found");
+    debugPrint("Smart link detected but no valid path parameter found");
     return;
   }
 
   String? tripIdentifier;
 
   //* Handle custom scheme: travelbuddies://trip/<id-or-slug>
-  if (link.scheme == "travelbuddies" && link.host == "trip") {
-    if (link.pathSegments.isNotEmpty) {
-      tripIdentifier = link.pathSegments.first;
-    } else if (link.path.isNotEmpty) {
-      tripIdentifier = link.path.replaceFirst('/', '');
+  if (link.scheme == "travelbuddies") {
+    if (link.host == "trip") {
+      //* travelbuddies://trip/slug  → host="trip", pathSegments=["slug"]
+      if (link.pathSegments.isNotEmpty) {
+        tripIdentifier = link.pathSegments.first;
+      } else if (link.path.isNotEmpty) {
+        tripIdentifier = link.path.replaceFirst('/', '');
+      }
+    } else if (link.host.isEmpty && link.path.contains('/trip/')) {
+      //* travelbuddies:///trip/slug  → host="", path="/trip/slug"
+      final segments = link.pathSegments;
+      final tripIdx = segments.indexOf('trip');
+      if (tripIdx != -1 && tripIdx + 1 < segments.length) {
+        tripIdentifier = segments[tripIdx + 1];
+      }
+    } else if (link.host.isNotEmpty && link.host != "trip") {
+      //* travelbuddies://some-slug (host treated as slug, no path)
+      //* or travelbuddies://trip (host="trip" but no path segments — edge case)
+      final combined = '${link.host}${link.path}';
+      if (combined.startsWith('trip/')) {
+        tripIdentifier = combined.replaceFirst('trip/', '');
+      }
     }
   }
-
   //* Handle HTTPS/Universal link: https://travelbuddies.co.id/trip/<id-or-slug>
-  else if (link.scheme == "https" && link.host.contains("travelbuddies.co.id")) {
+  //* Also handles staging: https://banana.travelbuddies.co.id/trip/<id-or-slug>
+  else if (link.scheme == "https" &&
+      link.host.contains("travelbuddies.co.id")) {
     if (link.pathSegments.length >= 2 && link.pathSegments[0] == "trip") {
       tripIdentifier = link.pathSegments[1];
     }
@@ -205,11 +244,29 @@ void _processDeepLink(Uri link) {
     return;
   }
 
+  //* Extract and save affiliate link slug if present
+  final affiliateLinkSlug = link.queryParameters['r'];
+  if (affiliateLinkSlug != null && affiliateLinkSlug.isNotEmpty) {
+    SharedPreferences.getInstance().then((prefs) {
+      prefs.setString('affiliateLinkSlug', affiliateLinkSlug);
+    });
+  }
+
   _openTripFromIdentifier(tripIdentifier);
 }
 
 Future<void> _openTripFromIdentifier(String identifier) async {
-  debugPrint("Navigating to trip detail with identifier: $identifier");
+  //* Deduplication: skip if same identifier was processed within the cooldown window
+  final now = DateTime.now();
+  if (_lastProcessedIdentifier == identifier &&
+      _lastProcessedTime != null &&
+      now.difference(_lastProcessedTime!) < _deduplicateCooldown) {
+    debugPrint("Skipping duplicate navigation to trip: $identifier");
+    return;
+  }
+
+  _lastProcessedIdentifier = identifier;
+  _lastProcessedTime = now;
 
   if (navigatorKey.currentState != null && navigatorKey.currentState!.mounted) {
     navigatorKey.currentState!.push(
@@ -231,9 +288,7 @@ class TravelBuddiesApp extends StatelessWidget {
     return MaterialApp(
       navigatorKey: navigatorKey,
 
-      navigatorObservers: [
-        observer,
-      ],
+      navigatorObservers: [observer],
       title: 'Travel Buddies Apps',
       debugShowCheckedModeBanner: false,
       initialRoute: "splash",
@@ -275,7 +330,9 @@ class TravelBuddiesApp extends StatelessWidget {
           case "searchResults":
             return MaterialPageRoute(builder: (_) => SearchResults());
           case "historyOrder":
-            return MaterialPageRoute(builder: (_) => MainScreen(initialIndex: 1));
+            return MaterialPageRoute(
+              builder: (_) => MainScreen(initialIndex: 1),
+            );
           case "privateTrip":
             return MaterialPageRoute(builder: (_) => PrivateTrip());
           case "editProfile":
@@ -284,11 +341,14 @@ class TravelBuddiesApp extends StatelessWidget {
           case "detailTrip":
             final tripId = settings.arguments as int?;
             if (tripId == null) {
-              return MaterialPageRoute(builder: (_) => Scaffold(
-                body: Center(child: Text("No Trip ID provided")),
-              ));
+              return MaterialPageRoute(
+                builder: (_) =>
+                    Scaffold(body: Center(child: Text("No Trip ID provided"))),
+              );
             }
-            return MaterialPageRoute(builder: (_) => DetailTrip(tripId: tripId));
+            return MaterialPageRoute(
+              builder: (_) => DetailTrip(tripId: tripId),
+            );
         }
         return null;
       },
@@ -303,9 +363,9 @@ class AuthWrapper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     //* 1. Initial State/Loading: Show Splash Screen
-    //* We assume the initial async operations (Firebase.initializeApp, dotenv.load, etc.) 
+    //* We assume the initial async operations (Firebase.initializeApp, dotenv.load, etc.)
     //* were handled in main, but the Splash Screen can still be used for initial loading effects.
-    
+
     return StreamBuilder<User?>(
       //* Listen for changes in the user's sign-in state
       stream: FirebaseAuth.instance.authStateChanges(),
@@ -313,7 +373,7 @@ class AuthWrapper extends StatelessWidget {
         //* 2. Waiting State: Firebase is initializing or determining the user state
         if (snapshot.connectionState == ConnectionState.waiting) {
           //* You can show a simple loading indicator or the SplashScreen here
-          return SplashScreen(); 
+          return SplashScreen();
         }
 
         return MainScreen();

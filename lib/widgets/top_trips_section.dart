@@ -17,7 +17,7 @@ class _TopTripsSectionState extends State<TopTripsSection> {
 
   Future<List<dynamic>> fetchTopTrips() async {
     final apiUrl = dotenv.env['API_BASE_URL'];
-    final url = Uri.parse("$apiUrl/trips/top-10?section=recommended");
+    final url = Uri.parse("$apiUrl/trips/top-10?maxQuota=5");
 
     final response = await http.get(url);
 

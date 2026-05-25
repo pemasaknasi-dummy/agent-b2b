@@ -3,6 +3,7 @@ import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/widgets/nav_bar_xicon.dart';
 import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:travel_buddies_apps/services/analytics_service.dart';
 
 class Documentation extends StatefulWidget {
   final int bookingId;
@@ -24,6 +25,7 @@ class _DocumentationState extends State<Documentation> {
   void initState() {
     super.initState();
     _fetchDocumentation();
+    AnalyticsService.logViewDocumentation();
   }
 
   Future<void> _fetchDocumentation() async {

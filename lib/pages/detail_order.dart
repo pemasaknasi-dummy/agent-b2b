@@ -19,6 +19,7 @@ class DetailOrder extends StatefulWidget {
   final Map<String, dynamic>? cachedPemesanData;
   final List<Map<String, dynamic>>? cachedParticipants;
   final int? cachedTotalOrder;
+  final bool isPrivateTrip;
 
   const DetailOrder({
     super.key,
@@ -27,6 +28,7 @@ class DetailOrder extends StatefulWidget {
     this.cachedPemesanData,
     this.cachedParticipants,
     this.cachedTotalOrder,
+    this.isPrivateTrip = false,
   });
 
   @override
@@ -66,6 +68,47 @@ class _DetailOrderState extends State<DetailOrder> {
   );
 
   int resolveUnitPrice(Trip trip, AvailableDate? date) {
+    if (widget.isPrivateTrip) {
+      if (date != null) {
+        for (var season in trip.seasonalPrices) {
+          if (season.startDate != null && season.endDate != null) {
+            DateTime start = DateTime.parse(season.startDate!.substring(0, 10));
+            DateTime end = DateTime.parse(season.endDate!.substring(0, 10));
+            start = DateTime(start.year, start.month, start.day);
+            end = DateTime(end.year, end.month, end.day);
+            DateTime compareDate = DateTime(
+              date.date.year,
+              date.date.month,
+              date.date.day,
+            );
+
+            if ((compareDate.isAfter(start) ||
+                    compareDate.isAtSameMomentAs(start)) &&
+                (compareDate.isBefore(end) ||
+                    compareDate.isAtSameMomentAs(end))) {
+              if (season.tiers.isNotEmpty) {
+                return season.tiers
+                    .firstWhere(
+                      (t) => t.pax == totalOrder,
+                      orElse: () => season.tiers.last,
+                    )
+                    .price;
+              }
+            }
+          }
+        }
+      }
+      if (trip.guaranteeTiers.isNotEmpty) {
+        return trip.guaranteeTiers
+            .firstWhere(
+              (t) => t.pax == totalOrder,
+              orElse: () => trip.guaranteeTiers.last,
+            )
+            .price;
+      }
+      return trip.privateTripPrice ?? trip.price;
+    }
+
     if (date != null && date.price != null && date.price! > 0) {
       return date.price!;
     }
@@ -110,11 +153,22 @@ class _DetailOrderState extends State<DetailOrder> {
     final body = <String, dynamic>{
       if (_userId != null) "userId": _userId,
       "tripId": widget.trip.id,
-      "tripDateId": widget.selectedDate!.id,
       "slots": totalOrder,
       "sourceId": 1,
       "participants": participantPayload,
     };
+
+    if (widget.isPrivateTrip) {
+      if (widget.selectedDate != null) {
+        final d = widget.selectedDate!.date;
+        body["date"] =
+            "${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}";
+      }
+    } else {
+      if (widget.selectedDate != null) {
+        body["tripDateId"] = widget.selectedDate!.id;
+      }
+    }
 
     final result = await ApiService.getSummaryPrice(body);
 
@@ -142,18 +196,25 @@ class _DetailOrderState extends State<DetailOrder> {
     });
 
     //* Restore cached data if available
-    if (widget.cachedPemesanData != null)
+    if (widget.cachedPemesanData != null) {
       pemesanData = widget.cachedPemesanData;
+    }
     if (widget.cachedParticipants != null) {
       participants = List<Map<String, dynamic>>.from(
         widget.cachedParticipants!,
       );
     }
     if (widget.cachedTotalOrder != null) totalOrder = widget.cachedTotalOrder!;
+    AnalyticsService.logViewDetailOrder(tripId: widget.trip.id);
 
+    //* Serialize auth + data init to eliminate the race condition where
+    //* _loadData's 1-second delay could expire before _loadUserId resolves,
+    //* causing the widget to become interactive while _userId is still null.
     _initializeScreen();
   }
 
+  /// Single async entry point that guarantees auth state is resolved
+  /// before data loading begins.
   Future<void> _initializeScreen() async {
     await _loadUserId(); //* Auth state is definitively known after this line
     await _loadData(); //* Data loading starts only after auth is resolved
@@ -1152,6 +1213,8 @@ class _DetailOrderState extends State<DetailOrder> {
                 paxText: "/Pax",
                 buttonText: "Selanjutnya",
                 onNext: () async {
+                  //* Mirror the exact same condition used by LoginPromptCard so that
+                  //* expired-token users are also blocked here (not just unauthenticated ones).
                   if (_userId == null || (token?.isEmpty ?? true)) {
                     await OrderCacheService.saveOrderData(
                       tripId: widget.trip.id,
@@ -1266,6 +1329,7 @@ class _DetailOrderState extends State<DetailOrder> {
                         pemesanData: pemesanData,
                         totalOrder: totalOrder,
                         totalTripPrice: displayTotal,
+                        isPrivateTrip: widget.isPrivateTrip,
                       ),
                     ),
                   );
@@ -1282,7 +1346,7 @@ class _DetailOrderState extends State<DetailOrder> {
         color: Colors.white,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.06),
+            color: Colors.black.withValues(alpha: 0.06),
             blurRadius: 10,
             offset: const Offset(0, -2),
           ),

@@ -21,17 +21,26 @@ import 'package:travel_buddies_apps/widgets/modals/calendar_modal.dart';
 import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
 import 'package:travel_buddies_apps/helpers/smart_link.dart';
 import 'package:travel_buddies_apps/services/analytics_service.dart';
+import 'package:travel_buddies_apps/widgets/guarantee_price_table.dart';
 
 class DetailTrip extends StatefulWidget {
   final int? tripId;
   final String? identifier;
   final String? date;
+  final bool isPrivateTrip;
+  final bool isAffiliate;
 
-  const DetailTrip({super.key, this.tripId, this.identifier, this.date})
-    : assert(
-        tripId != null || identifier != null,
-        'Either tripId or identifier must be provided',
-      );
+  const DetailTrip({
+    super.key,
+    this.tripId,
+    this.identifier,
+    this.date,
+    this.isPrivateTrip = false,
+    this.isAffiliate = false,
+  }) : assert(
+         tripId != null || identifier != null,
+         'Either tripId or identifier must be provided',
+       );
 
   @override
   State<DetailTrip> createState() => _DetailTripState();
@@ -80,7 +89,7 @@ class _DetailTripState extends State<DetailTrip> {
   int get displayTotal =>
       _summaryPriceData != null ? serverTotalAmount : calculatedPrice;
 
-  Future<void> _fetchSummaryPrice(int tripDateId) async {
+  Future<void> _fetchSummaryPrice(int? tripDateId, {DateTime? date}) async {
     if (tripId == null) return;
 
     setState(() {
@@ -90,10 +99,20 @@ class _DetailTripState extends State<DetailTrip> {
 
     final body = <String, dynamic>{
       if (_userId != null) "userId": _userId,
-      "tripId": tripId,
-      "tripDateId": tripDateId,
       "sourceId": 1,
+      "tripId": tripId,
     };
+
+    if (widget.isPrivateTrip) {
+      if (date != null) {
+        body["date"] =
+            "${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}";
+      }
+    } else {
+      if (tripDateId != null) {
+        body["tripDateId"] = tripDateId;
+      }
+    }
 
     final result = await ApiService.getSummaryPrice(body);
 
@@ -165,6 +184,26 @@ class _DetailTripState extends State<DetailTrip> {
     return null;
   }
 
+  SeasonalPrice? getActiveSeason(Trip trip, DateTime? date) {
+    if (date == null) return null;
+    for (var season in trip.seasonalPrices) {
+      if (season.startDate != null && season.endDate != null) {
+        DateTime start = DateTime.parse(season.startDate!.substring(0, 10));
+        DateTime end = DateTime.parse(season.endDate!.substring(0, 10));
+        start = DateTime(start.year, start.month, start.day);
+        end = DateTime(end.year, end.month, end.day);
+        DateTime compareDate = DateTime(date.year, date.month, date.day);
+
+        if ((compareDate.isAfter(start) ||
+                compareDate.isAtSameMomentAs(start)) &&
+            (compareDate.isBefore(end) || compareDate.isAtSameMomentAs(end))) {
+          return season;
+        }
+      }
+    }
+    return null;
+  }
+
   AvailableDate? selectedDate; //* store selected AvailableDate directly
 
   void _onDateSelected(AvailableDate date) {
@@ -174,7 +213,7 @@ class _DetailTripState extends State<DetailTrip> {
         _promosFuture = fetchApplicablePromos(tripId: tripId!, date: date.date);
       }
     });
-    _fetchSummaryPrice(date.id);
+    _fetchSummaryPrice(date.id, date: date.date);
     AnalyticsService.logClickPilihJadwal();
   }
 
@@ -245,7 +284,22 @@ class _DetailTripState extends State<DetailTrip> {
     return SmartLink.createShareableLink(deepLinkPath);
   }
 
-  Future<void> _shareTrip(Trip trip) async {
+  Future<void> _shareTrip(Trip trip, {bool forceDefault = false}) async {
+    //* If forceDefault is true, always use default share (e.g. from trip card on homepage)
+    if (forceDefault) {
+      final shareableLink = _createShareableLink(trip);
+      final shareText =
+          "Yuk cek trip ini dari Travel Buddies!\n${trip.title}\n\n$shareableLink";
+      final box = context.findRenderObject();
+      await Share.share(
+        shareText,
+        sharePositionOrigin:
+            (box as RenderBox).localToGlobal(Offset.zero) & box.size,
+      );
+      await _incrementShareCount(trip.id);
+      return;
+    }
+
     //* Check if user is an affiliate
     final prefs = await SharedPreferences.getInstance();
     final isAffiliate = prefs.getBool("isAffiliate") ?? false;
@@ -292,17 +346,24 @@ class _DetailTripState extends State<DetailTrip> {
       if (response.statusCode == 200 || response.statusCode == 201) {
         final data = jsonDecode(response.body);
 
-        final sharedLink =
+        final apiLink =
             data["sharedLink"]?.toString() ?? _createShareableLink(trip);
         final estimatedCommission =
             (data["estimatedCommission"] as num?)?.toInt() ?? 0;
         final tripTitle = data["tripTitle"]?.toString() ?? trip.title;
 
+        //* Transform the affiliate link to use production smart_link_redirect.html
+        //* so the deep link works properly. The staging domain (banana.travelbuddies.co.id)
+        //* redirects to travelbuddies:// without the path, breaking deep links.
+        //* We preserve the affiliate ref code (?r=...) for tracking.
+        final shareableLink = _transformAffiliateLink(apiLink);
+
         if (mounted) {
           _showAffiliateShareSheet(
             trip: trip,
             tripTitle: tripTitle,
-            shareableLink: sharedLink,
+            displayLink: apiLink,
+            shareableLink: shareableLink,
             estimatedCommission: estimatedCommission,
           );
         }
@@ -343,9 +404,47 @@ class _DetailTripState extends State<DetailTrip> {
     }
   }
 
+  //* Transform affiliate link from API (any domain) to production smart_link_redirect.html
+  //* format so deep links work. The affiliate ref code (?r=...) is preserved.
+  //*
+  //* Input:  https://banana.travelbuddies.co.id/trip/slug?r=refcode
+  //* Output: https://travelbuddies.co.id/smart_link_redirect.html?path=/trip/slug&r=refcode
+  String _transformAffiliateLink(String apiLink) {
+    try {
+      final uri = Uri.parse(apiLink);
+
+      //* Extract /trip/<slug> path
+      final path = uri.path; //* e.g. /trip/ngetrip-ke-dieng-bcd9
+
+      if (path.isEmpty || !path.contains('/trip/')) {
+        return apiLink; //* Can't transform, return original
+      }
+
+      //* Preserve affiliate ref code and any other query params
+      final queryParams = Map<String, String>.from(uri.queryParameters);
+
+      //* Build production smart_link_redirect URL
+      final transformedUri = Uri(
+        scheme: 'https',
+        host: 'travelbuddies.co.id',
+        path: '/smart_link_redirect.html',
+        queryParameters: {
+          'path': path,
+          ...queryParams,
+        },
+      );
+
+      return transformedUri.toString();
+    } catch (e) {
+      debugPrint("Error transforming affiliate link: $e");
+      return apiLink; //* Return original if transformation fails
+    }
+  }
+
   void _showAffiliateShareSheet({
     required Trip trip,
     required String tripTitle,
+    required String displayLink,
     required String shareableLink,
     required int estimatedCommission,
   }) {
@@ -428,7 +527,7 @@ class _DetailTripState extends State<DetailTrip> {
                   border: Border.all(color: Colors.grey.shade300),
                 ),
                 child: Text(
-                  shareableLink,
+                  displayLink,
                   style: const TextStyle(fontSize: 13, color: Colors.black87),
                 ),
               ),
@@ -507,7 +606,7 @@ class _DetailTripState extends State<DetailTrip> {
                     onTap: () async {
                       Navigator.pop(context);
                       await Clipboard.setData(
-                        ClipboardData(text: shareableLink),
+                        ClipboardData(text: displayLink),
                       );
                       _showMessage("Link berhasil disalin!", success: true);
                       await _incrementShareCount(trip.id);
@@ -626,14 +725,38 @@ class _DetailTripState extends State<DetailTrip> {
             }
           }
 
-          calculatedPrice =
-              (selectedDate?.price != null && selectedDate!.price! > 0)
-              ? selectedDate!.price!
-              : (trip.promoPrice != null &&
-                        trip.promoPrice! > 0 &&
-                        trip.promoPrice! < trip.price
-                    ? trip.promoPrice!
-                    : trip.price);
+          if (widget.isPrivateTrip) {
+            SeasonalPrice? activeSeason = getActiveSeason(
+              trip,
+              selectedDate?.date,
+            );
+            if (activeSeason != null && activeSeason.tiers.isNotEmpty) {
+              calculatedPrice = activeSeason.tiers
+                  .firstWhere(
+                    (t) => t.pax == 1,
+                    orElse: () => activeSeason.tiers.first,
+                  )
+                  .price;
+            } else if (trip.guaranteeTiers.isNotEmpty) {
+              calculatedPrice = trip.guaranteeTiers
+                  .firstWhere(
+                    (t) => t.pax == 1,
+                    orElse: () => trip.guaranteeTiers.first,
+                  )
+                  .price;
+            } else {
+              calculatedPrice = trip.privateTripPrice ?? trip.price;
+            }
+          } else {
+            calculatedPrice =
+                (selectedDate?.price != null && selectedDate!.price! > 0)
+                ? selectedDate!.price!
+                : (trip.promoPrice != null &&
+                          trip.promoPrice! > 0 &&
+                          trip.promoPrice! < trip.price
+                      ? trip.promoPrice!
+                      : trip.price);
+          }
 
           return Scaffold(
             extendBodyBehindAppBar: true,
@@ -675,7 +798,10 @@ class _DetailTripState extends State<DetailTrip> {
                         Icons.share_outlined,
                         color: Colors.black,
                       ),
-                      onPressed: () => _shareTrip(trip),
+                      onPressed: () => _shareTrip(
+                        trip,
+                        forceDefault: !widget.isAffiliate,
+                      ),
                     ),
                   ),
                 ),
@@ -731,7 +857,7 @@ class _DetailTripState extends State<DetailTrip> {
                                 begin: Alignment.topCenter,
                                 end: Alignment.bottomCenter,
                                 colors: [
-                                  Colors.black.withOpacity(0.4),
+                                  Colors.black.withValues(alpha: 0.4),
                                   Colors.transparent,
                                 ],
                               ),
@@ -758,7 +884,7 @@ class _DetailTripState extends State<DetailTrip> {
                                   decoration: BoxDecoration(
                                     color: _currentImageIndex == index
                                         ? Colors.white
-                                        : Colors.white.withOpacity(0.5),
+                                        : Colors.white.withValues(alpha: 0.5),
                                     shape: BoxShape.circle,
                                   ),
                                 ),
@@ -804,7 +930,7 @@ class _DetailTripState extends State<DetailTrip> {
                                 vertical: 8,
                               ),
                               decoration: BoxDecoration(
-                                color: Colors.black.withOpacity(0.6),
+                                color: Colors.black.withValues(alpha: 0.6),
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Row(
@@ -956,8 +1082,59 @@ class _DetailTripState extends State<DetailTrip> {
                   ],
 
                   const SizedBox(height: 16),
-
                   Divider(color: Colors.grey.shade200, thickness: 5, height: 1),
+                  const SizedBox(height: 16),
+
+                  //* Private Trip Pricing Tables
+                  if (widget.isPrivateTrip) ...[
+                    Builder(
+                      builder: (context) {
+                        SeasonalPrice? activeSeason = getActiveSeason(
+                          trip,
+                          selectedDate?.date,
+                        );
+
+                        if (activeSeason != null &&
+                            activeSeason.tiers.isNotEmpty) {
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 16),
+                            child: GuaranteePriceTable(
+                              tiers: activeSeason.tiers,
+                              isHighSeason: true,
+                              title: "Daftar Harga High Season",
+                              subtitle: activeSeason.label != null
+                                  ? "Harga khusus untuk periode ${activeSeason.label}."
+                                  : (activeSeason.startDate != null
+                                        ? "Harga khusus untuk keberangkatan periode high season."
+                                        : null),
+                            ),
+                          );
+                        } else if (trip.guaranteeTiers.isNotEmpty) {
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 16),
+                            child: GuaranteePriceTable(
+                              tiers: trip.guaranteeTiers,
+                              isHighSeason: false,
+                              title: "Daftar Harga Private Trip",
+                              subtitle:
+                                  "Makin rame makin murah! Harga akan otomatis menyesuaikan jumlah peserta saat Anda melakukan booking.",
+                            ),
+                          );
+                        }
+                        return const SizedBox();
+                      },
+                    ),
+
+                    if (trip.guaranteeTiers.isNotEmpty ||
+                        trip.seasonalPrices.isNotEmpty) ...[
+                      Divider(
+                        color: Colors.grey.shade200,
+                        thickness: 5,
+                        height: 1,
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+                  ],
 
                   //* Deskripsi
                   Container(
@@ -1076,8 +1253,8 @@ class _DetailTripState extends State<DetailTrip> {
                               );
                             }
 
-                            //* Get remaining and quota
-                            final remaining = selectedDate!.remaining;
+                            //* Get remaining and quota (nullable for Private Trip)
+                            final remaining = selectedDate!.remaining ?? 0;
 
                             //* Condition logic
                             String statusText;
@@ -1085,7 +1262,12 @@ class _DetailTripState extends State<DetailTrip> {
                             Color bgColor;
                             Color borderColor;
 
-                            if (remaining <= 0) {
+                            if (widget.isPrivateTrip) {
+                              statusText = "Tanggal Tersedia";
+                              textColor = Colors.black;
+                              bgColor = const Color(0xffE0F3FF);
+                              borderColor = Colors.blue.shade50;
+                            } else if (remaining <= 0) {
                               //* Red background when no quota
                               statusText = "Kuota Tidak Tersedia";
                               textColor = Colors.red;
@@ -1130,17 +1312,48 @@ class _DetailTripState extends State<DetailTrip> {
                           spacing: 5,
                           children: [
                             ...(() {
+                              if (widget.isPrivateTrip) {
+                                if (selectedDate != null) {
+                                  final formattedDate = formatTripDateRange(
+                                    selectedDate!.date,
+                                    trip.days,
+                                  );
+                                  return [
+                                    ChoiceChip(
+                                      label: Text(
+                                        formattedDate,
+                                        style: const TextStyle(
+                                          color: Colors.black,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 2,
+                                      ),
+                                      selected: true,
+                                      showCheckmark: false,
+                                      onSelected: (_) {},
+                                      backgroundColor: Colors.blue.shade50,
+                                      selectedColor: Colors.blue.shade50,
+                                    ),
+                                  ];
+                                }
+                                return <Widget>[];
+                              }
+
                               final now = DateTime.now();
                               final upcomingDates =
                                   trip.availableDates
                                       .where(
-                                        (d) => !d.date.isBefore(
-                                          DateTime(
-                                            now.year,
-                                            now.month,
-                                            now.day,
-                                          ),
-                                        ),
+                                        (d) =>
+                                            !d.isGuarantee &&
+                                            !d.date.isBefore(
+                                              DateTime(
+                                                now.year,
+                                                now.month,
+                                                now.day,
+                                              ),
+                                            ),
                                       )
                                       .toList()
                                     ..sort((a, b) => a.date.compareTo(b.date));
@@ -1163,7 +1376,7 @@ class _DetailTripState extends State<DetailTrip> {
 
                               return visibleDates.map((date) {
                                 final parsedDate = date.date;
-                                final remaining = date.remaining;
+                                final remaining = date.remaining ?? 0;
                                 final isAvailable = remaining > 0;
                                 final formattedDate = formatTripDateRange(
                                   parsedDate,
@@ -1204,6 +1417,7 @@ class _DetailTripState extends State<DetailTrip> {
                                 final picked = await openCalendarModal(
                                   context,
                                   trip,
+                                  isPrivateTrip: widget.isPrivateTrip,
                                 );
 
                                 if (picked != null) {
@@ -1578,7 +1792,9 @@ class _DetailTripState extends State<DetailTrip> {
                     paxText: "/Pax",
                     buttonText: "Selanjutnya",
                     onNext:
-                        (selectedDate != null && selectedDate!.remaining > 0)
+                        (selectedDate != null &&
+                            (widget.isPrivateTrip ||
+                                (selectedDate!.remaining ?? 0) > 0))
                         ? () async {
                             final result =
                                 await Navigator.push<Map<String, dynamic>>(
@@ -1590,6 +1806,7 @@ class _DetailTripState extends State<DetailTrip> {
                                       cachedPemesanData: _cachedPemesanData,
                                       cachedParticipants: _cachedParticipants,
                                       cachedTotalOrder: _cachedTotalOrder,
+                                      isPrivateTrip: widget.isPrivateTrip,
                                     ),
                                   ),
                                 );
@@ -1629,7 +1846,7 @@ class _DetailTripState extends State<DetailTrip> {
         color: Colors.white,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.06),
+            color: Colors.black.withValues(alpha: 0.06),
             blurRadius: 10,
             offset: const Offset(0, -2),
           ),

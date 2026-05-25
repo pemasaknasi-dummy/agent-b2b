@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
+import 'package:travel_buddies_apps/services/analytics_service.dart';
 
 class EditProfile extends StatefulWidget {
   const EditProfile({super.key});
@@ -36,6 +37,7 @@ class _EditProfileState extends State<EditProfile> {
   void initState() {
     super.initState();
     _fetchProfile();
+    AnalyticsService.logViewEditProfile();
   }
 
   @override

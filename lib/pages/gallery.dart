@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:travel_buddies_apps/services/analytics_service.dart';
 
 class Gallery extends StatefulWidget {
   final List<String> images;
@@ -25,6 +26,7 @@ class _GalleryState extends State<Gallery> {
     super.initState();
     currentIndex = widget.initialIndex;
     _pageController = PageController(initialPage: currentIndex);
+    AnalyticsService.logViewGallery();
   }
 
   @override

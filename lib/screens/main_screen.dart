@@ -34,12 +34,7 @@ class _MainScreenState extends State<MainScreen> {
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _analytics.logScreenView(
-        screenName: [
-          'Home',
-          'Trips',
-          'Promo',
-          'Profile',
-        ][_currentIndex],
+        screenName: ['Home', 'Trips', 'Promo', 'Profile'][_currentIndex],
       );
     });
   }
@@ -50,12 +45,7 @@ class _MainScreenState extends State<MainScreen> {
     });
 
     _analytics.logScreenView(
-      screenName: [
-        'Home',
-        'Trips',
-        'Promo',
-        'Profile',
-      ][index],
+      screenName: ['Home', 'Trips', 'Promo', 'Profile'][index],
     );
   }
 

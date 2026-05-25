@@ -54,9 +54,11 @@ class _OrderSummaryState extends State<OrderSummary> {
 
   bool _showError = false;
   bool _isLoading = true;
-  int? _userId;
   bool _isLoadingSummaryPrice = false;
 
+  String? _affiliateLinkSlug;
+
+  int? _userId;
   int _addOnTotal = 0;
   int totalOrder = 4;
   int? _selectedPromoId;
@@ -206,6 +208,7 @@ class _OrderSummaryState extends State<OrderSummary> {
   Future<void> _loadUserId() async {
     final prefs = await SharedPreferences.getInstance();
     final userId = prefs.getInt("userId");
+    final affiliateLinkSlug = prefs.getString("affiliateLinkSlug");
 
     if (userId == null) {
       debugPrint("No userId found in SharedPreferences!");
@@ -215,6 +218,7 @@ class _OrderSummaryState extends State<OrderSummary> {
 
     setState(() {
       _userId = userId;
+      _affiliateLinkSlug = affiliateLinkSlug;
     });
   }
 
@@ -424,6 +428,8 @@ class _OrderSummaryState extends State<OrderSummary> {
         "meetingPoint": meetingPointIds,
         "additional_order": addOns,
         "paymentMethod": selectedPayment?["id"],
+        if (_affiliateLinkSlug != null && _affiliateLinkSlug!.isNotEmpty)
+          "affiliateLinkSlug": _affiliateLinkSlug,
       };
 
       if (widget.isPrivateTrip) {

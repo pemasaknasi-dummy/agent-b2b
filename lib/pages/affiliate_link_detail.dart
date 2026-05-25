@@ -44,9 +44,9 @@ class _AffiliateLinkDetailState extends State<AffiliateLinkDetail>
     final baseUrl = dotenv.env['API_BASE_URL'] ?? '';
     final isProduction = !baseUrl.contains('banana');
     final domain = isProduction
-        ? 'https://travelbuddies.co.id'
-        : 'https://banana.travelbuddies.co.id';
-    return '$domain/smart_link_redirect.html?path=/trip/$tripSlug&r=$slug';
+        ? 'https://tb.travelbuddies.co.id'
+        : 'https://banana-tb.travelbuddies.co.id';
+    return '$domain/trip/$tripSlug?r=$slug';
   }
 
   //* Fetch link detail from API
@@ -75,7 +75,7 @@ class _AffiliateLinkDetailState extends State<AffiliateLinkDetail>
             _nonMatchingBookings = _bookings
                 .where((b) => b['tripId']?.toString() != linkTripId)
                 .toList();
-            
+
             debugPrint("Link Trip ID: $linkTripId");
             debugPrint("Total Bookings: ${_bookings.length}");
             debugPrint("Matching: ${_matchingBookings.length}");

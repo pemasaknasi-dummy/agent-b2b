@@ -23,6 +23,7 @@ class _AffiliateHomeState extends State<AffiliateHome>
     with SingleTickerProviderStateMixin {
   bool _isRegistered = false;
   bool _isLoading = true;
+  bool _isLoadingCommission = false;
   late AnimationController _fadeController;
   late Animation<double> _fadeAnimation;
 
@@ -72,19 +73,26 @@ class _AffiliateHomeState extends State<AffiliateHome>
             _globalPerformance = data["globalPerformance"] ?? {};
             _linkPerformance = data["linkPerformance"] ?? [];
             _isLoading = false;
+            _isLoadingCommission = false;
           });
           _fadeController.forward();
         }
       } else {
         if (mounted) {
-          setState(() => _isLoading = false);
+          setState(() {
+            _isLoading = false;
+            _isLoadingCommission = false;
+          });
           _fadeController.forward();
         }
       }
     } catch (e) {
       debugPrint("Error fetching affiliate dashboard: $e");
       if (mounted) {
-        setState(() => _isLoading = false);
+        setState(() {
+          _isLoading = false;
+          _isLoadingCommission = false;
+        });
         _fadeController.forward();
       }
     }
@@ -302,7 +310,7 @@ class _AffiliateHomeState extends State<AffiliateHome>
               Container(
                 margin: EdgeInsets.symmetric(horizontal: 16),
                 child: const Text(
-                  "Performa Link Affiliasimu",
+                  "Performa Link Afiliasimu",
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
               ),
@@ -324,14 +332,20 @@ class _AffiliateHomeState extends State<AffiliateHome>
                   child: SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
-                      onPressed: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => AffiliateLinkList(
-                            linkPerformance: _linkPerformance,
-                          ),
-                        ),
-                      ),
+                      onPressed: () =>
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => AffiliateLinkList(
+                                linkPerformance: _linkPerformance,
+                              ),
+                            ),
+                          ).then((_) {
+                            if (mounted) {
+                              setState(() => _isLoadingCommission = true);
+                              _fetchDashboard();
+                            }
+                          }),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF0088FF),
                         padding: const EdgeInsets.symmetric(vertical: 14),
@@ -397,14 +411,25 @@ class _AffiliateHomeState extends State<AffiliateHome>
                   ),
                 ),
                 const SizedBox(height: 4),
-                Text(
-                  Formatter.formatPriceWithDecimal(total),
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
+                _isLoadingCommission
+                    ? const SizedBox(
+                        height: 28,
+                        width: 28,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            Colors.white,
+                          ),
+                        ),
+                      )
+                    : Text(
+                        Formatter.formatPriceWithDecimal(total),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                 const SizedBox(height: 6),
                 Container(
                   padding: const EdgeInsets.symmetric(vertical: 3),
@@ -424,13 +449,24 @@ class _AffiliateHomeState extends State<AffiliateHome>
                           color: Colors.white24,
                           borderRadius: BorderRadius.circular(20),
                         ),
-                        child: Text(
-                          Formatter.formatPriceWithDecimal(pending),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 12,
-                          ),
-                        ),
+                        child: _isLoadingCommission
+                            ? const SizedBox(
+                                height: 14,
+                                width: 14,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 1.5,
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    Colors.white,
+                                  ),
+                                ),
+                              )
+                            : Text(
+                                Formatter.formatPriceWithDecimal(pending),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12,
+                                ),
+                              ),
                       ),
                     ],
                   ),
@@ -441,12 +477,18 @@ class _AffiliateHomeState extends State<AffiliateHome>
           Column(
             children: [
               GestureDetector(
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const AffiliateCommission(),
-                  ),
-                ),
+                onTap: () =>
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const AffiliateCommission(),
+                      ),
+                    ).then((_) {
+                      if (mounted) {
+                        setState(() => _isLoadingCommission = true);
+                        _fetchDashboard();
+                      }
+                    }),
                 child: Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
@@ -689,10 +731,18 @@ class _AffiliateHomeState extends State<AffiliateHome>
     final bought = item['bought'] ?? item['purchases'] ?? 0;
 
     return GestureDetector(
-      onTap: () => Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => AffiliateLinkDetail(linkData: item)),
-      ),
+      onTap: () =>
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => AffiliateLinkDetail(linkData: item),
+            ),
+          ).then((_) {
+            if (mounted) {
+              setState(() => _isLoadingCommission = true);
+              _fetchDashboard();
+            }
+          }),
       child: Container(
         margin: const EdgeInsets.only(bottom: 10, left: 16, right: 16),
         padding: const EdgeInsets.all(14),

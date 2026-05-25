@@ -429,13 +429,24 @@ class _AffiliateCommissionPageState extends State<AffiliateCommission> {
                           color: Colors.white24,
                           borderRadius: BorderRadius.circular(20),
                         ),
-                        child: Text(
-                          Formatter.formatPriceWithDecimal(pending),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 12,
-                          ),
-                        ),
+                        child: _isLoadingCommission
+                            ? const SizedBox(
+                                height: 14,
+                                width: 14,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 1.5,
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    Colors.white,
+                                  ),
+                                ),
+                              )
+                            : Text(
+                                Formatter.formatPriceWithDecimal(pending),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12,
+                                ),
+                              ),
                       ),
                     ],
                   ),

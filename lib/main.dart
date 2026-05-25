@@ -22,6 +22,7 @@ import 'package:travel_buddies_apps/screens/main_screen.dart';
 import 'package:travel_buddies_apps/screens/splash_screen.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/services/notification_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:travel_buddies_apps/services/analytics_service.dart';
 
@@ -195,7 +196,7 @@ void _processDeepLink(Uri link) {
       debugPrint("Smart link detected, extracting path: $pathParam");
       final innerUri = Uri.parse(
         'travelbuddies://${pathParam.replaceFirst('/', '')}',
-      );
+      ).replace(queryParameters: link.queryParameters);
       return _processDeepLink(innerUri);
     }
     debugPrint("Smart link detected but no valid path parameter found");
@@ -241,6 +242,14 @@ void _processDeepLink(Uri link) {
   if (tripIdentifier == null || tripIdentifier.isEmpty) {
     debugPrint("Could not extract trip identifier from link: $link");
     return;
+  }
+
+  //* Extract and save affiliate link slug if present
+  final affiliateLinkSlug = link.queryParameters['r'];
+  if (affiliateLinkSlug != null && affiliateLinkSlug.isNotEmpty) {
+    SharedPreferences.getInstance().then((prefs) {
+      prefs.setString('affiliateLinkSlug', affiliateLinkSlug);
+    });
   }
 
   _openTripFromIdentifier(tripIdentifier);

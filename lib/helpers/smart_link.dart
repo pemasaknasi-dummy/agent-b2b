@@ -26,7 +26,7 @@ class SmartLink {
     //* This works both when:
     //*   1. App receives the HTTPS URL directly (Universal Link) → extracts path param
     //*   2. Browser opens the page → smart_link_redirect.html JS opens travelbuddies://trip/<slug>
-    return "$deepLinkStagingDomain/smart_link_redirect.html?path=$path";
+    return "$deepLinkDomain/smart_link_redirect.html?path=$path";
   }
 
   static String createCustomSchemeLink(String path) {

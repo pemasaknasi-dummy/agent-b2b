@@ -606,7 +606,7 @@ class _DetailTripState extends State<DetailTrip> {
                     onTap: () async {
                       Navigator.pop(context);
                       await Clipboard.setData(
-                        ClipboardData(text: shareableLink),
+                        ClipboardData(text: displayLink),
                       );
                       _showMessage("Link berhasil disalin!", success: true);
                       await _incrementShareCount(trip.id);

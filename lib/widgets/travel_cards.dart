@@ -12,6 +12,7 @@ class TravelCards extends StatefulWidget {
   final String? filterSection;
   final Gradient? backgroundGradient;
   final Color textColor;
+  final bool isAffiliate;
 
   const TravelCards({
     super.key,
@@ -19,6 +20,7 @@ class TravelCards extends StatefulWidget {
     required this.filterSection,
     this.backgroundGradient,
     this.textColor = Colors.black,
+    this.isAffiliate = false,
   });
 
   @override
@@ -129,7 +131,10 @@ class _TravelCardsState extends State<TravelCards> {
                 itemCount: filteredTrips.length,
                 itemBuilder: (context, index) {
                   final trip = filteredTrips[index];
-                  return TripCard(trip: trip);
+                  return TripCard(
+                    trip: trip,
+                    isAffiliate: widget.isAffiliate,
+                  );
                 },
               );
             },

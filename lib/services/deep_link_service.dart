@@ -9,10 +9,10 @@ class DeepLinkService {
 
   final _appLinks = AppLinks();
   BuildContext? _context;
-  
+
   void initialize(BuildContext context) {
     _context = context;
-    
+
     //* Handle initial deep link (when app is opened from closed state)
     _appLinks.getInitialLink().then((uri) {
       if (uri != null) {
@@ -22,51 +22,86 @@ class DeepLinkService {
     });
 
     //* Handle deep links while app is running
-    _appLinks.uriLinkStream.listen((uri) {
-      debugPrint("Deep link received: $uri");
-      _handleDeepLink(uri);
-    }, onError: (err) {
-      debugPrint("Deep link error: $err");
-    });
+    _appLinks.uriLinkStream.listen(
+      (uri) {
+        debugPrint("Deep link received: $uri");
+        _handleDeepLink(uri);
+      },
+      onError: (err) {
+        debugPrint("Deep link error: $err");
+      },
+    );
   }
 
   void _handleDeepLink(Uri uri) {
     if (_context == null || !_context!.mounted) return;
-    
+
     debugPrint("Handling deep link: ${uri.toString()}");
-    debugPrint("Path: ${uri.path}");
-    debugPrint("Host: ${uri.host}");
+    debugPrint(
+      "  scheme: ${uri.scheme}, host: ${uri.host}, path: ${uri.path}, pathSegments: ${uri.pathSegments}",
+    );
 
     //* Handle smart_link_redirect.html format:
     //* https://travelbuddies.co.id/smart_link_redirect.html?path=/trip/<id>
     if (uri.path.contains('smart_link_redirect.html')) {
       final pathParam = uri.queryParameters['path'];
-      if (pathParam != null) {
+      if (pathParam != null && pathParam.isNotEmpty && pathParam != '/') {
         debugPrint("Smart link detected, extracting path: $pathParam");
-        final innerUri = Uri.parse('travelbuddies://${pathParam.replaceFirst('/', '')}');
+        final innerUri = Uri.parse(
+          'travelbuddies://${pathParam.replaceFirst('/', '')}',
+        );
         return _handleDeepLink(innerUri);
       }
-      debugPrint("Smart link detected but no path parameter found");
+      debugPrint("Smart link detected but no valid path parameter found");
       return;
     }
-    
-    final path = uri.path;
 
-    //* Parse trip identifier (id or slug) from path
-    if (path.startsWith('/trip/') || (uri.host == 'trip' && path.startsWith('/'))) {
-      final tripIdentifier = path.replaceFirst('/trip/', '').replaceFirst('/', '');
+    String? tripIdentifier;
 
-      if (tripIdentifier.isNotEmpty) {
-        //* Navigate to trip detail page — pass identifier directly
-        //* The backend API resolves both slugs and numeric IDs
-        Navigator.of(_context!).push(
-          MaterialPageRoute(
-            builder: (context) => DetailTrip(identifier: tripIdentifier),
-          ),
-        );
-      } else {
-        debugPrint("Empty trip identifier from path: $path");
+    //* Handle custom scheme: travelbuddies://trip/<id-or-slug>
+    if (uri.scheme == "travelbuddies") {
+      if (uri.host == "trip") {
+        //* travelbuddies://trip/slug → host="trip", pathSegments=["slug"]
+        if (uri.pathSegments.isNotEmpty) {
+          tripIdentifier = uri.pathSegments.first;
+        } else if (uri.path.isNotEmpty) {
+          tripIdentifier = uri.path
+              .replaceFirst('/trip/', '')
+              .replaceFirst('/', '');
+        }
+      } else if (uri.host.isEmpty && uri.path.contains('/trip/')) {
+        //* travelbuddies:///trip/slug → host="", path="/trip/slug"
+        final segments = uri.pathSegments;
+        final tripIdx = segments.indexOf('trip');
+        if (tripIdx != -1 && tripIdx + 1 < segments.length) {
+          tripIdentifier = segments[tripIdx + 1];
+        }
+      } else if (uri.host.isNotEmpty && uri.host != "trip") {
+        final combined = '${uri.host}${uri.path}';
+        if (combined.startsWith('trip/')) {
+          tripIdentifier = combined.replaceFirst('trip/', '');
+        }
       }
     }
+    //* Handle HTTPS Universal Links (production + staging)
+    //* https://travelbuddies.co.id/trip/<id-or-slug>
+    //* https://banana.travelbuddies.co.id/trip/<id-or-slug>
+    else if (uri.scheme == "https" &&
+        uri.host.contains("travelbuddies.co.id")) {
+      if (uri.pathSegments.length >= 2 && uri.pathSegments[0] == "trip") {
+        tripIdentifier = uri.pathSegments[1];
+      }
+    }
+
+    if (tripIdentifier == null || tripIdentifier.isEmpty) {
+      debugPrint("Could not extract trip identifier from deep link: $uri");
+      return;
+    }
+
+    debugPrint("Navigating to trip: $tripIdentifier");
+    final id = tripIdentifier;
+    Navigator.of(
+      _context!,
+    ).push(MaterialPageRoute(builder: (context) => DetailTrip(identifier: id)));
   }
 }

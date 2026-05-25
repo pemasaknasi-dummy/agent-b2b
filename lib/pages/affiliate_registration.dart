@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:travel_buddies_apps/pages/affiliate_home.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
+import 'package:travel_buddies_apps/services/analytics_service.dart';
 
 class AffiliateRegistration extends StatefulWidget {
   const AffiliateRegistration({super.key});
@@ -76,6 +77,12 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
       _selectedSocialMedia != null &&
       _selectedNiche != null &&
       _agreedToTerms;
+
+  @override
+  void initState() {
+    super.initState();
+    AnalyticsService.logViewAffiliateRegistration();
+  }
 
   @override
   void dispose() {

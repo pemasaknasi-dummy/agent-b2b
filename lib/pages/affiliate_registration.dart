@@ -28,6 +28,7 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
   final TextEditingController _avgViewController = TextEditingController();
   final TextEditingController _avgEngagementController =
       TextEditingController();
+  final TextEditingController _referralCodeController = TextEditingController();
 
   String? _selectedSocialMedia;
   String? _selectedNiche;
@@ -92,7 +93,134 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
     super.dispose();
   }
 
-  Future<void> onSubmit() async {
+  void _showCheckReferralModal() {
+    final code = _referralCodeController.text.trim();
+    if (code.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("Silakan masukkan kode referral terlebih dahulu"),
+          backgroundColor: Colors.red,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
+    //* If code contains lowercase, skip API and show invalid directly
+    final isLowercase = code != code.toUpperCase();
+    final verificationFuture = isLowercase
+        ? Future.value(<String, dynamic>{
+            'statusCode': 400,
+            'message': 'Pastikan kode referral yang Anda masukkan sudah benar.',
+          })
+        : ApiService.verifyReferralCode(code);
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) {
+        return FutureBuilder<Map<String, dynamic>>(
+          future: verificationFuture,
+          builder: (context, snapshot) {
+            final isLoading =
+                snapshot.connectionState == ConnectionState.waiting;
+            bool isValid = false;
+            String message =
+                "Pastikan kode referral yang Anda masukkan sudah benar.";
+
+            if (!isLoading && snapshot.hasData) {
+              final response = snapshot.data!;
+              isValid =
+                  response['statusCode'] == 200 ||
+                  response['statusCode'] == 201;
+              if (response['message'] != null) {
+                message = response['message'];
+              } else if (isValid) {
+                message = "Kode referral '$code' dapat digunakan.";
+              }
+            }
+
+            return Dialog(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(24.0),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (isLoading) ...[
+                      const CircularProgressIndicator(
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          Color(0xFF0084FF),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      const Text(
+                        "Mengecek kode referral...",
+                        style: TextStyle(fontSize: 15, color: Colors.black87),
+                      ),
+                    ] else ...[
+                      Icon(
+                        isValid ? Icons.check_circle : Icons.error,
+                        color: isValid ? Colors.green : Colors.red,
+                        size: 64,
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        isValid
+                            ? "Kode Referral Valid!"
+                            : "Kode Referral Tidak Ditemukan",
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        message,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          color: Colors.black54,
+                          height: 1.5,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 24),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: () => Navigator.pop(context),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF0084FF),
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          child: const Text(
+                            "Tutup",
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Future<void> _submitRegistration() async {
     if (!_isFormValid) return;
 
     setState(() => _isLoading = true);
@@ -111,6 +239,7 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
           "niche": _selectedNiche,
           "rangeViews": int.parse(_avgViewController.text.trim()),
           "rangeEngagement": _avgEngagementController.text.trim(),
+          "referredByCode": _referralCodeController.text.trim(),
         },
       );
 
@@ -356,6 +485,46 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
                       hint: "Masukkan Rata-Rata Engagement",
                       onChanged: (_) => setState(() {}),
                     ),
+                    const SizedBox(height: 18),
+
+                    //* Referral code
+                    _buildFieldLabel(
+                      "Masukan kode referral (Opsional)",
+                      required: false,
+                    ),
+                    const SizedBox(height: 6),
+                    _buildTextField(
+                      controller: _referralCodeController,
+                      hint: "Masukan kode referral disini",
+                      onChanged: (_) => setState(() {}),
+                    ),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton(
+                        onPressed: () {
+                          _showCheckReferralModal();
+                        },
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          side: const BorderSide(
+                            color: Color(0xFF0084FF),
+                            width: 1.5,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        child: const Text(
+                          "Cek Kode",
+                          style: TextStyle(
+                            color: Color(0xFF0084FF),
+                            fontSize: 15,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ),
                     const SizedBox(height: 22),
 
                     //* Terms checkbox
@@ -409,7 +578,7 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
                       width: double.infinity,
                       height: 45,
                       child: ElevatedButton(
-                        onPressed: _isFormValid ? onSubmit : null,
+                        onPressed: _isFormValid ? _submitRegistration : null,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF0096F3),
                           disabledBackgroundColor: Colors.grey.shade300,
@@ -485,14 +654,27 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
   }
 
   Widget _buildFieldLabel(String label, {bool required = false}) {
+    final hasOptional = label.endsWith("(Opsional)");
+    final mainLabel = hasOptional ? label.replaceAll(" (Opsional)", "") : label;
+
     return Row(
       children: [
         Text(
-          label,
+          mainLabel,
           style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
         ),
         if (required) ...[
           const Text("*", style: TextStyle(color: Colors.red, fontSize: 14)),
+        ],
+        if (hasOptional) ...[
+          const Text(
+            " (Opsional)",
+            style: TextStyle(
+              fontSize: 12,
+              fontStyle: FontStyle.italic,
+              color: Colors.black87,
+            ),
+          ),
         ],
       ],
     );

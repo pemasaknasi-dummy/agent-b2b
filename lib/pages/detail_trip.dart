@@ -284,22 +284,7 @@ class _DetailTripState extends State<DetailTrip> {
     return SmartLink.createShareableLink(deepLinkPath);
   }
 
-  Future<void> _shareTrip(Trip trip, {bool forceDefault = false}) async {
-    //* If forceDefault is true, always use default share (e.g. from trip card on homepage)
-    if (forceDefault) {
-      final shareableLink = _createShareableLink(trip);
-      final shareText =
-          "Yuk cek trip ini dari Travel Buddies!\n${trip.title}\n\n$shareableLink";
-      final box = context.findRenderObject();
-      await Share.share(
-        shareText,
-        sharePositionOrigin:
-            (box as RenderBox).localToGlobal(Offset.zero) & box.size,
-      );
-      await _incrementShareCount(trip.id);
-      return;
-    }
-
+  Future<void> _shareTrip(Trip trip) async {
     //* Check if user is an affiliate
     final prefs = await SharedPreferences.getInstance();
     final isAffiliate = prefs.getBool("isAffiliate") ?? false;
@@ -404,11 +389,6 @@ class _DetailTripState extends State<DetailTrip> {
     }
   }
 
-  //* Transform affiliate link from API (any domain) to production smart_link_redirect.html
-  //* format so deep links work. The affiliate ref code (?r=...) is preserved.
-  //*
-  //* Input:  https://banana.travelbuddies.co.id/trip/slug?r=refcode
-  //* Output: https://travelbuddies.co.id/smart_link_redirect.html?path=/trip/slug&r=refcode
   String _transformAffiliateLink(String apiLink) {
     try {
       final uri = Uri.parse(apiLink);
@@ -423,15 +403,14 @@ class _DetailTripState extends State<DetailTrip> {
       //* Preserve affiliate ref code and any other query params
       final queryParams = Map<String, String>.from(uri.queryParameters);
 
-      //* Build production smart_link_redirect URL
+      final host = Uri.parse(SmartLink.currentDomain).host;
+
+      //* Build direct URL
       final transformedUri = Uri(
         scheme: 'https',
-        host: 'travelbuddies.co.id',
-        path: '/smart_link_redirect.html',
-        queryParameters: {
-          'path': path,
-          ...queryParams,
-        },
+        host: host,
+        path: path,
+        queryParameters: queryParams.isNotEmpty ? queryParams : null,
       );
 
       return transformedUri.toString();
@@ -538,17 +517,34 @@ class _DetailTripState extends State<DetailTrip> {
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
                   _buildShareButton(
-                    icon: "assets/icons/icon_whatsapp.webp",
+                    icon: null,
+                    iconWidget: Image.asset(
+                      "assets/icons/icon_whatsapp.webp",
+                      width: 32,
+                      height: 32,
+                    ),
                     label: "Whatsapp",
                     onTap: () async {
                       Navigator.pop(context);
-                      final url =
-                          "https://wa.me/?text=${Uri.encodeComponent(shareText)}";
-                      if (await canLaunchUrl(Uri.parse(url))) {
-                        await launchUrl(
-                          Uri.parse(url),
-                          mode: LaunchMode.externalApplication,
-                        );
+                      final text = Uri.encodeComponent(shareText);
+                      final whatsappUri = Uri.parse(
+                        "whatsapp://send?text=$text",
+                      );
+                      final webUri = Uri.parse(
+                        "https://api.whatsapp.com/send?text=$text",
+                      );
+
+                      try {
+                        if (await canLaunchUrl(whatsappUri)) {
+                          await launchUrl(whatsappUri);
+                        } else {
+                          await launchUrl(
+                            webUri,
+                            mode: LaunchMode.externalApplication,
+                          );
+                        }
+                      } catch (e) {
+                        debugPrint("Error launching WhatsApp: $e");
                       }
                       await _incrementShareCount(trip.id);
                     },
@@ -557,7 +553,7 @@ class _DetailTripState extends State<DetailTrip> {
                     icon: null,
                     iconWidget: const Icon(
                       Icons.facebook,
-                      size: 26,
+                      size: 24,
                       color: Color(0xFF1877F2),
                     ),
                     label: "Facebook",
@@ -576,10 +572,10 @@ class _DetailTripState extends State<DetailTrip> {
                   ),
                   _buildShareButton(
                     icon: null,
-                    iconWidget: const Icon(
-                      Icons.close,
-                      size: 24,
-                      color: Colors.black87,
+                    iconWidget: Image.asset(
+                      "assets/icons/icon_x.webp",
+                      width: 18,
+                      height: 18,
                     ),
                     label: "X",
                     onTap: () async {
@@ -605,9 +601,7 @@ class _DetailTripState extends State<DetailTrip> {
                     label: "Salin Tautan",
                     onTap: () async {
                       Navigator.pop(context);
-                      await Clipboard.setData(
-                        ClipboardData(text: displayLink),
-                      );
+                      await Clipboard.setData(ClipboardData(text: displayLink));
                       _showMessage("Link berhasil disalin!", success: true);
                       await _incrementShareCount(trip.id);
                     },
@@ -798,10 +792,7 @@ class _DetailTripState extends State<DetailTrip> {
                         Icons.share_outlined,
                         color: Colors.black,
                       ),
-                      onPressed: () => _shareTrip(
-                        trip,
-                        forceDefault: !widget.isAffiliate,
-                      ),
+                      onPressed: () => _shareTrip(trip),
                     ),
                   ),
                 ),

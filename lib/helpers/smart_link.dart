@@ -1,5 +1,5 @@
-/// Helper class to create smart links that open the app if installed,
-/// otherwise redirect to Google Play Store or App Store
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+
 class SmartLink {
   //* App package identifiers
   static const String androidPackageName = "id.travelbuddies.app";
@@ -13,20 +13,26 @@ class SmartLink {
       "https://apps.apple.com/id/app/travel-buddies/id$iosAppStoreId";
 
   //* Base domain for deep links
-  static const String deepLinkDomain = "https://travelbuddies.co.id";
+  static const String deepLinkDomain = "https://tb-travelbuddies.co.id";
   static const String deepLinkStagingDomain =
-      "https://banana.travelbuddies.co.id";
+      "https://banana-tb.travelbuddies.co.id";
 
   //* Custom URL scheme
   static const String customScheme = "travelbuddies";
 
+  static String get currentDomain {
+    final baseUrl = dotenv.env['API_BASE_URL'] ?? '';
+    if (baseUrl.contains('staging') ||
+        baseUrl.contains('banana') ||
+        baseUrl.contains('localhost') ||
+        baseUrl.contains('10.0.2.2')) {
+      return deepLinkStagingDomain;
+    }
+    return deepLinkDomain;
+  }
+
   static String createShareableLink(String path) {
-    //* Use smart_link_redirect.html format so the website correctly reads
-    //* the ?path= parameter and redirects to travelbuddies://trip/<slug>
-    //* This works both when:
-    //*   1. App receives the HTTPS URL directly (Universal Link) → extracts path param
-    //*   2. Browser opens the page → smart_link_redirect.html JS opens travelbuddies://trip/<slug>
-    return "$deepLinkDomain/smart_link_redirect.html?path=$path";
+    return "$currentDomain$path";
   }
 
   static String createCustomSchemeLink(String path) {

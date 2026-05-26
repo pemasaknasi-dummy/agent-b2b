@@ -733,4 +733,22 @@ class ApiService {
       return {"error": "Respon server tidak valid"};
     }
   }
+
+  //* Verify Affiliate Referral Code
+  static Future<Map<String, dynamic>> verifyReferralCode(String code) async {
+    try {
+      final response = await get('/affiliate/verify-referral/$code');
+
+      final data = jsonDecode(response.body);
+      data['statusCode'] = response.statusCode;
+      return data;
+    } catch (e) {
+      debugPrint("Error verifying referral code: $e");
+      return {
+        "success": false,
+        "message": "Terjadi kesalahan koneksi",
+        "statusCode": 500,
+      };
+    }
+  }
 }

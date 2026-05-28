@@ -7,7 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/helpers/formatter.dart';
 
-class AddParticipantPrivate extends StatefulWidget {
+class PrivateAddParticipant extends StatefulWidget {
   final int bookingId;
   final List<Map<String, dynamic>> meetingPoints;
   final String? tripImage;
@@ -16,7 +16,7 @@ class AddParticipantPrivate extends StatefulWidget {
   final String? tripSubtitle;
   final int pricePerPax;
 
-  const AddParticipantPrivate({
+  const PrivateAddParticipant({
     super.key,
     required this.bookingId,
     required this.meetingPoints,
@@ -28,10 +28,10 @@ class AddParticipantPrivate extends StatefulWidget {
   });
 
   @override
-  State<AddParticipantPrivate> createState() => _AddParticipantPrivateState();
+  State<PrivateAddParticipant> createState() => _PrivateAddParticipantState();
 }
 
-class _AddParticipantPrivateState extends State<AddParticipantPrivate> {
+class _PrivateAddParticipantState extends State<PrivateAddParticipant> {
   int _count = 1;
   // null = belum diisi, Map = sudah diisi
   late List<Map<String, dynamic>?> _participants;

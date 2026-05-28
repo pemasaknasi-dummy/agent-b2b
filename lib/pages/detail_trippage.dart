@@ -11,7 +11,7 @@ import 'package:travel_buddies_apps/pages/feedback.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/src/payment_webview.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:travel_buddies_apps/pages/add_participant_private.dart';
+import 'package:travel_buddies_apps/pages/private_add_participant.dart';
 
 const Map<String, String> _paymentMethodTitles = {
   "QRIS": "QR Code",
@@ -432,12 +432,12 @@ Status Keberangkatan : $statusKeberangkatan''';
     final List<Map<String, dynamic>> meetingPoints = () {
       final destinations = trip["destinations"];
       if (destinations is List && destinations.isNotEmpty) {
-        final destMps = destinations[0]["destination_meeting_points"];
+        final destMps = destinations[0]["destinationMeetingPoints"];
         if (destMps is List) {
           return destMps.map<Map<String, dynamic>>((mp) {
             final mpObj = mp["meetingPoint"] ?? mp;
             return {
-              "id": mp["id"],
+              "id": mpObj["id"] ?? mp["meetingPointId"] ?? mp["id"],
               "location": mpObj["location"]?.toString() ?? "",
               "time": mp["time"]?.toString() ?? "",
             };
@@ -1539,13 +1539,14 @@ Status Keberangkatan : $statusKeberangkatan''';
                                 final result = await Navigator.push(
                                   context,
                                   MaterialPageRoute(
-                                    builder: (_) => AddParticipantPrivate(
+                                    builder: (_) => PrivateAddParticipant(
                                       bookingId: bookingId,
                                       meetingPoints: meetingPoints,
                                       tripImage: trip["image"]?.toString(),
                                       tripDate: tripDate["date"]?.toString(),
                                       tripTitle: trip["title"]?.toString(),
-                                      tripSubtitle: trip["subtitle"]?.toString(),
+                                      tripSubtitle: trip["subtitle"]
+                                          ?.toString(),
                                       pricePerPax: tripPrice,
                                     ),
                                   ),

@@ -339,17 +339,23 @@ class _TripPageState extends State<TripPage> {
             headerBadgeTextColor = Colors.white;
             break;
 
-          default:
+          case "done":
             headerBadgeText = "Trip Selesai";
             headerBadgeBgColor = Colors.grey.shade200;
             headerBadgeTextColor = Colors.black;
+            break;
+
+          default:
+            headerBadgeText = "";
+            headerBadgeBgColor = Colors.transparent;
+            headerBadgeTextColor = Colors.transparent;
         }
         break;
 
       default:
-        headerBadgeText = "Trip Selesai";
-        headerBadgeBgColor = Colors.grey.shade200;
-        headerBadgeTextColor = Colors.black;
+        headerBadgeText = "";
+        headerBadgeBgColor = Colors.transparent;
+        headerBadgeTextColor = Colors.transparent;
     }
 
     late String paymentStatusText;
@@ -376,7 +382,7 @@ class _TripPageState extends State<TripPage> {
         break;
 
       default:
-        paymentStatusText = "-";
+        paymentStatusText = "Gagal";
         paymentStatusColor = Colors.black;
         paymentStatusBgColor = Colors.grey.shade200;
     }

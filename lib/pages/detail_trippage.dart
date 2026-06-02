@@ -616,12 +616,6 @@ Status Keberangkatan : $statusKeberangkatan''';
 
       case "paid":
         switch (tripStatus) {
-          case "pending":
-            headerBadgeText = "Menunggu Kuota";
-            headerBadgeBgColor = const Color(0xFFFFF6BC);
-            headerBadgeTextColor = const Color(0xFFB29B02);
-            break;
-
           case "depart":
           case "full":
             headerBadgeText = "Trip Dikonfirmasi Berangkat";
@@ -635,17 +629,23 @@ Status Keberangkatan : $statusKeberangkatan''';
             headerBadgeTextColor = Colors.white;
             break;
 
-          default:
+          case "done":
             headerBadgeText = "Trip Selesai";
             headerBadgeBgColor = Colors.grey.shade200;
             headerBadgeTextColor = Colors.black;
+            break;
+
+          default:
+            headerBadgeText = "";
+            headerBadgeBgColor = Colors.transparent;
+            headerBadgeTextColor = Colors.transparent;
         }
         break;
 
       default:
-        headerBadgeText = "Trip Selesai";
-        headerBadgeBgColor = Colors.grey.shade200;
-        headerBadgeTextColor = Colors.black;
+        headerBadgeText = "";
+        headerBadgeBgColor = Colors.transparent;
+        headerBadgeTextColor = Colors.transparent;
     }
 
     late String paymentStatusText;

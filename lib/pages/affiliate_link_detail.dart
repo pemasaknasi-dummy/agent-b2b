@@ -139,10 +139,11 @@ class _AffiliateLinkDetailState extends State<AffiliateLinkDetail>
     switch (status?.toLowerCase()) {
       case 'confirmed':
         return 'Selesai';
+      case 'valid':
+        return 'Berangkat';
       case 'pending':
         return 'Menunggu';
-      case 'cancelled':
-      case 'canceled':
+      case 'cancel':
         return 'Batal';
       default:
         return status ?? '-';
@@ -154,10 +155,11 @@ class _AffiliateLinkDetailState extends State<AffiliateLinkDetail>
     switch (status?.toLowerCase()) {
       case 'confirmed':
         return Colors.blue;
+      case 'valid':
+        return Colors.green;
       case 'pending':
         return Colors.black87;
-      case 'cancelled':
-      case 'canceled':
+      case 'cancel':
         return Colors.red;
       default:
         return Colors.black87;

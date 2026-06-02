@@ -195,6 +195,9 @@ class _DetailOrderState extends State<DetailOrder> {
       setState(() => isMeetingPointFocused = _meetingPointFocusNode.hasFocus);
     });
 
+    //* Set minimum 2 participants for private trips
+    if (widget.isPrivateTrip) totalOrder = 2;
+
     //* Restore cached data if available
     if (widget.cachedPemesanData != null) {
       pemesanData = widget.cachedPemesanData;
@@ -1407,8 +1410,9 @@ class _DetailOrderState extends State<DetailOrder> {
 
   Widget _buildNumberOfOrders() {
     final int remaining = widget.selectedDate?.remaining ?? 0;
+    final int minOrder = widget.isPrivateTrip ? 2 : 1;
     final bool canAdd = totalOrder < remaining;
-    final bool canRemove = totalOrder > 1;
+    final bool canRemove = totalOrder > minOrder;
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -1423,7 +1427,7 @@ class _DetailOrderState extends State<DetailOrder> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               const Text(
-                "Jumlah Pesanan",
+                "Jumlah Peserta",
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
 

@@ -1,4 +1,4 @@
-// ignore_for_file: prefer_final_fields
+// ignore_for_file: prefer_final_fields, unused_field
 
 import 'dart:async';
 import 'package:flutter/material.dart';
@@ -46,6 +46,8 @@ class DetailTripPage extends StatefulWidget implements PreferredSizeWidget {
 }
 
 class _DetailTripPageState extends State<DetailTripPage> {
+  Map<String, dynamic>? _bookingData;
+  bool _isRefreshing = false;
   int? _selectedRating;
   Map<int, bool> _participantExpandedState = {};
   Timer? _timer;
@@ -134,6 +136,24 @@ class _DetailTripPageState extends State<DetailTripPage> {
   void dispose() {
     _timer?.cancel();
     super.dispose();
+  }
+
+  Future<void> _refreshBooking() async {
+    final raw = _bookingData ?? widget.trip;
+    final bookingId =
+        (raw["id"] as num?)?.toInt() ?? (raw["bookingId"] as num?)?.toInt();
+    if (bookingId == null) return;
+    setState(() => _isRefreshing = true);
+    try {
+      final fresh = await ApiService.getBookingById(bookingId);
+      if (fresh != null && mounted) {
+        setState(() {
+          _bookingData = fresh;
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _isRefreshing = false);
+    }
   }
 
   Future<void> _incrementShareCount(dynamic tripId) async {
@@ -397,11 +417,11 @@ Status Keberangkatan : $statusKeberangkatan''';
       return int.tryParse(v.toString()) ?? 0;
     }
 
-    final booking = widget.trip;
-    final paymentDetailsRaw = booking["payment"]?["details"];
-    final firstPaymentDetail =
-        (paymentDetailsRaw is List && paymentDetailsRaw.isNotEmpty)
-        ? paymentDetailsRaw[0]
+    final booking = _bookingData ?? widget.trip;
+    final paymentDetailsList =
+        booking["payment"]?["details"] as List<dynamic>? ?? [];
+    final firstPaymentDetail = paymentDetailsList.isNotEmpty
+        ? paymentDetailsList.last
         : null;
     final paymentMethodId =
         firstPaymentDetail?["method"] ?? booking["payment"]?["method"];
@@ -654,16 +674,12 @@ Status Keberangkatan : $statusKeberangkatan''';
       default:
         paymentStatusText = "-";
         paymentStatusColor = Colors.black;
+        paymentStatusBgColor = Colors.grey.shade200;
     }
 
     //* format waktu mm:ss
     String countdownText =
         "${_remaining.inMinutes.remainder(60).toString().padLeft(2, '0')}:${_remaining.inSeconds.remainder(60).toString().padLeft(2, '0')}";
-
-    //* Calculate progress (booked / total quota)
-    // final int quota = tripDate["quota"] ?? 17;
-    // final double progress = booked / quota;
-    // final bool isFull = booked >= quota;
 
     return Scaffold(
       backgroundColor: Colors.grey.shade100,
@@ -945,8 +961,10 @@ Status Keberangkatan : $statusKeberangkatan''';
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,
                                         children: [
-                                          const Text(
-                                            'Status Pembayaran',
+                                          Text(
+                                            paymentDetailsList.length > 1
+                                                ? 'Status Pembayaran ${paymentDetailsList.length}'
+                                                : 'Status Pembayaran',
                                             style: TextStyle(
                                               fontSize: 12,
                                               color: Colors.black,
@@ -1024,6 +1042,40 @@ Status Keberangkatan : $statusKeberangkatan''';
                             ],
                           ),
                         ),
+
+                        //* Lihat Semuanya button
+                        if (paymentDetailsList.length > 1) ...[
+                          const SizedBox(height: 16),
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton(
+                              onPressed: () => _showAllPaymentStatusModal(
+                                context,
+                                paymentDetailsList,
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                side: const BorderSide(
+                                  color: Colors.blue,
+                                  width: 1.5,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 12,
+                                ),
+                              ),
+                              child: const Text(
+                                "Lihat Semuanya",
+                                style: TextStyle(
+                                  color: Colors.blue,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 15,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -1535,12 +1587,22 @@ Status Keberangkatan : $statusKeberangkatan''';
                                     (booking["id"] as num?)?.toInt() ??
                                     (booking["bookingId"] as num?)?.toInt() ??
                                     0;
+                                final int? tripIdVal = (trip["id"] as num?)
+                                    ?.toInt();
+                                final destinations = trip["destinations"];
+                                final int? destinationIdVal =
+                                    (destinations is List &&
+                                        destinations.isNotEmpty)
+                                    ? (destinations[0]["id"] as num?)?.toInt()
+                                    : null;
                                 final messenger = ScaffoldMessenger.of(context);
                                 final result = await Navigator.push(
                                   context,
                                   MaterialPageRoute(
                                     builder: (_) => PrivateAddParticipant(
                                       bookingId: bookingId,
+                                      tripId: tripIdVal,
+                                      destinationId: destinationIdVal,
                                       meetingPoints: meetingPoints,
                                       tripImage: trip["image"]?.toString(),
                                       tripDate: tripDate["date"]?.toString(),
@@ -1552,6 +1614,7 @@ Status Keberangkatan : $statusKeberangkatan''';
                                   ),
                                 );
                                 if (result != null && mounted) {
+                                  await _refreshBooking();
                                   messenger.showSnackBar(
                                     const SnackBar(
                                       content: Text(
@@ -2373,5 +2436,196 @@ Status Keberangkatan : $statusKeberangkatan''';
   String _formatPaymentMethod(dynamic methodId) {
     if (methodId == null) return "-";
     return methodId.toString().replaceAll("_", " ");
+  }
+
+  void _showAllPaymentStatusModal(
+    BuildContext context,
+    List<dynamic> paymentDetailsList,
+  ) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        return Container(
+          color: Colors.white,
+          padding: const EdgeInsets.all(16),
+          // Limit height so it scrolls if too many payments
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(context).size.height * 0.8,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Header
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                  const Text(
+                    "Status Pembayaran",
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(width: 48), // Balance header
+                ],
+              ),
+              const SizedBox(height: 16),
+              // List of payments
+              Flexible(
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: paymentDetailsList.length,
+                  itemBuilder: (context, index) {
+                    // Reverse index to show latest first
+                    final actualIndex = paymentDetailsList.length - 1 - index;
+                    final detail = paymentDetailsList[actualIndex];
+
+                    final status =
+                        detail["status"]?.toString().toUpperCase() ?? "PENDING";
+                    final totalAmount = detail["totalAmount"] ?? 0;
+                    final methodId = detail["method"];
+                    final methodLabel = _mapPaymentMethod(methodId);
+                    final methodName = _formatPaymentMethod(methodId);
+
+                    String paymentStatusText = "-";
+                    Color paymentStatusColor = Colors.black;
+                    Color paymentStatusBgColor = Colors.grey.shade200;
+
+                    switch (status.toLowerCase()) {
+                      case "expired":
+                        paymentStatusText = "Expired";
+                        paymentStatusColor = const Color(0xFFFE5E00);
+                        paymentStatusBgColor = const Color(0xFFFFE6D7);
+                        break;
+                      case "pending":
+                        paymentStatusText = "Menunggu Pembayaran";
+                        paymentStatusColor = Colors.blue;
+                        paymentStatusBgColor = Colors.blue.shade50;
+                        break;
+                      case "paid":
+                        paymentStatusText = "Lunas";
+                        paymentStatusColor = Colors.green;
+                        paymentStatusBgColor = Colors.green.shade50;
+                        break;
+                    }
+
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 24),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Status box
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Colors.grey.shade200,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(4),
+                                  decoration: BoxDecoration(
+                                    color: paymentStatusBgColor,
+                                    borderRadius: BorderRadius.circular(10),
+                                    shape: BoxShape.rectangle,
+                                  ),
+                                  child: Icon(
+                                    status == "PAID"
+                                        ? Icons.check_circle
+                                        : status == "PENDING"
+                                        ? Icons.access_time
+                                        : Icons.cancel,
+                                    color: paymentStatusColor,
+                                    size: 24,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Status Pembayaran ${actualIndex + 1}',
+                                        style: const TextStyle(
+                                          fontSize: 13,
+                                          color: Colors.black,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        paymentStatusText,
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.bold,
+                                          color: paymentStatusColor,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Text(
+                                  Formatter.formatPrice(totalAmount),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          // Payment method
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                "Metode Pembayaran",
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Text(
+                                    methodLabel == "Virtual Account"
+                                        ? "Bank $methodName"
+                                        : methodName,
+                                    style: const TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                  Text(
+                                    methodLabel,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Colors.grey.shade600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 }

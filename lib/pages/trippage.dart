@@ -321,9 +321,9 @@ class _TripPageState extends State<TripPage> {
       case "paid":
         switch (tripStatus) {
           case "pending":
-            headerBadgeText = "Menunggu Kuota";
-            headerBadgeBgColor = const Color(0xFFFFF6BC);
-            headerBadgeTextColor = const Color(0xFFB29B02);
+            headerBadgeText = "";
+            headerBadgeBgColor = Colors.transparent;
+            headerBadgeTextColor = Colors.transparent;
             break;
 
           case "depart":
@@ -378,6 +378,7 @@ class _TripPageState extends State<TripPage> {
       default:
         paymentStatusText = "-";
         paymentStatusColor = Colors.black;
+        paymentStatusBgColor = Colors.grey.shade200;
     }
 
     return InkWell(
@@ -400,7 +401,7 @@ class _TripPageState extends State<TripPage> {
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.08),
+              color: Colors.black.withValues(alpha: 0.08),
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),
@@ -449,8 +450,8 @@ class _TripPageState extends State<TripPage> {
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        Colors.black.withOpacity(0.3),
-                        Colors.black.withOpacity(0.6),
+                        Colors.black.withValues(alpha: 0.3),
+                        Colors.black.withValues(alpha: 0.6),
                       ],
                     ),
                   ),
@@ -466,42 +467,43 @@ class _TripPageState extends State<TripPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Status Badge
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: headerBadgeBgColor,
-                          border: Border.all(color: headerBadgeTextColor),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              width: 8,
-                              height: 8,
-                              decoration: BoxDecoration(
-                                color: headerBadgeTextColor,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: Text(
-                                headerBadgeText,
-                                style: TextStyle(
+                      if (headerBadgeText.isNotEmpty)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: headerBadgeBgColor,
+                            border: Border.all(color: headerBadgeTextColor),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 8,
+                                height: 8,
+                                decoration: BoxDecoration(
                                   color: headerBadgeTextColor,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
+                                  shape: BoxShape.circle,
                                 ),
-                                overflow: TextOverflow.ellipsis,
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  headerBadgeText,
+                                  style: TextStyle(
+                                    color: headerBadgeTextColor,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 ),

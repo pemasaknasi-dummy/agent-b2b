@@ -9,12 +9,14 @@ class CalendarModal extends StatefulWidget {
   final Trip trip;
   final List<AvailableDate> availableDates;
   final DateTime? initialSelectedDay;
+  final bool isPrivateTrip;
 
   const CalendarModal({
     super.key,
     required this.trip,
     required this.availableDates,
     this.initialSelectedDay,
+    this.isPrivateTrip = false,
   });
 
   @override
@@ -80,8 +82,18 @@ class _CalendarModalState extends State<CalendarModal> {
     AvailableDate? availableDate,
     String? holiday,
   ) {
+    if (widget.isPrivateTrip) {
+      availableDate = AvailableDate(
+        id: availableDate?.id ?? 0,
+        date: date,
+        quota: 99,
+        remaining: 99,
+        price: availableDate?.price,
+      );
+    }
+
     //* Calculate the display price
-    int displayPrice = _getDisplayPrice(availableDate);
+    int displayPrice = _getDisplayPrice(availableDate, date: date);
     bool hasSpecialPrice =
         availableDate != null &&
         availableDate.price != null &&
@@ -136,7 +148,8 @@ class _CalendarModalState extends State<CalendarModal> {
                   subtitle: Text(holiday),
                 ),
               ],
-              if (availableDate != null && availableDate.remaining > 0) ...[
+              if (availableDate != null &&
+                  (availableDate.remaining ?? 0) > 0) ...[
                 ListTile(
                   leading: const Icon(Icons.attach_money, color: Colors.blue),
                   title: const Text(
@@ -173,6 +186,7 @@ class _CalendarModalState extends State<CalendarModal> {
                   ),
                 ),
               ] else if (availableDate != null &&
+                  availableDate.remaining != null &&
                   availableDate.remaining == 0) ...[
                 ListTile(
                   leading: const Icon(Icons.event_busy, color: Colors.red),
@@ -228,7 +242,7 @@ class _CalendarModalState extends State<CalendarModal> {
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
-                    onPressed: availableDate.remaining > 0
+                    onPressed: (availableDate.remaining ?? 0) > 0
                         ? () {
                             Navigator.pop(context);
                             Navigator.pop(context, availableDate);
@@ -240,7 +254,7 @@ class _CalendarModalState extends State<CalendarModal> {
                       disabledBackgroundColor: Colors.grey,
                     ),
                     child: Text(
-                      availableDate.remaining > 0
+                      (availableDate.remaining ?? 0) > 0
                           ? "Pilih Tanggal Ini"
                           : "Tanggal Penuh",
                       style: const TextStyle(color: Colors.white),
@@ -393,12 +407,26 @@ class _CalendarModalState extends State<CalendarModal> {
               }
 
               bool isAvailable =
-                  availableDate != null && availableDate.remaining > 0;
+                  availableDate != null && (availableDate.remaining ?? 0) > 0;
               bool isFull =
-                  availableDate != null && availableDate.remaining == 0;
+                  availableDate != null &&
+                  availableDate.remaining != null &&
+                  availableDate.remaining == 0;
+
+              bool isBlackout = false;
+              if (widget.isPrivateTrip) {
+                isBlackout = widget.trip.blackoutDates.any(
+                  (b) =>
+                      b.date.year == currentDay.year &&
+                      b.date.month == currentDay.month &&
+                      b.date.day == currentDay.day,
+                );
+                isAvailable = !isBlackout;
+                isFull = false;
+              }
 
               return InkWell(
-                onTap: isPast
+                onTap: (isPast || isBlackout)
                     ? null
                     : () => _showDateDetails(
                         currentDay,
@@ -408,12 +436,12 @@ class _CalendarModalState extends State<CalendarModal> {
                 child: Container(
                   margin: const EdgeInsets.all(1),
                   decoration: BoxDecoration(
-                    color: isPast
-                        ? Colors.grey.withOpacity(0.05)
-                        : availableDate == null
+                    color: isPast || isBlackout
+                        ? Colors.grey.withValues(alpha: 0.05)
+                        : (!widget.isPrivateTrip && availableDate == null)
                         ? Colors.grey.shade50
                         : (isSunday || isHoliday)
-                        ? Colors.red.withOpacity(0.05)
+                        ? Colors.red.withValues(alpha: 0.05)
                         : Colors.transparent,
                     border: Border.all(color: Colors.grey.shade200),
                     borderRadius: BorderRadius.circular(4),
@@ -427,9 +455,9 @@ class _CalendarModalState extends State<CalendarModal> {
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
-                          color: isPast
+                          color: isPast || isBlackout
                               ? Colors.grey.shade400
-                              : availableDate == null
+                              : (!widget.isPrivateTrip && availableDate == null)
                               ? Colors.black26
                               : (isSunday || isHoliday)
                               ? Colors.red
@@ -458,10 +486,15 @@ class _CalendarModalState extends State<CalendarModal> {
                           children: [
                             Text(
                               Formatter.formatPriceShort(
-                                _getDisplayPrice(availableDate),
+                                _getDisplayPrice(
+                                  availableDate,
+                                  date: currentDay,
+                                ),
                               ),
                               style: TextStyle(
-                                color: _hasSpecialPrice(availableDate)
+                                color: widget.isPrivateTrip
+                                    ? Colors.black87
+                                    : _hasSpecialPrice(availableDate)
                                     ? Colors.orange
                                     : _hasPromoPrice(availableDate)
                                     ? Colors.red
@@ -472,25 +505,26 @@ class _CalendarModalState extends State<CalendarModal> {
                             ),
                           ],
                         ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 2,
-                            vertical: 1,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.green,
-                            borderRadius: BorderRadius.circular(2),
-                          ),
-                          child: Text(
-                            "Tersedia",
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 8,
-                              fontWeight: FontWeight.bold,
+                        if (!widget.isPrivateTrip)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 2,
+                              vertical: 1,
                             ),
-                            textAlign: TextAlign.center,
+                            decoration: BoxDecoration(
+                              color: Colors.green,
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                            child: Text(
+                              "Tersedia",
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 8,
+                                fontWeight: FontWeight.bold,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
                           ),
-                        ),
                       ],
                       if (isFull && !isPast) ...[
                         const SizedBox(height: 2),
@@ -499,10 +533,15 @@ class _CalendarModalState extends State<CalendarModal> {
                           children: [
                             Text(
                               Formatter.formatPriceShort(
-                                _getDisplayPrice(availableDate),
+                                _getDisplayPrice(
+                                  availableDate,
+                                  date: currentDay,
+                                ),
                               ),
                               style: TextStyle(
-                                color: _hasSpecialPrice(availableDate)
+                                color: widget.isPrivateTrip
+                                    ? Colors.grey
+                                    : _hasSpecialPrice(availableDate)
                                     ? Colors.orange.shade300
                                     : _hasPromoPrice(availableDate)
                                     ? Colors.red.shade300
@@ -576,7 +615,43 @@ class _CalendarModalState extends State<CalendarModal> {
   }
 
   //* Get display price with priority: promoPrice > availableDate.price > trip.price
-  int _getDisplayPrice(AvailableDate? availableDate) {
+  int _getDisplayPrice(AvailableDate? availableDate, {DateTime? date}) {
+    if (widget.isPrivateTrip && date != null) {
+      // Check high season
+      for (var season in widget.trip.seasonalPrices) {
+        if (season.startDate != null && season.endDate != null) {
+          DateTime start = DateTime.parse(season.startDate!.substring(0, 10));
+          DateTime end = DateTime.parse(season.endDate!.substring(0, 10));
+          start = DateTime(start.year, start.month, start.day);
+          end = DateTime(end.year, end.month, end.day);
+          DateTime compareDate = DateTime(date.year, date.month, date.day);
+
+          if ((compareDate.isAfter(start) ||
+                  compareDate.isAtSameMomentAs(start)) &&
+              (compareDate.isBefore(end) ||
+                  compareDate.isAtSameMomentAs(end))) {
+            if (season.tiers.isNotEmpty) {
+              return season.tiers
+                  .firstWhere(
+                    (t) => t.pax == 1,
+                    orElse: () => season.tiers.first,
+                  )
+                  .price;
+            }
+          }
+        }
+      }
+      if (widget.trip.guaranteeTiers.isNotEmpty) {
+        return widget.trip.guaranteeTiers
+            .firstWhere(
+              (t) => t.pax == 1,
+              orElse: () => widget.trip.guaranteeTiers.first,
+            )
+            .price;
+      }
+      return widget.trip.privateTripPrice ?? widget.trip.price;
+    }
+
     // Priority 1: If availableDate has special price, use it
     if (availableDate != null &&
         availableDate.price != null &&
@@ -613,7 +688,15 @@ Future<AvailableDate?> openCalendarModal(
   BuildContext context,
   Trip trip, {
   DateTime? initialSelectedDay,
+  bool isPrivateTrip = false,
 }) async {
+  //* Filter availableDates berdasarkan tipe trip:
+  //* - Open Trip: hanya isGuarantee == false
+  //* - Private Trip: hanya isGuarantee == true
+  final filteredDates = trip.availableDates
+      .where((d) => d.isGuarantee == isPrivateTrip)
+      .toList();
+
   return await showModalBottomSheet<AvailableDate>(
     context: context,
     isScrollControlled: true,
@@ -622,8 +705,9 @@ Future<AvailableDate?> openCalendarModal(
       height: MediaQuery.of(context).size.height * 0.85,
       child: CalendarModal(
         trip: trip,
-        availableDates: trip.availableDates,
+        availableDates: filteredDates,
         initialSelectedDay: initialSelectedDay,
+        isPrivateTrip: isPrivateTrip,
       ),
     ),
   );

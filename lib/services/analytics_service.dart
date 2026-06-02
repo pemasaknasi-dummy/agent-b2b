@@ -58,6 +58,66 @@ class AnalyticsService {
     );
   }
 
+  static Future<void> logViewProfile() async {
+    await _analytics.logEvent(name: 'view_profile');
+  }
+
+  static Future<void> logViewEditProfile() async {
+    await _analytics.logEvent(name: 'view_edit_profile');
+  }
+
+  static Future<void> logViewAffiliate() async {
+    await _analytics.logEvent(name: 'view_affiliate');
+  }
+
+  static Future<void> logViewFeedback({required int bookingId}) async {
+    await _analytics.logEvent(
+      name: 'view_feedback',
+      parameters: {'booking_id': bookingId},
+    );
+  }
+
+  static Future<void> logSubmitFeedback({required int bookingId}) async {
+    await _analytics.logEvent(
+      name: 'submit_feedback',
+      parameters: {'booking_id': bookingId},
+    );
+  }
+
+  static Future<void> logViewDocumentation() async {
+    await _analytics.logEvent(name: 'view_documentation');
+  }
+
+  static Future<void> logViewForgotPassword() async {
+    await _analytics.logEvent(name: 'view_forgot_password');
+  }
+
+  static Future<void> logViewDetailOrder({required int tripId}) async {
+    await _analytics.logEvent(
+      name: 'view_detail_order',
+      parameters: {'trip_id': tripId},
+    );
+  }
+
+  static Future<void> logViewOrderSummary({required int tripId}) async {
+    await _analytics.logEvent(
+      name: 'view_order_summary',
+      parameters: {'trip_id': tripId},
+    );
+  }
+
+  static Future<void> logViewAffiliateRegistration() async {
+    await _analytics.logEvent(name: 'view_affiliate_registration');
+  }
+
+  static Future<void> logViewAffiliateCommission() async {
+    await _analytics.logEvent(name: 'view_affiliate_commission');
+  }
+
+  static Future<void> logViewGallery() async {
+    await _analytics.logEvent(name: 'view_gallery');
+  }
+
   // --- CLICK / INTERACTION EVENTS ---
 
   static Future<void> logClickPilihJadwal() async {

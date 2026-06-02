@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:travel_buddies_apps/pages/feedback.dart';
-import 'package:travel_buddies_apps/pages/private_trip.dart';
+import 'package:travel_buddies_apps/widgets/private_trip_section.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/widgets/category_cards.dart';
 import 'package:travel_buddies_apps/widgets/header.dart';
@@ -35,7 +35,7 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _fetchData() async {
     await ApiService.get("/categories");
-    
+
     final prefs = await SharedPreferences.getInstance();
     _userId = prefs.getInt("userId");
     token = prefs.getString("auth_token");
@@ -94,7 +94,10 @@ class _HomePageState extends State<HomePage> {
                       SizedBox(width: 10),
                       Text(
                         "Temukan tempat liburanmu",
-                        style: TextStyle(color: Color(0xff828282), fontSize: 16),
+                        style: TextStyle(
+                          color: Color(0xff828282),
+                          fontSize: 16,
+                        ),
                       ),
                     ],
                   ),
@@ -112,14 +115,17 @@ class _HomePageState extends State<HomePage> {
                   return const BannerSkeleton();
                 } else if (snapshot.hasError) {
                   return Center(child: Text("Error: Koneksi bermasalah"));
-                } else if (!snapshot.hasData || snapshot.data!.statusCode != 200) {
+                } else if (!snapshot.hasData ||
+                    snapshot.data!.statusCode != 200) {
                   return const Center(child: Text("No slides available"));
                 }
-                
+
                 final response = snapshot.data!;
                 final data = json.decode(response.body);
                 final items = data["items"] as List<dynamic>;
-                final slides = items.map((item) => item["imageUrl"].toString()).toList();
+                final slides = items
+                    .map((item) => item["imageUrl"].toString())
+                    .toList();
 
                 if (slides.isEmpty) {
                   return const Center(child: Text("No slides available"));
@@ -132,16 +138,18 @@ class _HomePageState extends State<HomePage> {
 
           //* Login/Register card
           if (_userId == null || (token?.isEmpty ?? true))
-          SliverToBoxAdapter(
-            child: isLoading ? const SkeletonBox(width: 100, height: 50) : Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16),
-              child: LoginPromptCard(
-                onLoginTap: () {
-                  Navigator.pushNamed(context, "login");
-                },
-              ),
-            )
-          ),
+            SliverToBoxAdapter(
+              child: isLoading
+                  ? const SkeletonBox(width: 100, height: 50)
+                  : Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 16),
+                      child: LoginPromptCard(
+                        onLoginTap: () {
+                          Navigator.pushNamed(context, "login");
+                        },
+                      ),
+                    ),
+            ),
 
           //* Feedback
           if (_userId != null && _pendingFeedbacks.isNotEmpty)
@@ -155,26 +163,42 @@ class _HomePageState extends State<HomePage> {
             ),
 
           //* Categories
-          SliverToBoxAdapter(child: isLoading ? const CategoryCardsSkeleton() : CategoryCards()),
+          SliverToBoxAdapter(
+            child: isLoading ? const CategoryCardsSkeleton() : CategoryCards(),
+          ),
           const SliverToBoxAdapter(child: SizedBox(height: 16)),
 
           //* Trip Pilihan Minggu Ini
           SliverToBoxAdapter(
-            child: isLoading ? const TravelCardsSkeleton() : const TopTripsSection(),
+            child: isLoading
+                ? const TravelCardsSkeleton()
+                : const TopTripsSection(),
           ),
 
           //* Travel Cards
           SliverToBoxAdapter(
-            child: isLoading ? const TravelCardsSkeleton() : TravelCards(title: "Trip Rekomendasi Terbaru", filterSection: "recommended"),
+            child: isLoading
+                ? const TravelCardsSkeleton()
+                : TravelCards(
+                    title: "Trip Rekomendasi Terbaru",
+                    filterSection: "recommended",
+                  ),
           ),
           SliverToBoxAdapter(
-            child: isLoading ? const TravelCardsSkeleton() : TravelCards(title: "Perjalanan Terpopuler", filterSection: "popular"),
+            child: isLoading
+                ? const TravelCardsSkeleton()
+                : TravelCards(
+                    title: "Perjalanan Terpopuler",
+                    filterSection: "popular",
+                  ),
           ),
           const SliverToBoxAdapter(child: SizedBox(height: 16)),
 
           //* Family & Community Gateaway Section
           SliverToBoxAdapter(
-            child: isLoading ? const BannerSkeleton() : PrivateTrip(),
+            child: isLoading
+                ? const BannerSkeleton()
+                : const PrivateTripSection(),
           ),
           const SliverToBoxAdapter(child: SizedBox(height: 24)),
         ],
@@ -241,10 +265,7 @@ class _FeedbackBanner extends StatelessWidget {
   final Map booking;
   final VoidCallback onSubmitted;
 
-  const _FeedbackBanner({
-    required this.booking,
-    required this.onSubmitted,
-  });
+  const _FeedbackBanner({required this.booking, required this.onSubmitted});
 
   @override
   Widget build(BuildContext context) {
@@ -252,9 +273,7 @@ class _FeedbackBanner extends StatelessWidget {
     final title = trip["title"]?.toString() ?? "";
     final tripType = trip["type"]?.toString() ?? "";
     final bookingId = booking["bookingId"];
-    final date = DateTime.parse(
-      booking["tripDate"]["date"],
-    );
+    final date = DateTime.parse(booking["tripDate"]["date"]);
 
     return Container(
       margin: const EdgeInsets.all(16),
@@ -275,19 +294,14 @@ class _FeedbackBanner extends StatelessWidget {
               children: [
                 const Text(
                   "Ceritakan Pengalamanmu",
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                 ),
 
                 const SizedBox(height: 5),
 
                 const Text(
                   "Bagikan feedback perjalananmu dan dapatkan dokumentasi foto liburan spesial dari Travelbuddies.",
-                  style: TextStyle(
-                    fontSize: 11,
-                  ),
+                  style: TextStyle(fontSize: 11),
                 ),
 
                 const SizedBox(height: 10),
@@ -332,10 +346,7 @@ class _FeedbackBanner extends StatelessWidget {
           const SizedBox(width: 10),
 
           /// RIGHT IMAGE
-          Image.asset(
-            "assets/camera.webp",
-            height: 80,
-          ),
+          Image.asset("assets/camera.webp", height: 80),
         ],
       ),
     );

@@ -11,6 +11,7 @@ import 'package:travel_buddies_apps/pages/feedback.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/src/payment_webview.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:travel_buddies_apps/pages/add_participant_private.dart';
 
 const Map<String, String> _paymentMethodTitles = {
   "QRIS": "QR Code",
@@ -249,7 +250,10 @@ class _DetailTripPageState extends State<DetailTripPage> {
     );
 
     // Status Pembayaran
-    final paymentStatus = (booking["status"] ?? "").toString().toLowerCase();
+    final paymentStatus =
+        ((booking["payment"]?["status"]) ?? booking["status"] ?? "")
+            .toString()
+            .toLowerCase();
     String statusPembayaran;
     switch (paymentStatus) {
       case "paid":
@@ -266,7 +270,12 @@ class _DetailTripPageState extends State<DetailTripPage> {
     }
 
     // Metode Pembayaran
-    final paymentMethodId = booking["payment"]?["method"];
+    final paymentDetails = booking["payment"]?["details"];
+    final firstDetail = (paymentDetails is List && paymentDetails.isNotEmpty)
+        ? paymentDetails[0]
+        : null;
+    final paymentMethodId =
+        firstDetail?["method"] ?? booking["payment"]?["method"];
     final paymentMethodLabel = _mapPaymentMethod(paymentMethodId);
     final paymentMethodName = _formatPaymentMethod(paymentMethodId);
     final metodePembayaran = paymentMethodLabel == "Virtual Account"
@@ -281,7 +290,9 @@ class _DetailTripPageState extends State<DetailTripPage> {
       return int.tryParse(v.toString()) ?? 0;
     }
 
-    final finalPrice = parseIntSafe(booking["amount"]);
+    final finalPrice = parseIntSafe(
+      booking["payment"]?["totalAmount"] ?? booking["amount"],
+    );
     final totalHarga = Formatter.formatPrice(finalPrice);
 
     // Diskon/Promo
@@ -387,7 +398,13 @@ Status Keberangkatan : $statusKeberangkatan''';
     }
 
     final booking = widget.trip;
-    final paymentMethodId = booking["payment"]?["method"];
+    final paymentDetailsRaw = booking["payment"]?["details"];
+    final firstPaymentDetail =
+        (paymentDetailsRaw is List && paymentDetailsRaw.isNotEmpty)
+        ? paymentDetailsRaw[0]
+        : null;
+    final paymentMethodId =
+        firstPaymentDetail?["method"] ?? booking["payment"]?["method"];
     final paymentMethodLabel = _mapPaymentMethod(paymentMethodId);
     final paymentMethodName = _formatPaymentMethod(paymentMethodId);
     final participants =
@@ -410,16 +427,42 @@ Status Keberangkatan : $statusKeberangkatan''';
     final Map<String, dynamic> trip = (booking["trip"] is Map<String, dynamic>)
         ? booking["trip"]
         : {};
+
+    //* Extract meeting points from destinations (for Add Participant form)
+    final List<Map<String, dynamic>> meetingPoints = () {
+      final destinations = trip["destinations"];
+      if (destinations is List && destinations.isNotEmpty) {
+        final destMps = destinations[0]["destination_meeting_points"];
+        if (destMps is List) {
+          return destMps.map<Map<String, dynamic>>((mp) {
+            final mpObj = mp["meetingPoint"] ?? mp;
+            return {
+              "id": mp["id"],
+              "location": mpObj["location"]?.toString() ?? "",
+              "time": mp["time"]?.toString() ?? "",
+            };
+          }).toList();
+        }
+      }
+      return <Map<String, dynamic>>[];
+    }();
     final Map<String, dynamic> tripDate =
         (booking["tripDate"] is Map<String, dynamic>)
         ? booking["tripDate"]
         : {};
+
+    //* Private Trip = isGuarantee true in tripDate (from API response)
+    final bool isPrivateTrip = tripDate["isGuarantee"] == true;
     // final int booked = int.tryParse(tripDate["booked"].toString()) ?? 0;
     final int slots = int.tryParse(booking["slots"].toString()) ?? 1;
-    final String status = booking["status"] ?? "";
+    final String status =
+        ((booking["payment"]?["status"]) ?? booking["status"] ?? "").toString();
 
     //* total for main trip (price * slots) - used for display
-    final int tripPrice = booking["items"][0]["price"];
+    final List<dynamic> rawItems = (booking["items"] as List<dynamic>?) ?? [];
+    final int tripPrice = rawItems.isNotEmpty
+        ? ((rawItems[0]["price"] as num?)?.toInt() ?? 0)
+        : 0;
     final int totalTripPrice = tripPrice * slots;
 
     //* additionalOrder and additionalPrices are needed for display
@@ -553,12 +596,6 @@ Status Keberangkatan : $statusKeberangkatan''';
 
       case "paid":
         switch (tripStatus) {
-          case "pending":
-            headerBadgeText = "Menunggu Kuota";
-            headerBadgeBgColor = const Color(0xFFFFF6BC);
-            headerBadgeTextColor = const Color(0xFFB29B02);
-            break;
-
           case "depart":
           case "full":
             headerBadgeText = "Trip Dikonfirmasi Berangkat";
@@ -572,17 +609,23 @@ Status Keberangkatan : $statusKeberangkatan''';
             headerBadgeTextColor = Colors.white;
             break;
 
-          default:
+          case "done":
             headerBadgeText = "Trip Selesai";
             headerBadgeBgColor = Colors.grey.shade200;
             headerBadgeTextColor = Colors.black;
+            break;
+
+          default:
+            headerBadgeText = "";
+            headerBadgeBgColor = Colors.transparent;
+            headerBadgeTextColor = Colors.transparent;
         }
         break;
 
       default:
-        headerBadgeText = "Trip Selesai";
-        headerBadgeBgColor = Colors.grey.shade200;
-        headerBadgeTextColor = Colors.black;
+        headerBadgeText = "";
+        headerBadgeBgColor = Colors.transparent;
+        headerBadgeTextColor = Colors.transparent;
     }
 
     late String paymentStatusText;
@@ -1472,6 +1515,77 @@ Status Keberangkatan : $statusKeberangkatan''';
                           );
                         }),
 
+                        //* Tambah Peserta button — only for Private Trip
+                        if (isPrivateTrip) ...[
+                          const SizedBox(height: 4),
+                          SizedBox(
+                            width: double.infinity,
+                            height: 50,
+                            child: ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.blue,
+                                foregroundColor: Colors.white,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              onPressed: () async {
+                                final bookingId =
+                                    (booking["id"] as num?)?.toInt() ??
+                                    (booking["bookingId"] as num?)?.toInt() ??
+                                    0;
+                                final messenger = ScaffoldMessenger.of(context);
+                                final result = await Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => AddParticipantPrivate(
+                                      bookingId: bookingId,
+                                      meetingPoints: meetingPoints,
+                                      tripImage: trip["image"]?.toString(),
+                                      tripDate: tripDate["date"]?.toString(),
+                                      tripTitle: trip["title"]?.toString(),
+                                      tripSubtitle: trip["subtitle"]
+                                          ?.toString(),
+                                      pricePerPax: tripPrice,
+                                    ),
+                                  ),
+                                );
+                                if (result != null && mounted) {
+                                  messenger.showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'Peserta berhasil ditambahkan!',
+                                      ),
+                                      backgroundColor: Colors.green,
+                                      behavior: SnackBarBehavior.floating,
+                                    ),
+                                  );
+                                }
+                              },
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: const [
+                                  Icon(
+                                    Icons.group_add_rounded,
+                                    size: 22,
+                                    color: Colors.white,
+                                  ),
+                                  SizedBox(width: 8),
+                                  Text(
+                                    'Tambah Peserta',
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                        ],
+
                         const Text(
                           "Pastikan data sudah sesuai ya! ✨",
                           textAlign: TextAlign.center,
@@ -2068,9 +2182,9 @@ Status Keberangkatan : $statusKeberangkatan''';
     final bool isExpanded = _participantExpandedState[index] ?? true;
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Colors.grey.shade100,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
@@ -2083,7 +2197,7 @@ Status Keberangkatan : $statusKeberangkatan''';
                 ? const BorderRadius.vertical(top: Radius.circular(12))
                 : BorderRadius.circular(12),
             child: Padding(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
               child: Row(
                 children: [
                   Container(
@@ -2105,7 +2219,7 @@ Status Keberangkatan : $statusKeberangkatan''';
                       name,
                       style: const TextStyle(
                         fontSize: 15,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w600,
                         color: Colors.black87,
                       ),
                     ),
@@ -2133,22 +2247,17 @@ Status Keberangkatan : $statusKeberangkatan''';
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         _infoCell(Icons.email_outlined, email),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 6),
                         _infoCell(Icons.phone_outlined, _formatPhone(phone)),
                       ],
                     ),
                   ),
-                  const SizedBox(width: 5),
-                  // Right column: category + meeting point
+                  const SizedBox(width: 8),
+                  // Right column: meeting point
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // _infoCell(
-                        //   Icons.flag_circle_outlined,
-                        //   _mapCustomerTypeLabel(customerType),
-                        // ),
-                        // const SizedBox(height: 8),
                         _infoCell(
                           Icons.location_on_outlined,
                           meetingPoint.isNotEmpty ? meetingPoint : "-",

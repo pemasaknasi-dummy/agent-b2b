@@ -6,8 +6,9 @@ import 'package:travel_buddies_apps/pages/detail_trip.dart';
 
 class TripCard extends StatelessWidget {
   final Map<String, dynamic> trip;
+  final bool isAffiliate;
 
-  const TripCard({super.key, required this.trip});
+  const TripCard({super.key, required this.trip, this.isAffiliate = false});
 
   String formatViews(dynamic views) {
     int number = (views is int) ? views : int.tryParse(views.toString()) ?? 0;
@@ -237,7 +238,12 @@ class TripCard extends StatelessWidget {
         final tripId = int.tryParse(trip["id"].toString()) ?? 0;
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (context) => DetailTrip(tripId: tripId)),
+          MaterialPageRoute(
+            builder: (context) => DetailTrip(
+              tripId: tripId,
+              isAffiliate: isAffiliate,
+            ),
+          ),
         );
       },
       child: Container(

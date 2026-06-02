@@ -44,9 +44,9 @@ class _AffiliateLinkDetailState extends State<AffiliateLinkDetail>
     final baseUrl = dotenv.env['API_BASE_URL'] ?? '';
     final isProduction = !baseUrl.contains('banana');
     final domain = isProduction
-        ? 'https://travelbuddies.co.id'
-        : 'https://banana.travelbuddies.co.id';
-    return '$domain/trip/$tripSlug/?r=$slug';
+        ? 'https://tb.travelbuddies.co.id'
+        : 'https://banana-tb.travelbuddies.co.id';
+    return '$domain/trip/$tripSlug?r=$slug';
   }
 
   //* Fetch link detail from API
@@ -68,13 +68,19 @@ class _AffiliateLinkDetailState extends State<AffiliateLinkDetail>
           setState(() {
             _detailData = data;
             _bookings = data['bookings'] ?? [];
-            final linkTripId = data['tripId'];
+            final linkTripId = data['tripId']?.toString();
             _matchingBookings = _bookings
-                .where((b) => b['tripId'] == linkTripId)
+                .where((b) => b['tripId']?.toString() == linkTripId)
                 .toList();
             _nonMatchingBookings = _bookings
-                .where((b) => b['tripId'] != linkTripId)
+                .where((b) => b['tripId']?.toString() != linkTripId)
                 .toList();
+
+            debugPrint("Link Trip ID: $linkTripId");
+            debugPrint("Total Bookings: ${_bookings.length}");
+            debugPrint("Matching: ${_matchingBookings.length}");
+            debugPrint("Non-Matching: ${_nonMatchingBookings.length}");
+
             _isLoading = false;
           });
         }
@@ -133,10 +139,11 @@ class _AffiliateLinkDetailState extends State<AffiliateLinkDetail>
     switch (status?.toLowerCase()) {
       case 'confirmed':
         return 'Selesai';
+      case 'valid':
+        return 'Berangkat';
       case 'pending':
         return 'Menunggu';
-      case 'cancelled':
-      case 'canceled':
+      case 'cancel':
         return 'Batal';
       default:
         return status ?? '-';
@@ -148,10 +155,11 @@ class _AffiliateLinkDetailState extends State<AffiliateLinkDetail>
     switch (status?.toLowerCase()) {
       case 'confirmed':
         return Colors.blue;
+      case 'valid':
+        return Colors.green;
       case 'pending':
         return Colors.black87;
-      case 'cancelled':
-      case 'canceled':
+      case 'cancel':
         return Colors.red;
       default:
         return Colors.black87;
@@ -261,122 +269,124 @@ class _AffiliateLinkDetailState extends State<AffiliateLinkDetail>
           const SizedBox(height: 16),
 
           //* Display only the current affiliate link
-          Builder(builder: (context) {
-            final link = (tripSlug.isNotEmpty && currentSlug.isNotEmpty)
-                ? _buildAffiliateLink(tripSlug, currentSlug)
-                : '-';
+          Builder(
+            builder: (context) {
+              final link = (tripSlug.isNotEmpty && currentSlug.isNotEmpty)
+                  ? _buildAffiliateLink(tripSlug, currentSlug)
+                  : '-';
 
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                //* Link affiliate
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        "Link affiliate",
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      GestureDetector(
-                        onTap: () async {
-                          await Clipboard.setData(ClipboardData(text: link));
-                          _showMessage(
-                            "Link berhasil disalin!",
-                            success: true,
-                          );
-                        },
-                        child: Text(
-                          link,
-                          style: const TextStyle(
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  //* Link affiliate
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          "Link affiliate",
+                          style: TextStyle(
                             fontSize: 13,
-                            color: Color.fromRGBO(27, 117, 188, 1),
+                            fontWeight: FontWeight.bold,
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-
-                //* Status
-                SizedBox(
-                  width: 55,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        "Status",
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        isExpired ? "Expired" : "Active",
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: isExpired ? Colors.red : Colors.green,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-
-                //* Renew button (show only when expired)
-                SizedBox(
-                  width: 80,
-                  child: isExpired
-                      ? ElevatedButton(
-                          onPressed: _isRenewing ? null : _renewLink,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF0096F3),
-                            disabledBackgroundColor: const Color(
-                              0xFF0096F3,
-                            ).withOpacity(0.6),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 10,
+                        const SizedBox(height: 4),
+                        GestureDetector(
+                          onTap: () async {
+                            await Clipboard.setData(ClipboardData(text: link));
+                            _showMessage(
+                              "Link berhasil disalin!",
+                              success: true,
+                            );
+                          },
+                          child: Text(
+                            link,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: Color.fromRGBO(27, 117, 188, 1),
                             ),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            elevation: 0,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                          child: _isRenewing
-                              ? const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    valueColor: AlwaysStoppedAnimation<Color>(
-                                      Colors.white,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+
+                  //* Status
+                  SizedBox(
+                    width: 55,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          "Status",
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          isExpired ? "Expired" : "Active",
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: isExpired ? Colors.red : Colors.green,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+
+                  //* Renew button (show only when expired)
+                  SizedBox(
+                    width: 80,
+                    child: isExpired
+                        ? ElevatedButton(
+                            onPressed: _isRenewing ? null : _renewLink,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF0096F3),
+                              disabledBackgroundColor: const Color(
+                                0xFF0096F3,
+                              ).withOpacity(0.6),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 10,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              elevation: 0,
+                            ),
+                            child: _isRenewing
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      valueColor: AlwaysStoppedAnimation<Color>(
+                                        Colors.white,
+                                      ),
+                                    ),
+                                  )
+                                : const Text(
+                                    "Renew",
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 14,
                                     ),
                                   ),
-                                )
-                              : const Text(
-                                  "Renew",
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 14,
-                                  ),
-                                ),
-                        )
-                      : const SizedBox.shrink(),
-                ),
-              ],
-            );
-          }),
+                          )
+                        : const SizedBox.shrink(),
+                  ),
+                ],
+              );
+            },
+          ),
         ],
       ),
     );

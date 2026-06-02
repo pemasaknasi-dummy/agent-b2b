@@ -4,6 +4,7 @@ import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/widgets/nav_bar_xicon.dart';
 import 'package:travel_buddies_apps/widgets/rating_card.dart';
 import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
+import 'package:travel_buddies_apps/services/analytics_service.dart';
 
 class FeedBack extends StatefulWidget {
   final Map<String, dynamic> trip;
@@ -75,6 +76,7 @@ class _FeedBackState extends State<FeedBack> {
     dateController.text = formatTanggalIndonesia(widget.date);
 
     _loadData();
+    AnalyticsService.logViewFeedback(bookingId: widget.bookingId);
   }
 
   Future<void> _loadData() async {
@@ -305,6 +307,7 @@ class _FeedBackState extends State<FeedBack> {
                           final result = await ApiService.createFeedback(payload);
 
                           if (result != null) {
+                            AnalyticsService.logSubmitFeedback(bookingId: widget.bookingId);
                             // Show thank-you modal
                             _showThankYouModal();
                           } else {

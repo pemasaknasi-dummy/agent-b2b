@@ -171,8 +171,6 @@ class _AffiliateLinkDetailState extends State<AffiliateLinkDetail>
     switch (status?.toLowerCase()) {
       case 'paid':
         return Colors.green;
-      case 'pending':
-        return Colors.yellow;
       default:
         return Colors.black87;
     }

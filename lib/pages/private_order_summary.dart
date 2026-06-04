@@ -44,6 +44,61 @@ class _PrivateOrderSummaryState extends State<PrivateOrderSummary> {
   Map<String, String>? selectedPayment;
   bool _showError = false;
 
+  int _totalDiffAmount = 0;
+  bool _isLoadingSummaryPrice = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchSummaryPrice();
+  }
+
+  Future<void> _fetchSummaryPrice() async {
+    setState(() {
+      _isLoadingSummaryPrice = true;
+    });
+
+    final participantsList = widget.participants.map((p) => {
+      'name': p['name'],
+      'noKtp': p['noKtp'],
+      'dateOfBirth': p['dateOfBirth'],
+      'phone': p['phone'],
+      'email': p['email'],
+      'gender': p['gender'],
+      'meetingPointId': p['meetingPointId'],
+    }).toList();
+
+    final addOns = _selectedAddOns.map((a) => {
+      'name': a['name'],
+      'additionalId': a['id'],
+      'quantity': a['quantity'],
+      'price': a['price'],
+    }).toList();
+
+    final body = <String, dynamic>{
+      'addedSlots': widget.participants.length,
+      'participants': participantsList,
+      'additional': addOns,
+    };
+
+    final summary = await ApiService.getAddParticipantsSummaryPrice(
+      widget.bookingId,
+      body,
+    );
+
+    if (mounted) {
+      setState(() {
+        _isLoadingSummaryPrice = false;
+        if (summary != null && summary['totalDiffAmount'] != null) {
+          _totalDiffAmount = (summary['totalDiffAmount'] as num).toInt();
+        } else {
+          // Fallback if API fails
+          _totalDiffAmount = (widget.participants.length * widget.pricePerPax) + _addOnTotal;
+        }
+      });
+    }
+  }
+
   void _showMessage(String message, {bool success = false}) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -154,8 +209,7 @@ class _PrivateOrderSummaryState extends State<PrivateOrderSummary> {
 
   @override
   Widget build(BuildContext context) {
-    final int basePrice = widget.participants.length * widget.pricePerPax;
-    final int totalPrice = basePrice + _addOnTotal;
+    final int totalPrice = _totalDiffAmount;
 
     return Scaffold(
       backgroundColor: Colors.grey.shade200,
@@ -254,6 +308,7 @@ class _PrivateOrderSummaryState extends State<PrivateOrderSummary> {
                 setState(() {
                   _selectedAddOns = selected;
                 });
+                _fetchSummaryPrice();
               },
             ),
 
@@ -361,31 +416,33 @@ class _PrivateOrderSummaryState extends State<PrivateOrderSummary> {
                   style: TextStyle(fontSize: 12, color: Color(0xFF888888)),
                 ),
                 const SizedBox(height: 2),
-                RichText(
-                  text: TextSpan(
-                    children: [
-                      TextSpan(
-                        text: widget.pricePerPax > 0
-                            ? Formatter.formatPrice(totalPrice)
-                            : '-',
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black,
-                        ),
-                      ),
-                      if (widget.pricePerPax > 0)
-                        const TextSpan(
-                          text: '/Pax',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Colors.black,
-                            fontWeight: FontWeight.normal,
+                _isLoadingSummaryPrice
+                    ? const Padding(
+                        padding: EdgeInsets.only(top: 2.0),
+                        child: SizedBox(
+                          height: 18,
+                          width: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
                           ),
                         ),
-                    ],
-                  ),
-                ),
+                      )
+                    : RichText(
+                        text: TextSpan(
+                          children: [
+                            TextSpan(
+                              text: widget.pricePerPax > 0
+                                  ? Formatter.formatPrice(totalPrice)
+                                  : '-',
+                              style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.black,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
               ],
             ),
             SizedBox(

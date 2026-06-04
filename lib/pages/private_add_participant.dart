@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:travel_buddies_apps/helpers/formatter.dart';
 import 'package:travel_buddies_apps/pages/private_order_summary.dart';
+import 'package:travel_buddies_apps/services/api_service.dart';
 
 class PrivateAddParticipant extends StatefulWidget {
   final int bookingId;
@@ -40,10 +41,41 @@ class _PrivateAddParticipantState extends State<PrivateAddParticipant> {
   late List<Map<String, dynamic>?> _participants;
   bool _isSubmitting = false;
 
+  int _totalDiffAmount = 0;
+  bool _isLoadingSummaryPrice = false;
+
   @override
   void initState() {
     super.initState();
     _participants = [null];
+    _fetchSummaryPrice();
+  }
+
+  Future<void> _fetchSummaryPrice() async {
+    setState(() {
+      _isLoadingSummaryPrice = true;
+    });
+
+    final summary = await ApiService.getAddParticipantsSummaryPrice(
+      widget.bookingId,
+      {
+        "addedSlots": _count,
+        "participants": List.generate(_count, (_) => {}),
+        "additional": [],
+      },
+    );
+
+    if (mounted) {
+      setState(() {
+        _isLoadingSummaryPrice = false;
+        if (summary != null && summary['totalDiffAmount'] != null) {
+          _totalDiffAmount = (summary['totalDiffAmount'] as num).toInt();
+        } else {
+          // Fallback if API fails
+          _totalDiffAmount = widget.pricePerPax * _count;
+        }
+      });
+    }
   }
 
   void _increment() {
@@ -51,6 +83,7 @@ class _PrivateAddParticipantState extends State<PrivateAddParticipant> {
       _count++;
       _participants.add(null);
     });
+    _fetchSummaryPrice();
   }
 
   void _decrement() {
@@ -59,6 +92,7 @@ class _PrivateAddParticipantState extends State<PrivateAddParticipant> {
       _count--;
       _participants.removeLast();
     });
+    _fetchSummaryPrice();
   }
 
   bool get _allFilled => _participants.every((p) => p != null);
@@ -143,7 +177,7 @@ class _PrivateAddParticipantState extends State<PrivateAddParticipant> {
 
   @override
   Widget build(BuildContext context) {
-    final totalPrice = widget.pricePerPax * _count;
+    final totalPrice = _totalDiffAmount;
     final formattedDate = _formatDate(widget.tripDate);
 
     return Scaffold(
@@ -468,31 +502,33 @@ class _PrivateAddParticipantState extends State<PrivateAddParticipant> {
                       style: TextStyle(fontSize: 12, color: Color(0xFF888888)),
                     ),
                     const SizedBox(height: 2),
-                    RichText(
-                      text: TextSpan(
-                        children: [
-                          TextSpan(
-                            text: widget.pricePerPax > 0
-                                ? Formatter.formatPrice(totalPrice)
-                                : '-',
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.black,
-                            ),
-                          ),
-                          if (widget.pricePerPax > 0)
-                            const TextSpan(
-                              text: '/Pax',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.black,
-                                fontWeight: FontWeight.normal,
+                    _isLoadingSummaryPrice
+                        ? const Padding(
+                            padding: EdgeInsets.only(top: 2.0),
+                            child: SizedBox(
+                              height: 18,
+                              width: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
                               ),
                             ),
-                        ],
-                      ),
-                    ),
+                          )
+                        : RichText(
+                            text: TextSpan(
+                              children: [
+                                TextSpan(
+                                  text: widget.pricePerPax > 0
+                                      ? Formatter.formatPrice(totalPrice)
+                                      : '-',
+                                  style: const TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.black,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                   ],
                 ),
                 const SizedBox(width: 16),

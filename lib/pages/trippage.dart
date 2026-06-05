@@ -81,6 +81,22 @@ class _TripPageState extends State<TripPage> {
           final trip = b["trip"] ?? {};
           final payment = b["payment"] ?? {};
           final tripDate = b["tripDate"] ?? {};
+          final paymentDetails = payment["details"] as List<dynamic>? ?? [];
+          dynamic activePaymentDetail;
+          if (paymentDetails.isNotEmpty) {
+            activePaymentDetail = paymentDetails.reduce((a, b) {
+              final statusA = a["status"]?.toString().toLowerCase() ?? "";
+              final statusB = b["status"]?.toString().toLowerCase() ?? "";
+              if (statusA == "pending" && statusB != "pending") return a;
+              if (statusA != "pending" && statusB == "pending") return b;
+              
+              final dateA = DateTime.tryParse(a["createdAt"]?.toString() ?? "") ?? DateTime.fromMillisecondsSinceEpoch(0);
+              final dateB = DateTime.tryParse(b["createdAt"]?.toString() ?? "") ?? DateTime.fromMillisecondsSinceEpoch(0);
+              return dateA.isAfter(dateB) ? a : b;
+            });
+          }
+          final activePaymentStatus = (activePaymentDetail?["status"] ?? payment["status"] ?? "pending").toString().toLowerCase();
+          final activePaymentPrice = activePaymentDetail?["grossAmount"] ?? activePaymentDetail?["amount"] ?? payment["totalAmount"] ?? 0;
 
           return {
             "bookingId": b["bookingId"],
@@ -90,6 +106,8 @@ class _TripPageState extends State<TripPage> {
             "price": payment["totalAmount"] ?? 0,
             "status": (payment["status"] ?? "pending").toLowerCase(),
             "statusText": payment["status"] ?? "PENDING",
+            "activePaymentStatus": activePaymentStatus,
+            "activePaymentPrice": activePaymentPrice,
             "image": trip["image"] ?? "",
             "location": trip["location"] ?? "",
             "date": tripDate["date"] ?? "",
@@ -129,6 +147,22 @@ class _TripPageState extends State<TripPage> {
             final trip = b["trip"] ?? {};
             final payment = b["payment"] ?? {};
             final tripDate = b["tripDate"] ?? {};
+            final paymentDetails = payment["details"] as List<dynamic>? ?? [];
+            dynamic activePaymentDetail;
+            if (paymentDetails.isNotEmpty) {
+              activePaymentDetail = paymentDetails.reduce((a, b) {
+                final statusA = a["status"]?.toString().toLowerCase() ?? "";
+                final statusB = b["status"]?.toString().toLowerCase() ?? "";
+                if (statusA == "pending" && statusB != "pending") return a;
+                if (statusA != "pending" && statusB == "pending") return b;
+                
+                final dateA = DateTime.tryParse(a["createdAt"]?.toString() ?? "") ?? DateTime.fromMillisecondsSinceEpoch(0);
+                final dateB = DateTime.tryParse(b["createdAt"]?.toString() ?? "") ?? DateTime.fromMillisecondsSinceEpoch(0);
+                return dateA.isAfter(dateB) ? a : b;
+              });
+            }
+            final activePaymentStatus = (activePaymentDetail?["status"] ?? payment["status"] ?? "pending").toString().toLowerCase();
+            final activePaymentPrice = activePaymentDetail?["grossAmount"] ?? activePaymentDetail?["amount"] ?? payment["totalAmount"] ?? 0;
 
             return {
               "bookingId": b["bookingId"],
@@ -138,6 +172,8 @@ class _TripPageState extends State<TripPage> {
               "price": payment["totalAmount"] ?? 0,
               "status": (payment["status"] ?? "pending").toLowerCase(),
               "statusText": payment["status"] ?? "PENDING",
+              "activePaymentStatus": activePaymentStatus,
+              "activePaymentPrice": activePaymentPrice,
               "image": trip["image"] ?? "",
               "location": trip["location"] ?? "",
               "date": tripDate["date"] ?? "",
@@ -356,7 +392,9 @@ class _TripPageState extends State<TripPage> {
     late Color paymentStatusColor;
     late Color paymentStatusBgColor;
 
-    switch (paymentStatus) {
+    final activeDetailStatus = trip["activePaymentStatus"] as String? ?? paymentStatus;
+
+    switch (activeDetailStatus) {
       case "expired":
         paymentStatusText = "Expired";
         paymentStatusColor = const Color(0xFFFE5E00);
@@ -378,7 +416,7 @@ class _TripPageState extends State<TripPage> {
       default:
         paymentStatusText = "Gagal";
         paymentStatusColor = Colors.black;
-        paymentStatusBgColor = Colors.grey.shade100;
+        paymentStatusBgColor = Colors.grey.shade200;
     }
 
     return InkWell(
@@ -401,7 +439,7 @@ class _TripPageState extends State<TripPage> {
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.08),
+              color: Colors.black.withValues(alpha: 0.08),
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),
@@ -450,8 +488,8 @@ class _TripPageState extends State<TripPage> {
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        Colors.black.withOpacity(0.3),
-                        Colors.black.withOpacity(0.6),
+                        Colors.black.withValues(alpha: 0.3),
+                        Colors.black.withValues(alpha: 0.6),
                       ],
                     ),
                   ),
@@ -467,42 +505,43 @@ class _TripPageState extends State<TripPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Status Badge
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: headerBadgeBgColor,
-                          border: Border.all(color: headerBadgeTextColor),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              width: 8,
-                              height: 8,
-                              decoration: BoxDecoration(
-                                color: headerBadgeTextColor,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: Text(
-                                headerBadgeText,
-                                style: TextStyle(
+                      if (headerBadgeText.isNotEmpty)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: headerBadgeBgColor,
+                            border: Border.all(color: headerBadgeTextColor),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 8,
+                                height: 8,
+                                decoration: BoxDecoration(
                                   color: headerBadgeTextColor,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
+                                  shape: BoxShape.circle,
                                 ),
-                                overflow: TextOverflow.ellipsis,
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  headerBadgeText,
+                                  style: TextStyle(
+                                    color: headerBadgeTextColor,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 ),
@@ -608,9 +647,9 @@ class _TripPageState extends State<TripPage> {
                             shape: BoxShape.rectangle,
                           ),
                           child: Icon(
-                            status == "paid"
+                            activeDetailStatus == "paid"
                                 ? Icons.check_circle
-                                : status == "pending"
+                                : activeDetailStatus == "pending"
                                 ? Icons.access_time
                                 : Icons.cancel,
                             color: paymentStatusColor,
@@ -643,15 +682,15 @@ class _TripPageState extends State<TripPage> {
                         ),
                         // Price
                         Text(
-                          status.toLowerCase() != "pending" &&
-                                  status.toLowerCase() != "paid"
+                          activeDetailStatus != "pending" &&
+                                  activeDetailStatus != "paid"
                               ? "Rp -"
-                              : Formatter.formatPrice(price),
+                              : Formatter.formatPrice(trip["activePaymentPrice"] ?? price),
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             color:
-                                status.toLowerCase() != "pending" &&
-                                    status.toLowerCase() != "paid"
+                                activeDetailStatus != "pending" &&
+                                        activeDetailStatus != "paid"
                                 ? const Color(0xFFFE5E00)
                                 : Colors.black,
                           ),

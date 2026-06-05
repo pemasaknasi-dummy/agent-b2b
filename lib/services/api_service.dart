@@ -691,6 +691,61 @@ class ApiService {
     }
   }
 
+  //* Get add participants summary price
+  static Future<Map<String, dynamic>?> getAddParticipantsSummaryPrice(
+    int bookingId,
+    Map<String, dynamic> body,
+  ) async {
+    try {
+      await _ensureTokenValid();
+      final token = await _getAccessToken();
+      
+      final url = Uri.parse("$baseUrl/bookings/$bookingId/add-participants-summary");
+
+      var response = await http.post(
+        url,
+        headers: _headers(token),
+        body: jsonEncode(body),
+      );
+
+      // Fallback: If 404/405, maybe it's a GET request?
+      if (response.statusCode == 404 || response.statusCode == 405) {
+        final getUrl = Uri.parse("$baseUrl/bookings/$bookingId/add-participants-summary");
+        response = await http.get(getUrl, headers: _headers(token));
+      }
+
+      if (response.statusCode == 401 || response.statusCode == 403) {
+        final refreshed = await refreshTokenFlow();
+        if (refreshed) {
+          final newToken = await _getAccessToken();
+          response = await http.post(
+            url,
+            headers: _headers(newToken),
+            body: jsonEncode(body),
+          );
+          
+          if (response.statusCode == 404 || response.statusCode == 405) {
+            final getUrl = Uri.parse("$baseUrl/bookings/$bookingId/add-participants-summary");
+            response = await http.get(getUrl, headers: _headers(newToken));
+          }
+        }
+      }
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = jsonDecode(response.body);
+        return data is Map<String, dynamic> ? data : null;
+      }
+
+      debugPrint(
+        "Failed to get add participants summary price: ${response.statusCode} → ${response.body}",
+      );
+      return null;
+    } catch (e) {
+      debugPrint("Error fetching add participants summary price: $e");
+      return null;
+    }
+  }
+
   //* Save FCM Token
   static Future<bool> saveFcmToken(String token) async {
     try {

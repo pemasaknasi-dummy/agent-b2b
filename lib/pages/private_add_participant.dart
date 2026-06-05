@@ -1,14 +1,16 @@
 // ignore_for_file: use_build_context_synchronously
 
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
-import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/helpers/formatter.dart';
+import 'package:travel_buddies_apps/pages/private_order_summary.dart';
+import 'package:travel_buddies_apps/services/api_service.dart';
 
-class AddParticipantPrivate extends StatefulWidget {
+class PrivateAddParticipant extends StatefulWidget {
   final int bookingId;
+  final int? tripId;
+  final int? destinationId;
   final List<Map<String, dynamic>> meetingPoints;
   final String? tripImage;
   final String? tripDate;
@@ -16,9 +18,11 @@ class AddParticipantPrivate extends StatefulWidget {
   final String? tripSubtitle;
   final int pricePerPax;
 
-  const AddParticipantPrivate({
+  const PrivateAddParticipant({
     super.key,
     required this.bookingId,
+    this.tripId,
+    this.destinationId,
     required this.meetingPoints,
     this.tripImage,
     this.tripDate,
@@ -28,19 +32,49 @@ class AddParticipantPrivate extends StatefulWidget {
   });
 
   @override
-  State<AddParticipantPrivate> createState() => _AddParticipantPrivateState();
+  State<PrivateAddParticipant> createState() => _PrivateAddParticipantState();
 }
 
-class _AddParticipantPrivateState extends State<AddParticipantPrivate> {
+class _PrivateAddParticipantState extends State<PrivateAddParticipant> {
   int _count = 1;
   // null = belum diisi, Map = sudah diisi
   late List<Map<String, dynamic>?> _participants;
   bool _isSubmitting = false;
 
+  int _totalDiffAmount = 0;
+  bool _isLoadingSummaryPrice = false;
+
   @override
   void initState() {
     super.initState();
     _participants = [null];
+    _fetchSummaryPrice();
+  }
+
+  Future<void> _fetchSummaryPrice() async {
+    setState(() {
+      _isLoadingSummaryPrice = true;
+    });
+
+    final summary = await ApiService.getAddParticipantsSummaryPrice(
+      widget.bookingId,
+      {
+        "slots": _count,
+        "additional_order": [],
+      },
+    );
+
+    if (mounted) {
+      setState(() {
+        _isLoadingSummaryPrice = false;
+        if (summary != null && summary['totalDiffAmount'] != null) {
+          _totalDiffAmount = (summary['totalDiffAmount'] as num).toInt();
+        } else {
+          // Fallback if API fails
+          _totalDiffAmount = widget.pricePerPax * _count;
+        }
+      });
+    }
   }
 
   void _increment() {
@@ -48,6 +82,7 @@ class _AddParticipantPrivateState extends State<AddParticipantPrivate> {
       _count++;
       _participants.add(null);
     });
+    _fetchSummaryPrice();
   }
 
   void _decrement() {
@@ -56,6 +91,7 @@ class _AddParticipantPrivateState extends State<AddParticipantPrivate> {
       _count--;
       _participants.removeLast();
     });
+    _fetchSummaryPrice();
   }
 
   bool get _allFilled => _participants.every((p) => p != null);
@@ -86,66 +122,61 @@ class _AddParticipantPrivateState extends State<AddParticipantPrivate> {
     }
   }
 
-  Future<void> _submit() async {
-    if (!_allFilled || _isSubmitting) return;
-    setState(() => _isSubmitting = true);
+  void _submit() {
+    if (!_allFilled) return;
 
-    final scaffoldMessenger = ScaffoldMessenger.of(context);
-    final navigator = Navigator.of(context);
+    final List<Map<String, dynamic>> finalParticipants = [];
+    for (final p in _participants) {
+      if (p == null) continue;
 
-    try {
-      bool anyError = false;
-      for (final p in _participants) {
-        if (p == null) continue;
-        final body = {
-          'name': p['name'],
-          'noKtp': p['noKtp'],
-          'dateOfBirth': p['dateOfBirth'],
-          'phone': p['phone'],
-          'email': p['email'],
-          'gender': p['gender'],
-          'meetingPointId': p['meetingPointId'],
-          'customerType': 'ADULT',
-        };
-        final response = await ApiService.post(
-          '/bookings/${widget.bookingId}/participants',
-          body: body,
+      String meetingPointStr = "-";
+      final mpId = p['meetingPointId'];
+      if (mpId != null) {
+        final mp = widget.meetingPoints.firstWhere(
+          (m) => (m['id'] as num?)?.toInt() == mpId,
+          orElse: () => <String, dynamic>{},
         );
-        if (response.statusCode != 200 && response.statusCode != 201) {
-          anyError = true;
-          final decoded = jsonDecode(response.body);
-          final msg = decoded['message'] ?? 'Gagal menambahkan peserta';
-          scaffoldMessenger.showSnackBar(
-            SnackBar(
-              content: Text(msg),
-              backgroundColor: Colors.red,
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
-          break;
+        if (mp.isNotEmpty) {
+          final loc = mp['location']?.toString() ?? '';
+          final time = mp['time']?.toString() ?? '';
+          meetingPointStr = time.isNotEmpty ? '$time WIB - $loc' : loc;
         }
       }
 
-      if (!anyError && mounted) {
-        navigator.pop(true);
-      }
-    } catch (e) {
-      if (!mounted) return;
-      scaffoldMessenger.showSnackBar(
-        const SnackBar(
-          content: Text('Terjadi kesalahan. Silakan coba lagi.'),
-          backgroundColor: Colors.red,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    } finally {
-      if (mounted) setState(() => _isSubmitting = false);
+      finalParticipants.add({
+        'name': p['name'],
+        'noKtp': p['noKtp'],
+        'dateOfBirth': p['dateOfBirth'],
+        'phone': p['phone'],
+        'email': p['email'],
+        'gender': p['gender'],
+        'meetingPointId': mpId,
+        'meetingPoint': meetingPointStr,
+        'customerType': 'ADULT',
+      });
     }
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => PrivateOrderSummary(
+          bookingId: widget.bookingId,
+          tripId: widget.tripId,
+          destinationId: widget.destinationId,
+          participants: finalParticipants,
+          tripImage: widget.tripImage,
+          tripDate: _formatDate(widget.tripDate),
+          tripTitle: widget.tripTitle,
+          tripSubtitle: widget.tripSubtitle,
+          pricePerPax: widget.pricePerPax,
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final totalPrice = widget.pricePerPax * _count;
+    final totalPrice = _totalDiffAmount;
     final formattedDate = _formatDate(widget.tripDate);
 
     return Scaffold(
@@ -442,10 +473,10 @@ class _AddParticipantPrivateState extends State<AddParticipantPrivate> {
           // Fixed Bottom Bar
           Container(
             padding: EdgeInsets.fromLTRB(
-              20,
-              12,
               16,
-              MediaQuery.of(context).padding.bottom + 12,
+              16,
+              16,
+              MediaQuery.of(context).padding.bottom + 16,
             ),
             decoration: BoxDecoration(
               color: Colors.white,
@@ -458,6 +489,7 @@ class _AddParticipantPrivateState extends State<AddParticipantPrivate> {
               ],
             ),
             child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 // Total harga
                 Column(
@@ -469,67 +501,69 @@ class _AddParticipantPrivateState extends State<AddParticipantPrivate> {
                       style: TextStyle(fontSize: 12, color: Color(0xFF888888)),
                     ),
                     const SizedBox(height: 2),
-                    RichText(
-                      text: TextSpan(
-                        children: [
-                          TextSpan(
-                            text: widget.pricePerPax > 0
-                                ? Formatter.formatPrice(totalPrice)
-                                : '-',
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.black,
-                            ),
-                          ),
-                          if (widget.pricePerPax > 0)
-                            const TextSpan(
-                              text: '/Pax',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.black,
-                                fontWeight: FontWeight.normal,
+                    _isLoadingSummaryPrice
+                        ? const Padding(
+                            padding: EdgeInsets.only(top: 2.0),
+                            child: SizedBox(
+                              height: 18,
+                              width: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
                               ),
                             ),
-                        ],
-                      ),
-                    ),
+                          )
+                        : RichText(
+                            text: TextSpan(
+                              children: [
+                                TextSpan(
+                                  text: widget.pricePerPax > 0
+                                      ? Formatter.formatPrice(totalPrice)
+                                      : '-',
+                                  style: const TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.black,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                   ],
                 ),
                 const SizedBox(width: 16),
+
                 //* Selanjutnya button
-                Expanded(
-                  child: SizedBox(
-                    height: 50,
-                    child: ElevatedButton(
-                      onPressed: _allFilled && !_isSubmitting ? _submit : null,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.blue,
-                        disabledBackgroundColor: const Color(0xFFBBBBBB),
-                        foregroundColor: Colors.white,
-                        disabledForegroundColor: Colors.white,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
+                SizedBox(
+                  width: 160,
+                  height: 50,
+                  child: ElevatedButton(
+                    onPressed: _allFilled && !_isSubmitting ? _submit : null,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.blue,
+                      disabledBackgroundColor: const Color(0xFFBBBBBB),
+                      foregroundColor: Colors.white,
+                      disabledForegroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
                       ),
-                      child: _isSubmitting
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Text(
-                              'Selanjutnya',
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
                     ),
+                    child: _isSubmitting
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Text(
+                            'Selanjutnya',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                   ),
                 ),
               ],

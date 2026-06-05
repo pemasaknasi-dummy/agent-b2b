@@ -1239,8 +1239,9 @@ Status Keberangkatan : $statusKeberangkatan''';
                           ...tripItems.map((item) {
                             final name = item["name"]?.toString() ?? "-";
                             final price = (item["price"] as num?)?.toInt() ?? 0;
-                            int quantity = (item["quantity"] as num?)?.toInt() ?? 1;
-                            
+                            int quantity =
+                                (item["quantity"] as num?)?.toInt() ?? 1;
+
                             // Override quantity with 'slots' if there's only 1 base trip item,
                             // to handle cases where backend doesn't merge newly added participant quantities.
                             if (tripItems.length == 1) {
@@ -1686,7 +1687,7 @@ Status Keberangkatan : $statusKeberangkatan''';
                         }),
 
                         //* Tambah Peserta button — only for Private Trip
-                        if (isPrivateTrip) ...[
+                        if (isPrivateTrip && tripStatus == "pending") ...[
                           const SizedBox(height: 4),
                           SizedBox(
                             width: double.infinity,

@@ -418,32 +418,38 @@ Status Keberangkatan : $statusKeberangkatan''';
     }
 
     final booking = _bookingData ?? widget.trip;
-    final paymentDetailsList =
-        booking["payment"]?["details"] as List<dynamic>? ?? [];
-    final firstPaymentDetail = paymentDetailsList.isNotEmpty
-        ? paymentDetailsList.last
+    final paymentDetailsList = List<dynamic>.from(
+      booking["payment"]?["details"] as List<dynamic>? ?? [],
+    );
+
+    // Sort so 'pending' is at the end (makes it the highest 'Status Pembayaran' and at the top)
+    paymentDetailsList.sort((a, b) {
+      final statusA = a["status"]?.toString().toLowerCase() ?? "";
+      final statusB = b["status"]?.toString().toLowerCase() ?? "";
+      if (statusA == "pending" && statusB != "pending") return 1;
+      if (statusA != "pending" && statusB == "pending") return -1;
+
+      final dateA =
+          DateTime.tryParse(a["createdAt"]?.toString() ?? "") ??
+          DateTime.fromMillisecondsSinceEpoch(0);
+      final dateB =
+          DateTime.tryParse(b["createdAt"]?.toString() ?? "") ??
+          DateTime.fromMillisecondsSinceEpoch(0);
+      return dateA.compareTo(dateB);
+    });
+
+    int activePaymentIndex = -1;
+    if (paymentDetailsList.isNotEmpty) {
+      activePaymentIndex = paymentDetailsList.length - 1;
+    }
+
+    final activePaymentDetail = activePaymentIndex >= 0
+        ? paymentDetailsList[activePaymentIndex]
         : null;
     final paymentMethodId =
-        firstPaymentDetail?["method"] ?? booking["payment"]?["method"];
+        activePaymentDetail?["method"] ?? booking["payment"]?["method"];
     final paymentMethodLabel = _mapPaymentMethod(paymentMethodId);
     final paymentMethodName = _formatPaymentMethod(paymentMethodId);
-    final participants =
-        (booking["bookingParticipants"] as List?)?.map<Map<String, dynamic>>((
-          bp,
-        ) {
-          final participant = bp["participant"] ?? {};
-          final meeting = bp["meetingPoints"] ?? {};
-
-          return {
-            "name": participant["name"],
-            "email": participant["email"],
-            "phone": participant["phone"],
-            "meetingPoint": meeting["location"],
-            "meetingTime": meeting["time"],
-            "customerType": bp["customerType"],
-          };
-        }).toList() ??
-        [];
     final Map<String, dynamic> trip = (booking["trip"] is Map<String, dynamic>)
         ? booking["trip"]
         : {};
@@ -471,12 +477,75 @@ Status Keberangkatan : $statusKeberangkatan''';
         ? booking["tripDate"]
         : {};
 
+    final participants =
+        (booking["bookingParticipants"] as List?)?.map<Map<String, dynamic>>((
+          bp,
+        ) {
+          final participant = bp["participant"] ?? {};
+          Map<String, dynamic> meeting = {};
+          if (bp["meetingPoints"] != null && bp["meetingPoints"] is Map) {
+            meeting = Map<String, dynamic>.from(bp["meetingPoints"]);
+          }
+
+          // Fallback to extract meeting point ID from label (e.g. "participant|MP:21")
+          if (meeting.isEmpty && bp["label"] != null) {
+            final label = bp["label"].toString();
+            if (label.contains("MP:")) {
+              final mpParts = label.split("MP:");
+              if (mpParts.length > 1) {
+                final mpIdStr = mpParts[1].split("|").first;
+                final mpId = int.tryParse(mpIdStr);
+                if (mpId != null) {
+                  final foundMp = meetingPoints.firstWhere(
+                    (m) => m["id"].toString() == mpId.toString(),
+                    orElse: () => <String, dynamic>{},
+                  );
+                  if (foundMp.isNotEmpty) {
+                    meeting = foundMp;
+                  }
+                }
+              }
+            }
+          }
+
+          return {
+            "name": participant["name"],
+            "email": participant["email"],
+            "phone": participant["phone"],
+            "meetingPoint": meeting["location"],
+            "meetingTime": meeting["time"],
+            "customerType": bp["customerType"],
+          };
+        }).toList() ??
+        [];
+
     //* Private Trip = isGuarantee true in tripDate (from API response)
     final bool isPrivateTrip = tripDate["isGuarantee"] == true;
-    // final int booked = int.tryParse(tripDate["booked"].toString()) ?? 0;
-    final int slots = int.tryParse(booking["slots"].toString()) ?? 1;
     final String status =
         ((booking["payment"]?["status"]) ?? booking["status"] ?? "").toString();
+
+    //* Slots: hitung hanya participant yang bukan EXPIRED
+    final allParticipants =
+        (booking["bookingParticipants"] as List<dynamic>?) ?? [];
+    final int paidParticipantCount = allParticipants
+        .where(
+          (bp) => (bp["status"] ?? "").toString().toUpperCase() != "EXPIRED",
+        )
+        .length;
+    final int slots = paidParticipantCount > 0
+        ? paidParticipantCount
+        : (int.tryParse(booking["slots"].toString()) ?? 1);
+
+    //* items array
+    final items = booking["items"] as List<dynamic>? ?? [];
+
+    //* Only PAID items (exclude EXPIRED)
+    final paidItems = items
+        .where(
+          (item) =>
+              (item["status"] ?? "").toString().toUpperCase() != "EXPIRED",
+        )
+        .toList();
 
     //* total for main trip (price * slots) - used for display
     final List<dynamic> rawItems = (booking["items"] as List<dynamic>?) ?? [];
@@ -493,9 +562,27 @@ Status Keberangkatan : $statusKeberangkatan''';
         ? (trip["destinations"][0]["additional_prices"] as List<dynamic>? ?? [])
         : <dynamic>[];
 
-    //* Extract unique number from items array
-    final items = booking["items"] as List<dynamic>? ?? [];
-    final uniqueNumberItem = items.firstWhere(
+    //* Build PAID quantity map per additionalId from items (exact name match)
+    //* So the display shows quantity from PAID items only (exclude EXPIRED)
+    final Map<dynamic, int> paidAdditionalQty = {};
+    for (final item in paidItems) {
+      final itemName = (item["name"]?.toString() ?? "").toLowerCase().trim();
+      if (itemName == "unique number" || itemName.startsWith("add participant"))
+        continue;
+      // Exact name match against additionalOrder to avoid trip item collision
+      // Also match items with " (+...)" suffix for additional participants' add-ons
+      for (final ao in additionalOrder) {
+        final aoName = (ao["name"]?.toString() ?? "").toLowerCase().trim();
+        if (itemName == aoName || itemName.startsWith('$aoName (')) {
+          final qty = (item["quantity"] as num?)?.toInt() ?? 0;
+          final id = ao["additionalId"];
+          paidAdditionalQty[id] = (paidAdditionalQty[id] ?? 0) + qty;
+        }
+      }
+    }
+
+    //* Extract unique number from PAID items only
+    final uniqueNumberItem = paidItems.firstWhere(
       (item) => item["name"]?.toString().toLowerCase() == "unique number",
       orElse: () => null,
     );
@@ -507,8 +594,8 @@ Status Keberangkatan : $statusKeberangkatan''';
     final List<Map<String, dynamic>> cashbackDiscountItems = [];
     final List<Map<String, dynamic>> voucherCashbackItems = [];
 
-    for (var i = 0; i < items.length; i++) {
-      final map = Map<String, dynamic>.from(items[i] as Map);
+    for (var i = 0; i < paidItems.length; i++) {
+      final map = Map<String, dynamic>.from(paidItems[i] as Map);
       final rawName = (map["name"]?.toString() ?? "").trim();
       final nameLower = rawName.toLowerCase();
       final price = (map["price"] as num?)?.toInt() ?? 0;
@@ -529,7 +616,9 @@ Status Keberangkatan : $statusKeberangkatan''';
             r'\((?:ADULT|CHILD|FOREIGN|FOREIGNCHILD)\)',
             caseSensitive: false,
           ).hasMatch(rawName) ||
-          _isTripItem(rawName, trip["title"]?.toString())) {
+          _isTripItem(rawName, trip["title"]?.toString()) ||
+          nameLower.startsWith("add participant") ||
+          nameLower.startsWith("penambahan peserta")) {
         // First item is always base trip; subsequent items matching trip title
         // pattern (with or without customerType suffix) are also trip items
         tripItems.add(map);
@@ -538,9 +627,23 @@ Status Keberangkatan : $statusKeberangkatan''';
       }
     }
 
-    //* Use amount from API if available, otherwise calculate manually
+    //* finalPrice = sum of PAID payment grossAmount only (exclude EXPIRED)
     int finalPrice;
-    if (booking["amount"] != null) {
+    final paidPaymentDetails = paymentDetailsList
+        .where((d) => (d["status"] ?? "").toString().toUpperCase() == "PAID")
+        .toList();
+    if (paidPaymentDetails.isNotEmpty) {
+      finalPrice = paidPaymentDetails.fold<int>(
+        0,
+        (sum, d) =>
+            sum +
+            (parseIntSafe(d["grossAmount"]) > 0
+                ? parseIntSafe(d["grossAmount"])
+                : parseIntSafe(d["amount"]) > 0
+                ? parseIntSafe(d["amount"])
+                : parseIntSafe(d["totalAmount"])),
+      );
+    } else if (booking["amount"] != null) {
       //* Use total price from backend API
       finalPrice = parseIntSafe(booking["amount"]);
     } else {
@@ -652,7 +755,11 @@ Status Keberangkatan : $statusKeberangkatan''';
     late Color paymentStatusColor;
     late Color paymentStatusBgColor;
 
-    switch (paymentStatus) {
+    // Gunakan status dari active payment detail, bukan overall booking status
+    final activeDetailStatus =
+        (activePaymentDetail?["status"]?.toString() ?? status).toLowerCase();
+
+    switch (activeDetailStatus) {
       case "expired":
         paymentStatusText = "Expired";
         paymentStatusColor = const Color(0xFFFE5E00);
@@ -946,9 +1053,9 @@ Status Keberangkatan : $statusKeberangkatan''';
                                         shape: BoxShape.rectangle,
                                       ),
                                       child: Icon(
-                                        status == "PAID"
+                                        activeDetailStatus == "paid"
                                             ? Icons.check_circle
-                                            : status == "PENDING"
+                                            : activeDetailStatus == "pending"
                                             ? Icons.access_time
                                             : Icons.cancel,
                                         color: paymentStatusColor,
@@ -963,7 +1070,7 @@ Status Keberangkatan : $statusKeberangkatan''';
                                         children: [
                                           Text(
                                             paymentDetailsList.length > 1
-                                                ? 'Status Pembayaran ${paymentDetailsList.length}'
+                                                ? 'Status Pembayaran ${activePaymentIndex + 1}'
                                                 : 'Status Pembayaran',
                                             style: TextStyle(
                                               fontSize: 12,
@@ -984,15 +1091,18 @@ Status Keberangkatan : $statusKeberangkatan''';
                                     ),
                                     // Price
                                     Text(
-                                      status.toLowerCase() != "pending" &&
-                                              status.toLowerCase() != "paid"
+                                      activeDetailStatus == "expired"
                                           ? "Rp -"
-                                          : Formatter.formatPrice(finalPrice),
+                                          : Formatter.formatPrice(
+                                              parseIntSafe(
+                                                activePaymentDetail?["grossAmount"] ??
+                                                    activePaymentDetail?["amount"] ??
+                                                    finalPrice,
+                                              ),
+                                            ),
                                       style: TextStyle(
                                         fontWeight: FontWeight.bold,
-                                        color:
-                                            status.toLowerCase() != "pending" &&
-                                                status.toLowerCase() != "paid"
+                                        color: activeDetailStatus == "expired"
                                             ? const Color(0xFFFE5E00)
                                             : Colors.black,
                                       ),
@@ -1052,6 +1162,7 @@ Status Keberangkatan : $statusKeberangkatan''';
                               onPressed: () => _showAllPaymentStatusModal(
                                 context,
                                 paymentDetailsList,
+                                finalPrice,
                               ),
                               style: OutlinedButton.styleFrom(
                                 side: const BorderSide(
@@ -1118,18 +1229,24 @@ Status Keberangkatan : $statusKeberangkatan''';
 
                         const SizedBox(height: 16),
 
-                        //* Harga Open Trip
+                        //* Harga Trip
                         if (tripItems.isNotEmpty) ...[
                           const Text(
-                            "Harga Open Trip",
+                            "Harga Trip",
                             style: TextStyle(fontWeight: FontWeight.bold),
                           ),
                           const SizedBox(height: 8),
                           ...tripItems.map((item) {
                             final name = item["name"]?.toString() ?? "-";
                             final price = (item["price"] as num?)?.toInt() ?? 0;
-                            final quantity =
-                                (item["quantity"] as num?)?.toInt() ?? 1;
+                            int quantity = (item["quantity"] as num?)?.toInt() ?? 1;
+                            
+                            // Override quantity with 'slots' if there's only 1 base trip item,
+                            // to handle cases where backend doesn't merge newly added participant quantities.
+                            if (tripItems.length == 1) {
+                              quantity = slots;
+                            }
+
                             final lineTotal = price * quantity;
 
                             return Padding(
@@ -1143,7 +1260,7 @@ Status Keberangkatan : $statusKeberangkatan''';
                                       TextSpan(
                                         children: [
                                           TextSpan(text: name),
-                                          if (quantity > 0)
+                                          if (quantity > 1)
                                             TextSpan(
                                               text: " (x$quantity)",
                                               style: const TextStyle(
@@ -1201,9 +1318,11 @@ Status Keberangkatan : $statusKeberangkatan''';
                           ...List.generate(additionalOrder.length, (index) {
                             final item = additionalOrder[index];
                             final name = item["name"]?.toString() ?? "-";
-                            final quantity =
-                                (item["quantity"] as num?)?.toInt() ?? 1;
                             final additionalId = item["additionalId"];
+                            // Use PAID-only quantity; skip if 0 (all EXPIRED)
+                            final quantity =
+                                paidAdditionalQty[additionalId] ?? 0;
+                            if (quantity == 0) return const SizedBox.shrink();
                             final matching = additionalPrices.firstWhere(
                               (p) => p["additionalId"] == additionalId,
                               orElse: () => null,
@@ -1563,7 +1682,6 @@ Status Keberangkatan : $statusKeberangkatan''';
                             email: p["email"] ?? "-",
                             phone: p["phone"] ?? "-",
                             meetingPoint: p["meetingPoint"] ?? "-",
-                            // customerType: p["customerType"],
                           );
                         }),
 
@@ -1769,9 +1887,7 @@ Status Keberangkatan : $statusKeberangkatan''';
                       ),
                     ),
 
-                  SizedBox(
-                    height: status.toLowerCase() == "pending" ? 190 : 140,
-                  ),
+                  SizedBox(height: activeDetailStatus == "pending" ? 190 : 140),
                 ],
               ),
             ),
@@ -1787,7 +1903,7 @@ Status Keberangkatan : $statusKeberangkatan''';
           mainAxisSize: MainAxisSize.min,
           children: [
             //* Continue Payment Button (Pending)
-            if (status.toLowerCase() == "pending")
+            if (activeDetailStatus == "pending")
               SizedBox(
                 width: double.infinity,
                 height: 53,
@@ -1800,7 +1916,17 @@ Status Keberangkatan : $statusKeberangkatan''';
                     ),
                   ),
                   onPressed: () async {
-                    final xenditUrl = booking["payment"]?["xenditInvoiceUrl"];
+                    // URL ada di payment.details, cari yang PENDING dulu
+                    final details =
+                        booking["payment"]?["details"] as List<dynamic>? ?? [];
+                    final pendingDetail = details.firstWhere(
+                      (d) =>
+                          (d["status"] ?? "").toString().toUpperCase() ==
+                          "PENDING",
+                      orElse: () => details.isNotEmpty ? details.last : null,
+                    );
+                    final xenditUrl = pendingDetail?["xenditInvoiceUrl"]
+                        ?.toString();
 
                     if (xenditUrl != null && xenditUrl.toString().isNotEmpty) {
                       Navigator.push(
@@ -2240,7 +2366,6 @@ Status Keberangkatan : $statusKeberangkatan''';
     required String email,
     required String phone,
     required String meetingPoint,
-    // String? customerType,
   }) {
     final bool isExpanded = _participantExpandedState[index] ?? true;
 
@@ -2441,6 +2566,7 @@ Status Keberangkatan : $statusKeberangkatan''';
   void _showAllPaymentStatusModal(
     BuildContext context,
     List<dynamic> paymentDetailsList,
+    int finalPrice,
   ) {
     showModalBottomSheet(
       context: context,
@@ -2487,7 +2613,20 @@ Status Keberangkatan : $statusKeberangkatan''';
 
                     final status =
                         detail["status"]?.toString().toUpperCase() ?? "PENDING";
-                    final totalAmount = detail["totalAmount"] ?? 0;
+                    int totalAmount = 0;
+                    if (detail["grossAmount"] != null) {
+                      totalAmount =
+                          int.tryParse(detail["grossAmount"].toString()) ?? 0;
+                    } else if (detail["amount"] != null) {
+                      totalAmount =
+                          int.tryParse(detail["amount"].toString()) ?? 0;
+                    } else if (detail["totalAmount"] != null) {
+                      totalAmount =
+                          int.tryParse(detail["totalAmount"].toString()) ?? 0;
+                    }
+                    if (totalAmount == 0) {
+                      totalAmount = finalPrice;
+                    }
                     final methodId = detail["method"];
                     final methodLabel = _mapPaymentMethod(methodId);
                     final methodName = _formatPaymentMethod(methodId);
@@ -2571,10 +2710,18 @@ Status Keberangkatan : $statusKeberangkatan''';
                                   ),
                                 ),
                                 Text(
-                                  Formatter.formatPrice(totalAmount),
-                                  style: const TextStyle(
+                                  status.toLowerCase() != "pending" &&
+                                          status.toLowerCase() != "paid"
+                                      ? "Rp -"
+                                      : Formatter.formatPrice(totalAmount),
+                                  style: TextStyle(
                                     fontWeight: FontWeight.bold,
                                     fontSize: 14,
+                                    color:
+                                        status.toLowerCase() != "pending" &&
+                                            status.toLowerCase() != "paid"
+                                        ? const Color(0xFFFE5E00)
+                                        : Colors.black,
                                   ),
                                 ),
                               ],

@@ -81,6 +81,22 @@ class _TripPageState extends State<TripPage> {
           final trip = b["trip"] ?? {};
           final payment = b["payment"] ?? {};
           final tripDate = b["tripDate"] ?? {};
+          final paymentDetails = payment["details"] as List<dynamic>? ?? [];
+          dynamic activePaymentDetail;
+          if (paymentDetails.isNotEmpty) {
+            activePaymentDetail = paymentDetails.reduce((a, b) {
+              final statusA = a["status"]?.toString().toLowerCase() ?? "";
+              final statusB = b["status"]?.toString().toLowerCase() ?? "";
+              if (statusA == "pending" && statusB != "pending") return a;
+              if (statusA != "pending" && statusB == "pending") return b;
+              
+              final dateA = DateTime.tryParse(a["createdAt"]?.toString() ?? "") ?? DateTime.fromMillisecondsSinceEpoch(0);
+              final dateB = DateTime.tryParse(b["createdAt"]?.toString() ?? "") ?? DateTime.fromMillisecondsSinceEpoch(0);
+              return dateA.isAfter(dateB) ? a : b;
+            });
+          }
+          final activePaymentStatus = (activePaymentDetail?["status"] ?? payment["status"] ?? "pending").toString().toLowerCase();
+          final activePaymentPrice = activePaymentDetail?["grossAmount"] ?? activePaymentDetail?["amount"] ?? payment["totalAmount"] ?? 0;
 
           return {
             "bookingId": b["bookingId"],
@@ -90,6 +106,8 @@ class _TripPageState extends State<TripPage> {
             "price": payment["totalAmount"] ?? 0,
             "status": (payment["status"] ?? "pending").toLowerCase(),
             "statusText": payment["status"] ?? "PENDING",
+            "activePaymentStatus": activePaymentStatus,
+            "activePaymentPrice": activePaymentPrice,
             "image": trip["image"] ?? "",
             "location": trip["location"] ?? "",
             "date": tripDate["date"] ?? "",
@@ -129,6 +147,22 @@ class _TripPageState extends State<TripPage> {
             final trip = b["trip"] ?? {};
             final payment = b["payment"] ?? {};
             final tripDate = b["tripDate"] ?? {};
+            final paymentDetails = payment["details"] as List<dynamic>? ?? [];
+            dynamic activePaymentDetail;
+            if (paymentDetails.isNotEmpty) {
+              activePaymentDetail = paymentDetails.reduce((a, b) {
+                final statusA = a["status"]?.toString().toLowerCase() ?? "";
+                final statusB = b["status"]?.toString().toLowerCase() ?? "";
+                if (statusA == "pending" && statusB != "pending") return a;
+                if (statusA != "pending" && statusB == "pending") return b;
+                
+                final dateA = DateTime.tryParse(a["createdAt"]?.toString() ?? "") ?? DateTime.fromMillisecondsSinceEpoch(0);
+                final dateB = DateTime.tryParse(b["createdAt"]?.toString() ?? "") ?? DateTime.fromMillisecondsSinceEpoch(0);
+                return dateA.isAfter(dateB) ? a : b;
+              });
+            }
+            final activePaymentStatus = (activePaymentDetail?["status"] ?? payment["status"] ?? "pending").toString().toLowerCase();
+            final activePaymentPrice = activePaymentDetail?["grossAmount"] ?? activePaymentDetail?["amount"] ?? payment["totalAmount"] ?? 0;
 
             return {
               "bookingId": b["bookingId"],
@@ -138,6 +172,8 @@ class _TripPageState extends State<TripPage> {
               "price": payment["totalAmount"] ?? 0,
               "status": (payment["status"] ?? "pending").toLowerCase(),
               "statusText": payment["status"] ?? "PENDING",
+              "activePaymentStatus": activePaymentStatus,
+              "activePaymentPrice": activePaymentPrice,
               "image": trip["image"] ?? "",
               "location": trip["location"] ?? "",
               "date": tripDate["date"] ?? "",
@@ -320,12 +356,6 @@ class _TripPageState extends State<TripPage> {
 
       case "paid":
         switch (tripStatus) {
-          case "pending":
-            headerBadgeText = "";
-            headerBadgeBgColor = Colors.transparent;
-            headerBadgeTextColor = Colors.transparent;
-            break;
-
           case "depart":
           case "full":
             headerBadgeText = "Trip Dikonfirmasi Berangkat";
@@ -362,7 +392,9 @@ class _TripPageState extends State<TripPage> {
     late Color paymentStatusColor;
     late Color paymentStatusBgColor;
 
-    switch (paymentStatus) {
+    final activeDetailStatus = trip["activePaymentStatus"] as String? ?? paymentStatus;
+
+    switch (activeDetailStatus) {
       case "expired":
         paymentStatusText = "Expired";
         paymentStatusColor = const Color(0xFFFE5E00);
@@ -615,9 +647,9 @@ class _TripPageState extends State<TripPage> {
                             shape: BoxShape.rectangle,
                           ),
                           child: Icon(
-                            status == "paid"
+                            activeDetailStatus == "paid"
                                 ? Icons.check_circle
-                                : status == "pending"
+                                : activeDetailStatus == "pending"
                                 ? Icons.access_time
                                 : Icons.cancel,
                             color: paymentStatusColor,
@@ -650,15 +682,15 @@ class _TripPageState extends State<TripPage> {
                         ),
                         // Price
                         Text(
-                          status.toLowerCase() != "pending" &&
-                                  status.toLowerCase() != "paid"
+                          activeDetailStatus != "pending" &&
+                                  activeDetailStatus != "paid"
                               ? "Rp -"
-                              : Formatter.formatPrice(price),
+                              : Formatter.formatPrice(trip["activePaymentPrice"] ?? price),
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             color:
-                                status.toLowerCase() != "pending" &&
-                                    status.toLowerCase() != "paid"
+                                activeDetailStatus != "pending" &&
+                                        activeDetailStatus != "paid"
                                 ? const Color(0xFFFE5E00)
                                 : Colors.black,
                           ),

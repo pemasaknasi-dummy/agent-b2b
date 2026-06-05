@@ -4,10 +4,10 @@ import 'package:travel_buddies_apps/helpers/formatter.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/widgets/add_on.dart';
 import 'package:travel_buddies_apps/pages/payment_method.dart';
-import 'package:travel_buddies_apps/src/payment_webview.dart';
 import 'package:travel_buddies_apps/widgets/nav_bar.dart';
 import 'package:travel_buddies_apps/widgets/participant_data.dart';
 import 'package:travel_buddies_apps/widgets/modals/terms_condition_modal.dart';
+import 'package:travel_buddies_apps/src/payment_webview.dart';
 
 class PrivateOrderSummary extends StatefulWidget {
   final int bookingId;
@@ -58,27 +58,13 @@ class _PrivateOrderSummaryState extends State<PrivateOrderSummary> {
       _isLoadingSummaryPrice = true;
     });
 
-    final participantsList = widget.participants.map((p) => {
-      'name': p['name'],
-      'noKtp': p['noKtp'],
-      'dateOfBirth': p['dateOfBirth'],
-      'phone': p['phone'],
-      'email': p['email'],
-      'gender': p['gender'],
-      'meetingPointId': p['meetingPointId'],
-    }).toList();
-
-    final addOns = _selectedAddOns.map((a) => {
-      'name': a['name'],
-      'additionalId': a['id'],
-      'quantity': a['quantity'],
-      'price': a['price'],
-    }).toList();
+    final addOns = _selectedAddOns
+        .map((a) => {'additionalId': a['id'], 'quantity': a['quantity']})
+        .toList();
 
     final body = <String, dynamic>{
-      'addedSlots': widget.participants.length,
-      'participants': participantsList,
-      'additional': addOns,
+      'slots': widget.participants.length,
+      'additional_order': addOns,
     };
 
     final summary = await ApiService.getAddParticipantsSummaryPrice(
@@ -93,7 +79,8 @@ class _PrivateOrderSummaryState extends State<PrivateOrderSummary> {
           _totalDiffAmount = (summary['totalDiffAmount'] as num).toInt();
         } else {
           // Fallback if API fails
-          _totalDiffAmount = (widget.participants.length * widget.pricePerPax) + _addOnTotal;
+          _totalDiffAmount =
+              (widget.participants.length * widget.pricePerPax) + _addOnTotal;
         }
       });
     }
@@ -126,22 +113,30 @@ class _PrivateOrderSummaryState extends State<PrivateOrderSummary> {
     try {
       String? paymentUrl;
 
-      final participantsList = widget.participants.map((p) => {
-        'name': p['name'],
-        'noKtp': p['noKtp'],
-        'dateOfBirth': p['dateOfBirth'],
-        'phone': p['phone'],
-        'email': p['email'],
-        'gender': p['gender'],
-        'meetingPointId': p['meetingPointId'],
-      }).toList();
+      final participantsList = widget.participants
+          .map(
+            (p) => {
+              'name': p['name'],
+              'noKtp': p['noKtp'],
+              'dateOfBirth': p['dateOfBirth'],
+              'phone': p['phone'],
+              'email': p['email'],
+              'gender': p['gender'],
+              'meetingPointId': p['meetingPointId'],
+            },
+          )
+          .toList();
 
-      final addOns = _selectedAddOns.map((a) => {
-        'name': a['name'],
-        'additionalId': a['id'],
-        'quantity': a['quantity'],
-        'price': a['price'],
-      }).toList();
+      final addOns = _selectedAddOns
+          .map(
+            (a) => {
+              'name': a['name'],
+              'additionalId': a['id'],
+              'quantity': a['quantity'],
+              'price': a['price'],
+            },
+          )
+          .toList();
 
       final body = <String, dynamic>{
         'participants': participantsList,
@@ -166,8 +161,23 @@ class _PrivateOrderSummaryState extends State<PrivateOrderSummary> {
       if (decoded["payment"] != null) {
         paymentUrl =
             decoded["payment"]["invoice_url"] ??
-            decoded["payment"]["xenditInvoiceUrl"];
+            decoded["payment"]["xenditInvoiceUrl"] ??
+            decoded["payment"]["invoiceUrl"];
       }
+
+      // Fallbacks in case the API structure is different
+      paymentUrl ??=
+          decoded["invoice_url"] ??
+          decoded["xenditInvoiceUrl"] ??
+          decoded["invoiceUrl"];
+      paymentUrl ??=
+          decoded["data"]?["invoice_url"] ??
+          decoded["data"]?["xenditInvoiceUrl"] ??
+          decoded["data"]?["invoiceUrl"];
+      paymentUrl ??=
+          decoded["data"]?["payment"]?["invoice_url"] ??
+          decoded["data"]?["payment"]?["xenditInvoiceUrl"] ??
+          decoded["data"]?["payment"]?["invoiceUrl"];
 
       if (mounted) {
         if (paymentUrl != null && paymentUrl.isNotEmpty) {
@@ -180,9 +190,17 @@ class _PrivateOrderSummaryState extends State<PrivateOrderSummary> {
           if (success == true) {
             _showMessage("Pembayaran berhasil! Terima kasih", success: true);
           }
+        } else {
+          _showMessage(
+            "Link pembayaran tidak ditemukan di respons server",
+            success: false,
+          );
         }
-        navigator.pop(); // pop PrivateOrderSummary
-        navigator.pop(true); // pop PrivateAddParticipant with true
+        
+        if (ModalRoute.of(context)?.isActive == true) {
+          navigator.pop(); // pop PrivateOrderSummary
+          navigator.pop(true); // pop PrivateAddParticipant with true
+        }
       }
     } catch (e) {
       _showMessage('Terjadi kesalahan. Silakan coba lagi.');
@@ -191,20 +209,23 @@ class _PrivateOrderSummaryState extends State<PrivateOrderSummary> {
     }
   }
 
-  void _showTermsAndConditionsModal(BuildContext context) {
-    showModalBottomSheet(
+  void _showTermsAndConditionsModal(BuildContext context) async {
+    final bool? agreed = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       isDismissible: true,
       enableDrag: true,
       backgroundColor: Colors.transparent,
       builder: (context) => TermsAndConditionsModal(
-        onAgree: () async {
-          Navigator.pop(context);
-          await _processPayment();
+        onAgree: () {
+          Navigator.pop(context, true);
         },
       ),
     );
+
+    if (agreed == true && mounted) {
+      await _processPayment();
+    }
   }
 
   @override
@@ -422,9 +443,7 @@ class _PrivateOrderSummaryState extends State<PrivateOrderSummary> {
                         child: SizedBox(
                           height: 18,
                           width: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                          ),
+                          child: CircularProgressIndicator(strokeWidth: 2.5),
                         ),
                       )
                     : RichText(

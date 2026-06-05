@@ -59,9 +59,8 @@ class _PrivateAddParticipantState extends State<PrivateAddParticipant> {
     final summary = await ApiService.getAddParticipantsSummaryPrice(
       widget.bookingId,
       {
-        "addedSlots": _count,
-        "participants": List.generate(_count, (_) => {}),
-        "additional": [],
+        "slots": _count,
+        "additional_order": [],
       },
     );
 

@@ -2577,7 +2577,13 @@ Status Keberangkatan : $statusKeberangkatan''';
       ),
       builder: (context) {
         return Container(
-          color: Colors.white,
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.only(
+              topLeft: Radius.circular(24),
+              topRight: Radius.circular(24),
+            ),
+          ),
           padding: const EdgeInsets.all(16),
           // Limit height so it scrolls if too many payments
           constraints: BoxConstraints(

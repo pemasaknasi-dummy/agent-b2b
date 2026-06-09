@@ -1680,7 +1680,11 @@ Status Keberangkatan : $statusKeberangkatan''';
                           return _buildParticipantCard(
                             index: index,
                             name: p["name"] ?? "-",
-                            email: p["email"] ?? "-",
+                            email:
+                                (p["email"] == null ||
+                                    p["email"].toString().trim().isEmpty)
+                                ? "-"
+                                : p["email"],
                             phone: p["phone"] ?? "-",
                             meetingPoint: p["meetingPoint"] ?? "-",
                           );
@@ -1694,57 +1698,72 @@ Status Keberangkatan : $statusKeberangkatan''';
                             height: 50,
                             child: ElevatedButton(
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.blue,
-                                foregroundColor: Colors.white,
+                                backgroundColor: participants.length >= 15
+                                    ? Colors.grey.shade300
+                                    : Colors.blue,
+                                foregroundColor: participants.length >= 15
+                                    ? Colors.grey.shade500
+                                    : Colors.white,
                                 elevation: 0,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                               ),
-                              onPressed: () async {
-                                final bookingId =
-                                    (booking["id"] as num?)?.toInt() ??
-                                    (booking["bookingId"] as num?)?.toInt() ??
-                                    0;
-                                final int? tripIdVal = (trip["id"] as num?)
-                                    ?.toInt();
-                                final destinations = trip["destinations"];
-                                final int? destinationIdVal =
-                                    (destinations is List &&
-                                        destinations.isNotEmpty)
-                                    ? (destinations[0]["id"] as num?)?.toInt()
-                                    : null;
-                                final messenger = ScaffoldMessenger.of(context);
-                                final result = await Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => PrivateAddParticipant(
-                                      bookingId: bookingId,
-                                      tripId: tripIdVal,
-                                      destinationId: destinationIdVal,
-                                      meetingPoints: meetingPoints,
-                                      tripImage: trip["image"]?.toString(),
-                                      tripDate: tripDate["date"]?.toString(),
-                                      tripTitle: trip["title"]?.toString(),
-                                      tripSubtitle: trip["subtitle"]
-                                          ?.toString(),
-                                      pricePerPax: tripPrice,
-                                    ),
-                                  ),
-                                );
-                                if (result != null && mounted) {
-                                  await _refreshBooking();
-                                  messenger.showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                        'Peserta berhasil ditambahkan!',
-                                      ),
-                                      backgroundColor: Colors.green,
-                                      behavior: SnackBarBehavior.floating,
-                                    ),
-                                  );
-                                }
-                              },
+                              onPressed: participants.length >= 15
+                                  ? null
+                                  : () async {
+                                      final bookingId =
+                                          (booking["id"] as num?)?.toInt() ??
+                                          (booking["bookingId"] as num?)
+                                              ?.toInt() ??
+                                          0;
+                                      final int? tripIdVal =
+                                          (trip["id"] as num?)?.toInt();
+                                      final destinations = trip["destinations"];
+                                      final int? destinationIdVal =
+                                          (destinations is List &&
+                                              destinations.isNotEmpty)
+                                          ? (destinations[0]["id"] as num?)
+                                                ?.toInt()
+                                          : null;
+                                      final messenger = ScaffoldMessenger.of(
+                                        context,
+                                      );
+                                      final result = await Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) => PrivateAddParticipant(
+                                            bookingId: bookingId,
+                                            tripId: tripIdVal,
+                                            destinationId: destinationIdVal,
+                                            meetingPoints: meetingPoints,
+                                            tripImage: trip["image"]
+                                                ?.toString(),
+                                            tripDate: tripDate["date"]
+                                                ?.toString(),
+                                            tripTitle: trip["title"]
+                                                ?.toString(),
+                                            tripSubtitle: trip["subtitle"]
+                                                ?.toString(),
+                                            pricePerPax: tripPrice,
+                                            existingParticipantsCount:
+                                                participants.length,
+                                          ),
+                                        ),
+                                      );
+                                      if (result != null && mounted) {
+                                        await _refreshBooking();
+                                        messenger.showSnackBar(
+                                          const SnackBar(
+                                            content: Text(
+                                              'Peserta berhasil ditambahkan!',
+                                            ),
+                                            backgroundColor: Colors.green,
+                                            behavior: SnackBarBehavior.floating,
+                                          ),
+                                        );
+                                      }
+                                    },
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: const [
@@ -2561,7 +2580,7 @@ Status Keberangkatan : $statusKeberangkatan''';
 
   String _formatPaymentMethod(dynamic methodId) {
     if (methodId == null) return "-";
-    return methodId.toString().replaceAll("_", " ");
+    return methodId.toString().toUpperCase().replaceAll("_", " ");
   }
 
   void _showAllPaymentStatusModal(

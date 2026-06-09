@@ -266,6 +266,10 @@ class _DetailOrderState extends State<DetailOrder> {
   }
 
   void _openParticipantModal(int index) async {
+    final isPemesan =
+        index < participants.length && participants[index]["isPemesan"] == true;
+    final isSimpleForm = widget.isPrivateTrip && !isPemesan;
+
     final result = await showModalBottomSheet<Map<String, dynamic>>(
       context: context,
       isScrollControlled: true,
@@ -274,6 +278,8 @@ class _DetailOrderState extends State<DetailOrder> {
         destination: widget.trip.destinations.first,
         trip: widget.trip,
         price: widget.trip.price,
+        isSimpleForm: isSimpleForm,
+        isPrivateTrip: widget.isPrivateTrip,
         onSave: (_) {},
       ),
     );
@@ -488,6 +494,9 @@ class _DetailOrderState extends State<DetailOrder> {
                   ),
                 ],
               ),
+
+              //* Keyboard safe spacing (home indicator iOS)
+              SizedBox(height: MediaQuery.of(context).padding.bottom),
             ],
           ),
         );
@@ -1274,12 +1283,17 @@ class _DetailOrderState extends State<DetailOrder> {
                   List<String> participantsMissingMeetingPoint = [];
                   for (int i = 0; i < totalOrder; i++) {
                     final p = participants[i];
+                    final isPemesan = p["isPemesan"] == true;
+                    final isSimpleForm = widget.isPrivateTrip && !isPemesan;
+
                     if (p["name"] != null &&
                         p["name"].toString().trim().isNotEmpty) {
-                      if (p["meetingPointId"] == null ||
-                          p["meetingPoint"] == null ||
-                          p["meetingPoint"].toString().trim().isEmpty) {
-                        participantsMissingMeetingPoint.add(p["name"]);
+                      if (!isSimpleForm) {
+                        if (p["meetingPointId"] == null ||
+                            p["meetingPoint"] == null ||
+                            p["meetingPoint"].toString().trim().isEmpty) {
+                          participantsMissingMeetingPoint.add(p["name"]);
+                        }
                       }
                     }
                   }
@@ -1411,7 +1425,9 @@ class _DetailOrderState extends State<DetailOrder> {
   Widget _buildNumberOfOrders() {
     final int remaining = widget.selectedDate?.remaining ?? 0;
     final int minOrder = widget.isPrivateTrip ? 2 : 1;
-    final bool canAdd = totalOrder < remaining;
+    final bool canAdd = widget.isPrivateTrip
+        ? totalOrder < remaining && totalOrder < 15
+        : totalOrder < remaining;
     final bool canRemove = totalOrder > minOrder;
 
     return Container(
@@ -1504,7 +1520,9 @@ class _DetailOrderState extends State<DetailOrder> {
           //* Quota Warning
           if (!canAdd && remaining > 0)
             Text(
-              "Kuota tersisa hanya untuk $remaining peserta",
+              (widget.isPrivateTrip && totalOrder >= 15)
+                  ? "Maksimal peserta untuk Private Trip adalah 15 orang"
+                  : "Kuota tersisa hanya untuk $remaining peserta",
               style: const TextStyle(color: Colors.red, fontSize: 13),
             ),
 

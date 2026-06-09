@@ -387,9 +387,6 @@ class _OrderSummaryState extends State<OrderSummary> {
       //* Map participants to only include the fields API needs
       final participantForApi = participantFinal.map((p) {
         final normalizedDateOfBirth = normalizeDateOfBirth(p["dateOfBirth"]);
-        if (normalizedDateOfBirth == null) {
-          throw Exception("Invalid dateOfBirth for participant: ${p["name"]}");
-        }
 
         return {
           "name": p["name"],

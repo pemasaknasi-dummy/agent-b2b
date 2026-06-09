@@ -100,7 +100,10 @@ class _ParticipantDataState extends State<ParticipantData> {
 
   Widget _buildParticipantCard(Map<String, dynamic> p) {
     final String name = p["name"] ?? "-";
-    final String email = p["email"] ?? "-";
+    final String email =
+        (p["email"] == null || p["email"].toString().trim().isEmpty)
+            ? "-"
+            : p["email"];
     final String phone = _formatPhone(p["phone"]?.toString() ?? "-");
     // final String category = _buildCategory(p);
     final String meetingPoint = _extractMeetingPointName(

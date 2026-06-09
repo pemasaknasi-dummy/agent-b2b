@@ -13,7 +13,7 @@ class SmartLink {
       "https://apps.apple.com/id/app/travel-buddies/id$iosAppStoreId";
 
   //* Base domain for deep links
-  static const String deepLinkDomain = "https://tb-travelbuddies.co.id";
+  static const String deepLinkDomain = "https://tb.travelbuddies.co.id";
   static const String deepLinkStagingDomain =
       "https://banana-tb.travelbuddies.co.id";
 

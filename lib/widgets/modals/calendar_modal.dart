@@ -262,7 +262,9 @@ class _CalendarModalState extends State<CalendarModal> {
                   ),
                 ),
               ],
-              const SizedBox(height: 50),
+
+              //* Keyboard safe spacing (home indicator iOS)
+              SizedBox(height: MediaQuery.of(context).padding.bottom),
             ],
           ),
         );

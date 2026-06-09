@@ -22,6 +22,8 @@ class ParticipantDataModal extends StatefulWidget {
   final Destination destination;
   final Trip trip;
   final int price;
+  final bool isSimpleForm;
+  final bool isPrivateTrip;
 
   const ParticipantDataModal({
     super.key,
@@ -30,6 +32,8 @@ class ParticipantDataModal extends StatefulWidget {
     required this.destination,
     required this.trip,
     required this.price,
+    this.isSimpleForm = false,
+    this.isPrivateTrip = false,
   });
 
   @override
@@ -118,9 +122,17 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
   }
 
   bool get isFormValid {
+    if (widget.isSimpleForm) {
+      return nameController.text.isNotEmpty;
+    }
+
+    final bool isKtpValid = widget.isPrivateTrip && ktpController.text.isEmpty
+        ? true
+        : _isValidNik(ktpController.text);
+
     final baseValid =
         nameController.text.isNotEmpty &&
-        _isValidNik(ktpController.text) &&
+        isKtpValid &&
         dobController.text.isNotEmpty &&
         _isValidPhone(phoneController.text) &&
         _isValidEmail(emailController.text) &&
@@ -148,7 +160,11 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
 
     if (widget.initialData != null) {
       nameController.text = widget.initialData!["name"] ?? "";
-      ktpController.text = widget.initialData!["noKtp"] ?? "";
+      String initialKtp = widget.initialData!["noKtp"] ?? "";
+      if (initialKtp.startsWith("EMPTY-")) {
+        initialKtp = "";
+      }
+      ktpController.text = initialKtp;
       phoneController.text = widget.initialData!["phone"] ?? "";
       emailController.text = widget.initialData!["email"] ?? "";
       gender = widget.initialData!["gender"];
@@ -389,8 +405,9 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
             ),
             const SizedBox(height: 10),
 
-            _buildNumberField(
-              "Nomor KTP/KIA/Passport",
+            if (!widget.isSimpleForm) ...[
+              _buildNumberField(
+                "Nomor KTP/KIA/Passport",
               ktpController,
               ktpFocus,
               isKtp: true,
@@ -458,10 +475,12 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
               },
             ),
             const Text(
-              "Agar mudah, meeting point bisa disesuaikan dengan lokasi peserta yang paling dekat",
-              style: TextStyle(fontSize: 12, color: Colors.black54),
-            ),
-            const SizedBox(height: 30),
+                "Agar mudah, meeting point bisa disesuaikan dengan lokasi peserta yang paling dekat",
+                style: TextStyle(fontSize: 12, color: Colors.black54),
+              ),
+              const SizedBox(height: 30),
+            ] else
+              const SizedBox(height: 20),
 
             //* Button
             SizedBox(
@@ -478,7 +497,9 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
                     ? () {
                         final data = {
                           "name": nameController.text,
-                          "noKtp": ktpController.text,
+                          "noKtp": (widget.isPrivateTrip && ktpController.text.isEmpty)
+                              ? "EMPTY-${DateTime.now().millisecondsSinceEpoch}"
+                              : ktpController.text,
                           "dateOfBirth": selectedDateIso ?? dobController.text,
                           "phone": phoneController.text,
                           "email": emailController.text,

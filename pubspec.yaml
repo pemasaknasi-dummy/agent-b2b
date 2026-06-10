@@ -157,6 +157,7 @@ flutter:
   - assets/icons/icon_conversion.webp
   - assets/icons/icon_cursor.webp
   - assets/icons/icon_purchase.webp
+  - assets/icons/icon_private_trip.webp
   - assets/icons/icon_trip_assign.webp
   - assets/icons/icon_withdrawal.webp
   - assets/icons/icon_x.webp

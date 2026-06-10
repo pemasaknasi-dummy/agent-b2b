@@ -215,7 +215,7 @@ class _PrivateTripState extends State<PrivateTrip> {
   Widget _buildTripCardsSection() {
     return Container(
       color: const Color(0xFFF5F7FA),
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -238,36 +238,6 @@ class _PrivateTripState extends State<PrivateTrip> {
                     Text(
                       "Trip yang tersedia untuk reservasi private secara instan.",
                       style: TextStyle(fontSize: 13, color: Colors.black87),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.grey.shade300),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: const [
-                    Icon(
-                      Icons.check_circle,
-                      color: Color(0xFF4CAF50),
-                      size: 16,
-                    ),
-                    SizedBox(width: 4),
-                    Text(
-                      "Pasti Berangkat",
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
                     ),
                   ],
                 ),

@@ -1,53 +1,90 @@
 // ignore_for_file: use_build_context_synchronously
 
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
-import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/helpers/formatter.dart';
+import 'package:travel_buddies_apps/pages/private_order_summary.dart';
+import 'package:travel_buddies_apps/services/api_service.dart';
 
-class AddParticipantPrivate extends StatefulWidget {
+class PrivateAddParticipant extends StatefulWidget {
   final int bookingId;
+  final int? tripId;
+  final int? destinationId;
   final List<Map<String, dynamic>> meetingPoints;
   final String? tripImage;
   final String? tripDate;
   final String? tripTitle;
   final String? tripSubtitle;
   final int pricePerPax;
+  final int existingParticipantsCount;
 
-  const AddParticipantPrivate({
+  const PrivateAddParticipant({
     super.key,
     required this.bookingId,
+    this.tripId,
+    this.destinationId,
     required this.meetingPoints,
     this.tripImage,
     this.tripDate,
     this.tripTitle,
     this.tripSubtitle,
     this.pricePerPax = 0,
+    this.existingParticipantsCount = 0,
   });
 
   @override
-  State<AddParticipantPrivate> createState() => _AddParticipantPrivateState();
+  State<PrivateAddParticipant> createState() => _PrivateAddParticipantState();
 }
 
-class _AddParticipantPrivateState extends State<AddParticipantPrivate> {
+class _PrivateAddParticipantState extends State<PrivateAddParticipant> {
   int _count = 1;
   // null = belum diisi, Map = sudah diisi
   late List<Map<String, dynamic>?> _participants;
   bool _isSubmitting = false;
 
+  int _totalDiffAmount = 0;
+  bool _isLoadingSummaryPrice = false;
+
   @override
   void initState() {
     super.initState();
     _participants = [null];
+    _fetchSummaryPrice();
+  }
+
+  Future<void> _fetchSummaryPrice() async {
+    setState(() {
+      _isLoadingSummaryPrice = true;
+    });
+
+    final summary = await ApiService.getAddParticipantsSummaryPrice(
+      widget.bookingId,
+      {"slots": _count, "additional_order": []},
+    );
+
+    if (mounted) {
+      setState(() {
+        _isLoadingSummaryPrice = false;
+        if (summary != null && summary['totalDiffAmount'] != null) {
+          _totalDiffAmount = (summary['totalDiffAmount'] as num).toInt();
+        } else {
+          // Fallback if API fails
+          _totalDiffAmount = widget.pricePerPax * _count;
+        }
+      });
+    }
   }
 
   void _increment() {
+    final maxAllowed = 15 - widget.existingParticipantsCount;
+    if (_count >= maxAllowed) return;
+
     setState(() {
       _count++;
       _participants.add(null);
     });
+    _fetchSummaryPrice();
   }
 
   void _decrement() {
@@ -56,6 +93,7 @@ class _AddParticipantPrivateState extends State<AddParticipantPrivate> {
       _count--;
       _participants.removeLast();
     });
+    _fetchSummaryPrice();
   }
 
   bool get _allFilled => _participants.every((p) => p != null);
@@ -86,66 +124,61 @@ class _AddParticipantPrivateState extends State<AddParticipantPrivate> {
     }
   }
 
-  Future<void> _submit() async {
-    if (!_allFilled || _isSubmitting) return;
-    setState(() => _isSubmitting = true);
+  void _submit() {
+    if (!_allFilled) return;
 
-    final scaffoldMessenger = ScaffoldMessenger.of(context);
-    final navigator = Navigator.of(context);
+    final List<Map<String, dynamic>> finalParticipants = [];
+    for (final p in _participants) {
+      if (p == null) continue;
 
-    try {
-      bool anyError = false;
-      for (final p in _participants) {
-        if (p == null) continue;
-        final body = {
-          'name': p['name'],
-          'noKtp': p['noKtp'],
-          'dateOfBirth': p['dateOfBirth'],
-          'phone': p['phone'],
-          'email': p['email'],
-          'gender': p['gender'],
-          'meetingPointId': p['meetingPointId'],
-          'customerType': 'ADULT',
-        };
-        final response = await ApiService.post(
-          '/bookings/${widget.bookingId}/participants',
-          body: body,
+      String meetingPointStr = "-";
+      final mpId = p['meetingPointId'];
+      if (mpId != null) {
+        final mp = widget.meetingPoints.firstWhere(
+          (m) => (m['id'] as num?)?.toInt() == mpId,
+          orElse: () => <String, dynamic>{},
         );
-        if (response.statusCode != 200 && response.statusCode != 201) {
-          anyError = true;
-          final decoded = jsonDecode(response.body);
-          final msg = decoded['message'] ?? 'Gagal menambahkan peserta';
-          scaffoldMessenger.showSnackBar(
-            SnackBar(
-              content: Text(msg),
-              backgroundColor: Colors.red,
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
-          break;
+        if (mp.isNotEmpty) {
+          final loc = mp['location']?.toString() ?? '';
+          final time = mp['time']?.toString() ?? '';
+          meetingPointStr = time.isNotEmpty ? '$time WIB - $loc' : loc;
         }
       }
 
-      if (!anyError && mounted) {
-        navigator.pop(true);
-      }
-    } catch (e) {
-      if (!mounted) return;
-      scaffoldMessenger.showSnackBar(
-        const SnackBar(
-          content: Text('Terjadi kesalahan. Silakan coba lagi.'),
-          backgroundColor: Colors.red,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    } finally {
-      if (mounted) setState(() => _isSubmitting = false);
+      finalParticipants.add({
+        'name': p['name'],
+        'noKtp': p['noKtp'],
+        'dateOfBirth': p['dateOfBirth'],
+        'phone': p['phone'],
+        'email': p['email'],
+        'gender': p['gender'],
+        'meetingPointId': mpId,
+        'meetingPoint': meetingPointStr,
+        'customerType': 'ADULT',
+      });
     }
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => PrivateOrderSummary(
+          bookingId: widget.bookingId,
+          tripId: widget.tripId,
+          destinationId: widget.destinationId,
+          participants: finalParticipants,
+          tripImage: widget.tripImage,
+          tripDate: _formatDate(widget.tripDate),
+          tripTitle: widget.tripTitle,
+          tripSubtitle: widget.tripSubtitle,
+          pricePerPax: widget.pricePerPax,
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final totalPrice = widget.pricePerPax * _count;
+    final totalPrice = _totalDiffAmount;
     final formattedDate = _formatDate(widget.tripDate);
 
     return Scaffold(
@@ -306,7 +339,8 @@ class _AddParticipantPrivateState extends State<AddParticipantPrivate> {
                         // Plus button
                         _CounterButton(
                           label: '+',
-                          enabled: true,
+                          enabled:
+                              _count < (15 - widget.existingParticipantsCount),
                           onTap: _increment,
                         ),
                       ],
@@ -442,10 +476,10 @@ class _AddParticipantPrivateState extends State<AddParticipantPrivate> {
           // Fixed Bottom Bar
           Container(
             padding: EdgeInsets.fromLTRB(
-              20,
-              12,
               16,
-              MediaQuery.of(context).padding.bottom + 12,
+              16,
+              16,
+              MediaQuery.of(context).padding.bottom + 16,
             ),
             decoration: BoxDecoration(
               color: Colors.white,
@@ -458,6 +492,7 @@ class _AddParticipantPrivateState extends State<AddParticipantPrivate> {
               ],
             ),
             child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 // Total harga
                 Column(
@@ -469,67 +504,69 @@ class _AddParticipantPrivateState extends State<AddParticipantPrivate> {
                       style: TextStyle(fontSize: 12, color: Color(0xFF888888)),
                     ),
                     const SizedBox(height: 2),
-                    RichText(
-                      text: TextSpan(
-                        children: [
-                          TextSpan(
-                            text: widget.pricePerPax > 0
-                                ? Formatter.formatPrice(totalPrice)
-                                : '-',
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.black,
-                            ),
-                          ),
-                          if (widget.pricePerPax > 0)
-                            const TextSpan(
-                              text: '/Pax',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.black,
-                                fontWeight: FontWeight.normal,
+                    _isLoadingSummaryPrice
+                        ? const Padding(
+                            padding: EdgeInsets.only(top: 2.0),
+                            child: SizedBox(
+                              height: 18,
+                              width: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
                               ),
                             ),
-                        ],
-                      ),
-                    ),
+                          )
+                        : RichText(
+                            text: TextSpan(
+                              children: [
+                                TextSpan(
+                                  text: widget.pricePerPax > 0
+                                      ? Formatter.formatPrice(totalPrice)
+                                      : '-',
+                                  style: const TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.black,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                   ],
                 ),
                 const SizedBox(width: 16),
+
                 //* Selanjutnya button
-                Expanded(
-                  child: SizedBox(
-                    height: 50,
-                    child: ElevatedButton(
-                      onPressed: _allFilled && !_isSubmitting ? _submit : null,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.blue,
-                        disabledBackgroundColor: const Color(0xFFBBBBBB),
-                        foregroundColor: Colors.white,
-                        disabledForegroundColor: Colors.white,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
+                SizedBox(
+                  width: 160,
+                  height: 50,
+                  child: ElevatedButton(
+                    onPressed: _allFilled && !_isSubmitting ? _submit : null,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.blue,
+                      disabledBackgroundColor: const Color(0xFFBBBBBB),
+                      foregroundColor: Colors.white,
+                      disabledForegroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
                       ),
-                      child: _isSubmitting
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Text(
-                              'Selanjutnya',
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
                     ),
+                    child: _isSubmitting
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Text(
+                            'Selanjutnya',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
                   ),
                 ),
               ],
@@ -660,48 +697,41 @@ class _ParticipantFormSheetState extends State<_ParticipantFormSheet> {
     super.dispose();
   }
 
-  bool _isValidEmail(String e) =>
-      RegExp(r'^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$').hasMatch(e);
+  // bool _isValidEmail(String e) =>
+  //     RegExp(r'^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$').hasMatch(e);
 
-  bool _isValidPhone(String p) => RegExp(r'^\d{10,13}$').hasMatch(p);
+  // bool _isValidPhone(String p) => RegExp(r'^\d{10,13}$').hasMatch(p);
 
-  bool _isValidKtp(String k) =>
-      RegExp(r'^([a-zA-Z0-9]{8,9}|[a-zA-Z0-9]{16})$').hasMatch(k);
+  // bool _isValidKtp(String k) =>
+  //     RegExp(r'^([a-zA-Z0-9]{8,9}|[a-zA-Z0-9]{16})$').hasMatch(k);
 
-  bool get _isFormValid =>
-      _nameCtrl.text.isNotEmpty &&
-      _isValidKtp(_ktpCtrl.text) &&
-      _dobCtrl.text.isNotEmpty &&
-      _isValidPhone(_phoneCtrl.text) &&
-      _isValidEmail(_emailCtrl.text) &&
-      _gender != null &&
-      (widget.meetingPoints.isEmpty || _meetingPointId != null);
+  bool get _isFormValid => _nameCtrl.text.isNotEmpty;
 
-  Future<void> _pickDate() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: DateTime(2000),
-      firstDate: DateTime(1900),
-      lastDate: DateTime.now(),
-      builder: (context, child) => Theme(
-        data: Theme.of(context).copyWith(
-          colorScheme: const ColorScheme.light(
-            primary: Colors.blue,
-            onPrimary: Colors.white,
-            onSurface: Colors.black,
-          ),
-        ),
-        child: child!,
-      ),
-    );
-    if (picked != null) {
-      setState(() {
-        _dobCtrl.text =
-            '${picked.day.toString().padLeft(2, '0')}/${picked.month.toString().padLeft(2, '0')}/${picked.year}';
-        _selectedDateIso = picked.toIso8601String().split('T').first;
-      });
-    }
-  }
+  // Future<void> _pickDate() async {
+  //   final picked = await showDatePicker(
+  //     context: context,
+  //     initialDate: DateTime(2000),
+  //     firstDate: DateTime(1900),
+  //     lastDate: DateTime.now(),
+  //     builder: (context, child) => Theme(
+  //       data: Theme.of(context).copyWith(
+  //         colorScheme: const ColorScheme.light(
+  //           primary: Colors.blue,
+  //           onPrimary: Colors.white,
+  //           onSurface: Colors.black,
+  //         ),
+  //       ),
+  //       child: child!,
+  //     ),
+  //   );
+  //   if (picked != null) {
+  //     setState(() {
+  //       _dobCtrl.text =
+  //           '${picked.day.toString().padLeft(2, '0')}/${picked.month.toString().padLeft(2, '0')}/${picked.year}';
+  //       _selectedDateIso = picked.toIso8601String().split('T').first;
+  //     });
+  //   }
+  // }
 
   InputDecoration _dec({
     required String hint,
@@ -739,27 +769,20 @@ class _ParticipantFormSheetState extends State<_ParticipantFormSheet> {
     );
   }
 
-  String? get _selectedMeetingLabel {
-    if (_meetingPointId == null) return null;
-    final mp = widget.meetingPoints.firstWhere(
-      (m) => (m['id'] as num?)?.toInt() == _meetingPointId,
-      orElse: () => {},
-    );
-    if (mp.isEmpty) return null;
-    final loc = mp['location']?.toString() ?? '';
-    final time = mp['time']?.toString() ?? '';
-    return time.isNotEmpty ? '$time WIB - $loc' : loc;
-  }
+  // String? get _selectedMeetingLabel {
+  //   if (_meetingPointId == null) return null;
+  //   final mp = widget.meetingPoints.firstWhere(
+  //     (m) => (m['id'] as num?)?.toInt() == _meetingPointId,
+  //     orElse: () => {},
+  //   );
+  //   if (mp.isEmpty) return null;
+  //   final loc = mp['location']?.toString() ?? '';
+  //   final time = mp['time']?.toString() ?? '';
+  //   return time.isNotEmpty ? '$time WIB - $loc' : loc;
+  // }
 
   @override
   Widget build(BuildContext context) {
-    final isInvalidKtp =
-        _ktpCtrl.text.isNotEmpty && !_isValidKtp(_ktpCtrl.text);
-    final isInvalidPhone =
-        _phoneCtrl.text.isNotEmpty && !_isValidPhone(_phoneCtrl.text);
-    final isInvalidEmail =
-        _emailCtrl.text.isNotEmpty && !_isValidEmail(_emailCtrl.text);
-
     return Container(
       constraints: BoxConstraints(
         maxHeight: MediaQuery.of(context).size.height * 0.9,
@@ -876,119 +899,7 @@ class _ParticipantFormSheetState extends State<_ParticipantFormSheet> {
                   ),
                   const SizedBox(height: 12),
 
-                  // Nomor KTP
-                  TextField(
-                    controller: _ktpCtrl,
-                    focusNode: _ktpFocus,
-                    keyboardType: TextInputType.text,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9]')),
-                      LengthLimitingTextInputFormatter(16),
-                    ],
-                    decoration: _dec(
-                      hint: 'Nomor KTP/KIA/Passpor',
-                      errorText: isInvalidKtp ? 'Nomor tidak valid' : null,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  const Text(
-                    'Diperuntukkan bagi keperluan pihak asuransi perjalanan.',
-                    style: TextStyle(fontSize: 11, color: Colors.black87),
-                  ),
-                  const SizedBox(height: 12),
-
-                  // Tanggal Lahir
-                  GestureDetector(
-                    onTap: _pickDate,
-                    child: AbsorbPointer(
-                      child: TextField(
-                        controller: _dobCtrl,
-                        readOnly: true,
-                        decoration: _dec(
-                          hint: 'Tanggal Lahir',
-                          prefixIcon: const Icon(
-                            Icons.calendar_month_outlined,
-                            size: 20,
-                            color: Color(0xFFAAAAAA),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-
-                  // Jenis Kelamin
-                  _buildPickerField(
-                    value: _gender == null
-                        ? null
-                        : _gender == 'Male'
-                        ? 'Laki-laki'
-                        : 'Perempuan',
-                    hint: 'Jenis Kelamin',
-                    onTap: () async {
-                      final result =
-                          await _showOptionsSheet(context, 'Jenis Kelamin', [
-                            _OptionItem('Laki-laki', 'Male'),
-                            _OptionItem('Perempuan', 'Female'),
-                          ]);
-                      if (result != null) {
-                        setState(() => _gender = result);
-                      }
-                    },
-                  ),
-                  const SizedBox(height: 12),
-
-                  // Nomor Handphone
-                  TextField(
-                    controller: _phoneCtrl,
-                    focusNode: _phoneFocus,
-                    keyboardType: TextInputType.phone,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(13),
-                    ],
-                    decoration: _dec(
-                      hint: 'Nomor Handphone',
-                      errorText: isInvalidPhone
-                          ? 'Nomor tidak valid (10-13 digit)'
-                          : null,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-
-                  // Alamat Email
-                  TextField(
-                    controller: _emailCtrl,
-                    focusNode: _emailFocus,
-                    keyboardType: TextInputType.emailAddress,
-                    decoration: _dec(
-                      hint: 'Alamat Email',
-                      errorText: isInvalidEmail
-                          ? 'Format email tidak valid'
-                          : null,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-
-                  // Meeting Point
-                  if (widget.meetingPoints.isNotEmpty) ...[
-                    _buildPickerField(
-                      value: _selectedMeetingLabel,
-                      hint: 'Meeting Point',
-                      onTap: () async {
-                        final result = await _showMeetingPointSheet(context);
-                        if (result != null) {
-                          setState(() => _meetingPointId = result);
-                        }
-                      },
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Biar gampang, meeting point bisa disesuaikan sama lokasi peserta yang paling dekat.',
-                      style: TextStyle(fontSize: 11, color: Color(0xFF888888)),
-                    ),
-                    const SizedBox(height: 12),
-                  ],
+                  // Other fields removed for simplicity on Private Trip
 
                   // Tambahkan button
                   SizedBox(
@@ -998,7 +909,7 @@ class _ParticipantFormSheetState extends State<_ParticipantFormSheet> {
                       onPressed: _isFormValid ? _save : null,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.blue,
-                        disabledBackgroundColor: const Color(0xFF9E9E9E),
+                        disabledBackgroundColor: Colors.grey,
                         foregroundColor: Colors.white,
                         disabledForegroundColor: Colors.white,
                         elevation: 0,
@@ -1019,7 +930,9 @@ class _ParticipantFormSheetState extends State<_ParticipantFormSheet> {
               ),
             ),
           ),
-          const SizedBox(height: 35),
+
+          //* Keyboard safe spacing (home indicator iOS)
+          SizedBox(height: MediaQuery.of(context).padding.bottom),
         ],
       ),
     );
@@ -1028,7 +941,7 @@ class _ParticipantFormSheetState extends State<_ParticipantFormSheet> {
   void _save() {
     Navigator.pop(context, {
       'name': _nameCtrl.text,
-      'noKtp': _ktpCtrl.text,
+      'noKtp': "EMPTY-${DateTime.now().millisecondsSinceEpoch}",
       'dateOfBirth': _selectedDateIso ?? _dobCtrl.text,
       'dobDisplay': _dobCtrl.text,
       'phone': _phoneCtrl.text,
@@ -1038,152 +951,152 @@ class _ParticipantFormSheetState extends State<_ParticipantFormSheet> {
     });
   }
 
-  Widget _buildPickerField({
-    required String hint,
-    required VoidCallback onTap,
-    String? value,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        decoration: BoxDecoration(
-          color: const Color(0xFFF5F5F5),
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Expanded(
-              child: Text(
-                value ?? hint,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: value == null
-                      ? const Color(0xFFAAAAAA)
-                      : Colors.black87,
-                ),
-              ),
-            ),
-            const Icon(
-              Icons.keyboard_arrow_down,
-              color: Color(0xFFAAAAAA),
-              size: 20,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  // Widget _buildPickerField({
+  //   required String hint,
+  //   required VoidCallback onTap,
+  //   String? value,
+  // }) {
+  //   return GestureDetector(
+  //     onTap: onTap,
+  //     child: Container(
+  //       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+  //       decoration: BoxDecoration(
+  //         color: const Color(0xFFF5F5F5),
+  //         borderRadius: BorderRadius.circular(10),
+  //       ),
+  //       child: Row(
+  //         mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  //         children: [
+  //           Expanded(
+  //             child: Text(
+  //               value ?? hint,
+  //               overflow: TextOverflow.ellipsis,
+  //               style: TextStyle(
+  //                 fontSize: 14,
+  //                 color: value == null
+  //                     ? const Color(0xFFAAAAAA)
+  //                     : Colors.black87,
+  //               ),
+  //             ),
+  //           ),
+  //           const Icon(
+  //             Icons.keyboard_arrow_down,
+  //             color: Color(0xFFAAAAAA),
+  //             size: 20,
+  //           ),
+  //         ],
+  //       ),
+  //     ),
+  //   );
+  // }
 
-  Future<String?> _showOptionsSheet(
-    BuildContext context,
-    String title,
-    List<_OptionItem> options,
-  ) {
-    return showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
-      builder: (_) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 8),
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Colors.grey.shade300,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              title,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            ...options.map(
-              (opt) => ListTile(
-                title: Text(opt.label),
-                onTap: () => Navigator.pop(context, opt.value),
-                trailing: (_gender == opt.value)
-                    ? const Icon(Icons.check, color: Colors.blue)
-                    : null,
-              ),
-            ),
-            const SizedBox(height: 8),
-          ],
-        ),
-      ),
-    );
-  }
+  // Future<String?> _showOptionsSheet(
+  //   BuildContext context,
+  //   String title,
+  //   List<_OptionItem> options,
+  // ) {
+  //   return showModalBottomSheet<String>(
+  //     context: context,
+  //     backgroundColor: Colors.white,
+  //     shape: const RoundedRectangleBorder(
+  //       borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+  //     ),
+  //     builder: (_) => SafeArea(
+  //       child: Column(
+  //         mainAxisSize: MainAxisSize.min,
+  //         children: [
+  //           const SizedBox(height: 8),
+  //           Container(
+  //             width: 40,
+  //             height: 4,
+  //             decoration: BoxDecoration(
+  //               color: Colors.grey.shade300,
+  //               borderRadius: BorderRadius.circular(2),
+  //             ),
+  //           ),
+  //           const SizedBox(height: 16),
+  //           Text(
+  //             title,
+  //             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+  //           ),
+  //           const SizedBox(height: 8),
+  //           ...options.map(
+  //             (opt) => ListTile(
+  //               title: Text(opt.label),
+  //               onTap: () => Navigator.pop(context, opt.value),
+  //               trailing: (_gender == opt.value)
+  //                   ? const Icon(Icons.check, color: Colors.blue)
+  //                   : null,
+  //             ),
+  //           ),
+  //           const SizedBox(height: 8),
+  //         ],
+  //       ),
+  //     ),
+  //   );
+  // }
 
-  Future<int?> _showMeetingPointSheet(BuildContext context) {
-    return showModalBottomSheet<int>(
-      context: context,
-      backgroundColor: Colors.white,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
-      builder: (_) => DraggableScrollableSheet(
-        initialChildSize: 0.5,
-        minChildSize: 0.3,
-        maxChildSize: 0.85,
-        expand: false,
-        builder: (_, scrollController) => Column(
-          children: [
-            const SizedBox(height: 8),
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Colors.grey.shade300,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(height: 16),
-            const Text(
-              'Meeting Point',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 8),
-            Expanded(
-              child: ListView.builder(
-                controller: scrollController,
-                itemCount: widget.meetingPoints.length,
-                itemBuilder: (_, i) {
-                  final mp = widget.meetingPoints[i];
-                  final id = (mp['id'] as num?)?.toInt() ?? 0;
-                  final loc = mp['location']?.toString() ?? '';
-                  final time = mp['time']?.toString() ?? '';
-                  final label = time.isNotEmpty ? '$time WIB - $loc' : loc;
-                  return ListTile(
-                    title: Text(label, style: const TextStyle(fontSize: 13)),
-                    onTap: () => Navigator.pop(context, id),
-                    trailing: _meetingPointId == id
-                        ? const Icon(Icons.check, color: Colors.blue)
-                        : null,
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  // Future<int?> _showMeetingPointSheet(BuildContext context) {
+  //   return showModalBottomSheet<int>(
+  //     context: context,
+  //     backgroundColor: Colors.white,
+  //     isScrollControlled: true,
+  //     shape: const RoundedRectangleBorder(
+  //       borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+  //     ),
+  //     builder: (_) => DraggableScrollableSheet(
+  //       initialChildSize: 0.5,
+  //       minChildSize: 0.3,
+  //       maxChildSize: 0.85,
+  //       expand: false,
+  //       builder: (_, scrollController) => Column(
+  //         children: [
+  //           const SizedBox(height: 8),
+  //           Container(
+  //             width: 40,
+  //             height: 4,
+  //             decoration: BoxDecoration(
+  //               color: Colors.grey.shade300,
+  //               borderRadius: BorderRadius.circular(2),
+  //             ),
+  //           ),
+  //           const SizedBox(height: 16),
+  //           const Text(
+  //             'Meeting Point',
+  //             style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+  //           ),
+  //           const SizedBox(height: 8),
+  //           Expanded(
+  //             child: ListView.builder(
+  //               controller: scrollController,
+  //               itemCount: widget.meetingPoints.length,
+  //               itemBuilder: (_, i) {
+  //                 final mp = widget.meetingPoints[i];
+  //                 final id = (mp['id'] as num?)?.toInt() ?? 0;
+  //                 final loc = mp['location']?.toString() ?? '';
+  //                 final time = mp['time']?.toString() ?? '';
+  //                 final label = time.isNotEmpty ? '$time WIB - $loc' : loc;
+  //                 return ListTile(
+  //                   title: Text(label, style: const TextStyle(fontSize: 13)),
+  //                   onTap: () => Navigator.pop(context, id),
+  //                   trailing: _meetingPointId == id
+  //                       ? const Icon(Icons.check, color: Colors.blue)
+  //                       : null,
+  //                 );
+  //               },
+  //             ),
+  //           ),
+  //         ],
+  //       ),
+  //     ),
+  //   );
+  // }
 }
 
 //* Helper
 
-class _OptionItem {
-  final String label;
-  final String value;
-  const _OptionItem(this.label, this.value);
-}
+// class _OptionItem {
+//   final String label;
+//   final String value;
+//   const _OptionItem(this.label, this.value);
+// }

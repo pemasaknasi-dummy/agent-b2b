@@ -195,6 +195,9 @@ class _DetailOrderState extends State<DetailOrder> {
       setState(() => isMeetingPointFocused = _meetingPointFocusNode.hasFocus);
     });
 
+    //* Set minimum 2 participants for private trips
+    if (widget.isPrivateTrip) totalOrder = 2;
+
     //* Restore cached data if available
     if (widget.cachedPemesanData != null) {
       pemesanData = widget.cachedPemesanData;
@@ -263,6 +266,10 @@ class _DetailOrderState extends State<DetailOrder> {
   }
 
   void _openParticipantModal(int index) async {
+    final isPemesan =
+        index < participants.length && participants[index]["isPemesan"] == true;
+    final isSimpleForm = widget.isPrivateTrip && !isPemesan;
+
     final result = await showModalBottomSheet<Map<String, dynamic>>(
       context: context,
       isScrollControlled: true,
@@ -271,6 +278,8 @@ class _DetailOrderState extends State<DetailOrder> {
         destination: widget.trip.destinations.first,
         trip: widget.trip,
         price: widget.trip.price,
+        isSimpleForm: isSimpleForm,
+        isPrivateTrip: widget.isPrivateTrip,
         onSave: (_) {},
       ),
     );
@@ -350,7 +359,19 @@ class _DetailOrderState extends State<DetailOrder> {
         pemesanMeetingPointTime = null;
       } else {
         //* When toggled off, remove pemesan from participants
-        participants.removeWhere((p) => p["isPemesan"] == true);
+        final existingIndex = participants.indexWhere((p) => p["isPemesan"] == true);
+        if (existingIndex != -1) {
+          participants.removeAt(existingIndex);
+          final minOrder = widget.isPrivateTrip ? 2 : 1;
+          if (totalOrder > minOrder) {
+            totalOrder--;
+          } else {
+            // Keep totalOrder, just append an empty slot to replace the removed one
+            participants.add({});
+          }
+          _recalculatePrice();
+        }
+        
         pemesanMeetingPointId = null;
         pemesanMeetingPoint = null;
         pemesanMeetingPointTime = null;
@@ -377,7 +398,37 @@ class _DetailOrderState extends State<DetailOrder> {
       );
 
       if (existingIndex == -1) {
-        participants.insert(0, pemesanParticipant);
+        // If there's an empty slot, use it
+        final emptyIndex = participants.indexWhere((p) => p.isEmpty);
+        if (emptyIndex != -1 && emptyIndex < totalOrder) {
+          participants.removeAt(emptyIndex);
+          participants.insert(0, pemesanParticipant);
+        } else {
+          // No empty slot, try to increment totalOrder
+          final remaining = widget.selectedDate?.remaining ?? 0;
+          bool canAdd = true;
+          if (widget.isPrivateTrip) {
+             if (totalOrder >= 15) canAdd = false;
+             if (remaining > 0 && totalOrder >= remaining) canAdd = false;
+          } else {
+             if (remaining > 0 && totalOrder >= remaining) canAdd = false;
+          }
+
+          if (canAdd) {
+            participants.insert(0, pemesanParticipant);
+            totalOrder++;
+            _recalculatePrice();
+          } else {
+            // Revert toggle if cannot add
+            pemesanData!["isParticipant"] = false;
+            pemesanMeetingPointId = null;
+            pemesanMeetingPoint = null;
+            pemesanMeetingPointTime = null;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              _showMessage("Tidak dapat menambahkan pemesan sebagai peserta karena kuota penuh");
+            });
+          }
+        }
       } else {
         participants[existingIndex] = pemesanParticipant;
       }
@@ -448,7 +499,15 @@ class _DetailOrderState extends State<DetailOrder> {
                         Navigator.pop(context);
 
                         setState(() {
-                          participants[index] = {};
+                          final minOrder = widget.isPrivateTrip ? 2 : 1;
+                          if (totalOrder > minOrder) {
+                            participants.removeAt(index);
+                            totalOrder--;
+                            _recalculatePrice();
+                          } else {
+                            participants[index] = {};
+                            _fetchSummaryPrice();
+                          }
                         });
                       },
                       style: OutlinedButton.styleFrom(
@@ -485,6 +544,9 @@ class _DetailOrderState extends State<DetailOrder> {
                   ),
                 ],
               ),
+
+              //* Keyboard safe spacing (home indicator iOS)
+              SizedBox(height: MediaQuery.of(context).padding.bottom),
             ],
           ),
         );
@@ -1271,12 +1333,17 @@ class _DetailOrderState extends State<DetailOrder> {
                   List<String> participantsMissingMeetingPoint = [];
                   for (int i = 0; i < totalOrder; i++) {
                     final p = participants[i];
+                    final isPemesan = p["isPemesan"] == true;
+                    final isSimpleForm = widget.isPrivateTrip && !isPemesan;
+
                     if (p["name"] != null &&
                         p["name"].toString().trim().isNotEmpty) {
-                      if (p["meetingPointId"] == null ||
-                          p["meetingPoint"] == null ||
-                          p["meetingPoint"].toString().trim().isEmpty) {
-                        participantsMissingMeetingPoint.add(p["name"]);
+                      if (!isSimpleForm) {
+                        if (p["meetingPointId"] == null ||
+                            p["meetingPoint"] == null ||
+                            p["meetingPoint"].toString().trim().isEmpty) {
+                          participantsMissingMeetingPoint.add(p["name"]);
+                        }
                       }
                     }
                   }
@@ -1407,8 +1474,11 @@ class _DetailOrderState extends State<DetailOrder> {
 
   Widget _buildNumberOfOrders() {
     final int remaining = widget.selectedDate?.remaining ?? 0;
-    final bool canAdd = totalOrder < remaining;
-    final bool canRemove = totalOrder > 1;
+    final int minOrder = widget.isPrivateTrip ? 2 : 1;
+    final bool canAdd = widget.isPrivateTrip
+        ? totalOrder < remaining && totalOrder < 15
+        : totalOrder < remaining;
+    final bool canRemove = totalOrder > minOrder;
 
     return Container(
       padding: const EdgeInsets.all(12),
@@ -1423,7 +1493,7 @@ class _DetailOrderState extends State<DetailOrder> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               const Text(
-                "Jumlah Pesanan",
+                "Jumlah Peserta",
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
 
@@ -1500,7 +1570,9 @@ class _DetailOrderState extends State<DetailOrder> {
           //* Quota Warning
           if (!canAdd && remaining > 0)
             Text(
-              "Kuota tersisa hanya untuk $remaining peserta",
+              (widget.isPrivateTrip && totalOrder >= 15)
+                  ? "Maksimal peserta untuk Private Trip adalah 15 orang"
+                  : "Kuota tersisa hanya untuk $remaining peserta",
               style: const TextStyle(color: Colors.red, fontSize: 13),
             ),
 

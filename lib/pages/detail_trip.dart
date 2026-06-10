@@ -1582,7 +1582,7 @@ class _DetailTripState extends State<DetailTrip> {
                         ),
                         const SizedBox(width: 8),
                         const Text(
-                          "Include",
+                          "Include (Sudah Termasuk)",
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
@@ -1640,7 +1640,7 @@ class _DetailTripState extends State<DetailTrip> {
                         ),
                         const SizedBox(width: 8),
                         const Text(
-                          "Exclude",
+                          "Exclude (Belum Termasuk)",
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,

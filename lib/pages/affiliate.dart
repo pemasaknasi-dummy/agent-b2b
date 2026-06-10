@@ -282,7 +282,7 @@ class _AffiliateState extends State<Affiliate> {
                     icon: Icons.bar_chart_rounded,
                     title: "Komisi Kompetitif",
                     description:
-                        "Dapatkan hingga 10% komisi untuk setiap pemesanan trip yang berhasil melalui link afiliasi kamu.",
+                        "Dapatkan up to 5% komisi untuk setiap pemesanan trip yang berhasil melalui link afiliasi kamu.",
                   ),
                   const SizedBox(height: 12),
                   _buildBenefitCard(

@@ -639,13 +639,6 @@ class _ProfilePageState extends State<ProfilePage> {
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: GestureDetector(
                       onTap: () async {
-                        // Navigator.push(
-                        //   context,
-                        //   MaterialPageRoute(
-                        //     builder: (context) => const Affiliate(),
-                        //   ),
-                        // );
-
                         //* Check affiliate application status then navigate
                         try {
                           final response = await ApiService.get(

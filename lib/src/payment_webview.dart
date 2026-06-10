@@ -60,14 +60,13 @@ class _PaymentWebViewState extends State<PaymentWebView> {
         actions: [
           TextButton(
             onPressed: () {
-              Navigator.pop(context); //* Close dialog
-              //* Close WebView and navigate to historyOrder
-              Navigator.popUntil(context, (route) => route.isFirst);
-              Navigator.pushReplacement(
+              //* Navigate to history immediately, bypassing pop animation issues
+              Navigator.pushAndRemoveUntil(
                 context,
                 MaterialPageRoute(
                   builder: (_) => const MainScreenWithTab(index: 1),
                 ),
+                (route) => false,
               );
             },
             child: const Text("Tutup"),
@@ -78,11 +77,12 @@ class _PaymentWebViewState extends State<PaymentWebView> {
   }
 
   Future<bool> _onWillPop() async {
-    return await _showExitDialog() ?? false;
+    await _showExitDialog();
+    return false;
   }
 
-  Future<bool?> _showExitDialog() async {
-    return showDialog<bool>(
+  Future<void> _showExitDialog() async {
+    return showDialog<void>(
       context: context,
       barrierDismissible: false,
       builder: (BuildContext context) {
@@ -145,8 +145,7 @@ class _PaymentWebViewState extends State<PaymentWebView> {
                     ),
                   ),
                   onPressed: () {
-                    Navigator.of(context).pop(true); //* Close dialog
-                    //* Navigate to Trip History
+                    //* Navigate to history immediately, bypassing pop animation issues
                     Navigator.pushNamedAndRemoveUntil(
                       context,
                       "historyOrder",
@@ -168,7 +167,7 @@ class _PaymentWebViewState extends State<PaymentWebView> {
                     padding: const EdgeInsets.symmetric(vertical: 14),
                   ),
                   onPressed: () {
-                    Navigator.of(context).pop(false); //* Close dialog, stay on payment page
+                    Navigator.of(context).pop(); //* Close dialog, stay on payment page
                   },
                   child: const Text(
                     'Batal',
@@ -196,7 +195,6 @@ class _PaymentWebViewState extends State<PaymentWebView> {
             icon: const Icon(Icons.close, color: Colors.black, size: 25),
             onPressed: () async {
               await _showExitDialog();
-              //* Dialog handles navigation, no need to do anything here
             },
           ),
         ),

@@ -22,6 +22,7 @@ import 'package:travel_buddies_apps/screens/main_screen.dart';
 import 'package:travel_buddies_apps/screens/splash_screen.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/services/notification_service.dart';
+import 'package:travel_buddies_apps/services/deep_link_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:travel_buddies_apps/services/analytics_service.dart';
@@ -268,7 +269,20 @@ Future<void> _openTripFromIdentifier(String identifier) async {
   _lastProcessedIdentifier = identifier;
   _lastProcessedTime = now;
 
+  //* Always save as pending destination first.
+  //* If the feedback gate flow is currently active, we do NOT push directly —
+  //* FeedbackGate / FeedbackGateScreen will consume this pending destination
+  //* and navigate to DetailTrip after the feedback is completed or dismissed.
+  DeepLinkService.pendingTripIdentifier = identifier;
+
+  if (DeepLinkService.isFeedbackFlowActive) {
+    debugPrint("FeedbackGate is active — deep link saved as pending: $identifier");
+    return;
+  }
+
+  //* No feedback gate active: navigate directly and clear the pending flag.
   if (navigatorKey.currentState != null && navigatorKey.currentState!.mounted) {
+    DeepLinkService.pendingTripIdentifier = null; // consumed by direct push
     navigatorKey.currentState!.push(
       MaterialPageRoute(
         settings: const RouteSettings(name: "detailTrip"),

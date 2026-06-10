@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
+import 'package:travel_buddies_apps/pages/private_trip.dart';
 import 'package:travel_buddies_apps/pages/search_results.dart';
 
 class CategoryCards extends StatefulWidget {
@@ -39,10 +40,7 @@ class _CategoryCardsState extends State<CategoryCards> {
 
         final fetchedCategories = items.map((item) {
           final name = item["name"].toString();
-          return {
-            "name": name,
-            "image": categoryImages[name] ?? "",
-          };
+          return {"name": name, "image": categoryImages[name] ?? ""};
         }).toList();
 
         setState(() {
@@ -64,10 +62,15 @@ class _CategoryCardsState extends State<CategoryCards> {
     final allItems = [
       ...categories,
       {
+        "name": "Private Trip",
+        "image": "assets/icons/icon_private_trip.webp",
+        "isAll": false,
+      },
+      {
         "name": "Semua Trip",
         "image": "assets/icons/icon_all_trip.webp",
         "isAll": true,
-      }
+      },
     ];
 
     return Column(
@@ -98,17 +101,29 @@ class _CategoryCardsState extends State<CategoryCards> {
 
                 return GestureDetector(
                   onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => SearchResults(categoryName: isAll ? null : label),
-                      ),
-                    );
+                    if (!isAll) {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const PrivateTrip(),
+                        ),
+                      );
+                    } else {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              SearchResults(categoryName: isAll ? null : label),
+                        ),
+                      );
+                    }
                   },
                   child: SizedBox(
-                    width: (MediaQuery.of(context).size.width - 16 * 2 - 16 * 3) / 4, 
-                    // screen - padding - spacing / 4 items
+                    width:
+                        (MediaQuery.of(context).size.width - 16 * 2 - 16 * 3) /
+                        4,
 
+                    // screen - padding - spacing / 4 items
                     child: Column(
                       children: [
                         Container(
@@ -118,7 +133,7 @@ class _CategoryCardsState extends State<CategoryCards> {
                             borderRadius: BorderRadius.circular(12),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.black.withOpacity(0.05),
+                                color: Colors.black.withValues(alpha: 0.05),
                                 blurRadius: 8,
                                 offset: const Offset(0, 4),
                               ),
@@ -127,13 +142,20 @@ class _CategoryCardsState extends State<CategoryCards> {
                           child: Center(
                             child: image.isNotEmpty
                                 ? Image.asset(image, width: 80, height: 80)
-                                : const Icon(Icons.grid_view, size: 32, color: Color(0xFF2F80ED)),
+                                : const Icon(
+                                    Icons.grid_view,
+                                    size: 32,
+                                    color: Color(0xFF2F80ED),
+                                  ),
                           ),
                         ),
                         const SizedBox(height: 10),
                         Text(
                           label,
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                          ),
                           textAlign: TextAlign.center,
                         ),
                       ],

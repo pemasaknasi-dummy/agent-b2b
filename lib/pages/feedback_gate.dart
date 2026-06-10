@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:travel_buddies_apps/pages/detail_trip.dart';
 import 'package:travel_buddies_apps/pages/feedback_gate_screen.dart';
 import 'package:travel_buddies_apps/screens/main_screen.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
+import 'package:travel_buddies_apps/services/deep_link_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class FeedbackGate extends StatefulWidget {
@@ -17,6 +19,9 @@ class _FeedbackGateState extends State<FeedbackGate> {
   @override
   void initState() {
     super.initState();
+    //* Signal that the feedback gate flow is now active so that any incoming
+    //* deep link is stored as pending rather than pushed directly.
+    DeepLinkService.isFeedbackFlowActive = true;
     _checkAndRoute();
   }
 
@@ -75,9 +80,21 @@ class _FeedbackGateState extends State<FeedbackGate> {
   // Separate method that only uses the pre-captured navigator, not context
   void _navigateToNext(NavigatorState navigator, int index) {
     if (index >= _queue.length) {
-      navigator.pushReplacement(
-        MaterialPageRoute(builder: (_) => const MainScreen()),
-      );
+      //* All feedbacks done — check for a pending deep link destination.
+      DeepLinkService.isFeedbackFlowActive = false;
+      final pendingIdentifier = DeepLinkService.consumePendingDestination();
+      if (pendingIdentifier != null) {
+        debugPrint("Feedback done, navigating to pending deep link: $pendingIdentifier");
+        navigator.pushReplacement(
+          MaterialPageRoute(
+            builder: (_) => DetailTrip(identifier: pendingIdentifier),
+          ),
+        );
+      } else {
+        navigator.pushReplacement(
+          MaterialPageRoute(builder: (_) => const MainScreen()),
+        );
+      }
       return;
     }
 
@@ -104,9 +121,21 @@ class _FeedbackGateState extends State<FeedbackGate> {
 
   void _goHome() {
     if (!mounted) return;
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const MainScreen()),
-    );
+    //* Feedback gate flow is ending — deactivate flag and check for pending deep link.
+    DeepLinkService.isFeedbackFlowActive = false;
+    final pendingIdentifier = DeepLinkService.consumePendingDestination();
+    if (pendingIdentifier != null) {
+      debugPrint("No feedback pending, navigating to deep link: $pendingIdentifier");
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => DetailTrip(identifier: pendingIdentifier),
+        ),
+      );
+    } else {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => const MainScreen()),
+      );
+    }
   }
 
   @override

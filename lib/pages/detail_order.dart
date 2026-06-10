@@ -359,7 +359,19 @@ class _DetailOrderState extends State<DetailOrder> {
         pemesanMeetingPointTime = null;
       } else {
         //* When toggled off, remove pemesan from participants
-        participants.removeWhere((p) => p["isPemesan"] == true);
+        final existingIndex = participants.indexWhere((p) => p["isPemesan"] == true);
+        if (existingIndex != -1) {
+          participants.removeAt(existingIndex);
+          final minOrder = widget.isPrivateTrip ? 2 : 1;
+          if (totalOrder > minOrder) {
+            totalOrder--;
+          } else {
+            // Keep totalOrder, just append an empty slot to replace the removed one
+            participants.add({});
+          }
+          _recalculatePrice();
+        }
+        
         pemesanMeetingPointId = null;
         pemesanMeetingPoint = null;
         pemesanMeetingPointTime = null;
@@ -386,7 +398,37 @@ class _DetailOrderState extends State<DetailOrder> {
       );
 
       if (existingIndex == -1) {
-        participants.insert(0, pemesanParticipant);
+        // If there's an empty slot, use it
+        final emptyIndex = participants.indexWhere((p) => p.isEmpty);
+        if (emptyIndex != -1 && emptyIndex < totalOrder) {
+          participants.removeAt(emptyIndex);
+          participants.insert(0, pemesanParticipant);
+        } else {
+          // No empty slot, try to increment totalOrder
+          final remaining = widget.selectedDate?.remaining ?? 0;
+          bool canAdd = true;
+          if (widget.isPrivateTrip) {
+             if (totalOrder >= 15) canAdd = false;
+             if (remaining > 0 && totalOrder >= remaining) canAdd = false;
+          } else {
+             if (remaining > 0 && totalOrder >= remaining) canAdd = false;
+          }
+
+          if (canAdd) {
+            participants.insert(0, pemesanParticipant);
+            totalOrder++;
+            _recalculatePrice();
+          } else {
+            // Revert toggle if cannot add
+            pemesanData!["isParticipant"] = false;
+            pemesanMeetingPointId = null;
+            pemesanMeetingPoint = null;
+            pemesanMeetingPointTime = null;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              _showMessage("Tidak dapat menambahkan pemesan sebagai peserta karena kuota penuh");
+            });
+          }
+        }
       } else {
         participants[existingIndex] = pemesanParticipant;
       }
@@ -457,7 +499,15 @@ class _DetailOrderState extends State<DetailOrder> {
                         Navigator.pop(context);
 
                         setState(() {
-                          participants[index] = {};
+                          final minOrder = widget.isPrivateTrip ? 2 : 1;
+                          if (totalOrder > minOrder) {
+                            participants.removeAt(index);
+                            totalOrder--;
+                            _recalculatePrice();
+                          } else {
+                            participants[index] = {};
+                            _fetchSummaryPrice();
+                          }
                         });
                       },
                       style: OutlinedButton.styleFrom(

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:travel_buddies_apps/pages/detail_trip.dart';
 import 'package:travel_buddies_apps/pages/feedback.dart';
 import 'package:travel_buddies_apps/screens/main_screen.dart';
+import 'package:travel_buddies_apps/services/deep_link_service.dart';
 
 class FeedbackGateScreen extends StatelessWidget {
   final Map<String, dynamic> trip;
@@ -41,9 +43,21 @@ class FeedbackGateScreen extends StatelessWidget {
   }
 
   void _navigateHome(BuildContext context) {
-    // Uses the OUTER navigator (above FeedbackGate) to go home
-    Navigator.of(context, rootNavigator: true).pushReplacement(
-      MaterialPageRoute(builder: (_) => const MainScreen()),
-    );
+    //* Feedback dismissed by user — deactivate flow flag and check for pending deep link.
+    DeepLinkService.isFeedbackFlowActive = false;
+    final pendingIdentifier = DeepLinkService.consumePendingDestination();
+    if (pendingIdentifier != null) {
+      debugPrint("Feedback closed, navigating to pending deep link: $pendingIdentifier");
+      Navigator.of(context, rootNavigator: true).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => DetailTrip(identifier: pendingIdentifier),
+        ),
+      );
+    } else {
+      // Uses the OUTER navigator (above FeedbackGate) to go home
+      Navigator.of(context, rootNavigator: true).pushReplacement(
+        MaterialPageRoute(builder: (_) => const MainScreen()),
+      );
+    }
   }
 }

@@ -7,6 +7,23 @@ class DeepLinkService {
   factory DeepLinkService() => _instance;
   DeepLinkService._internal();
 
+  /// Pending trip identifier from a deep link that has not yet been navigated to.
+  /// Populated when a deep link is received while the feedback gate flow is active.
+  /// Must be consumed (and cleared) by [consumePendingDestination].
+  static String? pendingTripIdentifier;
+
+  /// True while FeedbackGate / FeedbackGateScreen is in the navigation stack.
+  /// When true, deep links are stored as pending instead of pushed directly.
+  static bool isFeedbackFlowActive = false;
+
+  /// Returns the pending trip identifier and clears it (one-time use).
+  /// Returns null if there is no pending destination.
+  static String? consumePendingDestination() {
+    final val = pendingTripIdentifier;
+    pendingTripIdentifier = null;
+    return val;
+  }
+
   final _appLinks = AppLinks();
   BuildContext? _context;
 

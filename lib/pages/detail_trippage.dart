@@ -1959,8 +1959,11 @@ Status Keberangkatan : $statusKeberangkatan''';
                     } else {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
-                          content: Text("URL pembayaran tidak tersedia"),
+                          content: Text(
+                            "Link pembayaran sudah kadaluwarsa. Silakan melakukan pembelian ulang",
+                          ),
                           backgroundColor: Colors.red,
+                          behavior: SnackBarBehavior.floating,
                         ),
                       );
                     }

@@ -115,6 +115,7 @@ class _PrivateTripState extends State<PrivateTrip> {
           const SnackBar(
             content: Text("Gagal mengirim. Silakan coba lagi."),
             backgroundColor: Colors.red,
+            behavior: SnackBarBehavior.floating,
           ),
         );
       }
@@ -124,6 +125,7 @@ class _PrivateTripState extends State<PrivateTrip> {
         const SnackBar(
           content: Text("Terjadi kesalahan jaringan."),
           backgroundColor: Colors.red,
+          behavior: SnackBarBehavior.floating,
         ),
       );
     } finally {

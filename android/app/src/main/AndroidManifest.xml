@@ -73,6 +73,26 @@
                     android:scheme="https" 
                     android:host="travelbuddies.co.id" 
                     android:pathPrefix="/trip/"/>
+                <data 
+                    android:scheme="https" 
+                    android:host="travelbuddies.co.id" 
+                    android:pathPrefix="/affiliate"/>
+            </intent-filter>
+
+            <!-- App Link staging (banana-tb.travelbuddies.co.id) -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data 
+                    android:scheme="https" 
+                    android:host="banana-tb.travelbuddies.co.id" 
+                    android:pathPrefix="/affiliate"/>
+                <data 
+                    android:scheme="http" 
+                    android:host="banana-tb.travelbuddies.co.id" 
+                    android:pathPrefix="/affiliate"/>
             </intent-filter>
             
             <!-- Custom URL Scheme (travelbuddies://) -->

@@ -24,8 +24,11 @@ class AddOn extends StatefulWidget {
 }
 
 class _AddOnState extends State<AddOn> {
-  final NumberFormat _currencyFormatter =
-      NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+  final NumberFormat _currencyFormatter = NumberFormat.currency(
+    locale: 'id_ID',
+    symbol: 'Rp ',
+    decimalDigits: 0,
+  );
 
   bool _isLoading = true;
   List<Map<String, dynamic>> _addOns = [];
@@ -42,7 +45,7 @@ class _AddOnState extends State<AddOn> {
     try {
       //* Fetch trip data first (contains additionals with isRequired and additionalId)
       final tripResponse = await ApiService.get("/trips/${widget.tripId}");
-      
+
       if (tripResponse.statusCode != 200) {
         debugPrint("Failed to fetch trip data");
         setState(() => _isLoading = false);
@@ -50,10 +53,10 @@ class _AddOnState extends State<AddOn> {
       }
 
       final tripData = json.decode(tripResponse.body);
-      
+
       //* Get additionals array from trip (contains additionalId and isRequired)
       final tripAdditionals = List<Map<String, dynamic>>.from(
-        tripData["additionals"] ?? []
+        tripData["additionals"] ?? [],
       );
 
       //* If no additionals in trip, show empty state
@@ -66,8 +69,10 @@ class _AddOnState extends State<AddOn> {
       }
 
       //* Fetch destination data for additional details (name, unit, prices)
-      final destResponse = await ApiService.get("/destinations/${widget.destinationId}");
-      
+      final destResponse = await ApiService.get(
+        "/destinations/${widget.destinationId}",
+      );
+
       if (destResponse.statusCode != 200) {
         debugPrint("Failed to fetch destination data");
         setState(() => _isLoading = false);
@@ -78,12 +83,12 @@ class _AddOnState extends State<AddOn> {
 
       //* Get additionals from destination (contains id, name, unit)
       final destinationAdditionals = List<Map<String, dynamic>>.from(
-        destData["additionals"] ?? []
+        destData["additionals"] ?? [],
       );
-      
+
       //* Get additional_prices from destination (contains price, promoPrice, additionalId)
       final addPrices = List<Map<String, dynamic>>.from(
-        destData["additional_prices"] ?? []
+        destData["additional_prices"] ?? [],
       );
 
       //* Combine data: Start with trip additionals, then enrich with destination data
@@ -101,7 +106,9 @@ class _AddOnState extends State<AddOn> {
 
         //* Skip if destination data not found
         if (destAddOn.isEmpty) {
-          debugPrint("Destination data not found for additionalId: $additionalId");
+          debugPrint(
+            "Destination data not found for additionalId: $additionalId",
+          );
           continue;
         }
 
@@ -113,7 +120,9 @@ class _AddOnState extends State<AddOn> {
 
         final num price = (priceObj["price"] ?? 0) as num;
         final num promoPrice = (priceObj["promoPrice"] ?? 0) as num;
-        final int effectivePromoPrice = (promoPrice == 0) ? price.toInt() : promoPrice.toInt();
+        final int effectivePromoPrice = (promoPrice == 0)
+            ? price.toInt()
+            : promoPrice.toInt();
 
         //* Add to list with properly typed data
         addOns.add({
@@ -138,7 +147,6 @@ class _AddOnState extends State<AddOn> {
 
       //* Trigger initial calculation for required items
       _updateTotal();
-
     } catch (e) {
       debugPrint("Error fetching add-ons");
       setState(() => _isLoading = false);
@@ -153,10 +161,12 @@ class _AddOnState extends State<AddOn> {
       final int id = addOn['id'] as int;
       final int qty = _quantities[addOn['id']] ?? 0;
       if (qty > 0) {
-        final int price = ((addOn['promoPrice'] != null && addOn['promoPrice']! > 0
-                ? addOn['promoPrice']
-                : addOn['price']) as num)
-            .toInt();
+        final int price =
+            ((addOn['promoPrice'] != null && addOn['promoPrice']! > 0
+                        ? addOn['promoPrice']
+                        : addOn['price'])
+                    as num)
+                .toInt();
 
         total += qty * price;
 
@@ -192,9 +202,7 @@ class _AddOnState extends State<AddOn> {
           color: Colors.white,
           borderRadius: BorderRadius.circular(12),
         ),
-        child: const Text(
-          "Tidak ada aktivitas tambahan untuk destinasi ini",
-        ),
+        child: const Text("Tidak ada aktivitas tambahan untuk destinasi ini"),
       );
     }
 
@@ -253,12 +261,18 @@ class _AddOnState extends State<AddOn> {
               Expanded(
                 child: Text(
                   name,
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                  ),
                 ),
               ),
               if (isRequired)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: Color(0XFFFE5E00),
                     borderRadius: BorderRadius.circular(4),
@@ -279,7 +293,10 @@ class _AddOnState extends State<AddOn> {
           //* Price Row
           Row(
             children: [
-              Text("Mulai dari ", style: TextStyle(color: Colors.grey.shade700)),
+              Text(
+                "Mulai dari ",
+                style: TextStyle(color: Colors.grey.shade700),
+              ),
 
               //* If discounted, show promo price first
               Text(
@@ -289,7 +306,10 @@ class _AddOnState extends State<AddOn> {
                   color: Colors.black,
                 ),
               ),
-              Text("/$unit", style: const TextStyle(fontWeight: FontWeight.bold)),
+              Text(
+                "/$unit",
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
               const SizedBox(width: 8),
 
               //* If discounted, show old price with strikethrough
@@ -310,7 +330,10 @@ class _AddOnState extends State<AddOn> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text("Jumlah Pesanan", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              const Text(
+                "Jumlah Pesanan",
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              ),
               Row(
                 children: [
                   Container(
@@ -336,14 +359,20 @@ class _AddOnState extends State<AddOn> {
                   ),
                   Container(
                     margin: EdgeInsets.symmetric(horizontal: 5),
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 15,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.grey.shade100,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
                       "$quantity",
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                   Container(
@@ -360,7 +389,8 @@ class _AddOnState extends State<AddOn> {
                           isAtMax ? Colors.grey.shade300 : Colors.blue.shade50,
                         ),
                       ),
-                      onPressed: (isRequired || (hasLimit && quantity >= maxQuantity))
+                      onPressed:
+                          (isRequired || (hasLimit && quantity >= maxQuantity))
                           ? null
                           : () {
                               setState(() {
@@ -374,6 +404,8 @@ class _AddOnState extends State<AddOn> {
                                     content: Text(
                                       "Pesanan sudah maksimal. Jumlah item tidak boleh melebihi jumlah peserta.",
                                     ),
+                                    backgroundColor: Colors.red,
+                                    behavior: SnackBarBehavior.floating,
                                   ),
                                 );
                               }
@@ -381,7 +413,7 @@ class _AddOnState extends State<AddOn> {
                     ),
                   ),
                 ],
-              )
+              ),
             ],
           ),
 
@@ -391,9 +423,7 @@ class _AddOnState extends State<AddOn> {
               padding: const EdgeInsets.only(top: 8),
               child: Text(
                 "Item ini wajib dibeli untuk setiap peserta",
-                style: TextStyle(
-                  fontSize: 13,
-                ),
+                style: TextStyle(fontSize: 13),
               ),
             ),
         ],

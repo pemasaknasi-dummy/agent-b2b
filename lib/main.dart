@@ -339,6 +339,19 @@ Future<void> _openAffiliateFromDeepLink() async {
     return;
   }
 
+  final prefs = await SharedPreferences.getInstance();
+  final token = prefs.getString("auth_token");
+
+  if (token == null || token.isEmpty) {
+    navigatorKey.currentState!.push(
+      MaterialPageRoute(
+        settings: const RouteSettings(name: "login"),
+        builder: (_) => const Login(redirectToAffiliate: true),
+      ),
+    );
+    return;
+  }
+
   try {
     final response = await ApiService.get("/affiliate/applications/me");
 

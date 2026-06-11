@@ -5,6 +5,8 @@ import 'package:travel_buddies_apps/pages/detail_trip.dart';
 import 'package:travel_buddies_apps/pages/affiliate_home.dart';
 import 'package:travel_buddies_apps/pages/affiliate.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
+import 'package:travel_buddies_apps/pages/login.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class DeepLinkService {
   static final DeepLinkService _instance = DeepLinkService._internal();
@@ -156,6 +158,18 @@ class DeepLinkService {
   //* Navigate to affiliate page based on application status
   Future<void> _openAffiliateFromDeepLink() async {
     if (_context == null || !_context!.mounted) return;
+
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString("auth_token");
+
+    if (token == null || token.isEmpty) {
+      Navigator.of(_context!).push(
+        MaterialPageRoute(
+          builder: (_) => const Login(redirectToAffiliate: true),
+        ),
+      );
+      return;
+    }
 
     try {
       final response = await ApiService.get("/affiliate/applications/me");

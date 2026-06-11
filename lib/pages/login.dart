@@ -12,9 +12,12 @@ import 'package:travel_buddies_apps/pages/detail_order.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/services/order_cache_service.dart';
 import 'package:travel_buddies_apps/services/analytics_service.dart';
+import 'package:travel_buddies_apps/pages/affiliate_home.dart';
+import 'package:travel_buddies_apps/pages/affiliate.dart';
 
 class Login extends StatefulWidget {
-  const Login({super.key});
+  final bool redirectToAffiliate;
+  const Login({super.key, this.redirectToAffiliate = false});
 
   @override
   State<Login> createState() => _LoginPageState();
@@ -136,7 +139,61 @@ class _LoginPageState extends State<Login> {
 
     //* Normal navigation if no pending order or error occurred
     if (mounted) {
-      Navigator.pushReplacementNamed(context, "/");
+      if (widget.redirectToAffiliate) {
+        await _handleAffiliateRedirect();
+      } else {
+        Navigator.pushReplacementNamed(context, "/");
+      }
+    }
+  }
+
+  Future<void> _handleAffiliateRedirect() async {
+    try {
+      final response = await ApiService.get("/affiliate/applications/me");
+
+      if (response.statusCode == 200) {
+        final body = json.decode(response.body);
+        final data = body is Map && body.containsKey("data")
+            ? body["data"]
+            : body;
+        final String status =
+            (data is Map ? (data["status"] ?? "") : "").toString().toLowerCase();
+
+        if (!mounted) return;
+
+        if (status == "approved") {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const AffiliateHome(isApproved: true),
+            ),
+          );
+        } else if (status == "pending") {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const AffiliateHome(isApproved: false),
+            ),
+          );
+        } else {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (_) => const Affiliate()),
+          );
+        }
+      } else {
+        if (!mounted) return;
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (_) => const Affiliate()),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const Affiliate()),
+      );
     }
   }
 

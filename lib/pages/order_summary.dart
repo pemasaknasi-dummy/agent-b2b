@@ -1,3 +1,5 @@
+// ignore_for_file: use_build_context_synchronously
+
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -518,6 +520,9 @@ class _OrderSummaryState extends State<OrderSummary> {
         ? widget.trip.destinations.first.id
         : null;
     final pemesan = widget.pemesanData;
+    final hasImage =
+        widget.trip.images.isNotEmpty &&
+        widget.trip.images.first.url.isNotEmpty;
 
     //* Use calculated trip price instead of widget.totalTripPrice
     final int baseTripPrice = serverTotalAmount;
@@ -551,14 +556,19 @@ class _OrderSummaryState extends State<OrderSummary> {
                       children: [
                         ClipRRect(
                           borderRadius: BorderRadius.circular(8),
-                          child: Image.network(
-                            widget.trip.images.isNotEmpty
-                                ? widget.trip.images.first.url
-                                : "https://picsum.photos/200",
-                            width: 80,
-                            height: 80,
-                            fit: BoxFit.cover,
-                          ),
+                          child: hasImage
+                              ? Image.network(
+                                  widget.trip.images.first.url,
+                                  width: 80,
+                                  height: 80,
+                                  fit: BoxFit.cover,
+                                )
+                              : Image.asset(
+                                  "assets/empty_image.webp",
+                                  width: 80,
+                                  height: 80,
+                                  fit: BoxFit.cover,
+                                ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -1009,7 +1019,7 @@ class _OrderSummaryState extends State<OrderSummary> {
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.2),
+                          color: Colors.black.withValues(alpha: 0.2),
                           blurRadius: 8,
                           offset: const Offset(0, -2),
                         ),

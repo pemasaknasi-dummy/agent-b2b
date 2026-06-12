@@ -64,15 +64,24 @@ class DeepLinkService {
       "  scheme: ${uri.scheme}, host: ${uri.host}, path: ${uri.path}, pathSegments: ${uri.pathSegments}",
     );
 
+    //* Extract referral parameter if any
+    final rParam = uri.queryParameters['r'];
+
     //* Handle smart_link_redirect.html format:
     //* https://travelbuddies.co.id/smart_link_redirect.html?path=/trip/<id>
     if (uri.path.contains('smart_link_redirect.html')) {
       final pathParam = uri.queryParameters['path'];
       if (pathParam != null && pathParam.isNotEmpty && pathParam != '/') {
         debugPrint("Smart link detected, extracting path: $pathParam");
-        final innerUri = Uri.parse(
+        var innerUri = Uri.parse(
           'travelbuddies://${pathParam.replaceFirst('/', '')}',
         );
+        if (rParam != null && rParam.isNotEmpty) {
+          innerUri = innerUri.replace(queryParameters: {
+            ...innerUri.queryParameters,
+            'r': rParam,
+          });
+        }
         return _handleDeepLink(innerUri);
       }
       debugPrint("Smart link detected but no valid path parameter found");

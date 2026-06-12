@@ -223,6 +223,23 @@ class _DetailTripState extends State<DetailTrip> {
     //* Initialize once using tripId or identifier (slug)
     final lookupId = widget.identifier ?? widget.tripId.toString();
     _tripFuture = fetchTrip(lookupId);
+
+    _resolveAffiliateClick();
+  }
+
+  Future<void> _resolveAffiliateClick() async {
+    final prefs = await SharedPreferences.getInstance();
+    final slug = prefs.getString("affiliateLinkSlug");
+
+    if (slug != null && slug.isNotEmpty) {
+      debugPrint("DetailTrip: Resolving affiliate click for $slug");
+      try {
+        final res = await ApiService.publicGet("/affiliate/resolve/$slug");
+        debugPrint("Resolve API Response: ${res.statusCode} ${res.body}");
+      } catch (e) {
+        debugPrint("Error resolving referral click: $e");
+      }
+    }
   }
 
   String formatIndoDate(DateTime date) {

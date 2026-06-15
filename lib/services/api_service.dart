@@ -781,7 +781,8 @@ class ApiService {
         return data;
       } else {
         debugPrint("Booking failed [${response.statusCode}]: ${response.body}");
-        return {"error": data["message"] ?? "Gagal membuat booking"};
+        data["error"] = data["error"] ?? data["message"] ?? "Gagal membuat booking";
+        return data;
       }
     } catch (e) {
       debugPrint("Error parsing booking response");

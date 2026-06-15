@@ -21,6 +21,7 @@ import 'package:travel_buddies_apps/widgets/participant_data.dart';
 import 'package:travel_buddies_apps/widgets/skeleton_loader.dart'
     show SkeletonOrderSummary, SkeletonOrderSummaryBottomBar;
 import 'package:travel_buddies_apps/services/analytics_service.dart';
+import 'package:travel_buddies_apps/widgets/modals/booking_limit_dialog.dart';
 
 class OrderSummary extends StatefulWidget {
   final Trip trip;
@@ -449,6 +450,20 @@ class _OrderSummaryState extends State<OrderSummary> {
 
       final result = await ApiService.createBooking(widget.trip.id, payload);
       if (result == null || result["error"] != null) {
+        if (result != null && result["code"] == "BOOKING_LIMIT_REACHED") {
+          final pendingBookings = result["pendingBookings"] as List?;
+          if (pendingBookings != null && pendingBookings.length >= 2) {
+            if (mounted) {
+              showDialog(
+                context: context,
+                builder: (context) => BookingLimitDialog(
+                  pendingBookings: pendingBookings.cast<Map<String, dynamic>>(),
+                ),
+              );
+            }
+            return;
+          }
+        }
         _showMessage(result?["error"] ?? "Gagal melakukan pemesanan");
         return;
       }

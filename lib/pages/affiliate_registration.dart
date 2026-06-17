@@ -270,7 +270,7 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
         });
       } else {
         final data = json.decode(response.body);
-        _showMessage(data["message"] ?? "Gagal mendaftar");
+        _showMessage(data["error"] ?? "Gagal mendaftar");
       }
     } catch (e) {
       _showMessage("Terjadi kesalahan. Silahkan coba lagi");

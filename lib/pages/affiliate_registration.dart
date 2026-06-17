@@ -1,5 +1,6 @@
 // ignore_for_file: use_build_context_synchronously
 
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -22,6 +23,7 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
   final TextEditingController _usernameController = TextEditingController();
   final TextEditingController _linkSocialMediaController =
       TextEditingController();
+  final TextEditingController _domicileController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _followerController = TextEditingController();
@@ -35,6 +37,10 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
 
   bool _agreedToTerms = false;
   bool _isLoading = false;
+
+  Timer? _debounceTimer;
+  Completer<Iterable<String>>? _debounceCompleter;
+
   bool _isValidPhone(String phone) {
     return RegExp(r'^\d{10,13}$').hasMatch(phone);
   }
@@ -68,6 +74,7 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
 
   bool get _isFormValid =>
       _nameController.text.isNotEmpty &&
+      _domicileController.text.isNotEmpty &&
       _usernameController.text.isNotEmpty &&
       _linkSocialMediaController.text.isNotEmpty &&
       _isValidEmail(_emailController.text) &&
@@ -87,6 +94,8 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
 
   @override
   void dispose() {
+    _debounceTimer?.cancel();
+    _domicileController.dispose();
     _emailController.dispose();
     _phoneController.dispose();
     _followerController.dispose();
@@ -230,6 +239,7 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
         "/affiliate/applications",
         body: {
           "fullName": _nameController.text.trim(),
+          "domicile": _domicileController.text.trim(),
           "email": _emailController.text.trim(),
           "phone": _phoneController.text.trim(),
           "socialMediaAccount": _usernameController.text.trim(),
@@ -356,6 +366,12 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
                       hint: "Masukkan Nama Lengkap",
                       onChanged: (_) => setState(() {}),
                     ),
+                    const SizedBox(height: 18),
+
+                    //* Domicile
+                    _buildFieldLabel("Domisili", required: true),
+                    const SizedBox(height: 6),
+                    _buildLocationAutocomplete(),
                     const SizedBox(height: 18),
 
                     //* Email
@@ -780,6 +796,160 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
           )
           .toList(),
       onChanged: onChanged,
+    );
+  }
+
+  Future<List<String>> _searchLocations(String query) async {
+    if (query.isEmpty) return [];
+    try {
+      final response = await ApiService.get("/locations?q=$query");
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        List items = [];
+        if (data is List) {
+          items = data;
+        } else if (data is Map) {
+          if (data['data'] is List) {
+            items = data['data'];
+          } else if (data['items'] is List) {
+            items = data['items'];
+          }
+        }
+
+        return items
+            .map<String>((e) {
+              if (e is String) return e;
+              if (e is Map) {
+                return (e['name'] ??
+                        e['locationName'] ??
+                        e['city'] ??
+                        e['label'] ??
+                        '')
+                    .toString();
+              }
+              return '';
+            })
+            .where((e) => e.isNotEmpty)
+            .toList();
+      }
+    } catch (e) {
+      debugPrint("Error fetching locations: $e");
+    }
+    return [];
+  }
+
+  Future<Iterable<String>> _debouncedSearch(String query) {
+    if (_debounceTimer?.isActive ?? false) {
+      _debounceTimer!.cancel();
+      if (_debounceCompleter != null && !_debounceCompleter!.isCompleted) {
+        _debounceCompleter!.complete(const Iterable<String>.empty());
+      }
+    }
+
+    _debounceCompleter = Completer<Iterable<String>>();
+
+    _debounceTimer = Timer(const Duration(milliseconds: 800), () async {
+      final results = await _searchLocations(query);
+      if (_debounceCompleter != null && !_debounceCompleter!.isCompleted) {
+        _debounceCompleter!.complete(results);
+      }
+    });
+
+    return _debounceCompleter!.future;
+  }
+
+  Widget _buildLocationAutocomplete() {
+    return LayoutBuilder(
+      builder: (context, constraints) => Autocomplete<String>(
+        optionsBuilder: (TextEditingValue textEditingValue) async {
+          if (textEditingValue.text.isEmpty) {
+            return const Iterable<String>.empty();
+          }
+          return await _debouncedSearch(textEditingValue.text);
+        },
+        onSelected: (String selection) {
+          setState(() {
+            _domicileController.text = selection;
+          });
+        },
+        fieldViewBuilder: (context, controller, focusNode, onEditingComplete) {
+          return TextField(
+            controller: controller,
+            focusNode: focusNode,
+            onChanged: (val) {
+              setState(() {
+                _domicileController.text = val;
+              });
+            },
+            style: const TextStyle(fontSize: 14),
+            decoration: InputDecoration(
+              hintText: "Cari Domisili (misal: Jakarta)",
+              hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 14),
+              prefixIcon: Icon(Icons.search, color: Colors.grey.shade400),
+              filled: true,
+              fillColor: Colors.grey.shade50,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 14,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: BorderSide(color: Colors.grey.shade300),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: BorderSide(color: Colors.grey.shade300),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: const BorderSide(color: Color(0xFF1A6FD4)),
+              ),
+            ),
+          );
+        },
+        optionsViewBuilder: (context, onSelected, options) {
+          return Align(
+            alignment: Alignment.topLeft,
+            child: Material(
+              elevation: 4,
+              borderRadius: BorderRadius.circular(8),
+              color: Colors.white,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: 250,
+                  maxWidth: constraints.maxWidth,
+                ),
+                child: ListView.separated(
+                  padding: EdgeInsets.zero,
+                  shrinkWrap: true,
+                  itemCount: options.length,
+                  separatorBuilder: (context, index) =>
+                      Divider(height: 1, color: Colors.grey.shade100),
+                  itemBuilder: (context, index) {
+                    final option = options.elementAt(index);
+                    return InkWell(
+                      onTap: () => onSelected(option),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16.0,
+                          vertical: 14.0,
+                        ),
+                        child: Text(
+                          option,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            color: Colors.black87,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 }

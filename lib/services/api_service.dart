@@ -623,7 +623,7 @@ class ApiService {
   ) async {
     await _ensureTokenValid();
     final token = await _getAccessToken();
-    final url = Uri.parse("$baseUrl/leads-private-trip/");
+    final url = Uri.parse("$baseUrl/leads-private-trip/public");
 
     debugPrint("Sending Private Trip Lead: $payload");
 
@@ -699,8 +699,10 @@ class ApiService {
     try {
       await _ensureTokenValid();
       final token = await _getAccessToken();
-      
-      final url = Uri.parse("$baseUrl/bookings/$bookingId/add-participants-summary");
+
+      final url = Uri.parse(
+        "$baseUrl/bookings/$bookingId/add-participants-summary",
+      );
 
       var response = await http.post(
         url,
@@ -710,7 +712,9 @@ class ApiService {
 
       // Fallback: If 404/405, maybe it's a GET request?
       if (response.statusCode == 404 || response.statusCode == 405) {
-        final getUrl = Uri.parse("$baseUrl/bookings/$bookingId/add-participants-summary");
+        final getUrl = Uri.parse(
+          "$baseUrl/bookings/$bookingId/add-participants-summary",
+        );
         response = await http.get(getUrl, headers: _headers(token));
       }
 
@@ -723,9 +727,11 @@ class ApiService {
             headers: _headers(newToken),
             body: jsonEncode(body),
           );
-          
+
           if (response.statusCode == 404 || response.statusCode == 405) {
-            final getUrl = Uri.parse("$baseUrl/bookings/$bookingId/add-participants-summary");
+            final getUrl = Uri.parse(
+              "$baseUrl/bookings/$bookingId/add-participants-summary",
+            );
             response = await http.get(getUrl, headers: _headers(newToken));
           }
         }
@@ -781,7 +787,9 @@ class ApiService {
         return data;
       } else {
         debugPrint("Booking failed [${response.statusCode}]: ${response.body}");
-        return {"error": data["message"] ?? "Gagal membuat booking"};
+        data["error"] =
+            data["error"] ?? data["message"] ?? "Gagal membuat booking";
+        return data;
       }
     } catch (e) {
       debugPrint("Error parsing booking response");

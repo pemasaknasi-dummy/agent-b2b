@@ -21,10 +21,10 @@ class _PrivateTripState extends State<PrivateTrip> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
-  final _whatsappController = TextEditingController();
-  final _locationController = TextEditingController();
-  final _participantsController = TextEditingController();
-  final _notesController = TextEditingController();
+  final _phoneController = TextEditingController();
+  final _destinationController = TextEditingController();
+  final _totalParticipantController = TextEditingController();
+  final _noteController = TextEditingController();
   DateTime? _selectedDate;
   String? _selectedDuration;
   bool _isSubmitting = false;
@@ -69,10 +69,10 @@ class _PrivateTripState extends State<PrivateTrip> {
   void dispose() {
     _nameController.dispose();
     _emailController.dispose();
-    _whatsappController.dispose();
-    _locationController.dispose();
-    _participantsController.dispose();
-    _notesController.dispose();
+    _phoneController.dispose();
+    _destinationController.dispose();
+    _totalParticipantController.dispose();
+    _noteController.dispose();
     super.dispose();
   }
 
@@ -85,12 +85,19 @@ class _PrivateTripState extends State<PrivateTrip> {
       final payload = {
         "name": _nameController.text.trim(),
         "email": _emailController.text.trim(),
-        "whatsapp": _whatsappController.text.trim(),
-        "location": _locationController.text.trim(),
-        "departureDate": _selectedDate?.toIso8601String(),
-        "duration": _selectedDuration,
-        "participants": int.tryParse(_participantsController.text.trim()),
-        "notes": _notesController.text.trim(),
+        "phone": _phoneController.text.trim(),
+        "destination": _destinationController.text.trim(),
+        "departDate": _selectedDate != null
+            ? "${_selectedDate!.year.toString().padLeft(4, '0')}-${_selectedDate!.month.toString().padLeft(2, '0')}-${_selectedDate!.day.toString().padLeft(2, '0')}"
+            : null,
+        "days": _selectedDuration != null
+            ? int.tryParse(_selectedDuration!.replaceAll(RegExp(r'[^0-9]'), ''))
+            : null,
+        "totalParticipant": int.tryParse(
+          _totalParticipantController.text.trim(),
+        ),
+        "note": _noteController.text.trim(),
+        "source": "Aplikasi",
       };
 
       final response = await ApiService.createPrivateTripLead(payload);
@@ -102,10 +109,10 @@ class _PrivateTripState extends State<PrivateTrip> {
         _formKey.currentState!.reset();
         _nameController.clear();
         _emailController.clear();
-        _whatsappController.clear();
-        _locationController.clear();
-        _participantsController.clear();
-        _notesController.clear();
+        _phoneController.clear();
+        _destinationController.clear();
+        _totalParticipantController.clear();
+        _noteController.clear();
         setState(() {
           _selectedDate = null;
           _selectedDuration = null;
@@ -115,6 +122,7 @@ class _PrivateTripState extends State<PrivateTrip> {
           const SnackBar(
             content: Text("Gagal mengirim. Silakan coba lagi."),
             backgroundColor: Colors.red,
+            behavior: SnackBarBehavior.floating,
           ),
         );
       }
@@ -124,6 +132,7 @@ class _PrivateTripState extends State<PrivateTrip> {
         const SnackBar(
           content: Text("Terjadi kesalahan jaringan."),
           backgroundColor: Colors.red,
+          behavior: SnackBarBehavior.floating,
         ),
       );
     } finally {
@@ -431,7 +440,7 @@ class _PrivateTripState extends State<PrivateTrip> {
                     _buildLabel("Nomor WhatsApp", true),
                     const SizedBox(height: 6),
                     TextFormField(
-                      controller: _whatsappController,
+                      controller: _phoneController,
                       keyboardType: TextInputType.phone,
                       decoration: _inputDecoration("08xxxxxxxxxx"),
                       validator: (v) => (v == null || v.trim().isEmpty)
@@ -492,7 +501,7 @@ class _PrivateTripState extends State<PrivateTrip> {
                     _buildLabel("Lokasi/Destinasi", true),
                     const SizedBox(height: 6),
                     TextFormField(
-                      controller: _locationController,
+                      controller: _destinationController,
                       decoration: _inputDecoration("Contoh: Bali, Raja Ampat"),
                       validator: (v) => (v == null || v.trim().isEmpty)
                           ? "Wajib diisi"
@@ -621,7 +630,7 @@ class _PrivateTripState extends State<PrivateTrip> {
                     _buildLabel("Jumlah Peserta", false),
                     const SizedBox(height: 6),
                     TextFormField(
-                      controller: _participantsController,
+                      controller: _totalParticipantController,
                       keyboardType: TextInputType.number,
                       decoration: _inputDecoration("cth: 10"),
                     ),
@@ -631,7 +640,7 @@ class _PrivateTripState extends State<PrivateTrip> {
                     _buildLabel("Catatan Tambahan", false),
                     const SizedBox(height: 6),
                     TextFormField(
-                      controller: _notesController,
+                      controller: _noteController,
                       maxLines: 4,
                       decoration: _inputDecoration(
                         "Ceritakan kebutuhan khusus atau preferensi Anda...",

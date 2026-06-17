@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:app_links/app_links.dart';
 import 'package:firebase_app_installations/firebase_app_installations.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -10,6 +11,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:travel_buddies_apps/firebase_options.dart';
 import 'package:travel_buddies_apps/pages/detail_trip.dart';
+import 'package:travel_buddies_apps/pages/affiliate_home.dart';
+import 'package:travel_buddies_apps/pages/affiliate.dart';
 import 'package:travel_buddies_apps/pages/edit_profile.dart';
 import 'package:travel_buddies_apps/pages/forgot_password.dart';
 import 'package:travel_buddies_apps/pages/login.dart';
@@ -204,6 +207,13 @@ void _processDeepLink(Uri link) {
     return;
   }
 
+  //* Check for affiliate deep link
+  if (_isAffiliateLink(link)) {
+    debugPrint("Affiliate deep link detected: $link");
+    _openAffiliateFromDeepLink();
+    return;
+  }
+
   String? tripIdentifier;
 
   //* Handle custom scheme: travelbuddies://trip/<id-or-slug>
@@ -291,6 +301,111 @@ Future<void> _openTripFromIdentifier(String identifier) async {
     );
   } else {
     debugPrint("Navigator not available for navigation");
+  }
+}
+
+//* Check if the deep link is for the affiliate page
+bool _isAffiliateLink(Uri link) {
+  //* Custom scheme: travelbuddies://affiliate
+  if (link.scheme == "travelbuddies") {
+    if (link.host == "affiliate" || link.path == "/affiliate") {
+      return true;
+    }
+    final combined = '${link.host}${link.path}';
+    if (combined == 'affiliate' || combined.startsWith('affiliate/')) {
+      return true;
+    }
+  }
+  //* HTTPS Universal Links: https://<domain>.travelbuddies.co.id/affiliate
+  if (link.scheme == "https" && link.host.contains("travelbuddies.co.id")) {
+    if (link.pathSegments.isNotEmpty && link.pathSegments[0] == "affiliate") {
+      return true;
+    }
+  }
+  //* HTTP links: http://<domain>.travelbuddies.co.id/affiliate
+  if (link.scheme == "http" && link.host.contains("travelbuddies.co.id")) {
+    if (link.pathSegments.isNotEmpty && link.pathSegments[0] == "affiliate") {
+      return true;
+    }
+  }
+  return false;
+}
+
+//* Navigate to affiliate page based on application status
+Future<void> _openAffiliateFromDeepLink() async {
+  if (navigatorKey.currentState == null ||
+      !navigatorKey.currentState!.mounted) {
+    debugPrint("Navigator not available for affiliate navigation");
+    return;
+  }
+
+  final prefs = await SharedPreferences.getInstance();
+  final token = prefs.getString("auth_token");
+
+  if (token == null || token.isEmpty) {
+    navigatorKey.currentState!.push(
+      MaterialPageRoute(
+        settings: const RouteSettings(name: "login"),
+        builder: (_) => const Login(redirectToAffiliate: true),
+      ),
+    );
+    return;
+  }
+
+  try {
+    final response = await ApiService.get("/affiliate/applications/me");
+
+    if (response.statusCode == 200) {
+      final body = json.decode(response.body);
+      final data = body is Map && body.containsKey("data")
+          ? body["data"]
+          : body;
+      final String status =
+          (data is Map ? (data["status"] ?? "") : "").toString().toLowerCase();
+
+      if (status == "approved") {
+        navigatorKey.currentState!.push(
+          MaterialPageRoute(
+            settings: const RouteSettings(name: "affiliateHome"),
+            builder: (_) => const AffiliateHome(isApproved: true),
+          ),
+        );
+      } else if (status == "pending") {
+        navigatorKey.currentState!.push(
+          MaterialPageRoute(
+            settings: const RouteSettings(name: "affiliateHome"),
+            builder: (_) => const AffiliateHome(isApproved: false),
+          ),
+        );
+      } else {
+        //* Not registered → go to Affiliate landing page
+        navigatorKey.currentState!.push(
+          MaterialPageRoute(
+            settings: const RouteSettings(name: "affiliate"),
+            builder: (_) => const Affiliate(),
+          ),
+        );
+      }
+    } else {
+      //* API error → fallback to Affiliate landing page
+      navigatorKey.currentState!.push(
+        MaterialPageRoute(
+          settings: const RouteSettings(name: "affiliate"),
+          builder: (_) => const Affiliate(),
+        ),
+      );
+    }
+  } catch (e) {
+    debugPrint("Error checking affiliate status from deep link: $e");
+    if (navigatorKey.currentState != null &&
+        navigatorKey.currentState!.mounted) {
+      navigatorKey.currentState!.push(
+        MaterialPageRoute(
+          settings: const RouteSettings(name: "affiliate"),
+          builder: (_) => const Affiliate(),
+        ),
+      );
+    }
   }
 }
 

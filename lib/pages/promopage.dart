@@ -445,8 +445,6 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
   Widget build(BuildContext context) {
     SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
-      systemNavigationBarColor: Colors.transparent,
-      systemNavigationBarDividerColor: Colors.transparent,
     ));
 
     return GestureDetector(

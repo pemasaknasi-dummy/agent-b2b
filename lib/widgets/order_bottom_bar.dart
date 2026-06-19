@@ -4,7 +4,6 @@ class OrderBottomBar extends StatelessWidget {
   final String title;
   final String price;
   final String? promoPrice;
-  final String paxText;
   final String buttonText;
   final VoidCallback onNext;
 
@@ -13,7 +12,6 @@ class OrderBottomBar extends StatelessWidget {
     required this.title,
     required this.price,
     this.promoPrice,
-    required this.paxText,
     required this.buttonText,
     required this.onNext,
   });
@@ -22,9 +20,7 @@ class OrderBottomBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        border: Border(
-          top: BorderSide(color: Colors.grey, width: 0.5),
-        ),
+        border: Border(top: BorderSide(color: Colors.grey, width: 0.5)),
       ),
       child: BottomAppBar(
         elevation: 8,
@@ -38,26 +34,16 @@ class OrderBottomBar extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Colors.grey.shade600,
-                  ),
+                  style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
                 ),
 
-                Row(
-                  children: [
-                    Text(
-                      promoPrice ?? price, //* show promo if available, else normal price
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 18,
-                      ),
-                    ),
-                    Text(
-                      paxText,
-                      style: const TextStyle(fontSize: 12),
-                    ),
-                  ],
+                Text(
+                  promoPrice ??
+                      price, //* show promo if available, else normal price
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 18,
+                  ),
                 ),
               ],
             ),
@@ -68,12 +54,14 @@ class OrderBottomBar extends StatelessWidget {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
-                padding:
-                  const EdgeInsets.symmetric(vertical: 12, horizontal: 24),
+                padding: const EdgeInsets.symmetric(
+                  vertical: 12,
+                  horizontal: 24,
+                ),
               ),
               onPressed: onNext,
               child: Text(buttonText),
-            )
+            ),
           ],
         ),
       ),

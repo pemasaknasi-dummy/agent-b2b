@@ -1,4 +1,4 @@
-// ignore_for_file: use_build_context_synchronously
+// ignore_for_file: use_build_context_synchronously, deprecated_member_use
 
 import 'dart:convert';
 import 'dart:io';
@@ -75,6 +75,10 @@ class _OrderSummaryState extends State<OrderSummary> {
   Map<String, String>? selectedPayment;
   List<Map<String, dynamic>> selectedAddOns = [];
   List<Map<String, dynamic>> participantList = [];
+
+  String _paymentOption = 'full';
+  final TextEditingController _dpAmountController = TextEditingController();
+  final FocusNode _dpFocusNode = FocusNode();
 
   int get unitPrice {
     if (widget.isPrivateTrip) {
@@ -168,6 +172,54 @@ class _OrderSummaryState extends State<OrderSummary> {
   @override
   void initState() {
     super.initState();
+
+    if (widget.trip.dpEnabled) {
+      final initialDp = widget.trip.dpMinimumAmount ?? 0;
+      final formatted = NumberFormat('#,###', 'id_ID').format(initialDp);
+      _dpAmountController.text = formatted;
+
+      _dpAmountController.addListener(() {
+        final text = _dpAmountController.text.replaceAll(RegExp(r'[^0-9]'), '');
+        if (text.isNotEmpty) {
+          int val = int.parse(text);
+          final formattedVal = NumberFormat('#,###', 'id_ID').format(val);
+          if (_dpAmountController.text != formattedVal) {
+            _dpAmountController.value = TextEditingValue(
+              text: formattedVal,
+              selection: TextSelection.collapsed(offset: formattedVal.length),
+            );
+          }
+        }
+      });
+
+      _dpFocusNode.addListener(() {
+        if (!_dpFocusNode.hasFocus) {
+          final text = _dpAmountController.text.replaceAll(
+            RegExp(r'[^0-9]'),
+            '',
+          );
+          final val = text.isEmpty ? 0 : int.parse(text);
+          final minDp = widget.trip.dpMinimumAmount ?? 0;
+          if (val < minDp) {
+            final formattedVal = NumberFormat('#,###', 'id_ID').format(minDp);
+            _dpAmountController.text = formattedVal;
+          } else {
+            // Check max amount based on total
+            final int baseTripPrice = serverTotalAmount;
+            final int subtotal = baseTripPrice + _addOnTotal;
+            final int discountedTotal = subtotal - serverDiscount;
+            if (val > discountedTotal && discountedTotal > 0) {
+              final formattedVal = NumberFormat(
+                '#,###',
+                'id_ID',
+              ).format(discountedTotal);
+              _dpAmountController.text = formattedVal;
+            }
+          }
+        }
+      });
+    }
+
     _loadUserId();
     _loadData(); //* simulate API or heavy data
     participantList = List<Map<String, dynamic>>.from(widget.participants);
@@ -428,6 +480,11 @@ class _OrderSummaryState extends State<OrderSummary> {
         "meetingPoint": meetingPointIds,
         "additional_order": addOns,
         "paymentMethod": selectedPayment?["id"],
+        "paymentType": _paymentOption,
+        if (_paymentOption == 'dp')
+          "dpAmount": int.parse(
+            _dpAmountController.text.replaceAll(RegExp(r'[^0-9]'), ''),
+          ),
         if (_affiliateLinkSlug != null && _affiliateLinkSlug!.isNotEmpty)
           "affiliateLinkSlug": _affiliateLinkSlug,
       };
@@ -727,6 +784,353 @@ class _OrderSummaryState extends State<OrderSummary> {
                           });
                           _fetchSummaryPrice();
                         },
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  //* Pilihan Pembayaran
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          "Pilihan Pembayaran",
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        // Option 1: Full
+                        GestureDetector(
+                          onTap: () {
+                            setState(() {
+                              _paymentOption = 'full';
+                            });
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              border: Border.all(
+                                color: _paymentOption == 'full'
+                                    ? Colors.lightBlue
+                                    : Colors.grey.shade300,
+                              ),
+                              borderRadius: BorderRadius.circular(12),
+                              color: _paymentOption == 'full'
+                                  ? const Color(0xFFF4F9FD)
+                                  : Colors.white,
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                SizedBox(
+                                  width: 24,
+                                  height: 24,
+                                  child: Radio<String>(
+                                    value: 'full',
+                                    groupValue: _paymentOption,
+                                    onChanged: (val) {
+                                      setState(() {
+                                        _paymentOption = val!;
+                                      });
+                                    },
+                                    activeColor: Colors.blue,
+                                    materialTapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                    visualDensity: VisualDensity.compact,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          const Text(
+                                            "Bayar Penuh (Lunas)",
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 14,
+                                            ),
+                                          ),
+                                          Text(
+                                            Formatter.formatPrice(
+                                              discountedTotal,
+                                            ),
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 15,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 4),
+                                      const Text(
+                                        "Selesaikan seluruh tagihan sekarang",
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: Colors.grey,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        if (widget.trip.dpEnabled) ...[
+                          const SizedBox(height: 12),
+                          // Option 2: DP
+                          GestureDetector(
+                            onTap: () {
+                              setState(() {
+                                _paymentOption = 'dp';
+                              });
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                border: Border.all(
+                                  color: _paymentOption == 'dp'
+                                      ? Colors.lightBlue
+                                      : Colors.grey.shade300,
+                                ),
+                                borderRadius: BorderRadius.circular(12),
+                                color: _paymentOption == 'dp'
+                                    ? const Color(0xFFF4F9FD)
+                                    : Colors.white,
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      SizedBox(
+                                        width: 24,
+                                        height: 24,
+                                        child: Radio<String>(
+                                          value: 'dp',
+                                          groupValue: _paymentOption,
+                                          onChanged: (val) {
+                                            setState(() {
+                                              _paymentOption = val!;
+                                            });
+                                          },
+                                          activeColor: Colors.blue,
+                                          materialTapTargetSize:
+                                              MaterialTapTargetSize.shrinkWrap,
+                                          visualDensity: VisualDensity.compact,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      const Expanded(
+                                        child: Padding(
+                                          padding: EdgeInsets.only(top: 2),
+                                          child: Text(
+                                            "Bayar Bertahap (Cicilan)",
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 14,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  if (_paymentOption == 'dp') ...[
+                                    const SizedBox(height: 16),
+                                    Padding(
+                                      padding: const EdgeInsets.only(left: 36),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          const Text(
+                                            "Tentukan Nominal DP",
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 12,
+                                              color: Color(0xFF334155),
+                                            ),
+                                          ),
+                                          const SizedBox(height: 4),
+                                          const Text(
+                                            "Sisa tagihan otomatis jadi pelunasan berikutnya.",
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              color: Colors.black87,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 12),
+                                          Container(
+                                            height: 48,
+                                            decoration: BoxDecoration(
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                              border: Border.all(
+                                                color: Colors.grey.shade300,
+                                              ),
+                                              color: Colors.white,
+                                            ),
+                                            child: Row(
+                                              children: [
+                                                Container(
+                                                  width: 52,
+                                                  decoration: BoxDecoration(
+                                                    color: Colors.grey.shade100,
+                                                    border: Border(
+                                                      right: BorderSide(
+                                                        color: Colors
+                                                            .grey
+                                                            .shade300,
+                                                      ),
+                                                    ),
+                                                    borderRadius:
+                                                        const BorderRadius.horizontal(
+                                                          left: Radius.circular(
+                                                            8,
+                                                          ),
+                                                        ),
+                                                  ),
+                                                  child: const Center(
+                                                    child: Text(
+                                                      "Rp",
+                                                      style: TextStyle(
+                                                        fontWeight:
+                                                            FontWeight.bold,
+                                                        color: Colors.grey,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                                Expanded(
+                                                  child: TextField(
+                                                    controller:
+                                                        _dpAmountController,
+                                                    focusNode: _dpFocusNode,
+                                                    keyboardType:
+                                                        TextInputType.number,
+                                                    style: const TextStyle(
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                      color: Colors.lightBlue,
+                                                    ),
+                                                    decoration:
+                                                        const InputDecoration(
+                                                          border:
+                                                              InputBorder.none,
+                                                          contentPadding:
+                                                              EdgeInsets.symmetric(
+                                                                horizontal: 16,
+                                                              ),
+                                                        ),
+                                                    onChanged: (val) {
+                                                      setState(() {});
+                                                    },
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          const SizedBox(height: 16),
+                                          Divider(color: Colors.grey.shade200),
+                                          const SizedBox(height: 12),
+                                          const Text(
+                                            "Jadwal Sisa Pembayaran:",
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 12,
+                                              color: Color(0xFF334155),
+                                            ),
+                                          ),
+                                          const SizedBox(height: 8),
+                                          Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.spaceBetween,
+                                            children: [
+                                              Row(
+                                                children: [
+                                                  const Icon(
+                                                    Icons.access_time,
+                                                    size: 14,
+                                                    color: Colors.grey,
+                                                  ),
+                                                  const SizedBox(width: 4),
+                                                  const Text(
+                                                    "Tahap 2",
+                                                    style: TextStyle(
+                                                      fontSize: 12,
+                                                      color: Colors.black87,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(width: 4),
+                                                  const Text(
+                                                    "(H-14 Keberangkatan)",
+                                                    style: TextStyle(
+                                                      fontSize: 10,
+                                                      color: Colors.black87,
+                                                      fontStyle:
+                                                          FontStyle.italic,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                              Builder(
+                                                builder: (context) {
+                                                  final textVal =
+                                                      _dpAmountController.text
+                                                          .replaceAll(
+                                                            RegExp(r'[^0-9]'),
+                                                            '',
+                                                          );
+                                                  final int currentDp =
+                                                      textVal.isNotEmpty
+                                                      ? int.parse(textVal)
+                                                      : 0;
+                                                  final int remaining =
+                                                      discountedTotal -
+                                                      currentDp;
+                                                  return Text(
+                                                    Formatter.formatPrice(
+                                                      remaining < 0
+                                                          ? 0
+                                                          : remaining,
+                                                    ),
+                                                    style: const TextStyle(
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                      fontSize: 13,
+                                                      color: Colors.black,
+                                                    ),
+                                                  );
+                                                },
+                                              ),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
 
                   const SizedBox(height: 16),
@@ -1070,7 +1474,6 @@ class _OrderSummaryState extends State<OrderSummary> {
                   title: "Total Harga",
                   buttonPriceDetail: "Detail Harga",
                   promoPrice: null,
-                  paxText: "/Pax",
                   buttonText: "Bayar Sekarang",
                   isLoadingSummaryPrice: _isLoadingSummaryPrice,
                   summaryPriceData: _summaryPriceData,

@@ -1,12 +1,16 @@
 class Trip {
   final int id;
+  final int price;
+  final int? promoPrice;
+  final int days;
+  final int remainingQuota;
+  final int? privateTripPrice;
+  final int? dpMinimumAmount;
   final String title;
   final String subtitle;
   final String description;
   final String location;
-  final int price;
-  final int? promoPrice;
-  final int days;
+  final String? slug;
   final List<String> inclusions;
   final List<String> exclusions;
   final List<ImageItem> images;
@@ -15,15 +19,13 @@ class Trip {
   final List<PromoTrip> promoTrips;
   final List<Itinerary> itineraries;
   final List<AvailableDate> availableDates;
-  final int remainingQuota;
-  final String? slug;
   final List<AdditionalPrice> additionalPrices;
   final List<AdditionalItem> additionals;
-  final bool isTripGuarantee;
   final List<GuaranteeTier> guaranteeTiers;
   final List<SeasonalPrice> seasonalPrices;
-  final int? privateTripPrice;
   final List<BlackoutDate> blackoutDates;
+  final bool isTripGuarantee;
+  final bool dpEnabled;
 
   Trip({
     required this.id,
@@ -32,7 +34,6 @@ class Trip {
     required this.description,
     required this.location,
     required this.price,
-    this.promoPrice,
     required this.days,
     required this.inclusions,
     required this.exclusions,
@@ -43,13 +44,16 @@ class Trip {
     required this.itineraries,
     required this.availableDates,
     required this.remainingQuota,
-    this.slug,
     required this.additionalPrices,
     required this.additionals,
+    this.promoPrice,
+    this.slug,
     this.isTripGuarantee = false,
+    this.dpEnabled = false,
     this.guaranteeTiers = const [],
     this.seasonalPrices = const [],
     this.privateTripPrice,
+    this.dpMinimumAmount,
     this.blackoutDates = const [],
   });
 
@@ -139,14 +143,14 @@ class Trip {
       slug: json['slug']?.toString(),
       additionalPrices: () {
         final Map<int, AdditionalPrice> pricesMap = {};
-        
+
         if (json['additional_prices'] is List) {
           for (var a in json['additional_prices']) {
             final price = AdditionalPrice.fromJson(a);
             pricesMap[price.additionalId] = price;
           }
         }
-        
+
         if (json['destinations'] is List) {
           for (var d in json['destinations']) {
             if (d['additional_prices'] is List) {
@@ -157,12 +161,12 @@ class Trip {
             }
           }
         }
-        
+
         return pricesMap.values.toList();
       }(),
       additionals: () {
         final Map<int, AdditionalItem> itemsMap = {};
-        
+
         if (json['additionals'] is List) {
           for (var a in json['additionals']) {
             if (a is Map<String, dynamic> && a.containsKey('name')) {
@@ -171,7 +175,7 @@ class Trip {
             }
           }
         }
-        
+
         if (json['destinations'] is List) {
           for (var d in json['destinations']) {
             if (d['additionals'] is List) {
@@ -184,22 +188,32 @@ class Trip {
             }
           }
         }
-        
+
         return itemsMap.values.toList();
       }(),
       isTripGuarantee: json['isTripGuarantee'] == true,
-      guaranteeTiers: (json['guaranteeTiers'] as List<dynamic>?)
-          ?.map((t) => GuaranteeTier.fromJson(t))
-          .toList() ?? [],
-      seasonalPrices: (json['seasonalPrices'] as List<dynamic>?)
-          ?.map((s) => SeasonalPrice.fromJson(s))
-          .toList() ?? [],
+      dpEnabled: json['dpEnabled'] == true,
+      guaranteeTiers:
+          (json['guaranteeTiers'] as List<dynamic>?)
+              ?.map((t) => GuaranteeTier.fromJson(t))
+              .toList() ??
+          [],
+      seasonalPrices:
+          (json['seasonalPrices'] as List<dynamic>?)
+              ?.map((s) => SeasonalPrice.fromJson(s))
+              .toList() ??
+          [],
       privateTripPrice: json['privateTripPrice'] == null
           ? null
           : int.tryParse(json['privateTripPrice'].toString()),
-      blackoutDates: (json['blackoutDates'] as List<dynamic>?)
-          ?.map((b) => BlackoutDate.fromJson(b))
-          .toList() ?? [],
+      dpMinimumAmount: json['dpMinimumAmount'] == null
+          ? null
+          : int.tryParse(json['dpMinimumAmount'].toString()),
+      blackoutDates:
+          (json['blackoutDates'] as List<dynamic>?)
+              ?.map((b) => BlackoutDate.fromJson(b))
+              .toList() ??
+          [],
     );
   }
 }
@@ -373,9 +387,15 @@ class AvailableDate {
     return AvailableDate(
       id: json['id'] ?? 0,
       date: DateTime.tryParse(json['date']?.toString() ?? "") ?? DateTime.now(),
-      quota: json['quota'] == null ? null : int.tryParse(json['quota'].toString()),
-      remaining: json['remaining'] == null ? null : int.tryParse(json['remaining'].toString()),
-      price: json['price'] == null ? null : int.tryParse(json['price'].toString()),
+      quota: json['quota'] == null
+          ? null
+          : int.tryParse(json['quota'].toString()),
+      remaining: json['remaining'] == null
+          ? null
+          : int.tryParse(json['remaining'].toString()),
+      price: json['price'] == null
+          ? null
+          : int.tryParse(json['price'].toString()),
       isGuarantee: json['isGuarantee'] == true,
     );
   }
@@ -544,7 +564,9 @@ class GuaranteeTier {
     return GuaranteeTier(
       id: json['id'] ?? 0,
       tripId: json['tripId'] ?? 0,
-      pax: json['pax'] is int ? json['pax'] : int.tryParse(json['pax']?.toString() ?? "0") ?? 0,
+      pax: json['pax'] is int
+          ? json['pax']
+          : int.tryParse(json['pax']?.toString() ?? "0") ?? 0,
       price: int.tryParse(json['price']?.toString() ?? "0") ?? 0,
     );
   }
@@ -574,9 +596,11 @@ class SeasonalPrice {
       label: json['label']?.toString(),
       startDate: json['startDate']?.toString(),
       endDate: json['endDate']?.toString(),
-      tiers: (json['tiers'] as List<dynamic>?)
-          ?.map((t) => GuaranteeTier.fromJson(t))
-          .toList() ?? [],
+      tiers:
+          (json['tiers'] as List<dynamic>?)
+              ?.map((t) => GuaranteeTier.fromJson(t))
+              .toList() ??
+          [],
     );
   }
 }

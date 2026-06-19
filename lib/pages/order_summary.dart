@@ -76,7 +76,7 @@ class _OrderSummaryState extends State<OrderSummary> {
   List<Map<String, dynamic>> selectedAddOns = [];
   List<Map<String, dynamic>> participantList = [];
 
-  String _paymentOption = 'full';
+  String? _paymentOption;
   final TextEditingController _dpAmountController = TextEditingController();
   final FocusNode _dpFocusNode = FocusNode();
 
@@ -480,11 +480,12 @@ class _OrderSummaryState extends State<OrderSummary> {
         "meetingPoint": meetingPointIds,
         "additional_order": addOns,
         "paymentMethod": selectedPayment?["id"],
-        "paymentType": _paymentOption,
-        if (_paymentOption == 'dp')
-          "dpAmount": int.parse(
+        if (_paymentOption == 'dp') ...{
+          "paymentScheme": "DP",
+          "customDpAmount": int.parse(
             _dpAmountController.text.replaceAll(RegExp(r'[^0-9]'), ''),
           ),
+        },
         if (_affiliateLinkSlug != null && _affiliateLinkSlug!.isNotEmpty)
           "affiliateLinkSlug": _affiliateLinkSlug,
       };
@@ -818,13 +819,11 @@ class _OrderSummaryState extends State<OrderSummary> {
                             decoration: BoxDecoration(
                               border: Border.all(
                                 color: _paymentOption == 'full'
-                                    ? Colors.lightBlue
+                                    ? Colors.blue
                                     : Colors.grey.shade300,
                               ),
                               borderRadius: BorderRadius.circular(12),
-                              color: _paymentOption == 'full'
-                                  ? const Color(0xFFF4F9FD)
-                                  : Colors.white,
+                              color: Colors.white,
                             ),
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -865,7 +864,9 @@ class _OrderSummaryState extends State<OrderSummary> {
                                           ),
                                           Text(
                                             Formatter.formatPrice(
-                                              discountedTotal,
+                                              hasServerData
+                                                  ? serverTotalAmount
+                                                  : discountedTotal,
                                             ),
                                             style: const TextStyle(
                                               fontWeight: FontWeight.bold,
@@ -903,13 +904,11 @@ class _OrderSummaryState extends State<OrderSummary> {
                               decoration: BoxDecoration(
                                 border: Border.all(
                                   color: _paymentOption == 'dp'
-                                      ? Colors.lightBlue
+                                      ? Colors.blue
                                       : Colors.grey.shade300,
                                 ),
                                 borderRadius: BorderRadius.circular(12),
-                                color: _paymentOption == 'dp'
-                                    ? const Color(0xFFF4F9FD)
-                                    : Colors.white,
+                                color: Colors.white,
                               ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1026,7 +1025,7 @@ class _OrderSummaryState extends State<OrderSummary> {
                                                     style: const TextStyle(
                                                       fontWeight:
                                                           FontWeight.bold,
-                                                      color: Colors.lightBlue,
+                                                      color: Colors.blue,
                                                     ),
                                                     decoration:
                                                         const InputDecoration(
@@ -1063,27 +1062,24 @@ class _OrderSummaryState extends State<OrderSummary> {
                                             children: [
                                               Row(
                                                 children: [
-                                                  const Icon(
-                                                    Icons.access_time,
-                                                    size: 14,
-                                                    color: Colors.grey,
+                                                  Container(
+                                                    width: 8,
+                                                    height: 8,
+                                                    decoration:
+                                                        const BoxDecoration(
+                                                          color: Colors.blue,
+                                                          shape:
+                                                              BoxShape.circle,
+                                                        ),
                                                   ),
-                                                  const SizedBox(width: 4),
+                                                  const SizedBox(width: 8),
                                                   const Text(
                                                     "Tahap 2",
                                                     style: TextStyle(
-                                                      fontSize: 12,
-                                                      color: Colors.black87,
-                                                    ),
-                                                  ),
-                                                  const SizedBox(width: 4),
-                                                  const Text(
-                                                    "(H-14 Keberangkatan)",
-                                                    style: TextStyle(
-                                                      fontSize: 10,
-                                                      color: Colors.black87,
-                                                      fontStyle:
-                                                          FontStyle.italic,
+                                                      fontSize: 14,
+                                                      fontWeight:
+                                                          FontWeight.w500,
+                                                      color: Color(0xFF1E293B),
                                                     ),
                                                   ),
                                                 ],
@@ -1101,7 +1097,9 @@ class _OrderSummaryState extends State<OrderSummary> {
                                                       ? int.parse(textVal)
                                                       : 0;
                                                   final int remaining =
-                                                      discountedTotal -
+                                                      (hasServerData
+                                                          ? serverTotalAmount
+                                                          : discountedTotal) -
                                                       currentDp;
                                                   return Text(
                                                     Formatter.formatPrice(
@@ -1112,13 +1110,71 @@ class _OrderSummaryState extends State<OrderSummary> {
                                                     style: const TextStyle(
                                                       fontWeight:
                                                           FontWeight.bold,
-                                                      fontSize: 13,
-                                                      color: Colors.black,
+                                                      fontSize: 14,
+                                                      color: Color(0xFF0F172A),
                                                     ),
                                                   );
                                                 },
                                               ),
                                             ],
+                                          ),
+                                          const SizedBox(height: 12),
+                                          Container(
+                                            width: double.infinity,
+                                            padding: const EdgeInsets.symmetric(
+                                              vertical: 12,
+                                              horizontal: 16,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFFFEF2F2),
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                              border: Border.all(
+                                                color: const Color(0xFFFECACA),
+                                              ),
+                                            ),
+                                            child: Row(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                const Icon(
+                                                  Icons.warning_amber_rounded,
+                                                  color: Color(0xFFDC2626),
+                                                  size: 20,
+                                                ),
+                                                const SizedBox(width: 12),
+                                                Expanded(
+                                                  child: Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    children: const [
+                                                      Text(
+                                                        "Wajib dilunasi maksimal",
+                                                        style: TextStyle(
+                                                          fontSize: 13,
+                                                          color: Color(
+                                                            0xFFB91C1C,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                      SizedBox(height: 2),
+                                                      Text(
+                                                        "H-7 Keberangkatan",
+                                                        style: TextStyle(
+                                                          fontSize: 14,
+                                                          fontWeight:
+                                                              FontWeight.bold,
+                                                          color: Color(
+                                                            0xFFDC2626,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
                                           ),
                                         ],
                                       ),
@@ -1478,13 +1534,47 @@ class _OrderSummaryState extends State<OrderSummary> {
                   isLoadingSummaryPrice: _isLoadingSummaryPrice,
                   summaryPriceData: _summaryPriceData,
                   onNext: () async {
+                    if (_paymentOption == null || _paymentOption!.isEmpty) {
+                      _showMessage(
+                        "Silakan pilih cara pembayaran terlebih dahulu",
+                      );
+                      return;
+                    }
+
+                    if (_paymentOption == 'dp') {
+                      final textVal = _dpAmountController.text.replaceAll(
+                        RegExp(r'[^0-9]'),
+                        '',
+                      );
+                      final val = textVal.isEmpty ? 0 : int.parse(textVal);
+                      final minDp = widget.trip.dpMinimumAmount ?? 0;
+                      final int baseTotal =
+                          hasServerData ? serverTotalAmount : discountedTotal;
+
+                      if (val < minDp) {
+                        final formattedMin = Formatter.formatPrice(minDp);
+                        _showMessage(
+                          "Nominal DP tidak boleh kurang dari $formattedMin",
+                        );
+                        return;
+                      }
+
+                      if (val > baseTotal) {
+                        final formattedMax = Formatter.formatPrice(baseTotal);
+                        _showMessage(
+                          "Nominal DP tidak boleh lebih dari $formattedMax",
+                        );
+                        return;
+                      }
+                    }
+
                     //* Continue validation for payment
                     bool hasError = false;
 
                     if (_showError &&
                         (selectedPayment == null || selectedPayment!.isEmpty)) {
                       _showMessage(
-                        "Silahkan pilih metode pembayaran terlebih dahulu",
+                        "Silakan pilih metode pembayaran terlebih dahulu",
                       );
                     }
 

@@ -587,6 +587,42 @@ class ApiService {
     }
   }
 
+  //* Create repayment
+  static Future<Map<String, dynamic>?> createRepayment(
+    int bookingId,
+    Map<String, dynamic> payload,
+  ) async {
+    try {
+      await _ensureTokenValid();
+      final token = await _getAccessToken();
+      final url = Uri.parse("$baseUrl/bookings/repayment/$bookingId");
+
+      final response = await http.post(
+        url,
+        headers: _headers(token),
+        body: jsonEncode(payload),
+      );
+
+      if (response.statusCode == 401 || response.statusCode == 403) {
+        final refreshed = await refreshTokenFlow();
+        if (refreshed) {
+          final newToken = await _getAccessToken();
+          final retryResponse = await http.post(
+            url,
+            headers: _headers(newToken),
+            body: jsonEncode(payload),
+          );
+          return _handleBookingResponse(retryResponse);
+        }
+      }
+
+      return _handleBookingResponse(response);
+    } catch (e) {
+      debugPrint("Repayment error");
+      return {"error": "Terjadi kesalahan jaringan"};
+    }
+  }
+
   //* Create Feedback
   static Future<Map<String, dynamic>?> createFeedback(
     Map<String, dynamic> payload,
@@ -647,6 +683,49 @@ class ApiService {
     }
 
     return response;
+  }
+
+  //* Get summary price for repayment
+  static Future<Map<String, dynamic>?> getRepaymentSummaryPrice(
+    int bookingId,
+    Map<String, dynamic> body,
+  ) async {
+    try {
+      await _ensureTokenValid();
+      final token = await _getAccessToken();
+      final url = Uri.parse("$baseUrl/bookings/repayment/$bookingId/summary");
+
+      var response = await http.post(
+        url,
+        headers: _headers(token),
+        body: jsonEncode(body),
+      );
+
+      if (response.statusCode == 401 || response.statusCode == 403) {
+        final refreshed = await refreshTokenFlow();
+        if (refreshed) {
+          final newToken = await _getAccessToken();
+          response = await http.post(
+            url,
+            headers: _headers(newToken),
+            body: jsonEncode(body),
+          );
+        }
+      }
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = jsonDecode(response.body);
+        return data is Map<String, dynamic> ? data : null;
+      }
+
+      debugPrint(
+        "Failed to get repayment summary price: ${response.statusCode} → ${response.body}",
+      );
+      return null;
+    } catch (e) {
+      debugPrint("Error fetching repayment summary price: $e");
+      return null;
+    }
   }
 
   //* Get summary price for order (add-ons, promo, slots)

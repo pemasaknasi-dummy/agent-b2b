@@ -21,6 +21,7 @@ class OrderSummaryBottomBar extends StatelessWidget {
   final AvailableDate? selectedDate;
   final bool isLoadingSummaryPrice;
   final Map<String, dynamic>? summaryPriceData;
+  final bool isRepayment;
 
   const OrderSummaryBottomBar({
     super.key,
@@ -40,6 +41,7 @@ class OrderSummaryBottomBar extends StatelessWidget {
     this.selectedDate,
     this.isLoadingSummaryPrice = false,
     this.summaryPriceData,
+    this.isRepayment = false,
   });
 
   @override
@@ -119,11 +121,11 @@ class OrderSummaryBottomBar extends StatelessWidget {
 
     final int finalPrice = subtotal - totalDiscountAmount;
 
-    //* Use API total when available, otherwise fallback to calculated finalPrice
+    //* Use API total when available, otherwise fallback to calculated finalPrice (or explicit totalPrice if repayment)
     final int displayPrice =
         (summaryPriceData != null && summaryPriceData!["totalAmount"] != null)
         ? (summaryPriceData!["totalAmount"] as num).toInt()
-        : finalPrice;
+        : isRepayment ? totalPrice : finalPrice;
 
     return Container(
       decoration: BoxDecoration(

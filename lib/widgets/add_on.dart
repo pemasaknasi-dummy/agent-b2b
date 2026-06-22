@@ -9,6 +9,7 @@ class AddOn extends StatefulWidget {
   final int participantCount;
   final Function(int)? onTotalChanged;
   final Function(List<Map<String, dynamic>>)? onSelectedAddOnsChanged;
+  final bool isRepayment;
 
   const AddOn({
     super.key,
@@ -17,6 +18,7 @@ class AddOn extends StatefulWidget {
     required this.participantCount,
     this.onTotalChanged,
     this.onSelectedAddOnsChanged,
+    this.isRepayment = false,
   });
 
   @override
@@ -97,6 +99,10 @@ class _AddOnState extends State<AddOn> {
       for (var tripAddOn in tripAdditionals) {
         final int additionalId = tripAddOn["additionalId"] as int;
         final bool isRequired = tripAddOn["isRequired"] as bool? ?? false;
+
+        if (widget.isRepayment && isRequired) {
+          continue;
+        }
 
         //* Find matching additional from destination for name and unit
         final destAddOn = destinationAdditionals.firstWhere(

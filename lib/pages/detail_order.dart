@@ -1,3 +1,5 @@
+// ignore_for_file: use_build_context_synchronously
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -359,7 +361,9 @@ class _DetailOrderState extends State<DetailOrder> {
         pemesanMeetingPointTime = null;
       } else {
         //* When toggled off, remove pemesan from participants
-        final existingIndex = participants.indexWhere((p) => p["isPemesan"] == true);
+        final existingIndex = participants.indexWhere(
+          (p) => p["isPemesan"] == true,
+        );
         if (existingIndex != -1) {
           participants.removeAt(existingIndex);
           final minOrder = widget.isPrivateTrip ? 2 : 1;
@@ -371,7 +375,7 @@ class _DetailOrderState extends State<DetailOrder> {
           }
           _recalculatePrice();
         }
-        
+
         pemesanMeetingPointId = null;
         pemesanMeetingPoint = null;
         pemesanMeetingPointTime = null;
@@ -408,10 +412,10 @@ class _DetailOrderState extends State<DetailOrder> {
           final remaining = widget.selectedDate?.remaining ?? 0;
           bool canAdd = true;
           if (widget.isPrivateTrip) {
-             if (totalOrder >= 15) canAdd = false;
-             if (remaining > 0 && totalOrder >= remaining) canAdd = false;
+            if (totalOrder >= 15) canAdd = false;
+            if (remaining > 0 && totalOrder >= remaining) canAdd = false;
           } else {
-             if (remaining > 0 && totalOrder >= remaining) canAdd = false;
+            if (remaining > 0 && totalOrder >= remaining) canAdd = false;
           }
 
           if (canAdd) {
@@ -425,7 +429,9 @@ class _DetailOrderState extends State<DetailOrder> {
             pemesanMeetingPoint = null;
             pemesanMeetingPointTime = null;
             WidgetsBinding.instance.addPostFrameCallback((_) {
-              _showMessage("Tidak dapat menambahkan pemesan sebagai peserta karena kuota penuh");
+              _showMessage(
+                "Tidak dapat menambahkan pemesan sebagai peserta karena kuota penuh",
+              );
             });
           }
         }
@@ -1272,7 +1278,6 @@ class _DetailOrderState extends State<DetailOrder> {
                     ? _currencyFormatter.format(serverTotalAmount)
                     : _currencyFormatter.format(calculatedPrice),
                 promoPrice: null,
-                paxText: "/Pax",
                 buttonText: "Selanjutnya",
                 onNext: () async {
                   //* Mirror the exact same condition used by LoginPromptCard so that

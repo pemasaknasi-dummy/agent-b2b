@@ -12,6 +12,8 @@ import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/src/payment_webview.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:travel_buddies_apps/pages/private_add_participant.dart';
+import 'package:travel_buddies_apps/models/trip.dart';
+import 'package:travel_buddies_apps/pages/order_summary.dart';
 
 const Map<String, String> _paymentMethodTitles = {
   "QRIS": "QR Code",
@@ -1153,6 +1155,86 @@ Status Keberangkatan : $statusKeberangkatan''';
                           ),
                         ),
 
+                        //* Lanjutkan Pelunasan button
+                        if (paymentStatus == "partial") ...[
+                          const SizedBox(height: 16),
+                          SizedBox(
+                            width: double.infinity,
+                            child: ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.blue,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 12,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              onPressed: () {
+                                final bookingId =
+                                    (booking["id"] as num?)?.toInt() ??
+                                    (booking["bookingId"] as num?)?.toInt() ??
+                                    0;
+
+                                int remainingAmount = parseIntSafe(
+                                  booking["payment"]?["remainingAmount"],
+                                );
+                                if (remainingAmount <= 0) {
+                                  int totalTagihan = parseIntSafe(
+                                    booking["payment"]?["totalAmount"] ??
+                                        booking["amount"],
+                                  );
+                                  remainingAmount = totalTagihan - finalPrice;
+                                }
+
+                                final Map<String, dynamic> tripMap = Map<String, dynamic>.from(
+                                    (booking["trip"] is Map<String, dynamic>)
+                                    ? booking["trip"]
+                                    : {}
+                                );
+                                if (tripMap["image"] != null && tripMap["images"] == null) {
+                                  tripMap["images"] = [tripMap["image"]];
+                                }
+                                
+                                final Map<String, dynamic> tripDateMap = (booking["tripDate"] is Map<String, dynamic>) ? booking["tripDate"] : {};
+                                final AvailableDate? selectedDate = tripDateMap.isNotEmpty ? AvailableDate.fromJson(tripDateMap) : null;
+
+                                final int totalOrder = parseIntSafe(
+                                  booking["totalOrder"] ??
+                                      booking["slots"] ??
+                                      1,
+                                );
+
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => OrderSummary(
+                                      trip: Trip.fromJson(tripMap),
+                                      participants: participants,
+                                      totalOrder: totalOrder,
+                                      totalTripPrice: remainingAmount,
+                                      isPrivateTrip:
+                                          tripMap["isPrivateTrip"] == true ||
+                                          tripMap["isPrivate"] == true,
+                                      repaymentBookingId: bookingId,
+                                      remainingAmount: remainingAmount,
+                                      selectedDate: selectedDate,
+                                    ),
+                                  ),
+                                );
+                              },
+                              child: const Text(
+                                "Pelunasan",
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 15,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+
                         //* Lihat Semuanya button
                         if (paymentDetailsList.length > 1) ...[
                           const SizedBox(height: 16),
@@ -1907,7 +1989,14 @@ Status Keberangkatan : $statusKeberangkatan''';
                       ),
                     ),
 
-                  SizedBox(height: activeDetailStatus == "pending" ? 190 : 140),
+                  SizedBox(
+                    height:
+                        (activeDetailStatus == "pending" ||
+                            paymentStatus == "partial" ||
+                            paymentStatus == "partial_paid")
+                        ? 190
+                        : 140,
+                  ),
                 ],
               ),
             ),
@@ -1923,7 +2012,13 @@ Status Keberangkatan : $statusKeberangkatan''';
           mainAxisSize: MainAxisSize.min,
           children: [
             //* Continue Payment Button (Pending)
-            if (activeDetailStatus == "pending")
+            if (activeDetailStatus == "pending" &&
+                paymentDetailsList.any(
+                  (d) =>
+                      (d["status"] ?? "").toString().toUpperCase() ==
+                          "PENDING" &&
+                      d["xenditInvoiceUrl"] != null,
+                ))
               SizedBox(
                 width: double.infinity,
                 height: 53,

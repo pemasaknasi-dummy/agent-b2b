@@ -11,10 +11,12 @@ class PriceDetailModal extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool hasApiData = summaryPriceData != null &&
+    final bool hasItemDetails = summaryPriceData != null &&
         summaryPriceData!["item_details"] is List;
+    final bool hasRepaymentData = summaryPriceData != null &&
+        summaryPriceData!["baseAmount"] != null;
 
-    if (!hasApiData) {
+    if (!hasItemDetails && !hasRepaymentData) {
       return DraggableScrollableSheet(
         expand: false,
         initialChildSize: 0.47,
@@ -50,6 +52,105 @@ class PriceDetailModal extends StatelessWidget {
                 const Text(
                   "Tidak ada data harga tersedia",
                   style: TextStyle(fontSize: 14, color: Colors.grey),
+                ),
+              ],
+            ),
+          );
+        },
+      );
+    }
+
+    if (hasRepaymentData && !hasItemDetails) {
+      final int baseAmount = (summaryPriceData!["baseAmount"] as num?)?.toInt() ?? 0;
+      final int additionalAmount = (summaryPriceData!["additionalAmount"] as num?)?.toInt() ?? 0;
+      final int totalAmount = (summaryPriceData!["totalAmount"] as num?)?.toInt() ?? 0;
+
+      return DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.35,
+        minChildSize: 0.3,
+        maxChildSize: 0.5,
+        builder: (context, scrollController) {
+          return Container(
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+            ),
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.close, size: 26),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                    const Text(
+                      "Detail Harga Pelunasan",
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(width: 40),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.grey.shade300),
+                  ),
+                  child: Column(
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text("Sisa Tagihan Utama"),
+                          Text(
+                            Formatter.formatPrice(baseAmount),
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ],
+                      ),
+                      if (additionalAmount > 0) ...[
+                        const SizedBox(height: 12),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text("Tambahan Aktivitas"),
+                            Text(
+                              Formatter.formatPrice(additionalAmount),
+                              style: const TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                          ],
+                        ),
+                      ],
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 12),
+                        child: Divider(height: 1),
+                      ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            "Total Tagihan",
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                          Text(
+                            Formatter.formatPrice(totalAmount),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),

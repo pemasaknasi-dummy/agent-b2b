@@ -50,7 +50,10 @@ void main() async {
       WidgetsFlutterBinding.ensureInitialized();
 
       // Your existing initialization code
-      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+      await SystemChrome.setEnabledSystemUIMode(
+        SystemUiMode.manual,
+        overlays: [SystemUiOverlay.top, SystemUiOverlay.bottom],
+      );
       await dotenv.load(fileName: ".env");
       await ApiService.initializeAuth();
       await initializeDateFormatting('id_ID', null);

@@ -7,7 +7,6 @@ import 'package:travel_buddies_apps/widgets/modals/price_detail_modal.dart';
 class OrderSummaryBottomBar extends StatelessWidget {
   final String title;
   final String? promoPrice;
-  final String paxText;
   final String buttonPriceDetail;
   final String buttonText;
   final VoidCallback onNext;
@@ -22,12 +21,12 @@ class OrderSummaryBottomBar extends StatelessWidget {
   final AvailableDate? selectedDate;
   final bool isLoadingSummaryPrice;
   final Map<String, dynamic>? summaryPriceData;
+  final bool isRepayment;
 
   const OrderSummaryBottomBar({
     super.key,
     required this.title,
     this.promoPrice,
-    required this.paxText,
     required this.buttonPriceDetail,
     required this.buttonText,
     required this.onNext,
@@ -42,6 +41,7 @@ class OrderSummaryBottomBar extends StatelessWidget {
     this.selectedDate,
     this.isLoadingSummaryPrice = false,
     this.summaryPriceData,
+    this.isRepayment = false,
   });
 
   @override
@@ -52,10 +52,14 @@ class OrderSummaryBottomBar extends StatelessWidget {
     if (unitPrice != null) {
       //* Use provided unit price (already calculated with special price logic)
       perPaxPrice = unitPrice!;
-    } else if (selectedDate != null && selectedDate!.price != null && selectedDate!.price! > 0) {
+    } else if (selectedDate != null &&
+        selectedDate!.price != null &&
+        selectedDate!.price! > 0) {
       //* Use special price from selected date
       perPaxPrice = selectedDate!.price!;
-    } else if (trip.promoPrice != null && trip.promoPrice! > 0 && trip.promoPrice! < trip.price) {
+    } else if (trip.promoPrice != null &&
+        trip.promoPrice! > 0 &&
+        trip.promoPrice! < trip.price) {
       //* Use promo price
       perPaxPrice = trip.promoPrice!;
     } else {
@@ -66,22 +70,19 @@ class OrderSummaryBottomBar extends StatelessWidget {
     final int basePriceTotal = perPaxPrice * totalOrder;
 
     //* Calculate add-on total
-    final int totalAddOnPrice = selectedAddOns.fold<int>(
-      0,
-      (sum, addOn) {
-        final qty = (addOn['quantity'] ?? 0) as int;
-        final rawPromo = addOn['promoPrice'];
-        final rawPrice = addOn['price'];
-        final promoPrice = (rawPromo is num) ? rawPromo : 0;
-        final basePrice = (rawPrice is num) ? rawPrice : 0;
-        final price = promoPrice > 0 ? promoPrice : basePrice;
-        return sum + (price * qty).toInt();
-      },
-    );
+    final int totalAddOnPrice = selectedAddOns.fold<int>(0, (sum, addOn) {
+      final qty = (addOn['quantity'] ?? 0) as int;
+      final rawPromo = addOn['promoPrice'];
+      final rawPrice = addOn['price'];
+      final promoPrice = (rawPromo is num) ? rawPromo : 0;
+      final basePrice = (rawPrice is num) ? rawPrice : 0;
+      final price = promoPrice > 0 ? promoPrice : basePrice;
+      return sum + (price * qty).toInt();
+    });
 
     //* Discount and final price (percentage or fixed amount)
     final int subtotal = basePriceTotal + totalAddOnPrice;
-    
+
     int discountPerPax = 0;
     int totalDiscountAmount = 0;
 
@@ -90,12 +91,12 @@ class OrderSummaryBottomBar extends StatelessWidget {
       if (voucherDiscountType == DiscountType.percentage) {
         // Calculate per participant
         discountPerPax = (perPaxPrice * voucherDiscount / 100).round();
-        
+
         // Apply maximum cap per participant
         if (maximumDiscount != null && discountPerPax > maximumDiscount!) {
           discountPerPax = maximumDiscount!;
         }
-        
+
         // Total = per pax × participants
         totalDiscountAmount = discountPerPax * totalOrder;
       } else {
@@ -120,17 +121,15 @@ class OrderSummaryBottomBar extends StatelessWidget {
 
     final int finalPrice = subtotal - totalDiscountAmount;
 
-    //* Use API total when available, otherwise fallback to calculated finalPrice
-    final int displayPrice = (summaryPriceData != null &&
-            summaryPriceData!["totalAmount"] != null)
+    //* Use API total when available, otherwise fallback to calculated finalPrice (or explicit totalPrice if repayment)
+    final int displayPrice =
+        (summaryPriceData != null && summaryPriceData!["totalAmount"] != null)
         ? (summaryPriceData!["totalAmount"] as num).toInt()
-        : finalPrice;
+        : isRepayment ? totalPrice : finalPrice;
 
     return Container(
       decoration: BoxDecoration(
-        border: Border(
-          top: BorderSide(color: Colors.grey, width: 0.5),
-        ),
+        border: Border(top: BorderSide(color: Colors.grey, width: 0.5)),
       ),
       child: BottomAppBar(
         elevation: 8,
@@ -165,7 +164,7 @@ class OrderSummaryBottomBar extends StatelessWidget {
                               ),
                             ),
                             SizedBox(width: 4),
-                            Icon(Icons.arrow_drop_down, size: 15)
+                            Icon(Icons.arrow_drop_down, size: 15),
                           ],
                         ),
                         onTap: () {
@@ -183,21 +182,13 @@ class OrderSummaryBottomBar extends StatelessWidget {
                   ],
                 ),
 
-                Row(
-                  children: [
-                    Text(
-                      Formatter.formatPrice(displayPrice),
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 18,
-                      ),
-                    ),
-                    Text(
-                      paxText,
-                      style: const TextStyle(fontSize: 12),
-                    ),
-                  ],
-                )
+                Text(
+                  Formatter.formatPrice(displayPrice),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 18,
+                  ),
+                ),
               ],
             ),
             ElevatedButton(
@@ -207,12 +198,14 @@ class OrderSummaryBottomBar extends StatelessWidget {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
-                padding:
-                  const EdgeInsets.symmetric(vertical: 12, horizontal: 18),
+                padding: const EdgeInsets.symmetric(
+                  vertical: 12,
+                  horizontal: 18,
+                ),
               ),
               onPressed: onNext,
               child: Text(buttonText),
-            )
+            ),
           ],
         ),
       ),

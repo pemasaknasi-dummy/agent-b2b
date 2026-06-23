@@ -1,4 +1,4 @@
-// ignore_for_file: use_build_context_synchronously
+// ignore_for_file: use_build_context_synchronously, deprecated_member_use
 
 import 'dart:convert';
 import 'dart:io';
@@ -31,6 +31,8 @@ class OrderSummary extends StatefulWidget {
   final int totalOrder;
   final int totalTripPrice;
   final bool isPrivateTrip;
+  final int? repaymentBookingId;
+  final int? remainingAmount;
 
   const OrderSummary({
     super.key,
@@ -41,6 +43,8 @@ class OrderSummary extends StatefulWidget {
     required this.totalOrder,
     required this.totalTripPrice,
     this.isPrivateTrip = false,
+    this.repaymentBookingId,
+    this.remainingAmount,
   });
 
   @override
@@ -75,6 +79,10 @@ class _OrderSummaryState extends State<OrderSummary> {
   Map<String, String>? selectedPayment;
   List<Map<String, dynamic>> selectedAddOns = [];
   List<Map<String, dynamic>> participantList = [];
+
+  String? _paymentOption;
+  final TextEditingController _dpAmountController = TextEditingController();
+  final FocusNode _dpFocusNode = FocusNode();
 
   int get unitPrice {
     if (widget.isPrivateTrip) {
@@ -168,6 +176,58 @@ class _OrderSummaryState extends State<OrderSummary> {
   @override
   void initState() {
     super.initState();
+
+    if (widget.repaymentBookingId != null) {
+      _paymentOption = 'full';
+    }
+
+    if (widget.trip.dpEnabled) {
+      final initialDp = widget.trip.dpMinimumAmount ?? 0;
+      final formatted = NumberFormat('#,###', 'id_ID').format(initialDp);
+      _dpAmountController.text = formatted;
+
+      _dpAmountController.addListener(() {
+        final text = _dpAmountController.text.replaceAll(RegExp(r'[^0-9]'), '');
+        if (text.isNotEmpty) {
+          int val = int.parse(text);
+          final formattedVal = NumberFormat('#,###', 'id_ID').format(val);
+          if (_dpAmountController.text != formattedVal) {
+            _dpAmountController.value = TextEditingValue(
+              text: formattedVal,
+              selection: TextSelection.collapsed(offset: formattedVal.length),
+            );
+          }
+        }
+      });
+
+      _dpFocusNode.addListener(() {
+        if (!_dpFocusNode.hasFocus) {
+          final text = _dpAmountController.text.replaceAll(
+            RegExp(r'[^0-9]'),
+            '',
+          );
+          final val = text.isEmpty ? 0 : int.parse(text);
+          final minDp = widget.trip.dpMinimumAmount ?? 0;
+          if (val < minDp) {
+            final formattedVal = NumberFormat('#,###', 'id_ID').format(minDp);
+            _dpAmountController.text = formattedVal;
+          } else {
+            // Check max amount based on total
+            final int baseTripPrice = serverTotalAmount;
+            final int subtotal = baseTripPrice + _addOnTotal;
+            final int discountedTotal = subtotal - serverDiscount;
+            if (val > discountedTotal && discountedTotal > 0) {
+              final formattedVal = NumberFormat(
+                '#,###',
+                'id_ID',
+              ).format(discountedTotal);
+              _dpAmountController.text = formattedVal;
+            }
+          }
+        }
+      });
+    }
+
     _loadUserId();
     _loadData(); //* simulate API or heavy data
     participantList = List<Map<String, dynamic>>.from(widget.participants);
@@ -237,41 +297,60 @@ class _OrderSummaryState extends State<OrderSummary> {
     if (widget.selectedDate == null) return;
     if (showSkeleton && mounted) setState(() => _isLoadingSummaryPrice = true);
 
-    final body = <String, dynamic>{
-      if (_userId != null) "userId": _userId,
-      "tripId": widget.trip.id,
-      if (_activePromoSource == PromoSource.cashback &&
-          _selectedPromoId != null)
-        "voucherId": _selectedPromoId
-      else if (_selectedPromoId != null)
-        "promoId": _selectedPromoId,
-      "slots": widget.totalOrder,
-      "sourceId": 1,
-      "participants": widget.participants,
-      "additional_order": selectedAddOns
-          .map(
-            (a) => {
-              "name": a["name"] as String,
-              "additionalId": a["id"] as int,
-              "quantity": (a["quantity"] ?? 0) as int,
-            },
-          )
-          .toList(),
-    };
+    Map<String, dynamic>? result;
 
-    if (widget.isPrivateTrip) {
-      if (widget.selectedDate != null) {
-        final d = widget.selectedDate!.date;
-        body["date"] =
-            "${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}";
-      }
+    if (widget.repaymentBookingId != null) {
+      final repaymentBody = {
+        "additional_order": selectedAddOns
+            .map(
+              (a) => {
+                "additionalId": a["id"] as int,
+                "quantity": (a["quantity"] ?? 0) as int,
+              },
+            )
+            .toList(),
+      };
+      result = await ApiService.getRepaymentSummaryPrice(
+        widget.repaymentBookingId!,
+        repaymentBody,
+      );
     } else {
-      if (widget.selectedDate != null) {
-        body["tripDateId"] = widget.selectedDate!.id;
-      }
-    }
+      final body = <String, dynamic>{
+        if (_userId != null) "userId": _userId,
+        "tripId": widget.trip.id,
+        if (_activePromoSource == PromoSource.cashback &&
+            _selectedPromoId != null)
+          "voucherId": _selectedPromoId
+        else if (_selectedPromoId != null)
+          "promoId": _selectedPromoId,
+        "slots": widget.totalOrder,
+        "sourceId": 1,
+        "participants": widget.participants,
+        "additional_order": selectedAddOns
+            .map(
+              (a) => {
+                "name": a["name"] as String,
+                "additionalId": a["id"] as int,
+                "quantity": (a["quantity"] ?? 0) as int,
+              },
+            )
+            .toList(),
+      };
 
-    final result = await ApiService.getSummaryPrice(body);
+      if (widget.isPrivateTrip) {
+        if (widget.selectedDate != null) {
+          final d = widget.selectedDate!.date;
+          body["date"] =
+              "${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}";
+        }
+      } else {
+        if (widget.selectedDate != null) {
+          body["tripDateId"] = widget.selectedDate!.id;
+        }
+      }
+
+      result = await ApiService.getSummaryPrice(body);
+    }
 
     if (result != null &&
         _selectedCashback != null &&
@@ -414,41 +493,70 @@ class _OrderSummaryState extends State<OrderSummary> {
         sourcePlatform = 'ios';
       }
 
-      final payload = {
-        "userId": _userId,
-        "slots": participantFinal.length,
-        if (_activePromoSource == PromoSource.cashback &&
-            _selectedCashback != null)
-          "voucherId": _selectedCashback!.id
-        else
-          "promoId": _selectedPromoId,
-        "sourceId": 1, //* 1 for apps
-        "sourcePlatform": sourcePlatform,
-        "participants": participantForApi,
-        "meetingPoint": meetingPointIds,
-        "additional_order": addOns,
-        "paymentMethod": selectedPayment?["id"],
-        if (_affiliateLinkSlug != null && _affiliateLinkSlug!.isNotEmpty)
-          "affiliateLinkSlug": _affiliateLinkSlug,
-      };
+      dynamic result;
 
-      if (widget.isPrivateTrip) {
-        if (widget.selectedDate != null) {
-          final d = widget.selectedDate!.date;
-          payload["date"] =
-              "${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}";
+      if (widget.repaymentBookingId != null) {
+        final repaymentPayload = <String, dynamic>{
+          "paymentMethod": selectedPayment?["id"],
+        };
+
+        if (addOns.isNotEmpty) {
+          repaymentPayload["additional_order"] = addOns;
         }
+
+        debugPrint(
+          const JsonEncoder.withIndent('  ').convert(repaymentPayload),
+        );
+        AnalyticsService.logClickKonfirmasiPembayaran();
+
+        result = await ApiService.createRepayment(
+          widget.repaymentBookingId!,
+          repaymentPayload,
+        );
       } else {
-        if (widget.selectedDate != null) {
-          payload["tripDateId"] = widget.selectedDate!.id;
+        final payload = {
+          "userId": _userId,
+          "slots": participantFinal.length,
+          if (_activePromoSource == PromoSource.cashback &&
+              _selectedCashback != null)
+            "voucherId": _selectedCashback!.id
+          else
+            "promoId": _selectedPromoId,
+          "sourceId": 1, //* 1 for apps
+          "sourcePlatform": sourcePlatform,
+          "participants": participantForApi,
+          "meetingPoint": meetingPointIds,
+          "additional_order": addOns,
+          "paymentMethod": selectedPayment?["id"],
+          if (_paymentOption == 'dp') ...{
+            "paymentScheme": "DP",
+            "customDpAmount": int.parse(
+              _dpAmountController.text.replaceAll(RegExp(r'[^0-9]'), ''),
+            ),
+          },
+          if (_affiliateLinkSlug != null && _affiliateLinkSlug!.isNotEmpty)
+            "affiliateLinkSlug": _affiliateLinkSlug,
+        };
+
+        if (widget.isPrivateTrip) {
+          if (widget.selectedDate != null) {
+            final d = widget.selectedDate!.date;
+            payload["date"] =
+                "${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}";
+          }
+        } else {
+          if (widget.selectedDate != null) {
+            payload["tripDateId"] = widget.selectedDate!.id;
+          }
         }
+
+        debugPrint(const JsonEncoder.withIndent('  ').convert(payload));
+
+        AnalyticsService.logClickKonfirmasiPembayaran();
+
+        result = await ApiService.createBooking(widget.trip.id, payload);
       }
 
-      debugPrint(const JsonEncoder.withIndent('  ').convert(payload));
-
-      AnalyticsService.logClickKonfirmasiPembayaran();
-
-      final result = await ApiService.createBooking(widget.trip.id, payload);
       if (result == null || result["error"] != null) {
         if (result != null && result["code"] == "BOOKING_LIMIT_REACHED") {
           final pendingBookings = result["pendingBookings"] as List?;
@@ -468,8 +576,11 @@ class _OrderSummaryState extends State<OrderSummary> {
         return;
       }
 
-      //* Extract invoice_url from nested `payment` object
-      final invoiceUrl = result["payment"]?["invoice_url"];
+      //* Extract invoice_url from nested `payment` object or root object
+      final invoiceUrl = result["payment"]?["invoice_url"] ?? 
+                         result["payment"]?["invoiceUrl"] ??
+                         result["invoiceUrl"] ?? 
+                         result["invoice_url"];
       if (invoiceUrl == null || invoiceUrl.isEmpty) {
         _showMessage("Tidak ada link pembayaran");
         return;
@@ -630,7 +741,7 @@ class _OrderSummaryState extends State<OrderSummary> {
                   const SizedBox(height: 16),
 
                   //* Detail Pemesan
-                  if (pemesan != null)
+                  if (pemesan != null) ...[
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
@@ -702,19 +813,22 @@ class _OrderSummaryState extends State<OrderSummary> {
                       ),
                     ),
 
-                  const SizedBox(height: 16),
+                    const SizedBox(height: 16),
+                  ],
 
                   //* Daftar Peserta
-                  if (participantList.isNotEmpty)
+                  if (participantList.isNotEmpty) ...[
                     ParticipantData(participants: participantList),
 
-                  const SizedBox(height: 16),
+                    const SizedBox(height: 16),
+                  ],
 
                   //* Add On Activities
                   AddOn(
                     destinationId: destinationId,
                     tripId: widget.trip.id,
                     participantCount: widget.totalOrder,
+                    isRepayment: widget.repaymentBookingId != null,
                     onTotalChanged: (int total) {
                       setState(() {
                         _addOnTotal = total;
@@ -730,6 +844,427 @@ class _OrderSummaryState extends State<OrderSummary> {
                   ),
 
                   const SizedBox(height: 16),
+
+                  //* Pilihan Pembayaran
+                  if (widget.repaymentBookingId == null) ...[
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            "Pilihan Pembayaran",
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          // Option 1: Full
+                          GestureDetector(
+                            onTap: () {
+                              setState(() {
+                                _paymentOption = 'full';
+                              });
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                border: Border.all(
+                                  color: _paymentOption == 'full'
+                                      ? Colors.blue
+                                      : Colors.grey.shade300,
+                                ),
+                                borderRadius: BorderRadius.circular(12),
+                                color: Colors.white,
+                              ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  SizedBox(
+                                    width: 24,
+                                    height: 24,
+                                    child: Radio<String>(
+                                      value: 'full',
+                                      groupValue: _paymentOption,
+                                      onChanged: (val) {
+                                        setState(() {
+                                          _paymentOption = val!;
+                                        });
+                                      },
+                                      activeColor: Colors.blue,
+                                      materialTapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
+                                      visualDensity: VisualDensity.compact,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.spaceBetween,
+                                          children: [
+                                            const Text(
+                                              "Bayar Penuh (Lunas)",
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 14,
+                                              ),
+                                            ),
+                                            Text(
+                                              Formatter.formatPrice(
+                                                hasServerData
+                                                    ? serverTotalAmount
+                                                    : discountedTotal,
+                                              ),
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 15,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 4),
+                                        const Text(
+                                          "Selesaikan seluruh tagihan sekarang",
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: Colors.grey,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          if (widget.trip.dpEnabled) ...[
+                            const SizedBox(height: 12),
+                            // Option 2: DP
+                            GestureDetector(
+                              onTap: () {
+                                setState(() {
+                                  _paymentOption = 'dp';
+                                });
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.all(16),
+                                decoration: BoxDecoration(
+                                  border: Border.all(
+                                    color: _paymentOption == 'dp'
+                                        ? Colors.blue
+                                        : Colors.grey.shade300,
+                                  ),
+                                  borderRadius: BorderRadius.circular(12),
+                                  color: Colors.white,
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        SizedBox(
+                                          width: 24,
+                                          height: 24,
+                                          child: Radio<String>(
+                                            value: 'dp',
+                                            groupValue: _paymentOption,
+                                            onChanged: (val) {
+                                              setState(() {
+                                                _paymentOption = val!;
+                                              });
+                                            },
+                                            activeColor: Colors.blue,
+                                            materialTapTargetSize:
+                                                MaterialTapTargetSize
+                                                    .shrinkWrap,
+                                            visualDensity:
+                                                VisualDensity.compact,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 12),
+                                        const Expanded(
+                                          child: Padding(
+                                            padding: EdgeInsets.only(top: 2),
+                                            child: Text(
+                                              "Bayar Bertahap (Cicilan)",
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 14,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    if (_paymentOption == 'dp') ...[
+                                      const SizedBox(height: 16),
+                                      Padding(
+                                        padding: const EdgeInsets.only(
+                                          left: 36,
+                                        ),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            const Text(
+                                              "Tentukan Nominal DP",
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 12,
+                                                color: Color(0xFF334155),
+                                              ),
+                                            ),
+                                            const SizedBox(height: 4),
+                                            const Text(
+                                              "Sisa tagihan otomatis jadi pelunasan berikutnya.",
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                color: Colors.black87,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 12),
+                                            Container(
+                                              height: 48,
+                                              decoration: BoxDecoration(
+                                                borderRadius:
+                                                    BorderRadius.circular(8),
+                                                border: Border.all(
+                                                  color: Colors.grey.shade300,
+                                                ),
+                                                color: Colors.white,
+                                              ),
+                                              child: Row(
+                                                children: [
+                                                  Container(
+                                                    width: 52,
+                                                    decoration: BoxDecoration(
+                                                      color:
+                                                          Colors.grey.shade100,
+                                                      border: Border(
+                                                        right: BorderSide(
+                                                          color: Colors
+                                                              .grey
+                                                              .shade300,
+                                                        ),
+                                                      ),
+                                                      borderRadius:
+                                                          const BorderRadius.horizontal(
+                                                            left:
+                                                                Radius.circular(
+                                                                  8,
+                                                                ),
+                                                          ),
+                                                    ),
+                                                    child: const Center(
+                                                      child: Text(
+                                                        "Rp",
+                                                        style: TextStyle(
+                                                          fontWeight:
+                                                              FontWeight.bold,
+                                                          color: Colors.grey,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  Expanded(
+                                                    child: TextField(
+                                                      controller:
+                                                          _dpAmountController,
+                                                      focusNode: _dpFocusNode,
+                                                      keyboardType:
+                                                          TextInputType.number,
+                                                      style: const TextStyle(
+                                                        fontWeight:
+                                                            FontWeight.bold,
+                                                        color: Colors.blue,
+                                                      ),
+                                                      decoration:
+                                                          const InputDecoration(
+                                                            border: InputBorder
+                                                                .none,
+                                                            contentPadding:
+                                                                EdgeInsets.symmetric(
+                                                                  horizontal:
+                                                                      16,
+                                                                ),
+                                                          ),
+                                                      onChanged: (val) {
+                                                        setState(() {});
+                                                      },
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            const SizedBox(height: 16),
+                                            Divider(
+                                              color: Colors.grey.shade200,
+                                            ),
+                                            const SizedBox(height: 12),
+                                            const Text(
+                                              "Jadwal Sisa Pembayaran:",
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 12,
+                                                color: Color(0xFF334155),
+                                              ),
+                                            ),
+                                            const SizedBox(height: 8),
+                                            Row(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment
+                                                      .spaceBetween,
+                                              children: [
+                                                Row(
+                                                  children: [
+                                                    Container(
+                                                      width: 8,
+                                                      height: 8,
+                                                      decoration:
+                                                          const BoxDecoration(
+                                                            color: Colors.blue,
+                                                            shape:
+                                                                BoxShape.circle,
+                                                          ),
+                                                    ),
+                                                    const SizedBox(width: 8),
+                                                    const Text(
+                                                      "Tahap 2",
+                                                      style: TextStyle(
+                                                        fontSize: 14,
+                                                        fontWeight:
+                                                            FontWeight.w500,
+                                                        color: Color(
+                                                          0xFF1E293B,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                                Builder(
+                                                  builder: (context) {
+                                                    final textVal =
+                                                        _dpAmountController.text
+                                                            .replaceAll(
+                                                              RegExp(r'[^0-9]'),
+                                                              '',
+                                                            );
+                                                    final int currentDp =
+                                                        textVal.isNotEmpty
+                                                        ? int.parse(textVal)
+                                                        : 0;
+                                                    final int remaining =
+                                                        (hasServerData
+                                                            ? serverTotalAmount
+                                                            : discountedTotal) -
+                                                        currentDp;
+                                                    return Text(
+                                                      Formatter.formatPrice(
+                                                        remaining < 0
+                                                            ? 0
+                                                            : remaining,
+                                                      ),
+                                                      style: const TextStyle(
+                                                        fontWeight:
+                                                            FontWeight.bold,
+                                                        fontSize: 14,
+                                                        color: Color(
+                                                          0xFF0F172A,
+                                                        ),
+                                                      ),
+                                                    );
+                                                  },
+                                                ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 12),
+                                            Container(
+                                              width: double.infinity,
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    vertical: 12,
+                                                    horizontal: 16,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: const Color(0xFFFEF2F2),
+                                                borderRadius:
+                                                    BorderRadius.circular(8),
+                                                border: Border.all(
+                                                  color: const Color(
+                                                    0xFFFECACA,
+                                                  ),
+                                                ),
+                                              ),
+                                              child: Row(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  const Icon(
+                                                    Icons.warning_amber_rounded,
+                                                    color: Color(0xFFDC2626),
+                                                    size: 20,
+                                                  ),
+                                                  const SizedBox(width: 12),
+                                                  Expanded(
+                                                    child: Column(
+                                                      crossAxisAlignment:
+                                                          CrossAxisAlignment
+                                                              .start,
+                                                      children: const [
+                                                        Text(
+                                                          "Wajib dilunasi maksimal",
+                                                          style: TextStyle(
+                                                            fontSize: 13,
+                                                            color: Color(
+                                                              0xFFB91C1C,
+                                                            ),
+                                                          ),
+                                                        ),
+                                                        SizedBox(height: 2),
+                                                        Text(
+                                                          "H-7 Keberangkatan",
+                                                          style: TextStyle(
+                                                            fontSize: 14,
+                                                            fontWeight:
+                                                                FontWeight.bold,
+                                                            color: Color(
+                                                              0xFFDC2626,
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 16),
+                  ],
 
                   //* Payment Method
                   Container(
@@ -807,7 +1342,8 @@ class _OrderSummaryState extends State<OrderSummary> {
 
                   const SizedBox(height: 16),
 
-                  if (!widget.isPrivateTrip) ...[
+                  if (!widget.isPrivateTrip &&
+                      widget.repaymentBookingId == null) ...[
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
@@ -1067,21 +1603,56 @@ class _OrderSummaryState extends State<OrderSummary> {
 
                 //* Bottom Bar
                 OrderSummaryBottomBar(
+                  isRepayment: widget.repaymentBookingId != null,
                   title: "Total Harga",
                   buttonPriceDetail: "Detail Harga",
                   promoPrice: null,
-                  paxText: "/Pax",
                   buttonText: "Bayar Sekarang",
                   isLoadingSummaryPrice: _isLoadingSummaryPrice,
                   summaryPriceData: _summaryPriceData,
                   onNext: () async {
+                    if (_paymentOption == null || _paymentOption!.isEmpty) {
+                      _showMessage(
+                        "Silakan pilih cara pembayaran terlebih dahulu",
+                      );
+                      return;
+                    }
+
+                    if (_paymentOption == 'dp') {
+                      final textVal = _dpAmountController.text.replaceAll(
+                        RegExp(r'[^0-9]'),
+                        '',
+                      );
+                      final val = textVal.isEmpty ? 0 : int.parse(textVal);
+                      final minDp = widget.trip.dpMinimumAmount ?? 0;
+                      final int baseTotal = hasServerData
+                          ? serverTotalAmount
+                          : discountedTotal;
+
+                      if (val < minDp) {
+                        final formattedMin = Formatter.formatPrice(minDp);
+                        _showMessage(
+                          "Nominal DP tidak boleh kurang dari $formattedMin",
+                        );
+                        return;
+                      }
+
+                      if (val > baseTotal) {
+                        final formattedMax = Formatter.formatPrice(baseTotal);
+                        _showMessage(
+                          "Nominal DP tidak boleh lebih dari $formattedMax",
+                        );
+                        return;
+                      }
+                    }
+
                     //* Continue validation for payment
                     bool hasError = false;
 
                     if (_showError &&
                         (selectedPayment == null || selectedPayment!.isEmpty)) {
                       _showMessage(
-                        "Silahkan pilih metode pembayaran terlebih dahulu",
+                        "Silakan pilih metode pembayaran terlebih dahulu",
                       );
                     }
 
@@ -1096,7 +1667,9 @@ class _OrderSummaryState extends State<OrderSummary> {
                     _showTermsAndConditionsModal(context);
                   },
                   trip: widget.trip,
-                  totalPrice: discountedTotal,
+                  totalPrice: widget.repaymentBookingId != null
+                      ? (widget.remainingAmount ?? discountedTotal)
+                      : discountedTotal,
                   selectedAddOns: selectedAddOns,
                   totalOrder: widget.totalOrder,
                   voucherDiscount: _voucherDiscount,

@@ -182,7 +182,7 @@ class _OrderSummaryState extends State<OrderSummary> {
     }
 
     if (widget.trip.dpEnabled) {
-      final initialDp = widget.trip.dpMinimumAmount ?? 0;
+      final initialDp = (widget.trip.dpMinimumAmount ?? 0) * widget.totalOrder;
       final formatted = NumberFormat('#,###', 'id_ID').format(initialDp);
       _dpAmountController.text = formatted;
 
@@ -577,10 +577,11 @@ class _OrderSummaryState extends State<OrderSummary> {
       }
 
       //* Extract invoice_url from nested `payment` object or root object
-      final invoiceUrl = result["payment"]?["invoice_url"] ?? 
-                         result["payment"]?["invoiceUrl"] ??
-                         result["invoiceUrl"] ?? 
-                         result["invoice_url"];
+      final invoiceUrl =
+          result["payment"]?["invoice_url"] ??
+          result["payment"]?["invoiceUrl"] ??
+          result["invoiceUrl"] ??
+          result["invoice_url"];
       if (invoiceUrl == null || invoiceUrl.isEmpty) {
         _showMessage("Tidak ada link pembayaran");
         return;

@@ -101,7 +101,7 @@ class _CategoryCardsState extends State<CategoryCards> {
 
                 return GestureDetector(
                   onTap: () {
-                    if (!isAll) {
+                    if (label == "Private Trip") {
                       Navigator.push(
                         context,
                         MaterialPageRoute(

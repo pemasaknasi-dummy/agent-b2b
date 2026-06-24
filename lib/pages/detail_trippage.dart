@@ -1324,13 +1324,18 @@ Status Keberangkatan : $statusKeberangkatan''';
                             int quantity =
                                 (item["quantity"] as num?)?.toInt() ?? 1;
 
+                            final bool isDp = RegExp(r'\bDP\b', caseSensitive: false).hasMatch(name) ||
+                                name.toLowerCase().contains('down payment') ||
+                                name.toLowerCase().contains('cicilan') ||
+                                name.toLowerCase().contains('tahap');
+
                             // Override quantity with 'slots' if there's only 1 base trip item,
                             // to handle cases where backend doesn't merge newly added participant quantities.
-                            if (tripItems.length == 1) {
+                            if (tripItems.length == 1 && !isDp) {
                               quantity = slots;
                             }
 
-                            final lineTotal = price * quantity;
+                            final lineTotal = isDp ? price : (price * quantity);
 
                             return Padding(
                               padding: const EdgeInsets.only(bottom: 6),
@@ -1343,7 +1348,7 @@ Status Keberangkatan : $statusKeberangkatan''';
                                       TextSpan(
                                         children: [
                                           TextSpan(text: name),
-                                          if (quantity > 1)
+                                          if (quantity > 1 && !isDp)
                                             TextSpan(
                                               text: " (x$quantity)",
                                               style: const TextStyle(

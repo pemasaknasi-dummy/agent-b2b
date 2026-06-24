@@ -567,19 +567,9 @@ class ApiService {
         body: jsonEncode(payload),
       );
 
-      if (response.statusCode == 401 || response.statusCode == 403) {
-        final refreshed = await refreshTokenFlow();
-        if (refreshed) {
-          final newToken = await _getAccessToken();
-          final retryResponse = await http.post(
-            url,
-            headers: _headers(newToken),
-            body: jsonEncode(payload),
-          );
-          return _handleBookingResponse(retryResponse);
-        }
-      }
-
+      // NOTE: Do NOT retry POST requests on 401/403.
+      // Retrying a non-idempotent booking request can create duplicate bookings
+      // because the backend may have already processed the first request.
       return _handleBookingResponse(response);
     } catch (e) {
       debugPrint("Booking error");

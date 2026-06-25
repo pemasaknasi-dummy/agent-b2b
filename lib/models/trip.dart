@@ -24,6 +24,8 @@ class Trip {
   final List<GuaranteeTier> guaranteeTiers;
   final List<SeasonalPrice> seasonalPrices;
   final List<BlackoutDate> blackoutDates;
+  final List<TripVideo> videos;
+  final List<FacilityImage> facilityImages;
   final bool isTripGuarantee;
   final bool dpEnabled;
 
@@ -55,6 +57,8 @@ class Trip {
     this.privateTripPrice,
     this.dpMinimumAmount,
     this.blackoutDates = const [],
+    this.videos = const [],
+    this.facilityImages = const [],
   });
 
   factory Trip.fromJson(Map<String, dynamic> json) {
@@ -212,6 +216,16 @@ class Trip {
       blackoutDates:
           (json['blackoutDates'] as List<dynamic>?)
               ?.map((b) => BlackoutDate.fromJson(b))
+              .toList() ??
+          [],
+      videos:
+          (json['videos'] as List<dynamic>?)
+              ?.map((v) => TripVideo.fromJson(v))
+              .toList() ??
+          [],
+      facilityImages:
+          (json['facilityImages'] as List<dynamic>?)
+              ?.map((f) => FacilityImage.fromJson(f))
               .toList() ??
           [],
     );
@@ -624,6 +638,40 @@ class BlackoutDate {
       tripId: json['tripId'] ?? 0,
       date: DateTime.tryParse(json['date']?.toString() ?? "") ?? DateTime.now(),
       reason: json['reason']?.toString() ?? "",
+    );
+  }
+}
+
+class TripVideo {
+  final String? thumbnail;
+  final String videoFile;
+  final String videoTitle;
+
+  TripVideo({
+    this.thumbnail,
+    required this.videoFile,
+    required this.videoTitle,
+  });
+
+  factory TripVideo.fromJson(Map<String, dynamic> json) {
+    return TripVideo(
+      thumbnail: json['thumbnail']?.toString(),
+      videoFile: json['video_file']?.toString() ?? '',
+      videoTitle: json['video_title']?.toString() ?? '',
+    );
+  }
+}
+
+class FacilityImage {
+  final String name;
+  final String image;
+
+  FacilityImage({required this.name, required this.image});
+
+  factory FacilityImage.fromJson(Map<String, dynamic> json) {
+    return FacilityImage(
+      name: json['name']?.toString() ?? '',
+      image: json['image']?.toString() ?? '',
     );
   }
 }

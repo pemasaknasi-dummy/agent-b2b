@@ -14,6 +14,7 @@ import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/models/trip.dart';
 import 'package:travel_buddies_apps/pages/detail_order.dart';
 import 'package:travel_buddies_apps/pages/gallery.dart';
+import 'package:travel_buddies_apps/pages/video_player_page.dart';
 import 'package:travel_buddies_apps/widgets/detail_bottom_bar.dart';
 import 'package:travel_buddies_apps/widgets/flash_promo_card.dart';
 import 'package:travel_buddies_apps/widgets/itinerary.dart';
@@ -1778,14 +1779,16 @@ class _DetailTripState extends State<DetailTrip> {
                               itemBuilder: (context, index) {
                                 final video = trip.videos[index];
                                 return GestureDetector(
-                                  onTap: () async {
-                                    final uri = Uri.parse(video.videoFile);
-                                    if (await canLaunchUrl(uri)) {
-                                      await launchUrl(
-                                        uri,
-                                        mode: LaunchMode.externalApplication,
-                                      );
-                                    }
+                                  onTap: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) => VideoPlayerPage(
+                                          videoUrl: video.videoFile,
+                                          title: video.videoTitle,
+                                        ),
+                                      ),
+                                    );
                                   },
                                   child: ClipRRect(
                                     borderRadius: BorderRadius.circular(12),

@@ -1943,10 +1943,27 @@ class _DetailTripState extends State<DetailTrip> {
                                     : trip.facilityImages.length),
                             itemBuilder: (context, index) {
                               final facility = trip.facilityImages[index];
-                              return ClipRRect(
-                                borderRadius: BorderRadius.circular(12),
-                                child: Stack(
-                                  fit: StackFit.expand,
+                              return GestureDetector(
+                                onTap: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => Gallery(
+                                        images: trip.facilityImages
+                                            .map((f) => f.image)
+                                            .toList(),
+                                        titles: trip.facilityImages
+                                            .map((f) => f.name)
+                                            .toList(),
+                                        initialIndex: index,
+                                      ),
+                                    ),
+                                  );
+                                },
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(12),
+                                  child: Stack(
+                                    fit: StackFit.expand,
                                   children: [
                                     Image.network(
                                       facility.image,
@@ -2001,8 +2018,9 @@ class _DetailTripState extends State<DetailTrip> {
                                     ),
                                   ],
                                 ),
-                              );
-                            },
+                              ),
+                            );
+                          },
                           ),
                           if (trip.facilityImages.length > 4) ...[
                             const SizedBox(height: 16),

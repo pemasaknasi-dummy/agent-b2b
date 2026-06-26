@@ -432,6 +432,20 @@ class ApiService {
     );
   }
 
+  //* GET terms and conditions
+  static Future<Map<String, dynamic>?> getTermsAndConditions() async {
+    try {
+      final response = await publicGet("/terms/published");
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      }
+      return null;
+    } catch (e) {
+      debugPrint("Error fetching terms and conditions: $e");
+      return null;
+    }
+  }
+
   //* Generic POST
   static Future<http.Response> post(
     String endpoint, {

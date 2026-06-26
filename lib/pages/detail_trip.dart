@@ -14,6 +14,7 @@ import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/models/trip.dart';
 import 'package:travel_buddies_apps/pages/detail_order.dart';
 import 'package:travel_buddies_apps/pages/gallery.dart';
+import 'package:travel_buddies_apps/pages/video_player_page.dart';
 import 'package:travel_buddies_apps/widgets/detail_bottom_bar.dart';
 import 'package:travel_buddies_apps/widgets/flash_promo_card.dart';
 import 'package:travel_buddies_apps/widgets/itinerary.dart';
@@ -61,6 +62,8 @@ class _DetailTripState extends State<DetailTrip> {
   Future<List<Map<String, dynamic>>>? _promosFuture;
 
   bool _isLoadingSummaryPrice = false;
+  bool _isFacilityExpanded = false;
+
   bool isExceptionDate(PromoTrip promoTrip, AvailableDate? selectedDate) {
     if (selectedDate == null) return false;
 
@@ -1424,7 +1427,7 @@ class _DetailTripState extends State<DetailTrip> {
                   //* Deskripsi
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -1480,12 +1483,12 @@ class _DetailTripState extends State<DetailTrip> {
                   ),
 
                   const SizedBox(height: 16),
-
                   Divider(color: Colors.grey.shade200, thickness: 5, height: 1),
+                  const SizedBox(height: 16),
 
                   //* Schedule
                   Padding(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -1730,8 +1733,339 @@ class _DetailTripState extends State<DetailTrip> {
                     ),
                   ),
 
+                  const SizedBox(height: 16),
                   Divider(color: Colors.grey.shade200, thickness: 5, height: 1),
                   const SizedBox(height: 16),
+
+                  //* Video Keseruan Trip
+                  if (trip.videos.isNotEmpty) ...[
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(6),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF25A6DD),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: const Icon(
+                                  Icons.videocam_outlined,
+                                  color: Colors.white,
+                                  size: 20,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              const Text(
+                                "Video Keseruan Trip",
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          SizedBox(
+                            height: 200,
+                            child: ListView.separated(
+                              scrollDirection: Axis.horizontal,
+                              itemCount: trip.videos.length,
+                              separatorBuilder: (_, __) =>
+                                  const SizedBox(width: 12),
+                              itemBuilder: (context, index) {
+                                final video = trip.videos[index];
+                                return GestureDetector(
+                                  onTap: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) => VideoPlayerPage(
+                                          videoUrl: video.videoFile,
+                                          title: video.videoTitle,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(12),
+                                    child: SizedBox(
+                                      width: 150,
+                                      child: Stack(
+                                        fit: StackFit.expand,
+                                        children: [
+                                          //* Thumbnail or fallback
+                                          (video.thumbnail != null &&
+                                                  video.thumbnail!.isNotEmpty)
+                                              ? Image.network(
+                                                  video.thumbnail!,
+                                                  fit: BoxFit.cover,
+                                                  errorBuilder: (_, __, ___) =>
+                                                      Container(
+                                                        color: Colors
+                                                            .grey
+                                                            .shade800,
+                                                      ),
+                                                )
+                                              : Container(
+                                                  color: Colors.grey.shade800,
+                                                ),
+                                          //* Dark gradient overlay at bottom
+                                          Positioned(
+                                            bottom: 0,
+                                            left: 0,
+                                            right: 0,
+                                            child: Container(
+                                              height: 80,
+                                              decoration: BoxDecoration(
+                                                gradient: LinearGradient(
+                                                  begin: Alignment.bottomCenter,
+                                                  end: Alignment.topCenter,
+                                                  colors: [
+                                                    Colors.black.withValues(
+                                                      alpha: 0.75,
+                                                    ),
+                                                    Colors.transparent,
+                                                  ],
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                          //* Play button
+                                          Center(
+                                            child: Container(
+                                              width: 48,
+                                              height: 48,
+                                              decoration: const BoxDecoration(
+                                                color: Colors.red,
+                                                shape: BoxShape.circle,
+                                              ),
+                                              child: const Icon(
+                                                Icons.play_arrow_rounded,
+                                                color: Colors.white,
+                                                size: 30,
+                                              ),
+                                            ),
+                                          ),
+                                          //* Title at bottom
+                                          Positioned(
+                                            bottom: 8,
+                                            left: 8,
+                                            right: 8,
+                                            child: Text(
+                                              video.videoTitle,
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.bold,
+                                                shadows: [
+                                                  Shadow(
+                                                    blurRadius: 4,
+                                                    color: Colors.black,
+                                                  ),
+                                                ],
+                                              ),
+                                              maxLines: 2,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    const SizedBox(height: 16),
+                    Divider(
+                      color: Colors.grey.shade200,
+                      thickness: 5,
+                      height: 1,
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+
+                  //* Foto Fasilitas
+                  if (trip.facilityImages.isNotEmpty) ...[
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(6),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF25A6DD),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: const Icon(
+                                  Icons.photo_library_outlined,
+                                  color: Colors.white,
+                                  size: 20,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              const Text(
+                                "Foto Fasilitas",
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          GridView.builder(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            padding: EdgeInsets.zero,
+                            gridDelegate:
+                                const SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: 2,
+                                  childAspectRatio: 1.1,
+                                  crossAxisSpacing: 10,
+                                  mainAxisSpacing: 10,
+                                ),
+                            itemCount: _isFacilityExpanded
+                                ? trip.facilityImages.length
+                                : (trip.facilityImages.length > 4
+                                    ? 4
+                                    : trip.facilityImages.length),
+                            itemBuilder: (context, index) {
+                              final facility = trip.facilityImages[index];
+                              return GestureDetector(
+                                onTap: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => Gallery(
+                                        images: trip.facilityImages
+                                            .map((f) => f.image)
+                                            .toList(),
+                                        titles: trip.facilityImages
+                                            .map((f) => f.name)
+                                            .toList(),
+                                        initialIndex: index,
+                                      ),
+                                    ),
+                                  );
+                                },
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(12),
+                                  child: Stack(
+                                    fit: StackFit.expand,
+                                  children: [
+                                    Image.network(
+                                      facility.image,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) => Container(
+                                        color: Colors.grey.shade300,
+                                        child: const Icon(
+                                          Icons.image_not_supported_outlined,
+                                          color: Colors.grey,
+                                        ),
+                                      ),
+                                    ),
+                                    //* Gradient at bottom
+                                    Positioned(
+                                      bottom: 0,
+                                      left: 0,
+                                      right: 0,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 6,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          gradient: LinearGradient(
+                                            begin: Alignment.bottomCenter,
+                                            end: Alignment.topCenter,
+                                            colors: [
+                                              Colors.black.withValues(
+                                                alpha: 0.7,
+                                              ),
+                                              Colors.transparent,
+                                            ],
+                                          ),
+                                        ),
+                                        child: Text(
+                                          facility.name,
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w600,
+                                            shadows: [
+                                              Shadow(
+                                                blurRadius: 4,
+                                                color: Colors.black,
+                                              ),
+                                            ],
+                                          ),
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                          ),
+                          if (trip.facilityImages.length > 4) ...[
+                            const SizedBox(height: 16),
+                            SizedBox(
+                              width: double.infinity,
+                              child: OutlinedButton(
+                                onPressed: () {
+                                  setState(() {
+                                    _isFacilityExpanded = !_isFacilityExpanded;
+                                  });
+                                },
+                                style: OutlinedButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 12,
+                                  ),
+                                  side: BorderSide(
+                                    color: Colors.blue.shade200,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                ),
+                                child: Text(
+                                  _isFacilityExpanded
+                                      ? "Sembunyikan Foto"
+                                      : "Lihat Semua Foto",
+                                  style: const TextStyle(
+                                    color: Color(0xFF25A6DD),
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Divider(
+                      color: Colors.grey.shade200,
+                      thickness: 5,
+                      height: 1,
+                    ),
+                    const SizedBox(height: 16),
+                  ],
 
                   //* Additional Item
                   if (trip.additionals.isNotEmpty &&

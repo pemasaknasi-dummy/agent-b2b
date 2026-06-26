@@ -62,6 +62,7 @@ class _OrderSummaryState extends State<OrderSummary> {
   bool _showError = false;
   bool _isLoading = true;
   bool _isLoadingSummaryPrice = false;
+  bool _isSubmitting = false;
 
   String? _affiliateLinkSlug;
 
@@ -173,16 +174,25 @@ class _OrderSummaryState extends State<OrderSummary> {
     (_) => TextEditingController(),
   );
 
+  bool get dpEligible {
+    if (widget.selectedDate == null) return true;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final departure = widget.selectedDate!.date;
+    final departureDate = DateTime(departure.year, departure.month, departure.day);
+    return departureDate.difference(today).inDays >= 8;
+  }
+
   @override
   void initState() {
     super.initState();
 
-    if (widget.repaymentBookingId != null) {
+    if (widget.repaymentBookingId != null || !dpEligible) {
       _paymentOption = 'full';
     }
 
     if (widget.trip.dpEnabled) {
-      final initialDp = widget.trip.dpMinimumAmount ?? 0;
+      final initialDp = (widget.trip.dpMinimumAmount ?? 0) * widget.totalOrder;
       final formatted = NumberFormat('#,###', 'id_ID').format(initialDp);
       _dpAmountController.text = formatted;
 
@@ -405,6 +415,8 @@ class _OrderSummaryState extends State<OrderSummary> {
   }
 
   Future<void> _processPayment() async {
+    if (_isSubmitting) return;
+    setState(() => _isSubmitting = true);
     try {
       _showMessage("Memproses pembayaran...", success: true);
 
@@ -577,10 +589,11 @@ class _OrderSummaryState extends State<OrderSummary> {
       }
 
       //* Extract invoice_url from nested `payment` object or root object
-      final invoiceUrl = result["payment"]?["invoice_url"] ?? 
-                         result["payment"]?["invoiceUrl"] ??
-                         result["invoiceUrl"] ?? 
-                         result["invoice_url"];
+      final invoiceUrl =
+          result["payment"]?["invoice_url"] ??
+          result["payment"]?["invoiceUrl"] ??
+          result["invoiceUrl"] ??
+          result["invoice_url"];
       if (invoiceUrl == null || invoiceUrl.isEmpty) {
         _showMessage("Tidak ada link pembayaran");
         return;
@@ -610,6 +623,8 @@ class _OrderSummaryState extends State<OrderSummary> {
     } catch (e) {
       debugPrint("Payment error: $e");
       _showMessage("Terjadi kesalahan saat melakukan pemesanan");
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
     }
   }
 
@@ -951,11 +966,11 @@ class _OrderSummaryState extends State<OrderSummary> {
                             const SizedBox(height: 12),
                             // Option 2: DP
                             GestureDetector(
-                              onTap: () {
+                              onTap: dpEligible ? () {
                                 setState(() {
                                   _paymentOption = 'dp';
                                 });
-                              },
+                              } : null,
                               child: Container(
                                 padding: const EdgeInsets.all(16),
                                 decoration: BoxDecoration(
@@ -965,7 +980,7 @@ class _OrderSummaryState extends State<OrderSummary> {
                                         : Colors.grey.shade300,
                                   ),
                                   borderRadius: BorderRadius.circular(12),
-                                  color: Colors.white,
+                                  color: dpEligible ? Colors.white : const Color(0xFFF8FAFC),
                                 ),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -980,12 +995,13 @@ class _OrderSummaryState extends State<OrderSummary> {
                                           child: Radio<String>(
                                             value: 'dp',
                                             groupValue: _paymentOption,
-                                            onChanged: (val) {
+                                            onChanged: dpEligible ? (val) {
                                               setState(() {
                                                 _paymentOption = val!;
                                               });
-                                            },
+                                            } : null,
                                             activeColor: Colors.blue,
+                                            fillColor: !dpEligible ? MaterialStateProperty.resolveWith((states) => Colors.grey.shade300) : null,
                                             materialTapTargetSize:
                                                 MaterialTapTargetSize
                                                     .shrinkWrap,
@@ -994,21 +1010,22 @@ class _OrderSummaryState extends State<OrderSummary> {
                                           ),
                                         ),
                                         const SizedBox(width: 12),
-                                        const Expanded(
+                                        Expanded(
                                           child: Padding(
-                                            padding: EdgeInsets.only(top: 2),
+                                            padding: const EdgeInsets.only(top: 2),
                                             child: Text(
                                               "Bayar Bertahap (Cicilan)",
                                               style: TextStyle(
                                                 fontWeight: FontWeight.bold,
                                                 fontSize: 14,
+                                                color: dpEligible ? Colors.black : Colors.grey.shade400,
                                               ),
                                             ),
                                           ),
                                         ),
                                       ],
                                     ),
-                                    if (_paymentOption == 'dp') ...[
+                                    if (_paymentOption == 'dp' && dpEligible) ...[
                                       const SizedBox(height: 16),
                                       Padding(
                                         padding: const EdgeInsets.only(
@@ -1258,6 +1275,68 @@ class _OrderSummaryState extends State<OrderSummary> {
                                 ),
                               ),
                             ),
+                            if (!dpEligible && !widget.isPrivateTrip) ...[
+                              const SizedBox(height: 12),
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(16),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFEF2F2),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: const Color(0xFFFECACA),
+                                  ),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: const [
+                                        Icon(
+                                          Icons.warning_amber_rounded,
+                                          color: Color(0xFFDC2626),
+                                          size: 20,
+                                        ),
+                                        SizedBox(width: 8),
+                                        Text(
+                                          "Pilihan Cicilan Dikunci",
+                                          style: TextStyle(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.bold,
+                                            color: Color(0xFFB91C1C),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 8),
+                                    RichText(
+                                      text: const TextSpan(
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          color: Color(0xFF991B1B),
+                                          height: 1.4,
+                                        ),
+                                        children: [
+                                          TextSpan(
+                                            text: "Pembayaran DP hanya tersedia hingga H-8 sebelum keberangkatan. Mulai ",
+                                          ),
+                                          TextSpan(
+                                            text: "H-7",
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                              color: Color(0xFFDC2626),
+                                            ),
+                                          ),
+                                          TextSpan(
+                                            text: ", pembayaran wajib dilakukan secara penuh (lunas).",
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ],
                         ],
                       ),

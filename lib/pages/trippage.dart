@@ -89,14 +89,25 @@ class _TripPageState extends State<TripPage> {
               final statusB = b["status"]?.toString().toLowerCase() ?? "";
               if (statusA == "pending" && statusB != "pending") return a;
               if (statusA != "pending" && statusB == "pending") return b;
-              
-              final dateA = DateTime.tryParse(a["createdAt"]?.toString() ?? "") ?? DateTime.fromMillisecondsSinceEpoch(0);
-              final dateB = DateTime.tryParse(b["createdAt"]?.toString() ?? "") ?? DateTime.fromMillisecondsSinceEpoch(0);
+
+              final dateA =
+                  DateTime.tryParse(a["createdAt"]?.toString() ?? "") ??
+                  DateTime.fromMillisecondsSinceEpoch(0);
+              final dateB =
+                  DateTime.tryParse(b["createdAt"]?.toString() ?? "") ??
+                  DateTime.fromMillisecondsSinceEpoch(0);
               return dateA.isAfter(dateB) ? a : b;
             });
           }
-          final activePaymentStatus = (activePaymentDetail?["status"] ?? payment["status"] ?? "pending").toString().toLowerCase();
-          final activePaymentPrice = activePaymentDetail?["grossAmount"] ?? activePaymentDetail?["amount"] ?? payment["totalAmount"] ?? 0;
+          final activePaymentStatus =
+              (activePaymentDetail?["status"] ?? payment["status"] ?? "pending")
+                  .toString()
+                  .toLowerCase();
+          final activePaymentPrice =
+              activePaymentDetail?["grossAmount"] ??
+              activePaymentDetail?["amount"] ??
+              payment["totalAmount"] ??
+              0;
 
           return {
             "bookingId": b["bookingId"],
@@ -155,14 +166,27 @@ class _TripPageState extends State<TripPage> {
                 final statusB = b["status"]?.toString().toLowerCase() ?? "";
                 if (statusA == "pending" && statusB != "pending") return a;
                 if (statusA != "pending" && statusB == "pending") return b;
-                
-                final dateA = DateTime.tryParse(a["createdAt"]?.toString() ?? "") ?? DateTime.fromMillisecondsSinceEpoch(0);
-                final dateB = DateTime.tryParse(b["createdAt"]?.toString() ?? "") ?? DateTime.fromMillisecondsSinceEpoch(0);
+
+                final dateA =
+                    DateTime.tryParse(a["createdAt"]?.toString() ?? "") ??
+                    DateTime.fromMillisecondsSinceEpoch(0);
+                final dateB =
+                    DateTime.tryParse(b["createdAt"]?.toString() ?? "") ??
+                    DateTime.fromMillisecondsSinceEpoch(0);
                 return dateA.isAfter(dateB) ? a : b;
               });
             }
-            final activePaymentStatus = (activePaymentDetail?["status"] ?? payment["status"] ?? "pending").toString().toLowerCase();
-            final activePaymentPrice = activePaymentDetail?["grossAmount"] ?? activePaymentDetail?["amount"] ?? payment["totalAmount"] ?? 0;
+            final activePaymentStatus =
+                (activePaymentDetail?["status"] ??
+                        payment["status"] ??
+                        "pending")
+                    .toString()
+                    .toLowerCase();
+            final activePaymentPrice =
+                activePaymentDetail?["grossAmount"] ??
+                activePaymentDetail?["amount"] ??
+                payment["totalAmount"] ??
+                0;
 
             return {
               "bookingId": b["bookingId"],
@@ -211,9 +235,7 @@ class _TripPageState extends State<TripPage> {
   @override
   Widget build(BuildContext context) {
     SystemChrome.setSystemUIOverlayStyle(
-      const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-      ),
+      const SystemUiOverlayStyle(statusBarColor: Colors.transparent),
     );
 
     return Scaffold(
@@ -390,7 +412,8 @@ class _TripPageState extends State<TripPage> {
     late Color paymentStatusColor;
     late Color paymentStatusBgColor;
 
-    final activeDetailStatus = trip["activePaymentStatus"] as String? ?? paymentStatus;
+    final activeDetailStatus =
+        trip["activePaymentStatus"] as String? ?? paymentStatus;
 
     switch (activeDetailStatus) {
       case "expired":
@@ -683,12 +706,14 @@ class _TripPageState extends State<TripPage> {
                           activeDetailStatus != "pending" &&
                                   activeDetailStatus != "paid"
                               ? "Rp -"
-                              : Formatter.formatPrice(trip["activePaymentPrice"] ?? price),
+                              : Formatter.formatPrice(
+                                  trip["activePaymentPrice"] ?? price,
+                                ),
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             color:
                                 activeDetailStatus != "pending" &&
-                                        activeDetailStatus != "paid"
+                                    activeDetailStatus != "paid"
                                 ? const Color(0xFFFE5E00)
                                 : Colors.black,
                           ),

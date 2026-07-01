@@ -179,7 +179,11 @@ class _OrderSummaryState extends State<OrderSummary> {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final departure = widget.selectedDate!.date;
-    final departureDate = DateTime(departure.year, departure.month, departure.day);
+    final departureDate = DateTime(
+      departure.year,
+      departure.month,
+      departure.day,
+    );
     return departureDate.difference(today).inDays >= 8;
   }
 
@@ -839,26 +843,27 @@ class _OrderSummaryState extends State<OrderSummary> {
                   ],
 
                   //* Add On Activities
-                  AddOn(
-                    destinationId: destinationId,
-                    tripId: widget.trip.id,
-                    participantCount: widget.totalOrder,
-                    isRepayment: widget.repaymentBookingId != null,
-                    onTotalChanged: (int total) {
-                      setState(() {
-                        _addOnTotal = total;
-                      });
-                    },
-                    onSelectedAddOnsChanged:
-                        (List<Map<String, dynamic>> selected) {
-                          setState(() {
-                            selectedAddOns = selected;
-                          });
-                          _fetchSummaryPrice();
-                        },
-                  ),
-
-                  const SizedBox(height: 16),
+                  if (widget.repaymentBookingId == null) ...[
+                    AddOn(
+                      destinationId: destinationId,
+                      tripId: widget.trip.id,
+                      participantCount: widget.totalOrder,
+                      isRepayment: widget.repaymentBookingId != null,
+                      onTotalChanged: (int total) {
+                        setState(() {
+                          _addOnTotal = total;
+                        });
+                      },
+                      onSelectedAddOnsChanged:
+                          (List<Map<String, dynamic>> selected) {
+                            setState(() {
+                              selectedAddOns = selected;
+                            });
+                            _fetchSummaryPrice();
+                          },
+                    ),
+                    const SizedBox(height: 16),
+                  ],
 
                   //* Pilihan Pembayaran
                   if (widget.repaymentBookingId == null) ...[
@@ -966,11 +971,13 @@ class _OrderSummaryState extends State<OrderSummary> {
                             const SizedBox(height: 12),
                             // Option 2: DP
                             GestureDetector(
-                              onTap: dpEligible ? () {
-                                setState(() {
-                                  _paymentOption = 'dp';
-                                });
-                              } : null,
+                              onTap: dpEligible
+                                  ? () {
+                                      setState(() {
+                                        _paymentOption = 'dp';
+                                      });
+                                    }
+                                  : null,
                               child: Container(
                                 padding: const EdgeInsets.all(16),
                                 decoration: BoxDecoration(
@@ -980,7 +987,9 @@ class _OrderSummaryState extends State<OrderSummary> {
                                         : Colors.grey.shade300,
                                   ),
                                   borderRadius: BorderRadius.circular(12),
-                                  color: dpEligible ? Colors.white : const Color(0xFFF8FAFC),
+                                  color: dpEligible
+                                      ? Colors.white
+                                      : const Color(0xFFF8FAFC),
                                 ),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -995,13 +1004,20 @@ class _OrderSummaryState extends State<OrderSummary> {
                                           child: Radio<String>(
                                             value: 'dp',
                                             groupValue: _paymentOption,
-                                            onChanged: dpEligible ? (val) {
-                                              setState(() {
-                                                _paymentOption = val!;
-                                              });
-                                            } : null,
+                                            onChanged: dpEligible
+                                                ? (val) {
+                                                    setState(() {
+                                                      _paymentOption = val!;
+                                                    });
+                                                  }
+                                                : null,
                                             activeColor: Colors.blue,
-                                            fillColor: !dpEligible ? MaterialStateProperty.resolveWith((states) => Colors.grey.shade300) : null,
+                                            fillColor: !dpEligible
+                                                ? MaterialStateProperty.resolveWith(
+                                                    (states) =>
+                                                        Colors.grey.shade300,
+                                                  )
+                                                : null,
                                             materialTapTargetSize:
                                                 MaterialTapTargetSize
                                                     .shrinkWrap,
@@ -1012,20 +1028,25 @@ class _OrderSummaryState extends State<OrderSummary> {
                                         const SizedBox(width: 12),
                                         Expanded(
                                           child: Padding(
-                                            padding: const EdgeInsets.only(top: 2),
+                                            padding: const EdgeInsets.only(
+                                              top: 2,
+                                            ),
                                             child: Text(
                                               "Bayar Bertahap (Cicilan)",
                                               style: TextStyle(
                                                 fontWeight: FontWeight.bold,
                                                 fontSize: 14,
-                                                color: dpEligible ? Colors.black : Colors.grey.shade400,
+                                                color: dpEligible
+                                                    ? Colors.black
+                                                    : Colors.grey.shade400,
                                               ),
                                             ),
                                           ),
                                         ),
                                       ],
                                     ),
-                                    if (_paymentOption == 'dp' && dpEligible) ...[
+                                    if (_paymentOption == 'dp' &&
+                                        dpEligible) ...[
                                       const SizedBox(height: 16),
                                       Padding(
                                         padding: const EdgeInsets.only(
@@ -1318,7 +1339,8 @@ class _OrderSummaryState extends State<OrderSummary> {
                                         ),
                                         children: [
                                           TextSpan(
-                                            text: "Pembayaran DP hanya tersedia hingga H-8 sebelum keberangkatan. Mulai ",
+                                            text:
+                                                "Pembayaran DP hanya tersedia hingga H-8 sebelum keberangkatan. Mulai ",
                                           ),
                                           TextSpan(
                                             text: "H-7",
@@ -1328,7 +1350,8 @@ class _OrderSummaryState extends State<OrderSummary> {
                                             ),
                                           ),
                                           TextSpan(
-                                            text: ", pembayaran wajib dilakukan secara penuh (lunas).",
+                                            text:
+                                                ", pembayaran wajib dilakukan secara penuh (lunas).",
                                           ),
                                         ],
                                       ),

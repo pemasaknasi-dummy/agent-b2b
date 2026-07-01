@@ -99,10 +99,22 @@ class _TripPageState extends State<TripPage> {
               return dateA.isAfter(dateB) ? a : b;
             });
           }
-          final activePaymentStatus =
-              (activePaymentDetail?["status"] ?? payment["status"] ?? "pending")
-                  .toString()
-                  .toLowerCase();
+          final bool hasPendingDetail = paymentDetails.any(
+            (d) => (d["status"] ?? "").toString().toUpperCase() == "PENDING",
+          );
+          final bool isPaymentExpired =
+              (payment["status"] ?? "").toString().toUpperCase() == "EXPIRED";
+          String activePaymentStatus;
+          if (isPaymentExpired && hasPendingDetail) {
+            activePaymentStatus = "expired";
+          } else {
+            activePaymentStatus =
+                (activePaymentDetail?["status"] ??
+                        payment["status"] ??
+                        "pending")
+                    .toString()
+                    .toLowerCase();
+          }
           final activePaymentPrice =
               activePaymentDetail?["grossAmount"] ??
               activePaymentDetail?["amount"] ??
@@ -176,12 +188,22 @@ class _TripPageState extends State<TripPage> {
                 return dateA.isAfter(dateB) ? a : b;
               });
             }
-            final activePaymentStatus =
-                (activePaymentDetail?["status"] ??
-                        payment["status"] ??
-                        "pending")
-                    .toString()
-                    .toLowerCase();
+            final bool hasPendingDetailMore = paymentDetails.any(
+              (d) => (d["status"] ?? "").toString().toUpperCase() == "PENDING",
+            );
+            final bool isPaymentExpiredMore =
+                (payment["status"] ?? "").toString().toUpperCase() == "EXPIRED";
+            String activePaymentStatus;
+            if (isPaymentExpiredMore && hasPendingDetailMore) {
+              activePaymentStatus = "expired";
+            } else {
+              activePaymentStatus =
+                  (activePaymentDetail?["status"] ??
+                          payment["status"] ??
+                          "pending")
+                      .toString()
+                      .toLowerCase();
+            }
             final activePaymentPrice =
                 activePaymentDetail?["grossAmount"] ??
                 activePaymentDetail?["amount"] ??

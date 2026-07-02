@@ -566,8 +566,10 @@ Status Keberangkatan : $statusKeberangkatan''';
     final Map<dynamic, int> paidAdditionalQty = {};
     for (final item in paidItems) {
       final itemName = (item["name"]?.toString() ?? "").toLowerCase().trim();
-      if (itemName == "unique number" || itemName.startsWith("add participant"))
+      if (itemName == "unique number" ||
+          itemName.startsWith("add participant")) {
         continue;
+      }
       // Exact name match against additionalOrder to avoid trip item collision
       // Also match items with " (+...)" suffix for additional participants' add-ons
       for (final ao in additionalOrder) {
@@ -716,89 +718,9 @@ Status Keberangkatan : $statusKeberangkatan''';
         paymentStatus == "paid" &&
         (isTripDone || (isTripDepart && isWithinFeedbackTime));
 
-    // late String headerBadgeText;
-    // late Color headerBadgeBgColor;
-    // late Color headerBadgeTextColor;
-
-    // switch (paymentStatus) {
-    //   case "expired":
-    //     headerBadgeText = "Waktu Habis";
-    //     headerBadgeBgColor = const Color(0xFFFFD3CE);
-    //     headerBadgeTextColor = Colors.red;
-    //     break;
-
-    //   case "pending":
-    //     headerBadgeText = "Menunggu Pembayaran";
-    //     headerBadgeBgColor = const Color(0xFFBCECFF);
-    //     headerBadgeTextColor = Colors.blue;
-    //     break;
-
-    //   case "paid":
-    //     switch (tripStatus) {
-    //       case "depart":
-    //       case "full":
-    //         headerBadgeText = "Trip Dikonfirmasi Berangkat";
-    //         headerBadgeBgColor = const Color(0xFFDAFFDC);
-    //         headerBadgeTextColor = Colors.green;
-    //         break;
-
-    //       case "cancel":
-    //         headerBadgeText = "Trip Batal";
-    //         headerBadgeBgColor = const Color(0xFFFF383C);
-    //         headerBadgeTextColor = Colors.white;
-    //         break;
-
-    //       case "done":
-    //         headerBadgeText = "Trip Selesai";
-    //         headerBadgeBgColor = Colors.grey.shade200;
-    //         headerBadgeTextColor = Colors.black;
-    //         break;
-
-    //       default:
-    //         headerBadgeText = "";
-    //         headerBadgeBgColor = Colors.transparent;
-    //         headerBadgeTextColor = Colors.transparent;
-    //     }
-    //     break;
-
-    //   default:
-    //     headerBadgeText = "";
-    //     headerBadgeBgColor = Colors.transparent;
-    //     headerBadgeTextColor = Colors.transparent;
-    // }
-
-    // late String paymentStatusText;
-    // late Color paymentStatusColor;
-    // late Color paymentStatusBgColor;
-
     // Gunakan status dari active payment detail, bukan overall booking status
     final activeDetailStatus =
         (activePaymentDetail?["status"]?.toString() ?? status).toLowerCase();
-
-    // switch (activeDetailStatus) {
-    //   case "expired":
-    //     paymentStatusText = "Expired";
-    //     paymentStatusColor = const Color(0xFFFE5E00);
-    //     paymentStatusBgColor = const Color(0xFFFFE6D7);
-    //     break;
-
-    //   case "pending":
-    //     paymentStatusText = "Menunggu Pembayaran";
-    //     paymentStatusColor = Colors.blue;
-    //     paymentStatusBgColor = Colors.blue.shade50;
-    //     break;
-
-    //   case "paid":
-    //     paymentStatusText = "Lunas";
-    //     paymentStatusColor = Colors.green;
-    //     paymentStatusBgColor = Colors.green.shade50;
-    //     break;
-
-    //   default:
-    //     paymentStatusText = "-";
-    //     paymentStatusColor = Colors.black;
-    //     paymentStatusBgColor = Colors.grey.shade200;
-    // }
 
     //* format waktu mm:ss
     String countdownText =
@@ -1165,10 +1087,11 @@ Status Keberangkatan : $statusKeberangkatan''';
                                 dpGrossAmount = parseIntSafe(
                                   dpDetail["grossAmount"],
                                 );
-                                if (dpGrossAmount == 0)
+                                if (dpGrossAmount == 0) {
                                   dpGrossAmount = parseIntSafe(
                                     dpDetail["amount"],
                                   );
+                                }
 
                                 final allItems =
                                     booking["items"] as List<dynamic>? ?? [];
@@ -2082,7 +2005,7 @@ Status Keberangkatan : $statusKeberangkatan''';
                 color: Colors.white,
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
+                    color: Colors.black.withValues(alpha: 0.05),
                     blurRadius: 10,
                     offset: const Offset(0, -5),
                   ),
@@ -2261,7 +2184,7 @@ Status Keberangkatan : $statusKeberangkatan''';
                 color: Colors.white,
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
+                    color: Colors.black.withValues(alpha: 0.05),
                     blurRadius: 10,
                     offset: const Offset(0, -5),
                   ),
@@ -2444,7 +2367,7 @@ Status Keberangkatan : $statusKeberangkatan''';
             );
           }
 
-          // DP sudah PAID tapi Pelunasan (FINAL) masih EXPIRED
+          //* DP sudah PAID tapi Pelunasan (FINAL) masih EXPIRED
           final bool isDpFinalExpired = () {
             if (!isDpScheme) return false;
             if (booking["dpPaid"] != true) return false;
@@ -2465,192 +2388,7 @@ Status Keberangkatan : $statusKeberangkatan''';
                     "EXPIRED";
           }();
 
-          if (isDpFinalExpired) {
-            final bool repaymentPastDueDateFinal =
-                booking["repaymentPastDueDate"] == true;
-
-            int remainingAmount = parseIntSafe(
-              booking["payment"]?["remainingAmount"],
-            );
-            if (remainingAmount <= 0) {
-              final int totalTagihan = parseIntSafe(
-                booking["payment"]?["totalAmount"] ?? booking["amount"],
-              );
-              final details =
-                  booking["payment"]?["details"] as List<dynamic>? ?? [];
-              final dpDetail = details.firstWhere(
-                (d) => (d["orderId"] ?? "").toString().toUpperCase().contains(
-                  "-DP",
-                ),
-                orElse: () => details.firstWhere(
-                  (d) => (d["status"] ?? "").toString().toUpperCase() == "PAID",
-                  orElse: () => null,
-                ),
-              );
-              final int dpPaid = parseIntSafe(dpDetail?["grossAmount"]);
-              remainingAmount = totalTagihan - dpPaid;
-            }
-
-            return Container(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
-                    blurRadius: 10,
-                    offset: const Offset(0, -5),
-                  ),
-                ],
-              ),
-              child: SafeArea(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              "SISA PELUNASAN POKOK",
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.grey,
-                              ),
-                            ),
-                            Text(
-                              Formatter.formatPrice(remainingAmount),
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.orange.shade800,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          flex: 1,
-                          child: ElevatedButton.icon(
-                            onPressed: _openWhatsApp,
-                            icon: const Icon(
-                              FontAwesomeIcons.whatsapp,
-                              size: 20,
-                            ),
-                            label: const Text("Admin"),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF25D366),
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              elevation: 0,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          flex: 2,
-                          child: ElevatedButton(
-                            onPressed: () async {
-                              if (repaymentPastDueDateFinal) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      "Link pembayaran sudah kadaluwarsa. Silakan melakukan pembelian ulang",
-                                    ),
-                                    backgroundColor: Colors.red,
-                                    behavior: SnackBarBehavior.floating,
-                                  ),
-                                );
-                                return;
-                              }
-
-                              final bookingId =
-                                  (booking["id"] as num?)?.toInt() ??
-                                  (booking["bookingId"] as num?)?.toInt() ??
-                                  0;
-
-                              final Map<String, dynamic> tripMap =
-                                  Map<String, dynamic>.from(
-                                    (booking["trip"] is Map<String, dynamic>)
-                                        ? booking["trip"]
-                                        : {},
-                                  );
-                              if (tripMap["image"] != null &&
-                                  tripMap["images"] == null) {
-                                tripMap["images"] = [tripMap["image"]];
-                              }
-
-                              final Map<String, dynamic> tripDateMap =
-                                  (booking["tripDate"] is Map<String, dynamic>)
-                                  ? booking["tripDate"]
-                                  : {};
-                              final AvailableDate? selectedDate =
-                                  tripDateMap.isNotEmpty
-                                  ? AvailableDate.fromJson(tripDateMap)
-                                  : null;
-
-                              final int totalOrder = parseIntSafe(
-                                booking["totalOrder"] ?? booking["slots"] ?? 1,
-                              );
-
-                              if (context.mounted) {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) => OrderSummary(
-                                      trip: Trip.fromJson(tripMap),
-                                      participants: participants,
-                                      totalOrder: totalOrder,
-                                      totalTripPrice: remainingAmount,
-                                      isPrivateTrip:
-                                          tripMap["isPrivateTrip"] == true ||
-                                          tripMap["isPrivate"] == true,
-                                      repaymentBookingId: bookingId,
-                                      remainingAmount: remainingAmount,
-                                      selectedDate: selectedDate,
-                                    ),
-                                  ),
-                                );
-                              }
-                            },
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.amber.shade600,
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              elevation: 0,
-                            ),
-                            child: const Text(
-                              "Bayar Pelunasan",
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 15,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 24),
-                  ],
-                ),
-              ),
-            );
-          }
-
-          if (paymentStatus == "partial") {
+          if (paymentStatus == "partial" || isDpFinalExpired) {
             int remainingAmount = parseIntSafe(
               booking["payment"]?["remainingAmount"],
             );
@@ -2675,7 +2413,7 @@ Status Keberangkatan : $statusKeberangkatan''';
                 color: Colors.white,
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
+                    color: Colors.black.withValues(alpha: 0.05),
                     blurRadius: 10,
                     offset: const Offset(0, -5),
                   ),

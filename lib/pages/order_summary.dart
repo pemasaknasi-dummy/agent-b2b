@@ -339,6 +339,7 @@ class _OrderSummaryState extends State<OrderSummary> {
           "promoId": _selectedPromoId,
         "slots": widget.totalOrder,
         "sourceId": 1,
+        "paymentOption": _paymentOption,
         "participants": widget.participants,
         "additional_order": selectedAddOns
             .map(
@@ -395,6 +396,35 @@ class _OrderSummaryState extends State<OrderSummary> {
             result['totalAmount'] = oldTotal - oldLineTotal + voucherLineAmount;
             break;
           }
+        }
+      }
+    }
+
+    if (result != null && _paymentOption == 'dp') {
+      final items = result['item_details'] as List?;
+      if (items != null) {
+        bool hasAdminFee = false;
+        for (var item in items) {
+          if ((item['id']?.toString().toLowerCase() ?? '') == 'admin-fee-dp') {
+            hasAdminFee = true;
+            break;
+          }
+        }
+        
+        if (!hasAdminFee) {
+          final adminFeePerPax = 10000;
+          final qty = widget.totalOrder;
+          final adminFeeTotal = adminFeePerPax * qty;
+          
+          items.add({
+            "id": "admin-fee-dp",
+            "name": "Biaya Layanan Transaksi",
+            "price": adminFeePerPax,
+            "quantity": qty,
+          });
+          
+          final oldTotal = (result['totalAmount'] as num?)?.toInt() ?? 0;
+          result['totalAmount'] = oldTotal + adminFeeTotal;
         }
       }
     }
@@ -890,6 +920,7 @@ class _OrderSummaryState extends State<OrderSummary> {
                               setState(() {
                                 _paymentOption = 'full';
                               });
+                              _fetchSummaryPrice();
                             },
                             child: Container(
                               padding: const EdgeInsets.all(16),
@@ -915,6 +946,7 @@ class _OrderSummaryState extends State<OrderSummary> {
                                         setState(() {
                                           _paymentOption = val!;
                                         });
+                                        _fetchSummaryPrice();
                                       },
                                       activeColor: Colors.blue,
                                       materialTapTargetSize:
@@ -976,6 +1008,7 @@ class _OrderSummaryState extends State<OrderSummary> {
                                       setState(() {
                                         _paymentOption = 'dp';
                                       });
+                                      _fetchSummaryPrice();
                                     }
                                   : null,
                               child: Container(
@@ -1009,6 +1042,7 @@ class _OrderSummaryState extends State<OrderSummary> {
                                                     setState(() {
                                                       _paymentOption = val!;
                                                     });
+                                                    _fetchSummaryPrice();
                                                   }
                                                 : null,
                                             activeColor: Colors.blue,
@@ -1712,6 +1746,7 @@ class _OrderSummaryState extends State<OrderSummary> {
                   buttonText: "Bayar Sekarang",
                   isLoadingSummaryPrice: _isLoadingSummaryPrice,
                   summaryPriceData: _summaryPriceData,
+                  paymentOption: _paymentOption,
                   onNext: () async {
                     if (_paymentOption == null || _paymentOption!.isEmpty) {
                       _showMessage(

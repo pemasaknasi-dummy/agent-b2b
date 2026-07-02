@@ -15,17 +15,21 @@ class _ParticipantDataState extends State<ParticipantData> {
   bool _isValidParticipant(Map<String, dynamic> p) {
     //* Participant considered valid if at least one of these is filled
     return (p["name"]?.toString().trim().isNotEmpty ?? false) ||
-           (p["phone"]?.toString().trim().isNotEmpty ?? false) ||
-           (p["email"]?.toString().trim().isNotEmpty ?? false);
+        (p["phone"]?.toString().trim().isNotEmpty ?? false) ||
+        (p["email"]?.toString().trim().isNotEmpty ?? false);
   }
 
   @override
   Widget build(BuildContext context) {
     //* Filter valid participants
-    final validParticipants = widget.participants.where((p) => _isValidParticipant(p)).toList();
+    final validParticipants = widget.participants
+        .where((p) => _isValidParticipant(p))
+        .toList();
 
     //* Show only 2 participants if not expanded
-    final visibleParticipants = _expanded ? validParticipants : validParticipants.take(2).toList();
+    final visibleParticipants = _expanded
+        ? validParticipants
+        : validParticipants.take(2).toList();
 
     return Container(
       decoration: BoxDecoration(
@@ -38,7 +42,12 @@ class _ParticipantDataState extends State<ParticipantData> {
           //* Header
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.only(left: 16, top: 16, right: 16, bottom: 16),
+            padding: const EdgeInsets.only(
+              left: 16,
+              top: 16,
+              right: 16,
+              bottom: 16,
+            ),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.only(
@@ -72,10 +81,7 @@ class _ParticipantDataState extends State<ParticipantData> {
             Container(
               decoration: BoxDecoration(
                 color: Colors.white,
-                border: Border.all(
-                  color: Color(0XFF25A6DD),
-                  width: 1,
-                ),
+                border: Border.all(color: Color(0XFF25A6DD), width: 1),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: SizedBox(
@@ -102,13 +108,14 @@ class _ParticipantDataState extends State<ParticipantData> {
     final String name = p["name"] ?? "-";
     final String email =
         (p["email"] == null || p["email"].toString().trim().isEmpty)
-            ? "-"
-            : p["email"];
+        ? "-"
+        : p["email"];
     final String phone = _formatPhone(p["phone"]?.toString() ?? "-");
     // final String category = _buildCategory(p);
     final String meetingPoint = _extractMeetingPointName(
-        p["meetingPoint"]?.toString() ?? "-");
- 
+      p["meetingPoint"]?.toString() ?? "-",
+    );
+
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -149,43 +156,24 @@ class _ParticipantDataState extends State<ParticipantData> {
               ),
             ],
           ),
- 
+
           const SizedBox(height: 12),
- 
-          //* Info grid — 2 columns
-          Row(
+
+          Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              //* Left column: email + phone
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _infoCell(Icons.email_outlined, email),
-                    const SizedBox(height: 6),
-                    _infoCell(Icons.phone_outlined, phone),
-                  ],
-                ),
-              ),
- 
-              //* Right column: category + meeting point
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // _infoCell(Icons.flag_circle_outlined, category),
-                    // const SizedBox(height: 6),
-                    _infoCell(Icons.location_on_outlined, meetingPoint),
-                  ],
-                ),
-              ),
+              _infoCell(Icons.email_outlined, email),
+              const SizedBox(height: 6),
+              _infoCell(Icons.location_on_outlined, meetingPoint),
+              const SizedBox(height: 6),
+              _infoCell(Icons.phone_outlined, phone),
             ],
           ),
         ],
       ),
     );
   }
- 
+
   Widget _infoCell(IconData icon, String value) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -201,7 +189,7 @@ class _ParticipantDataState extends State<ParticipantData> {
       ],
     );
   }
- 
+
   // String _buildCategory(Map<String, dynamic> p) {
   //   final ageGroup = p["ageGroup"]?.toString();
   //   final nationality = p["nationality"]?.toString();
@@ -211,19 +199,19 @@ class _ParticipantDataState extends State<ParticipantData> {
   //   if (ageGroup != null) return ageGroup;
   //   return "-";
   // }
- 
+
   String _extractMeetingPointName(String raw) {
     if (raw == "-" || raw.isEmpty) return "-";
     final idx = raw.indexOf(" - ");
     if (idx != -1) return raw.substring(idx + 3).trim();
     return raw;
   }
- 
+
   String _formatPhone(String raw) {
     if (raw == "-" || raw.isEmpty) return "-";
     final digits = raw.replaceAll(RegExp(r'\D'), '');
     if (digits.isEmpty) return raw;
- 
+
     final buffer = StringBuffer();
     for (int i = 0; i < digits.length; i++) {
       if (i > 0 && i % 4 == 0) buffer.write(' ');

@@ -3,6 +3,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:travel_buddies_apps/helpers/formatter.dart';
 import 'package:travel_buddies_apps/helpers/smart_link.dart';
@@ -78,7 +79,18 @@ class _DetailTripPageState extends State<DetailTripPage> {
     }
 
     // Todo: bisa ganti dengan waktu expired dari API
-    if (widget.trip["status"]?.toLowerCase() == "pending") {
+    final paymentDetails = widget.trip["payment"]?["details"];
+    bool hasPendingDetail = false;
+    if (paymentDetails is List) {
+      hasPendingDetail = paymentDetails.any(
+        (d) => d["status"]?.toString().toLowerCase() == "pending",
+      );
+    }
+
+    if (widget.trip["status"]?.toLowerCase() == "pending" ||
+        widget.trip["payment"]?["status"]?.toString().toLowerCase() ==
+            "pending" ||
+        hasPendingDetail) {
       _startCountdown();
     }
 
@@ -110,8 +122,31 @@ class _DetailTripPageState extends State<DetailTripPage> {
 
   void _updateRemaining() {
     try {
-      //* Get createdAt from trip data
-      final createdAtString = widget.trip["createdAt"];
+      final booking = _bookingData ?? widget.trip;
+      final paymentDetails = booking["payment"]?["details"];
+      String? createdAtString;
+
+      if (paymentDetails is List) {
+        final pendingDetails = paymentDetails
+            .where((d) => d["status"]?.toString().toLowerCase() == "pending")
+            .toList();
+        if (pendingDetails.isNotEmpty) {
+          pendingDetails.sort((a, b) {
+            final dateA =
+                DateTime.tryParse(a["createdAt"]?.toString() ?? "") ??
+                DateTime.fromMillisecondsSinceEpoch(0);
+            final dateB =
+                DateTime.tryParse(b["createdAt"]?.toString() ?? "") ??
+                DateTime.fromMillisecondsSinceEpoch(0);
+            return dateB.compareTo(dateA); // descending
+          });
+          createdAtString = pendingDetails.first["createdAt"];
+        }
+      }
+
+      if (createdAtString == null || createdAtString.isEmpty) {
+        createdAtString = booking["createdAt"];
+      }
 
       if (createdAtString != null && createdAtString.toString().isNotEmpty) {
         //* Parse createdAt and add 45 minutes
@@ -726,6 +761,45 @@ Status Keberangkatan : $statusKeberangkatan''';
     String countdownText =
         "${_remaining.inMinutes.remainder(60).toString().padLeft(2, '0')}:${_remaining.inSeconds.remainder(60).toString().padLeft(2, '0')}";
 
+    final bool isDpScheme =
+        booking["paymentScheme"]?.toString().toUpperCase() == "DP";
+    int remainingAmountForBanner = parseIntSafe(
+      booking["payment"]?["remainingAmount"],
+    );
+    if (remainingAmountForBanner <= 0) {
+      int totalTagihan = parseIntSafe(
+        booking["payment"]?["totalAmount"] ?? booking["amount"],
+      );
+      remainingAmountForBanner = totalTagihan > 0 && finalPrice > 0
+          ? totalTagihan - finalPrice
+          : 0;
+    }
+
+    final bool isWaitingForPelunasan =
+        paymentStatus != "paid" &&
+        (paymentStatus == "partial" ||
+            paymentStatus == "partial_paid" ||
+            (isDpScheme && booking["dpPaid"] == true)) &&
+        (activeDetailStatus != "pending" ||
+            activePaymentDetail?["xenditInvoiceUrl"] == null) &&
+        remainingAmountForBanner > 0;
+
+    String deadlineString = "";
+    if (isWaitingForPelunasan) {
+      final DateTime deadlineRaw = tripDateParsed.subtract(
+        const Duration(days: 7),
+      );
+      final DateTime pelunasanDeadline = DateTime(
+        deadlineRaw.year,
+        deadlineRaw.month,
+        deadlineRaw.day,
+        23,
+        59,
+      );
+      deadlineString =
+          "${DateFormat('dd MMM yyyy', 'id_ID').format(pelunasanDeadline)}, 23:59 WIB";
+    }
+
     return Scaffold(
       backgroundColor: Colors.grey.shade100,
       appBar: AppBar(
@@ -754,7 +828,11 @@ Status Keberangkatan : $statusKeberangkatan''';
             child: SingleChildScrollView(
               child: Column(
                 children: [
-                  if (paymentStatus == "pending" && _remaining.inSeconds > 0)
+                  if ((paymentStatus == "pending" ||
+                          (activeDetailStatus == "pending" &&
+                              activePaymentDetail?["xenditInvoiceUrl"] !=
+                                  null)) &&
+                      _remaining.inSeconds > 0)
                     Container(
                       margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                       padding: const EdgeInsets.all(16),
@@ -784,10 +862,18 @@ Status Keberangkatan : $statusKeberangkatan''';
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  booking["paymentScheme"]
-                                              ?.toString()
-                                              .toUpperCase() ==
-                                          "DP"
+                                  (booking["paymentScheme"]
+                                                  ?.toString()
+                                                  .toUpperCase() ==
+                                              "DP" &&
+                                          (booking["dpPaid"] == true ||
+                                              paymentStatus == "partial" ||
+                                              paymentStatus == "partial_paid"))
+                                      ? "Selesaikan Pembayaran Pelunasan"
+                                      : booking["paymentScheme"]
+                                                ?.toString()
+                                                .toUpperCase() ==
+                                            "DP"
                                       ? "Selesaikan Pembayaran DP"
                                       : "Selesaikan Pembayaran",
                                   style: TextStyle(
@@ -821,6 +907,128 @@ Status Keberangkatan : $statusKeberangkatan''';
                                       fontSize: 18,
                                       fontWeight: FontWeight.bold,
                                     ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else if (isWaitingForPelunasan)
+                    Container(
+                      margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFFBEB),
+                        border: Border.all(color: const Color(0xFFFDE68A)),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: const BoxDecoration(
+                              color: Color(0xFFFEF3C7),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.access_time_outlined,
+                              color: Color(0xFFB45309),
+                              size: 24,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  "Menunggu Pelunasan Sisa Pokok",
+                                  style: TextStyle(
+                                    color: Color(0xFF92400E),
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                const Text(
+                                  "DP telah diverifikasi. Silakan lunasi sisa pembayaran sebelum batas waktu berikut:",
+                                  style: TextStyle(
+                                    color: Color(0xFF92400E),
+                                    fontSize: 11,
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 8,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFD97706),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    deadlineString,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else if (paymentStatus == "paid")
+                    Container(
+                      margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF0FDF4),
+                        border: Border.all(color: const Color(0xFFBBF7D0)),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: const BoxDecoration(
+                              color: Color(0xFFDCFCE7),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.check_circle_outline,
+                              color: Color(0xFF166534),
+                              size: 24,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  "Seluruh Tagihan Lunas",
+                                  style: TextStyle(
+                                    color: Color(0xFF14532D),
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                const Text(
+                                  "Selamat! Seluruh riwayat invoice (DP dan Pelunasan sisa pokok) Anda telah diverifikasi sepenuhnya. Sampai jumpa di meeting point!",
+                                  style: TextStyle(
+                                    color: Color(0xFF14532D),
+                                    fontSize: 10,
+                                    height: 1.5,
                                   ),
                                 ),
                               ],
@@ -1061,7 +1269,7 @@ Status Keberangkatan : $statusKeberangkatan''';
                                 (isDpScheme && booking["dpPaid"] == true);
 
                             if (isDpPending) {
-                              // === 1. DP Belum Dibayar ===
+                              // 1. DP Belum Dibayar
                               final details =
                                   booking["payment"]?["details"]
                                       as List<dynamic>? ??
@@ -1273,7 +1481,7 @@ Status Keberangkatan : $statusKeberangkatan''';
                                 ],
                               );
                             } else if (isDpPaid) {
-                              // === 2. DP Sudah Dibayar (Sisa Pelunasan) ===
+                              // 2. DP Sudah Dibayar (Sisa Pelunasan)
                               int remainingAmount = parseIntSafe(
                                 booking["payment"]?["remainingAmount"],
                               );
@@ -2449,13 +2657,11 @@ Status Keberangkatan : $statusKeberangkatan''';
                         ),
                         OutlinedButton.icon(
                           onPressed: () async {
-                            // Cari URL invoice dari payment details
                             final details =
                                 booking["payment"]?["details"]
                                     as List<dynamic>? ??
                                 [];
 
-                            // Prioritaskan detail berstatus PAID
                             final paidDetail = details.firstWhere(
                               (d) =>
                                   (d["status"] ?? "")
@@ -3316,223 +3522,4 @@ Status Keberangkatan : $statusKeberangkatan''';
     if (methodId == null) return "-";
     return methodId.toString().toUpperCase().replaceAll("_", " ");
   }
-
-  // void _showAllPaymentStatusModal(
-  //   BuildContext context,
-  //   List<dynamic> paymentDetailsList,
-  //   int finalPrice,
-  // ) {
-  //   showModalBottomSheet(
-  //     context: context,
-  //     isScrollControlled: true,
-  //     shape: const RoundedRectangleBorder(
-  //       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-  //     ),
-  //     builder: (context) {
-  //       return Container(
-  //         decoration: const BoxDecoration(
-  //           color: Colors.white,
-  //           borderRadius: BorderRadius.only(
-  //             topLeft: Radius.circular(24),
-  //             topRight: Radius.circular(24),
-  //           ),
-  //         ),
-  //         padding: const EdgeInsets.all(16),
-  //         // Limit height so it scrolls if too many payments
-  //         constraints: BoxConstraints(
-  //           maxHeight: MediaQuery.of(context).size.height * 0.8,
-  //         ),
-  //         child: Column(
-  //           mainAxisSize: MainAxisSize.min,
-  //           children: [
-  //             // Header
-  //             Row(
-  //               mainAxisAlignment: MainAxisAlignment.spaceBetween,
-  //               children: [
-  //                 IconButton(
-  //                   icon: const Icon(Icons.close),
-  //                   onPressed: () => Navigator.pop(context),
-  //                 ),
-  //                 const Text(
-  //                   "Status Pembayaran",
-  //                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-  //                 ),
-  //                 const SizedBox(width: 48), // Balance header
-  //               ],
-  //             ),
-  //             const SizedBox(height: 16),
-  //             // List of payments
-  //             Flexible(
-  //               child: ListView.builder(
-  //                 shrinkWrap: true,
-  //                 itemCount: paymentDetailsList.length,
-  //                 itemBuilder: (context, index) {
-  //                   // Reverse index to show latest first
-  //                   final actualIndex = paymentDetailsList.length - 1 - index;
-  //                   final detail = paymentDetailsList[actualIndex];
-
-  //                   final status =
-  //                       detail["status"]?.toString().toUpperCase() ?? "PENDING";
-  //                   int totalAmount = 0;
-  //                   if (detail["grossAmount"] != null) {
-  //                     totalAmount =
-  //                         int.tryParse(detail["grossAmount"].toString()) ?? 0;
-  //                   } else if (detail["amount"] != null) {
-  //                     totalAmount =
-  //                         int.tryParse(detail["amount"].toString()) ?? 0;
-  //                   } else if (detail["totalAmount"] != null) {
-  //                     totalAmount =
-  //                         int.tryParse(detail["totalAmount"].toString()) ?? 0;
-  //                   }
-  //                   if (totalAmount == 0) {
-  //                     totalAmount = finalPrice;
-  //                   }
-  //                   final methodId = detail["method"];
-  //                   final methodLabel = _mapPaymentMethod(methodId);
-  //                   final methodName = _formatPaymentMethod(methodId);
-
-  //                   String paymentStatusText = "-";
-  //                   Color paymentStatusColor = Colors.black;
-  //                   Color paymentStatusBgColor = Colors.grey.shade200;
-
-  //                   switch (status.toLowerCase()) {
-  //                     case "expired":
-  //                       paymentStatusText = "Expired";
-  //                       paymentStatusColor = const Color(0xFFFE5E00);
-  //                       paymentStatusBgColor = const Color(0xFFFFE6D7);
-  //                       break;
-  //                     case "pending":
-  //                       paymentStatusText = "Menunggu Pembayaran";
-  //                       paymentStatusColor = Colors.blue;
-  //                       paymentStatusBgColor = Colors.blue.shade50;
-  //                       break;
-  //                     case "paid":
-  //                       paymentStatusText = "Lunas";
-  //                       paymentStatusColor = Colors.green;
-  //                       paymentStatusBgColor = Colors.green.shade50;
-  //                       break;
-  //                   }
-
-  //                   return Container(
-  //                     margin: const EdgeInsets.only(bottom: 24),
-  //                     child: Column(
-  //                       crossAxisAlignment: CrossAxisAlignment.start,
-  //                       children: [
-  //                         // Status box
-  //                         Container(
-  //                           padding: const EdgeInsets.all(12),
-  //                           decoration: BoxDecoration(
-  //                             color: Colors.grey.shade200,
-  //                             borderRadius: BorderRadius.circular(10),
-  //                           ),
-  //                           child: Row(
-  //                             children: [
-  //                               Container(
-  //                                 padding: const EdgeInsets.all(4),
-  //                                 decoration: BoxDecoration(
-  //                                   color: paymentStatusBgColor,
-  //                                   borderRadius: BorderRadius.circular(10),
-  //                                   shape: BoxShape.rectangle,
-  //                                 ),
-  //                                 child: Icon(
-  //                                   status == "PAID"
-  //                                       ? Icons.check_circle
-  //                                       : status == "PENDING"
-  //                                       ? Icons.access_time
-  //                                       : Icons.cancel,
-  //                                   color: paymentStatusColor,
-  //                                   size: 24,
-  //                                 ),
-  //                               ),
-  //                               const SizedBox(width: 12),
-  //                               Expanded(
-  //                                 child: Column(
-  //                                   crossAxisAlignment:
-  //                                       CrossAxisAlignment.start,
-  //                                   children: [
-  //                                     Text(
-  //                                       'Status Pembayaran ${actualIndex + 1}',
-  //                                       style: const TextStyle(
-  //                                         fontSize: 13,
-  //                                         color: Colors.black,
-  //                                       ),
-  //                                     ),
-  //                                     const SizedBox(height: 2),
-  //                                     Text(
-  //                                       paymentStatusText,
-  //                                       style: TextStyle(
-  //                                         fontSize: 14,
-  //                                         fontWeight: FontWeight.bold,
-  //                                         color: paymentStatusColor,
-  //                                       ),
-  //                                     ),
-  //                                   ],
-  //                                 ),
-  //                               ),
-  //                               Text(
-  //                                 status.toLowerCase() != "pending" &&
-  //                                         status.toLowerCase() != "paid"
-  //                                     ? "Rp -"
-  //                                     : Formatter.formatPrice(totalAmount),
-  //                                 style: TextStyle(
-  //                                   fontWeight: FontWeight.bold,
-  //                                   fontSize: 14,
-  //                                   color:
-  //                                       status.toLowerCase() != "pending" &&
-  //                                           status.toLowerCase() != "paid"
-  //                                       ? const Color(0xFFFE5E00)
-  //                                       : Colors.black,
-  //                                 ),
-  //                               ),
-  //                             ],
-  //                           ),
-  //                         ),
-  //                         const SizedBox(height: 12),
-  //                         // Payment method
-  //                         Row(
-  //                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
-  //                           crossAxisAlignment: CrossAxisAlignment.start,
-  //                           children: [
-  //                             const Text(
-  //                               "Metode Pembayaran",
-  //                               style: TextStyle(
-  //                                 fontSize: 13,
-  //                                 fontWeight: FontWeight.w500,
-  //                               ),
-  //                             ),
-  //                             Column(
-  //                               crossAxisAlignment: CrossAxisAlignment.end,
-  //                               children: [
-  //                                 Text(
-  //                                   methodLabel == "Virtual Account"
-  //                                       ? "Bank $methodName"
-  //                                       : methodName,
-  //                                   style: const TextStyle(
-  //                                     fontSize: 14,
-  //                                     fontWeight: FontWeight.w500,
-  //                                   ),
-  //                                 ),
-  //                                 Text(
-  //                                   methodLabel,
-  //                                   style: TextStyle(
-  //                                     fontSize: 12,
-  //                                     color: Colors.grey.shade600,
-  //                                   ),
-  //                                 ),
-  //                               ],
-  //                             ),
-  //                           ],
-  //                         ),
-  //                       ],
-  //                     ),
-  //                   );
-  //                 },
-  //               ),
-  //             ),
-  //           ],
-  //         ),
-  //       );
-  //     },
-  //   );
-  // }
 }

@@ -14,6 +14,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:travel_buddies_apps/pages/private_add_participant.dart';
 import 'package:travel_buddies_apps/models/trip.dart';
 import 'package:travel_buddies_apps/pages/order_summary.dart';
+import 'package:travel_buddies_apps/pages/invoice_preview_page.dart';
 
 const Map<String, String> _paymentMethodTitles = {
   "QRIS": "QR Code",
@@ -2181,14 +2182,7 @@ Status Keberangkatan : $statusKeberangkatan''';
                       ),
                     ),
 
-                  SizedBox(
-                    height:
-                        (activeDetailStatus == "pending" ||
-                            paymentStatus == "partial" ||
-                            paymentStatus == "partial_paid")
-                        ? 190
-                        : 140,
-                  ),
+                  const SizedBox(height: 24),
                 ],
               ),
             ),
@@ -2196,7 +2190,7 @@ Status Keberangkatan : $statusKeberangkatan''';
         ],
       ),
 
-      bottomSheet: Builder(
+      bottomNavigationBar: Builder(
         builder: (context) {
           final bool isDpScheme =
               booking["paymentScheme"]?.toString().toUpperCase() == "DP";
@@ -2208,7 +2202,7 @@ Status Keberangkatan : $statusKeberangkatan''';
 
           if (isFullyPaid) {
             return Container(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
               decoration: BoxDecoration(
                 color: Colors.white,
                 boxShadow: [
@@ -2260,59 +2254,20 @@ Status Keberangkatan : $statusKeberangkatan''';
                           ],
                         ),
                         OutlinedButton.icon(
-                          onPressed: () async {
+                          onPressed: () {
                             final details =
                                 booking["payment"]?["details"]
                                     as List<dynamic>? ??
                                 [];
-                            final paidDetail = details.lastWhere(
-                              (d) =>
-                                  (d["status"] ?? "")
-                                      .toString()
-                                      .toUpperCase() ==
-                                  "PAID",
-                              orElse: () =>
-                                  details.isNotEmpty ? details.last : null,
+                            final bookingId =
+                                (booking["id"] as num?)?.toInt() ??
+                                (booking["bookingId"] as num?)?.toInt() ??
+                                0;
+                            _showInvoiceHistoryModal(
+                              context,
+                              details,
+                              bookingId,
                             );
-
-                            final invoiceUrl =
-                                paidDetail?["xenditInvoiceUrl"]?.toString() ??
-                                booking["payment"]?["invoice_url"]
-                                    ?.toString() ??
-                                booking["payment"]?["invoiceUrl"]?.toString() ??
-                                booking["invoiceUrl"]?.toString();
-
-                            if (invoiceUrl != null && invoiceUrl.isNotEmpty) {
-                              final uri = Uri.parse(invoiceUrl);
-                              if (await canLaunchUrl(uri)) {
-                                await launchUrl(
-                                  uri,
-                                  mode: LaunchMode.externalApplication,
-                                );
-                              } else {
-                                if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                        "Tidak dapat membuka invoice.",
-                                      ),
-                                      backgroundColor: Colors.red,
-                                      behavior: SnackBarBehavior.floating,
-                                    ),
-                                  );
-                                }
-                              }
-                            } else {
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text("Invoice belum tersedia."),
-                                    backgroundColor: Colors.orange,
-                                    behavior: SnackBarBehavior.floating,
-                                  ),
-                                );
-                              }
-                            }
                           },
                           icon: const Icon(
                             Icons.download,
@@ -2354,7 +2309,6 @@ Status Keberangkatan : $statusKeberangkatan''';
                         elevation: 0,
                       ),
                     ),
-                    SizedBox(height: 24),
                   ],
                 ),
               ),
@@ -2387,7 +2341,7 @@ Status Keberangkatan : $statusKeberangkatan''';
                 "EXPIRED";
 
             return Container(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
               decoration: BoxDecoration(
                 color: Colors.white,
                 boxShadow: [
@@ -2429,37 +2383,43 @@ Status Keberangkatan : $statusKeberangkatan''';
                           ],
                         ),
                         OutlinedButton.icon(
-                          onPressed: () async {
-                            if (xenditUrl != null && xenditUrl.isNotEmpty) {
-                              final uri = Uri.parse(xenditUrl);
-                              if (await canLaunchUrl(uri)) {
-                                await launchUrl(
-                                  uri,
-                                  mode: LaunchMode.externalApplication,
-                                );
-                              } else {
-                                if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                        "Tidak dapat membuka invoice.",
-                                      ),
-                                      backgroundColor: Colors.red,
-                                      behavior: SnackBarBehavior.floating,
-                                    ),
-                                  );
-                                }
-                              }
+                          onPressed: () {
+                            final details =
+                                booking["payment"]?["details"]
+                                    as List<dynamic>? ??
+                                [];
+                            final pendingDetail = details.firstWhere(
+                              (d) =>
+                                  (d["status"] ?? "")
+                                      .toString()
+                                      .toUpperCase() ==
+                                  "PENDING",
+                              orElse: () =>
+                                  details.isNotEmpty ? details.last : null,
+                            );
+                            final invoices =
+                                pendingDetail?["paymentInvoices"]
+                                    as List<dynamic>? ??
+                                [];
+                            final inv = invoices.isNotEmpty
+                                ? invoices.last["invoiceNumber"]
+                                : null;
+                            if (inv != null) {
+                              final bookingId =
+                                  (booking["id"] as num?)?.toInt() ??
+                                  (booking["bookingId"] as num?)?.toInt() ??
+                                  0;
+                              _openInvoicePreview(
+                                context,
+                                bookingId,
+                                inv.toString(),
+                              );
                             } else {
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text("Invoice belum tersedia."),
-                                    backgroundColor: Colors.orange,
-                                    behavior: SnackBarBehavior.floating,
-                                  ),
-                                );
-                              }
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text("Invoice belum tersedia."),
+                                ),
+                              );
                             }
                           },
                           icon: const Icon(
@@ -2567,8 +2527,6 @@ Status Keberangkatan : $statusKeberangkatan''';
                         ),
                       ],
                     ),
-
-                    SizedBox(height: 24),
                   ],
                 ),
               ),
@@ -2616,7 +2574,7 @@ Status Keberangkatan : $statusKeberangkatan''';
                 booking["repaymentPastDueDate"] == true;
 
             return Container(
-              padding: EdgeInsets.fromLTRB(16, 12, 16, 32),
+              padding: EdgeInsets.fromLTRB(16, 12, 16, 24),
               decoration: BoxDecoration(
                 color: Colors.white,
                 boxShadow: [
@@ -2656,13 +2614,12 @@ Status Keberangkatan : $statusKeberangkatan''';
                           ],
                         ),
                         OutlinedButton.icon(
-                          onPressed: () async {
+                          onPressed: () {
                             final details =
                                 booking["payment"]?["details"]
                                     as List<dynamic>? ??
                                 [];
-
-                            final paidDetail = details.firstWhere(
+                            final paidDetail = details.lastWhere(
                               (d) =>
                                   (d["status"] ?? "")
                                       .toString()
@@ -2671,44 +2628,29 @@ Status Keberangkatan : $statusKeberangkatan''';
                               orElse: () =>
                                   details.isNotEmpty ? details.last : null,
                             );
-
-                            final invoiceUrl =
-                                paidDetail?["xenditInvoiceUrl"]?.toString() ??
-                                booking["payment"]?["invoice_url"]
-                                    ?.toString() ??
-                                booking["payment"]?["invoiceUrl"]?.toString() ??
-                                booking["invoiceUrl"]?.toString();
-
-                            if (invoiceUrl != null && invoiceUrl.isNotEmpty) {
-                              final uri = Uri.parse(invoiceUrl);
-                              if (await canLaunchUrl(uri)) {
-                                await launchUrl(
-                                  uri,
-                                  mode: LaunchMode.externalApplication,
-                                );
-                              } else {
-                                if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                        "Tidak dapat membuka invoice.",
-                                      ),
-                                      backgroundColor: Colors.red,
-                                      behavior: SnackBarBehavior.floating,
-                                    ),
-                                  );
-                                }
-                              }
+                            final invoices =
+                                paidDetail?["paymentInvoices"]
+                                    as List<dynamic>? ??
+                                [];
+                            final inv = invoices.isNotEmpty
+                                ? invoices.last["invoiceNumber"]
+                                : null;
+                            if (inv != null) {
+                              final bookingId =
+                                  (booking["id"] as num?)?.toInt() ??
+                                  (booking["bookingId"] as num?)?.toInt() ??
+                                  0;
+                              _openInvoicePreview(
+                                context,
+                                bookingId,
+                                inv.toString(),
+                              );
                             } else {
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text("Invoice belum tersedia."),
-                                    backgroundColor: Colors.orange,
-                                    behavior: SnackBarBehavior.floating,
-                                  ),
-                                );
-                              }
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text("Invoice belum tersedia."),
+                                ),
+                              );
                             }
                           },
                           icon: const Icon(
@@ -2874,7 +2816,6 @@ Status Keberangkatan : $statusKeberangkatan''';
                         ),
                       ],
                     ),
-                    const SizedBox(height: 24),
                   ],
                 ),
               ),
@@ -2883,7 +2824,7 @@ Status Keberangkatan : $statusKeberangkatan''';
 
           return Container(
             color: Colors.white,
-            padding: EdgeInsets.fromLTRB(16, 8, 16, 32),
+            padding: EdgeInsets.fromLTRB(16, 8, 16, 24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -2946,6 +2887,62 @@ Status Keberangkatan : $statusKeberangkatan''';
                       child: const Text(
                         "Lanjutkan Pembayaran",
                         style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ),
+
+                const SizedBox(height: 12),
+
+                //* Invoice Button (Pending)
+                if (activeDetailStatus == "pending")
+                  OutlinedButton.icon(
+                    onPressed: () {
+                      final details =
+                          booking["payment"]?["details"] as List<dynamic>? ??
+                          [];
+                      final pendingDetail = details.firstWhere(
+                        (d) =>
+                            (d["status"] ?? "").toString().toUpperCase() ==
+                            "PENDING",
+                        orElse: () => details.isNotEmpty ? details.last : null,
+                      );
+                      final invoices =
+                          pendingDetail?["paymentInvoices"] as List<dynamic>? ??
+                          [];
+                      final inv = invoices.isNotEmpty
+                          ? invoices.last["invoiceNumber"]
+                          : null;
+                      if (inv != null) {
+                        final bookingId =
+                            (booking["id"] as num?)?.toInt() ??
+                            (booking["bookingId"] as num?)?.toInt() ??
+                            0;
+                        _openInvoicePreview(context, bookingId, inv.toString());
+                      } else {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text("Invoice belum tersedia."),
+                          ),
+                        );
+                      }
+                    },
+                    icon: const Icon(
+                      Icons.receipt_long,
+                      size: 20,
+                      color: Colors.black87,
+                    ),
+                    label: const Text(
+                      "Lihat Invoice",
+                      style: TextStyle(
+                        color: Colors.black87,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(double.infinity, 48),
+                      side: BorderSide(color: Colors.grey.shade300),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
                       ),
                     ),
                   ),
@@ -3032,6 +3029,212 @@ Status Keberangkatan : $statusKeberangkatan''';
             ),
         ],
       ),
+    );
+  }
+
+  void _openInvoicePreview(
+    BuildContext context,
+    int bookingId,
+    String invoiceNumber,
+  ) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => InvoicePreviewPage(
+          bookingId: bookingId,
+          invoiceNumber: invoiceNumber,
+        ),
+      ),
+    );
+  }
+
+  void _showInvoiceHistoryModal(
+    BuildContext context,
+    List<dynamic> details,
+    int bookingId,
+  ) {
+    // Extract all invoices from details
+    final List<Map<String, dynamic>> allInvoices = [];
+
+    for (final detail in details) {
+      final invoices = detail["paymentInvoices"] as List<dynamic>? ?? [];
+      final orderId = detail["orderId"]?.toString() ?? "";
+      final isDp = orderId.toUpperCase().contains("-DP");
+      final paymentType = isDp ? "Down Payment (DP)" : "Pelunasan";
+
+      for (final inv in invoices) {
+        if (inv["invoiceNumber"] != null) {
+          allInvoices.add({
+            "type": paymentType,
+            "invoiceNumber": inv["invoiceNumber"],
+            "createdAt": inv["createdAt"],
+          });
+        }
+      }
+    }
+
+    // Sort by createdAt descending (newest first)
+    allInvoices.sort((a, b) {
+      final dateA =
+          DateTime.tryParse(a["createdAt"]?.toString() ?? "") ??
+          DateTime.fromMillisecondsSinceEpoch(0);
+      final dateB =
+          DateTime.tryParse(b["createdAt"]?.toString() ?? "") ??
+          DateTime.fromMillisecondsSinceEpoch(0);
+      return dateB.compareTo(dateA);
+    });
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        return Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(context).size.height * 0.7,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Handle bar
+              Center(
+                child: Container(
+                  margin: const EdgeInsets.only(top: 12, bottom: 16),
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade300,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+
+              // Header
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 20),
+                child: Text(
+                  "Riwayat Invoice",
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // Content
+              Expanded(
+                child: allInvoices.isEmpty
+                    ? Center(
+                        child: Text(
+                          "Belum ada invoice",
+                          style: TextStyle(color: Colors.grey.shade500),
+                        ),
+                      )
+                    : ListView.separated(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 8,
+                        ),
+                        itemCount: allInvoices.length,
+                        separatorBuilder: (context, index) =>
+                            const Divider(height: 24),
+                        itemBuilder: (context, index) {
+                          final inv = allInvoices[index];
+                          final dateStr = Formatter.formatIndonesianDate(
+                            inv["createdAt"]?.toString(),
+                          );
+
+                          return Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              Container(
+                                width: 40,
+                                height: 40,
+                                decoration: BoxDecoration(
+                                  color: Colors.blue.shade50,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  Icons.receipt_long,
+                                  color: Colors.blue.shade600,
+                                  size: 20,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      inv["invoiceNumber"] ?? "-",
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 14,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      inv["type"] ?? "-",
+                                      style: TextStyle(
+                                        color: Colors.orange.shade800,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      dateStr,
+                                      style: TextStyle(
+                                        color: Colors.grey.shade600,
+                                        fontSize: 11,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              ElevatedButton(
+                                onPressed: () {
+                                  Navigator.pop(context);
+                                  _openInvoicePreview(
+                                    context,
+                                    bookingId,
+                                    inv["invoiceNumber"],
+                                  );
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.white,
+                                  foregroundColor: Colors.blue.shade700,
+                                  elevation: 0,
+                                  side: BorderSide(color: Colors.blue.shade200),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 8,
+                                  ),
+                                ),
+                                child: const Text(
+                                  "Lihat",
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+              ),
+              const SizedBox(height: 16),
+            ],
+          ),
+        );
+      },
     );
   }
 

@@ -150,7 +150,7 @@ class _OrderSummaryState extends State<OrderSummary> {
   }
 
   int get serverTotalAmount {
-    return (_summaryPriceData?['totalAmount'] as num?)?.toInt() ?? 0;
+    return (_summaryPriceData?['basePublicPrice'] as num?)?.toInt() ?? 0;
   }
 
   String get rewardBannerMessage {
@@ -410,19 +410,19 @@ class _OrderSummaryState extends State<OrderSummary> {
             break;
           }
         }
-        
+
         if (!hasAdminFee) {
           final adminFeePerPax = 10000;
           final qty = widget.totalOrder;
           final adminFeeTotal = adminFeePerPax * qty;
-          
+
           items.add({
             "id": "admin-fee-dp",
             "name": "Biaya Layanan Transaksi",
             "price": adminFeePerPax,
             "quantity": qty,
           });
-          
+
           final oldTotal = (result['totalAmount'] as num?)?.toInt() ?? 0;
           result['totalAmount'] = oldTotal + adminFeeTotal;
         }

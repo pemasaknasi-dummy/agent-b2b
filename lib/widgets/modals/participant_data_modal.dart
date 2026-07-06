@@ -109,10 +109,6 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
     return true;
   }
 
-  bool _isValidPhone(String phone) {
-    return RegExp(r'^\d{10,13}$').hasMatch(phone);
-  }
-
   bool _isValidEmail(String email) {
     final emailRegex = RegExp(
       r'^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$',
@@ -134,7 +130,7 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
         nameController.text.isNotEmpty &&
         isKtpValid &&
         dobController.text.isNotEmpty &&
-        _isValidPhone(phoneController.text) &&
+        phoneController.text.isNotEmpty &&
         _isValidEmail(emailController.text) &&
         meetingPoint != null &&
         gender != null;
@@ -408,73 +404,74 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
             if (!widget.isSimpleForm) ...[
               _buildNumberField(
                 "Nomor KTP/KIA/Passport",
-              ktpController,
-              ktpFocus,
-              isKtp: true,
-              helper: "Diperuntukkan bagi keperluan pihak asuransi perjalanan",
-            ),
-            const SizedBox(height: 10),
+                ktpController,
+                ktpFocus,
+                isKtp: true,
+                helper:
+                    "Diperuntukkan bagi keperluan pihak asuransi perjalanan",
+              ),
+              const SizedBox(height: 10),
 
-            _buildDateField(dateFocus),
-            const SizedBox(height: 10),
+              _buildDateField(dateFocus),
+              const SizedBox(height: 10),
 
-            _buildDropdown(
-              "Jenis Kelamin",
-              ["Laki-laki", "Perempuan"],
-              genderFocus,
-              value: gender == "Male"
-                  ? "Laki-laki"
-                  : gender == "Female"
-                  ? "Perempuan"
-                  : null,
-              onChanged: (val) {
-                setState(() {
-                  if (val == "Laki-laki") {
-                    gender = "Male";
-                  } else if (val == "Perempuan") {
-                    gender = "Female";
-                  } else {
-                    gender = null;
-                  }
-                });
-              },
-            ),
-            const SizedBox(height: 10),
+              _buildDropdown(
+                "Jenis Kelamin",
+                ["Laki-laki", "Perempuan"],
+                genderFocus,
+                value: gender == "Male"
+                    ? "Laki-laki"
+                    : gender == "Female"
+                    ? "Perempuan"
+                    : null,
+                onChanged: (val) {
+                  setState(() {
+                    if (val == "Laki-laki") {
+                      gender = "Male";
+                    } else if (val == "Perempuan") {
+                      gender = "Female";
+                    } else {
+                      gender = null;
+                    }
+                  });
+                },
+              ),
+              const SizedBox(height: 10),
 
-            _buildNumberField(
-              "Nomor Ponsel",
-              phoneController,
-              phoneFocus,
-              isPhone: true,
-            ),
-            const SizedBox(height: 10),
+              _buildNumberField(
+                "Nomor Ponsel",
+                phoneController,
+                phoneFocus,
+                isPhone: true,
+              ),
+              const SizedBox(height: 10),
 
-            _buildTextField(
-              "Alamat Email",
-              emailController,
-              emailFocus,
-              isEmail: true,
-            ),
-            const SizedBox(height: 10),
+              _buildTextField(
+                "Alamat Email",
+                emailController,
+                emailFocus,
+                isEmail: true,
+              ),
+              const SizedBox(height: 10),
 
-            _buildDropdown(
-              "Meeting Point",
-              widget.destination.destinationMeetingPoints
-                  .map(_formatMeetingPoint)
-                  .toList(),
-              meepoFocus,
-              value: meetingPoint,
-              onChanged: (val) {
-                final selected = widget.destination.destinationMeetingPoints
-                    .firstWhere((mp) => _formatMeetingPoint(mp) == val);
-                setState(() {
-                  meetingPointId = selected.id;
-                  meetingPoint =
-                      "${selected.time} WIB - ${selected.meetingPoint?.location}";
-                });
-              },
-            ),
-            const Text(
+              _buildDropdown(
+                "Meeting Point",
+                widget.destination.destinationMeetingPoints
+                    .map(_formatMeetingPoint)
+                    .toList(),
+                meepoFocus,
+                value: meetingPoint,
+                onChanged: (val) {
+                  final selected = widget.destination.destinationMeetingPoints
+                      .firstWhere((mp) => _formatMeetingPoint(mp) == val);
+                  setState(() {
+                    meetingPointId = selected.id;
+                    meetingPoint =
+                        "${selected.time} WIB - ${selected.meetingPoint?.location}";
+                  });
+                },
+              ),
+              const Text(
                 "Agar mudah, meeting point bisa disesuaikan dengan lokasi peserta yang paling dekat",
                 style: TextStyle(fontSize: 12, color: Colors.black54),
               ),
@@ -497,7 +494,9 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
                     ? () {
                         final data = {
                           "name": nameController.text,
-                          "noKtp": (widget.isPrivateTrip && ktpController.text.isEmpty)
+                          "noKtp":
+                              (widget.isPrivateTrip &&
+                                  ktpController.text.isEmpty)
                               ? "EMPTY-${DateTime.now().millisecondsSinceEpoch}"
                               : ktpController.text,
                           "dateOfBirth": selectedDateIso ?? dobController.text,
@@ -772,10 +771,7 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
         !RegExp(
           r'^([a-zA-Z0-9]{8,9}|[a-zA-Z0-9]{16})$',
         ).hasMatch(controller.text);
-    final isInvalidPhone =
-        isPhone &&
-        controller.text.isNotEmpty &&
-        !RegExp(r'^\d{10,13}$').hasMatch(controller.text);
+    final isInvalidPhone = isPhone && controller.text.isEmpty;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -833,7 +829,7 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
               errorText: isInvalid
                   ? "Minimal Passport 8 digit, KTP/KIA 16 digit"
                   : isInvalidPhone
-                  ? "Nomor handphone harus 10-13 digit"
+                  ? "Nomor ponsel tidak boleh kosong"
                   : null,
             ),
           ),

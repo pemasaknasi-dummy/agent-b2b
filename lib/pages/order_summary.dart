@@ -150,7 +150,7 @@ class _OrderSummaryState extends State<OrderSummary> {
   }
 
   int get serverTotalAmount {
-    return (_summaryPriceData?['totalAmount'] as num?)?.toInt() ?? 0;
+    return (_summaryPriceData?['basePublicPrice'] as num?)?.toInt() ?? 0;
   }
 
   String get rewardBannerMessage {
@@ -179,7 +179,11 @@ class _OrderSummaryState extends State<OrderSummary> {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final departure = widget.selectedDate!.date;
-    final departureDate = DateTime(departure.year, departure.month, departure.day);
+    final departureDate = DateTime(
+      departure.year,
+      departure.month,
+      departure.day,
+    );
     return departureDate.difference(today).inDays >= 8;
   }
 
@@ -335,6 +339,7 @@ class _OrderSummaryState extends State<OrderSummary> {
           "promoId": _selectedPromoId,
         "slots": widget.totalOrder,
         "sourceId": 1,
+        "paymentOption": _paymentOption,
         "participants": widget.participants,
         "additional_order": selectedAddOns
             .map(
@@ -391,6 +396,35 @@ class _OrderSummaryState extends State<OrderSummary> {
             result['totalAmount'] = oldTotal - oldLineTotal + voucherLineAmount;
             break;
           }
+        }
+      }
+    }
+
+    if (result != null && _paymentOption == 'dp') {
+      final items = result['item_details'] as List?;
+      if (items != null) {
+        bool hasAdminFee = false;
+        for (var item in items) {
+          if ((item['id']?.toString().toLowerCase() ?? '') == 'admin-fee-dp') {
+            hasAdminFee = true;
+            break;
+          }
+        }
+
+        if (!hasAdminFee) {
+          final adminFeePerPax = 10000;
+          final qty = widget.totalOrder;
+          final adminFeeTotal = adminFeePerPax * qty;
+
+          items.add({
+            "id": "admin-fee-dp",
+            "name": "Biaya Layanan Transaksi",
+            "price": adminFeePerPax,
+            "quantity": qty,
+          });
+
+          final oldTotal = (result['totalAmount'] as num?)?.toInt() ?? 0;
+          result['totalAmount'] = oldTotal + adminFeeTotal;
         }
       }
     }
@@ -839,26 +873,27 @@ class _OrderSummaryState extends State<OrderSummary> {
                   ],
 
                   //* Add On Activities
-                  AddOn(
-                    destinationId: destinationId,
-                    tripId: widget.trip.id,
-                    participantCount: widget.totalOrder,
-                    isRepayment: widget.repaymentBookingId != null,
-                    onTotalChanged: (int total) {
-                      setState(() {
-                        _addOnTotal = total;
-                      });
-                    },
-                    onSelectedAddOnsChanged:
-                        (List<Map<String, dynamic>> selected) {
-                          setState(() {
-                            selectedAddOns = selected;
-                          });
-                          _fetchSummaryPrice();
-                        },
-                  ),
-
-                  const SizedBox(height: 16),
+                  if (widget.repaymentBookingId == null) ...[
+                    AddOn(
+                      destinationId: destinationId,
+                      tripId: widget.trip.id,
+                      participantCount: widget.totalOrder,
+                      isRepayment: widget.repaymentBookingId != null,
+                      onTotalChanged: (int total) {
+                        setState(() {
+                          _addOnTotal = total;
+                        });
+                      },
+                      onSelectedAddOnsChanged:
+                          (List<Map<String, dynamic>> selected) {
+                            setState(() {
+                              selectedAddOns = selected;
+                            });
+                            _fetchSummaryPrice();
+                          },
+                    ),
+                    const SizedBox(height: 16),
+                  ],
 
                   //* Pilihan Pembayaran
                   if (widget.repaymentBookingId == null) ...[
@@ -885,6 +920,7 @@ class _OrderSummaryState extends State<OrderSummary> {
                               setState(() {
                                 _paymentOption = 'full';
                               });
+                              _fetchSummaryPrice();
                             },
                             child: Container(
                               padding: const EdgeInsets.all(16),
@@ -910,6 +946,7 @@ class _OrderSummaryState extends State<OrderSummary> {
                                         setState(() {
                                           _paymentOption = val!;
                                         });
+                                        _fetchSummaryPrice();
                                       },
                                       activeColor: Colors.blue,
                                       materialTapTargetSize:
@@ -966,11 +1003,14 @@ class _OrderSummaryState extends State<OrderSummary> {
                             const SizedBox(height: 12),
                             // Option 2: DP
                             GestureDetector(
-                              onTap: dpEligible ? () {
-                                setState(() {
-                                  _paymentOption = 'dp';
-                                });
-                              } : null,
+                              onTap: dpEligible
+                                  ? () {
+                                      setState(() {
+                                        _paymentOption = 'dp';
+                                      });
+                                      _fetchSummaryPrice();
+                                    }
+                                  : null,
                               child: Container(
                                 padding: const EdgeInsets.all(16),
                                 decoration: BoxDecoration(
@@ -980,7 +1020,9 @@ class _OrderSummaryState extends State<OrderSummary> {
                                         : Colors.grey.shade300,
                                   ),
                                   borderRadius: BorderRadius.circular(12),
-                                  color: dpEligible ? Colors.white : const Color(0xFFF8FAFC),
+                                  color: dpEligible
+                                      ? Colors.white
+                                      : const Color(0xFFF8FAFC),
                                 ),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -995,13 +1037,21 @@ class _OrderSummaryState extends State<OrderSummary> {
                                           child: Radio<String>(
                                             value: 'dp',
                                             groupValue: _paymentOption,
-                                            onChanged: dpEligible ? (val) {
-                                              setState(() {
-                                                _paymentOption = val!;
-                                              });
-                                            } : null,
+                                            onChanged: dpEligible
+                                                ? (val) {
+                                                    setState(() {
+                                                      _paymentOption = val!;
+                                                    });
+                                                    _fetchSummaryPrice();
+                                                  }
+                                                : null,
                                             activeColor: Colors.blue,
-                                            fillColor: !dpEligible ? MaterialStateProperty.resolveWith((states) => Colors.grey.shade300) : null,
+                                            fillColor: !dpEligible
+                                                ? MaterialStateProperty.resolveWith(
+                                                    (states) =>
+                                                        Colors.grey.shade300,
+                                                  )
+                                                : null,
                                             materialTapTargetSize:
                                                 MaterialTapTargetSize
                                                     .shrinkWrap,
@@ -1012,20 +1062,25 @@ class _OrderSummaryState extends State<OrderSummary> {
                                         const SizedBox(width: 12),
                                         Expanded(
                                           child: Padding(
-                                            padding: const EdgeInsets.only(top: 2),
+                                            padding: const EdgeInsets.only(
+                                              top: 2,
+                                            ),
                                             child: Text(
                                               "Bayar Bertahap (Cicilan)",
                                               style: TextStyle(
                                                 fontWeight: FontWeight.bold,
                                                 fontSize: 14,
-                                                color: dpEligible ? Colors.black : Colors.grey.shade400,
+                                                color: dpEligible
+                                                    ? Colors.black
+                                                    : Colors.grey.shade400,
                                               ),
                                             ),
                                           ),
                                         ),
                                       ],
                                     ),
-                                    if (_paymentOption == 'dp' && dpEligible) ...[
+                                    if (_paymentOption == 'dp' &&
+                                        dpEligible) ...[
                                       const SizedBox(height: 16),
                                       Padding(
                                         padding: const EdgeInsets.only(
@@ -1318,7 +1373,8 @@ class _OrderSummaryState extends State<OrderSummary> {
                                         ),
                                         children: [
                                           TextSpan(
-                                            text: "Pembayaran DP hanya tersedia hingga H-8 sebelum keberangkatan. Mulai ",
+                                            text:
+                                                "Pembayaran DP hanya tersedia hingga H-8 sebelum keberangkatan. Mulai ",
                                           ),
                                           TextSpan(
                                             text: "H-7",
@@ -1328,7 +1384,8 @@ class _OrderSummaryState extends State<OrderSummary> {
                                             ),
                                           ),
                                           TextSpan(
-                                            text: ", pembayaran wajib dilakukan secara penuh (lunas).",
+                                            text:
+                                                ", pembayaran wajib dilakukan secara penuh (lunas).",
                                           ),
                                         ],
                                       ),
@@ -1689,6 +1746,7 @@ class _OrderSummaryState extends State<OrderSummary> {
                   buttonText: "Bayar Sekarang",
                   isLoadingSummaryPrice: _isLoadingSummaryPrice,
                   summaryPriceData: _summaryPriceData,
+                  paymentOption: _paymentOption,
                   onNext: () async {
                     if (_paymentOption == null || _paymentOption!.isEmpty) {
                       _showMessage(

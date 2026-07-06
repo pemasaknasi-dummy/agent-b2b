@@ -107,10 +107,6 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
     return true;
   }
 
-  bool _isValidPhone(String phone) {
-    return RegExp(r'^\d{10,13}$').hasMatch(phone);
-  }
-
   bool _isValidEmail(String email) {
     final emailRegex = RegExp(
       r'^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$',
@@ -124,7 +120,7 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
         nameController.text.isNotEmpty &&
         _isValidNik(ktpController.text) &&
         dobController.text.isNotEmpty &&
-        _isValidPhone(phoneController.text) &&
+        phoneController.text.isNotEmpty &&
         _isValidEmail(emailController.text) &&
         gender != null;
 
@@ -724,10 +720,7 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
         !RegExp(
           r'^([a-zA-Z0-9]{8,9}|[a-zA-Z0-9]{16})$',
         ).hasMatch(controller.text);
-    final isInvalidPhone =
-        isPhone &&
-        controller.text.isNotEmpty &&
-        !RegExp(r'^\d{10,13}$').hasMatch(controller.text);
+    final isInvalidPhone = isPhone && controller.text.isEmpty;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -785,7 +778,7 @@ class _OrderDetailModalState extends State<OrderDetailModal> {
               errorText: isInvalid
                   ? "Minimal Passport 8 digit, KTP/KIA 16 digit"
                   : isInvalidPhone
-                  ? "Nomor handphone harus 10-13 digit"
+                  ? "Nomor ponsel tidak boleh kosong"
                   : null,
             ),
           ),

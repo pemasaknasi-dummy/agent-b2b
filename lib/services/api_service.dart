@@ -2,6 +2,7 @@
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
@@ -895,6 +896,46 @@ class ApiService {
         "message": "Terjadi kesalahan koneksi",
         "statusCode": 500,
       };
+    }
+  }
+
+  // Todo: INVOICE
+
+  /// Fetch raw PDF bytes untuk invoice tertentu.
+  /// Endpoint: GET /bookings/:id/invoice/pdf?inv=:invoiceNumber
+  ///
+  /// Returns [Uint8List] berisi bytes PDF, atau null jika gagal.
+  static Future<Uint8List?> getInvoicePdf({
+    required int bookingId,
+    required String invoiceNumber,
+  }) async {
+    try {
+      await _ensureTokenValid();
+      final token = await _getAccessToken();
+
+      final uri = Uri.parse(
+        "$baseUrl/bookings/$bookingId/invoice/pdf",
+      ).replace(queryParameters: {"inv": invoiceNumber});
+
+      final response = await http.get(
+        uri,
+        headers: {
+          "Authorization": "Bearer $token",
+          "Accept": "application/pdf",
+        },
+      );
+
+      if (response.statusCode == 200) {
+        return response.bodyBytes;
+      } else {
+        debugPrint(
+          "Failed to fetch invoice PDF [$invoiceNumber]: ${response.statusCode}",
+        );
+        return null;
+      }
+    } catch (e) {
+      debugPrint("Error fetching invoice PDF: $e");
+      return null;
     }
   }
 }

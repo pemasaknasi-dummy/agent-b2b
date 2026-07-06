@@ -148,20 +148,11 @@ class Trip {
       additionalPrices: () {
         final Map<int, AdditionalPrice> pricesMap = {};
 
-        if (json['additional_prices'] is List) {
-          for (var a in json['additional_prices']) {
-            final price = AdditionalPrice.fromJson(a);
-            pricesMap[price.additionalId] = price;
-          }
-        }
-
-        if (json['destinations'] is List) {
-          for (var d in json['destinations']) {
-            if (d['additional_prices'] is List) {
-              for (var a in d['additional_prices']) {
-                final price = AdditionalPrice.fromJson(a);
-                pricesMap[price.additionalId] = price;
-              }
+        if (json['additionals'] is List) {
+          for (var a in json['additionals']) {
+            if (a is Map<String, dynamic>) {
+              final price = AdditionalPrice.fromJson(a);
+              pricesMap[price.additionalId] = price;
             }
           }
         }
@@ -173,21 +164,13 @@ class Trip {
 
         if (json['additionals'] is List) {
           for (var a in json['additionals']) {
-            if (a is Map<String, dynamic> && a.containsKey('name')) {
-              final item = AdditionalItem.fromJson(a);
-              itemsMap[item.id] = item;
-            }
-          }
-        }
-
-        if (json['destinations'] is List) {
-          for (var d in json['destinations']) {
-            if (d['additionals'] is List) {
-              for (var a in d['additionals']) {
-                if (a is Map<String, dynamic> && a.containsKey('name')) {
-                  final item = AdditionalItem.fromJson(a);
-                  itemsMap[item.id] = item;
-                }
+            if (a is Map<String, dynamic>) {
+              if (a.containsKey('additional') && a['additional'] is Map<String, dynamic>) {
+                final item = AdditionalItem.fromJson(a['additional']);
+                itemsMap[item.id] = item;
+              } else if (a.containsKey('name')) {
+                final item = AdditionalItem.fromJson(a);
+                itemsMap[item.id] = item;
               }
             }
           }

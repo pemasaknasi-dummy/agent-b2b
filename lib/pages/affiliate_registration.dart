@@ -41,10 +41,6 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
   Timer? _debounceTimer;
   Completer<Iterable<String>>? _debounceCompleter;
 
-  bool _isValidPhone(String phone) {
-    return RegExp(r'^\d{10,13}$').hasMatch(phone);
-  }
-
   bool _isValidEmail(String email) {
     final emailRegex = RegExp(
       r'^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$',
@@ -78,7 +74,7 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
       _usernameController.text.isNotEmpty &&
       _linkSocialMediaController.text.isNotEmpty &&
       _isValidEmail(_emailController.text) &&
-      _isValidPhone(_phoneController.text) &&
+      _phoneController.text.isNotEmpty &&
       _followerController.text.isNotEmpty &&
       _avgEngagementController.text.isNotEmpty &&
       _avgViewController.text.isNotEmpty &&
@@ -711,10 +707,6 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
         !RegExp(
           r'^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$',
         ).hasMatch(controller.text);
-    final isInvalidPhone =
-        isPhone &&
-        controller.text.isNotEmpty &&
-        !RegExp(r'^\d{10,13}$').hasMatch(controller.text);
 
     return TextField(
       controller: controller,
@@ -743,11 +735,7 @@ class _AffiliateRegistrationState extends State<AffiliateRegistration> {
           borderRadius: BorderRadius.circular(8),
           borderSide: const BorderSide(color: Color(0xFF1A6FD4)),
         ),
-        errorText: isInvalidEmail
-            ? "Format email tidak valid"
-            : isInvalidPhone
-            ? "Nomor handphone harus 10-13 digit"
-            : null,
+        errorText: isInvalidEmail ? "Format email tidak valid" : null,
       ),
     );
   }

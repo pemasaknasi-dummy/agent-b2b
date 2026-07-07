@@ -153,6 +153,10 @@ class _OrderSummaryState extends State<OrderSummary> {
     return (_summaryPriceData?['basePublicPrice'] as num?)?.toInt() ?? 0;
   }
 
+  int get serverDpTotalAmount {
+    return (_summaryPriceData?['totalAmount'] as num?)?.toInt() ?? 0;
+  }
+
   String get rewardBannerMessage {
     final rewardType = _selectedApplicablePromo?['rewardType']?.toString();
 
@@ -1239,7 +1243,7 @@ class _OrderSummaryState extends State<OrderSummary> {
                                                         : 0;
                                                     final int remaining =
                                                         (hasServerData
-                                                            ? serverTotalAmount
+                                                            ? serverDpTotalAmount
                                                             : discountedTotal) -
                                                         currentDp;
                                                     return Text(

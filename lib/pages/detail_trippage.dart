@@ -2271,12 +2271,15 @@ Status Keberangkatan : $statusKeberangkatan''';
                           },
                           icon: const Icon(
                             Icons.download,
-                            size: 16,
+                            size: 14,
                             color: Colors.black87,
                           ),
                           label: const Text(
                             "Riwayat Invoice",
-                            style: TextStyle(color: Colors.black87),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.black87,
+                            ),
                           ),
                           style: OutlinedButton.styleFrom(
                             side: BorderSide(color: Colors.grey.shade300),
@@ -2424,12 +2427,15 @@ Status Keberangkatan : $statusKeberangkatan''';
                           },
                           icon: const Icon(
                             Icons.download,
-                            size: 16,
+                            size: 14,
                             color: Colors.black87,
                           ),
                           label: const Text(
-                            "Invoice",
-                            style: TextStyle(color: Colors.black87),
+                            "Riwayat Invoice",
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.black87,
+                            ),
                           ),
                           style: OutlinedButton.styleFrom(
                             side: BorderSide(color: Colors.grey.shade300),
@@ -2619,48 +2625,27 @@ Status Keberangkatan : $statusKeberangkatan''';
                                 booking["payment"]?["details"]
                                     as List<dynamic>? ??
                                 [];
-                            final paidDetail = details.lastWhere(
-                              (d) =>
-                                  (d["status"] ?? "")
-                                      .toString()
-                                      .toUpperCase() ==
-                                  "PAID",
-                              orElse: () =>
-                                  details.isNotEmpty ? details.last : null,
+                            final bookingId =
+                                (booking["id"] as num?)?.toInt() ??
+                                (booking["bookingId"] as num?)?.toInt() ??
+                                0;
+                            _showInvoiceHistoryModal(
+                              context,
+                              details,
+                              bookingId,
                             );
-                            final invoices =
-                                paidDetail?["paymentInvoices"]
-                                    as List<dynamic>? ??
-                                [];
-                            final inv = invoices.isNotEmpty
-                                ? invoices.last["invoiceNumber"]
-                                : null;
-                            if (inv != null) {
-                              final bookingId =
-                                  (booking["id"] as num?)?.toInt() ??
-                                  (booking["bookingId"] as num?)?.toInt() ??
-                                  0;
-                              _openInvoicePreview(
-                                context,
-                                bookingId,
-                                inv.toString(),
-                              );
-                            } else {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text("Invoice belum tersedia."),
-                                ),
-                              );
-                            }
                           },
                           icon: const Icon(
                             Icons.download,
-                            size: 16,
+                            size: 14,
                             color: Colors.black87,
                           ),
                           label: const Text(
-                            "Invoice",
-                            style: TextStyle(color: Colors.black87),
+                            "Riwayat Invoice",
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.black87,
+                            ),
                           ),
                           style: OutlinedButton.styleFrom(
                             side: BorderSide(color: Colors.grey.shade300),
@@ -2900,39 +2885,19 @@ Status Keberangkatan : $statusKeberangkatan''';
                       final details =
                           booking["payment"]?["details"] as List<dynamic>? ??
                           [];
-                      final pendingDetail = details.firstWhere(
-                        (d) =>
-                            (d["status"] ?? "").toString().toUpperCase() ==
-                            "PENDING",
-                        orElse: () => details.isNotEmpty ? details.last : null,
-                      );
-                      final invoices =
-                          pendingDetail?["paymentInvoices"] as List<dynamic>? ??
-                          [];
-                      final inv = invoices.isNotEmpty
-                          ? invoices.last["invoiceNumber"]
-                          : null;
-                      if (inv != null) {
-                        final bookingId =
-                            (booking["id"] as num?)?.toInt() ??
-                            (booking["bookingId"] as num?)?.toInt() ??
-                            0;
-                        _openInvoicePreview(context, bookingId, inv.toString());
-                      } else {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text("Invoice belum tersedia."),
-                          ),
-                        );
-                      }
+                      final bookingId =
+                          (booking["id"] as num?)?.toInt() ??
+                          (booking["bookingId"] as num?)?.toInt() ??
+                          0;
+                      _showInvoiceHistoryModal(context, details, bookingId);
                     },
                     icon: const Icon(
-                      Icons.receipt_long,
-                      size: 20,
+                      Icons.download,
+                      size: 14,
                       color: Colors.black87,
                     ),
                     label: const Text(
-                      "Lihat Invoice",
+                      "Riwayat Invoice",
                       style: TextStyle(
                         color: Colors.black87,
                         fontWeight: FontWeight.bold,

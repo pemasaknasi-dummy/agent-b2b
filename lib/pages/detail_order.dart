@@ -9,7 +9,6 @@ import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/services/order_cache_service.dart';
 import 'package:travel_buddies_apps/widgets/login_prompt_card.dart';
 import 'package:travel_buddies_apps/widgets/modals/order_detail_modal.dart';
-import 'package:travel_buddies_apps/widgets/modals/participant_data_modal.dart';
 import 'package:travel_buddies_apps/widgets/nav_bar.dart';
 import 'package:travel_buddies_apps/widgets/order_bottom_bar.dart';
 import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
@@ -45,7 +44,9 @@ class _DetailOrderState extends State<DetailOrder> {
   bool _isAuthLoading = true;
   bool _isLoadingSummaryPrice = false;
 
-  int totalOrder = 1;
+  int totalOrder = 0;
+  int dewasaCount = 0;
+  int anakAnakCount = 0;
   int calculatedPrice = 0;
   int? _userId;
   int? pemesanMeetingPointId;
@@ -198,7 +199,10 @@ class _DetailOrderState extends State<DetailOrder> {
     });
 
     //* Set minimum 2 participants for private trips
-    if (widget.isPrivateTrip) totalOrder = 2;
+    if (widget.isPrivateTrip) {
+      totalOrder = 2;
+      dewasaCount = 2;
+    }
 
     //* Restore cached data if available
     if (widget.cachedPemesanData != null) {
@@ -209,7 +213,11 @@ class _DetailOrderState extends State<DetailOrder> {
         widget.cachedParticipants!,
       );
     }
-    if (widget.cachedTotalOrder != null) totalOrder = widget.cachedTotalOrder!;
+    if (widget.cachedTotalOrder != null) {
+      totalOrder = widget.cachedTotalOrder!;
+      dewasaCount = totalOrder;
+      anakAnakCount = 0;
+    }
     AnalyticsService.logViewDetailOrder(tripId: widget.trip.id);
 
     //* Serialize auth + data init to eliminate the race condition where
@@ -267,87 +275,6 @@ class _DetailOrderState extends State<DetailOrder> {
     });
   }
 
-  void _openParticipantModal(int index) async {
-    final isPemesan =
-        index < participants.length && participants[index]["isPemesan"] == true;
-    final isSimpleForm = widget.isPrivateTrip && !isPemesan;
-
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => ParticipantDataModal(
-        initialData: index < participants.length ? participants[index] : null,
-        destination: widget.trip.destinations.first,
-        trip: widget.trip,
-        price: widget.trip.price,
-        isSimpleForm: isSimpleForm,
-        isPrivateTrip: widget.isPrivateTrip,
-        onSave: (_) {},
-      ),
-    );
-
-    if (result != null && result.isNotEmpty) {
-      //* Replace meetingPoint string with numeric ID for backend payload
-      final participantData = {
-        "name": result["name"],
-        "noKtp": result["noKtp"],
-        "dateOfBirth": result["dateOfBirth"],
-        "phone": result["phone"],
-        "email": result["email"],
-        "gender": result["gender"],
-        "meetingPoint": result["meetingPoint"],
-        "meetingPointTime": result["meetingPointTime"],
-        "meetingPointId": result["meetingPointId"],
-        "customerType": result["customerType"],
-        "nationality": result["nationality"],
-        "ageGroup": result["ageGroup"],
-        "categoryPrice": result["categoryPrice"],
-      };
-
-      final existingParticipant = index < participants.length
-          ? participants[index]
-          : null;
-      if (existingParticipant != null && existingParticipant.isNotEmpty) {
-        if (existingParticipant["isPemesan"] == true) {
-          participantData["isPemesan"] = true;
-          participantData["isPicGoing"] =
-              existingParticipant["isPicGoing"] ?? true;
-          participantData["isParticipant"] =
-              existingParticipant["isParticipant"] ?? true;
-        }
-      }
-
-      setState(() {
-        if (index < participants.length) {
-          participants[index] = participantData;
-        } else {
-          participants.add(participantData);
-        }
-
-        if (participantData["isPemesan"] == true && pemesanData != null) {
-          pemesanData = {
-            ...pemesanData!,
-            "name": participantData["name"],
-            "noKtp": participantData["noKtp"],
-            "dateOfBirth": participantData["dateOfBirth"],
-            "phone": participantData["phone"],
-            "email": participantData["email"],
-            "gender": participantData["gender"],
-            "meetingPoint": participantData["meetingPoint"],
-            "meetingPointTime": participantData["meetingPointTime"],
-            "meetingPointId": participantData["meetingPointId"],
-            "customerType": participantData["customerType"],
-            "nationality": participantData["nationality"],
-            "ageGroup": participantData["ageGroup"],
-            "categoryPrice": participantData["categoryPrice"],
-          };
-        }
-      });
-
-      _fetchSummaryPrice();
-    }
-  }
-
   void _updatePemesanAsParticipant(bool isOn) {
     setState(() {
       pemesanData = Map<String, dynamic>.from(pemesanData ?? {});
@@ -366,9 +293,10 @@ class _DetailOrderState extends State<DetailOrder> {
         );
         if (existingIndex != -1) {
           participants.removeAt(existingIndex);
-          final minOrder = widget.isPrivateTrip ? 2 : 1;
+          final minOrder = widget.isPrivateTrip ? 2 : 0;
           if (totalOrder > minOrder) {
             totalOrder--;
+            if (dewasaCount > 0) dewasaCount--;
           } else {
             // Keep totalOrder, just append an empty slot to replace the removed one
             participants.add({});
@@ -421,6 +349,7 @@ class _DetailOrderState extends State<DetailOrder> {
           if (canAdd) {
             participants.insert(0, pemesanParticipant);
             totalOrder++;
+            dewasaCount++;
             _recalculatePrice();
           } else {
             // Revert toggle if cannot add
@@ -462,102 +391,6 @@ class _DetailOrderState extends State<DetailOrder> {
       _cleanupExcessParticipants();
       _fetchSummaryPrice();
     });
-  }
-
-  void _showDeleteParticipantModal(int index) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (_) {
-        return Container(
-          padding: const EdgeInsets.fromLTRB(20, 24, 20, 30),
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              //* Title
-              const Text(
-                "Yakin Mau Hapus?",
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
-
-              const SizedBox(height: 12),
-
-              //* Description
-              const Text(
-                "Jika kamu menghapus data peserta tersebut, semua perubahan yang sudah dibuat akan hilang.",
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 14, color: Colors.black54),
-              ),
-
-              const SizedBox(height: 24),
-
-              //* Buttons
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () {
-                        Navigator.pop(context);
-
-                        setState(() {
-                          final minOrder = widget.isPrivateTrip ? 2 : 1;
-                          if (totalOrder > minOrder) {
-                            participants.removeAt(index);
-                            totalOrder--;
-                            _recalculatePrice();
-                          } else {
-                            participants[index] = {};
-                            _fetchSummaryPrice();
-                          }
-                        });
-                      },
-                      style: OutlinedButton.styleFrom(
-                        side: BorderSide(color: Colors.red.shade400),
-                        foregroundColor: Colors.red,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      child: const Text("Yakin"),
-                    ),
-                  ),
-
-                  const SizedBox(width: 12),
-
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: () {
-                        Navigator.pop(context);
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF2B6CB0),
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      child: Text(
-                        "Tetap di Halaman",
-                        style: TextStyle(color: Colors.white),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-
-              //* Keyboard safe spacing (home indicator iOS)
-              SizedBox(height: MediaQuery.of(context).padding.bottom),
-            ],
-          ),
-        );
-      },
-    );
   }
 
   String _formatMeetingPoint(DestinationMeetingPoints mp) {
@@ -605,7 +438,7 @@ class _DetailOrderState extends State<DetailOrder> {
       },
       child: Scaffold(
         backgroundColor: Colors.grey.shade200,
-        appBar: NavBar(title: "Isi Data Pesanan", onBack: _returnCachedData),
+        appBar: NavBar(title: "Detail Pesanan", onBack: _returnCachedData),
         body: (_isLoading || _isAuthLoading)
             ? const SkeletonDetailOrder()
             : SingleChildScrollView(
@@ -685,10 +518,6 @@ class _DetailOrderState extends State<DetailOrder> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 16),
-
-                    //* Jumlah Pesanan
-                    _buildNumberOfOrders(),
                     const SizedBox(height: 16),
 
                     //* Detail Pemesan
@@ -817,10 +646,23 @@ class _DetailOrderState extends State<DetailOrder> {
                                         ],
                                       ),
                                       pemesanData == null
-                                          ? Icon(
-                                              Icons.add_circle,
-                                              color: Color(0XFF1B75BC),
-                                              size: 25,
+                                          ? Container(
+                                              width: 36,
+                                              height: 36,
+                                              decoration: BoxDecoration(
+                                                shape: BoxShape.circle,
+                                                border: Border.all(
+                                                  color: const Color(
+                                                    0xFF1B75BC,
+                                                  ),
+                                                ),
+                                                color: Colors.white,
+                                              ),
+                                              child: Icon(
+                                                Icons.add,
+                                                size: 20,
+                                                color: const Color(0xFF1B75BC),
+                                              ),
                                             )
                                           : Container(
                                               width: 75,
@@ -1045,7 +887,7 @@ class _DetailOrderState extends State<DetailOrder> {
                                       //* Helper text
                                       const SizedBox(height: 8),
                                       Text(
-                                        "Biar gampang, meeting point bisa disesuaikan sama lokasi peserta yang paling dekat.",
+                                        "Pilih lokasi meeting point yang paling mudah dijangkau oleh rombonganmu.",
                                         style: TextStyle(
                                           fontSize: 12,
                                           color: Colors.grey.shade700,
@@ -1061,211 +903,9 @@ class _DetailOrderState extends State<DetailOrder> {
                     ),
                     const SizedBox(height: 16),
 
-                    //* Data Peserta
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            "Data Peserta",
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Column(
-                            children: List.generate(totalOrder, (index) {
-                              if (index >= participants.length) {
-                                participants.add({});
-                              }
-
-                              final participant = participants[index];
-                              final isPemesan =
-                                  participant["isPemesan"] == true;
-
-                              return Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 6,
-                                ),
-                                child: InkWell(
-                                  onTap: () {
-                                    _openParticipantModal(index);
-                                  },
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 10,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(8),
-                                      border: Border.all(
-                                        color: Colors.grey.shade200,
-                                      ),
-                                      color: Colors.white,
-                                    ),
-                                    child: Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Expanded(
-                                          child: participants[index].isNotEmpty
-                                              ? Row(
-                                                  children: [
-                                                    Container(
-                                                      width: 30,
-                                                      height: 30,
-                                                      decoration: BoxDecoration(
-                                                        color: const Color(
-                                                          0xFFE9EFF6,
-                                                        ),
-                                                        borderRadius:
-                                                            BorderRadius.circular(
-                                                              8,
-                                                            ),
-                                                      ),
-                                                      child: Icon(
-                                                        pemesanData != null
-                                                            ? Icons.person
-                                                            : null,
-                                                        size: 22,
-                                                        color: Color(
-                                                          0XFF1B75BC,
-                                                        ),
-                                                      ),
-                                                    ),
-                                                    const SizedBox(width: 6),
-                                                    Expanded(
-                                                      child: Column(
-                                                        crossAxisAlignment:
-                                                            CrossAxisAlignment
-                                                                .start,
-                                                        children: [
-                                                          Text(
-                                                            participants[index]["name"] ??
-                                                                "Peserta ${index + 1}",
-                                                            style:
-                                                                const TextStyle(
-                                                                  fontSize: 15,
-                                                                  color: Colors
-                                                                      .black87,
-                                                                  fontWeight:
-                                                                      FontWeight
-                                                                          .bold,
-                                                                ),
-                                                            overflow:
-                                                                TextOverflow
-                                                                    .ellipsis,
-                                                          ),
-                                                          if (participants[index]["ageGroup"] !=
-                                                                  null &&
-                                                              participants[index]["nationality"] !=
-                                                                  null)
-                                                            Text(
-                                                              "${participants[index]["ageGroup"]} (${participants[index]["nationality"]})",
-                                                              style: TextStyle(
-                                                                fontSize: 13,
-                                                                color: Colors
-                                                                    .black87,
-                                                              ),
-                                                            ),
-                                                        ],
-                                                      ),
-                                                    ),
-                                                  ],
-                                                )
-                                              : Row(
-                                                  mainAxisAlignment:
-                                                      MainAxisAlignment
-                                                          .spaceBetween,
-                                                  children: [
-                                                    Text(
-                                                      "Masukkan data peserta ${index + 1}",
-                                                      style: TextStyle(
-                                                        color: Colors
-                                                            .grey
-                                                            .shade500,
-                                                        fontSize: 15,
-                                                      ),
-                                                    ),
-                                                    Icon(
-                                                      Icons.add_circle,
-                                                      color: Color(0XFF1B75BC),
-                                                      size: 25,
-                                                    ),
-                                                  ],
-                                                ),
-                                        ),
-
-                                        if (participants[index].isNotEmpty)
-                                          Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              // Ubah Data button
-                                              Container(
-                                                width: 75,
-                                                height: 35,
-                                                alignment: Alignment.center,
-                                                decoration: BoxDecoration(
-                                                  color: Colors.blue.shade50,
-                                                  borderRadius:
-                                                      BorderRadius.circular(8),
-                                                ),
-                                                child: const Text(
-                                                  "Ubah Data",
-                                                  style: TextStyle(
-                                                    fontSize: 12,
-                                                    color: Color(0XFF1B75BC),
-                                                  ),
-                                                ),
-                                              ),
-
-                                              // Only show delete for non-pemesan participants
-                                              if (!isPemesan) ...[
-                                                const SizedBox(width: 8),
-                                                GestureDetector(
-                                                  onTap: () {
-                                                    _showDeleteParticipantModal(
-                                                      index,
-                                                    );
-                                                  },
-                                                  child: Container(
-                                                    width: 35,
-                                                    height: 35,
-                                                    alignment: Alignment.center,
-                                                    decoration: BoxDecoration(
-                                                      color: Colors.red.shade50,
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                            8,
-                                                          ),
-                                                    ),
-                                                    child: Icon(
-                                                      Icons.delete_outline,
-                                                      size: 20,
-                                                      color:
-                                                          Colors.red.shade400,
-                                                    ),
-                                                  ),
-                                                ),
-                                              ],
-                                            ],
-                                          ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              );
-                            }),
-                          ),
-                        ],
-                      ),
-                    ),
+                    //* Jumlah Pesanan
+                    _buildNumberOfOrders(),
+                    const SizedBox(height: 16),
                   ],
                 ),
               ),
@@ -1313,30 +953,10 @@ class _DetailOrderState extends State<DetailOrder> {
                     return;
                   }
 
-                  int emptyParticipantCount = 0;
-                  for (int i = 0; i < totalOrder; i++) {
-                    if (i >= participants.length ||
-                        participants[i].isEmpty ||
-                        participants[i]["name"] == null ||
-                        participants[i]["name"].toString().trim().isEmpty) {
-                      emptyParticipantCount++;
-                    }
-                  }
-
-                  if (emptyParticipantCount > 0) {
-                    setState(() => _showError = true);
-                    _showMessage(
-                      emptyParticipantCount == totalOrder
-                          ? "Semua data peserta harus diisi"
-                          : "Data peserta tidak boleh kosong",
-                    );
-                    return;
-                  }
-
                   setState(() => _showError = false);
 
                   List<String> participantsMissingMeetingPoint = [];
-                  for (int i = 0; i < totalOrder; i++) {
+                  for (int i = 0; i < participants.length; i++) {
                     final p = participants[i];
                     final isPemesan = p["isPemesan"] == true;
                     final isSimpleForm = widget.isPrivateTrip && !isPemesan;
@@ -1479,14 +1099,35 @@ class _DetailOrderState extends State<DetailOrder> {
 
   Widget _buildNumberOfOrders() {
     final int remaining = widget.selectedDate?.remaining ?? 0;
-    final int minOrder = widget.isPrivateTrip ? 2 : 1;
     final bool canAdd = widget.isPrivateTrip
         ? totalOrder < remaining && totalOrder < 15
-        : totalOrder < remaining;
-    final bool canRemove = totalOrder > minOrder;
+        : remaining == 0 || totalOrder < remaining;
+    // Resolve harga dewasa & anak dari tripPrices
+    final trip = widget.trip;
+    final adultTripPrice = trip.tripPrices.firstWhere(
+      (tp) => tp.customerType.toUpperCase() == 'ADULT',
+      orElse: () => TripPrice(
+        id: 0,
+        customerType: 'ADULT',
+        price: resolveUnitPrice(trip, widget.selectedDate),
+      ),
+    );
+    final childTripPrice = trip.tripPrices.firstWhere(
+      (tp) => tp.customerType.toUpperCase() == 'CHILD',
+      orElse: () => TripPrice(id: 0, customerType: 'CHILD', price: 0),
+    );
+    final adultPrice = adultTripPrice.price > 0
+        ? adultTripPrice.price
+        : resolveUnitPrice(trip, widget.selectedDate);
+    final childPrice = childTripPrice.price;
+
+    void updateOrder() {
+      totalOrder = dewasaCount + anakAnakCount;
+      _recalculatePrice();
+    }
 
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
@@ -1494,83 +1135,128 @@ class _DetailOrderState extends State<DetailOrder> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                "Jumlah Peserta",
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-              ),
+          const Text(
+            "Jumlah Peserta",
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            "Pastikan jumlah dan kategori usia peserta sudah sesuai.",
+            style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+          ),
+          const SizedBox(height: 16),
 
-              //* Counter UI
-              Row(
-                children: [
-                  //* Remove Button
-                  Container(
-                    decoration: BoxDecoration(
-                      color: canRemove
-                          ? Colors.blue.shade50
-                          : Colors.grey.shade300,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: IconButton(
-                      iconSize: 20,
-                      onPressed: canRemove
-                          ? () {
-                              setState(() {
-                                totalOrder--;
-                                _recalculatePrice();
-                              });
-                            }
-                          : null,
-                      icon: const Icon(Icons.remove),
-                    ),
-                  ),
+          //* WNI Section
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              border: Border.all(color: Colors.grey.shade200),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  "Warga Negara Indonesia (WNI)",
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 12),
 
-                  //* Count Display
-                  Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 5),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 13,
+                //* Dewasa Row
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          "Dewasa",
+                          style: TextStyle(fontSize: 14, color: Colors.black87),
+                        ),
+                        Text(
+                          _currencyFormatter.format(adultPrice),
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.black87,
+                          ),
+                        ),
+                      ],
                     ),
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade100,
-                      borderRadius: BorderRadius.circular(8),
+                    _buildCounterButtons(
+                      count: dewasaCount,
+                      canRemove: dewasaCount > (widget.isPrivateTrip ? 2 : 1),
+                      canAdd: canAdd,
+                      onRemove: () {
+                        setState(() {
+                          dewasaCount--;
+                          updateOrder();
+                        });
+                      },
+                      onAdd: () {
+                        setState(() {
+                          dewasaCount++;
+                          updateOrder();
+                        });
+                      },
                     ),
-                    child: Text(
-                      totalOrder.toString(),
-                      style: const TextStyle(fontSize: 16),
-                    ),
-                  ),
+                  ],
+                ),
 
-                  //* Add Button
-                  Container(
-                    decoration: BoxDecoration(
-                      color: canAdd
-                          ? Colors.blue.shade50
-                          : Colors.grey.shade300,
-                      borderRadius: BorderRadius.circular(8),
+                const Divider(height: 20),
+
+                //* Anak-Anak Row
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          "Anak - Anak (0-2 Thn)",
+                          style: TextStyle(fontSize: 14, color: Colors.black87),
+                        ),
+                        Text(
+                          childPrice > 0
+                              ? _currencyFormatter.format(childPrice)
+                              : "-",
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.black87,
+                          ),
+                        ),
+                      ],
                     ),
-                    child: IconButton(
-                      iconSize: 20,
-                      onPressed: canAdd
-                          ? () {
-                              setState(() {
-                                totalOrder++;
-                                _recalculatePrice();
-                              });
-                            }
-                          : null,
-                      icon: const Icon(Icons.add),
+                    _buildCounterButtons(
+                      count: anakAnakCount,
+                      canRemove: anakAnakCount > 0,
+                      canAdd: childPrice > 0 && canAdd,
+                      onRemove: () {
+                        setState(() {
+                          anakAnakCount--;
+                          updateOrder();
+                        });
+                      },
+                      onAdd: () {
+                        setState(() {
+                          anakAnakCount++;
+                          updateOrder();
+                        });
+                      },
                     ),
-                  ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+              ],
+            ),
           ),
 
-          const SizedBox(height: 6),
+          const SizedBox(height: 15),
+
+          _buildWarningBanner(),
+
+          const SizedBox(height: 8),
 
           //* Quota Warning
           if (!canAdd && remaining > 0)
@@ -1587,6 +1273,177 @@ class _DetailOrderState extends State<DetailOrder> {
               style: TextStyle(color: Colors.red, fontSize: 13),
             ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildCounterButtons({
+    required int count,
+    required bool canRemove,
+    required bool canAdd,
+    required VoidCallback onRemove,
+    required VoidCallback onAdd,
+  }) {
+    return Row(
+      children: [
+        //* Minus Button
+        GestureDetector(
+          onTap: canRemove ? onRemove : null,
+          child: Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: canRemove ? Colors.grey.shade400 : Colors.grey.shade200,
+              ),
+              color: Colors.white,
+            ),
+            child: Icon(
+              Icons.remove,
+              size: 18,
+              color: canRemove ? Colors.grey.shade600 : Colors.grey.shade300,
+            ),
+          ),
+        ),
+
+        //* Count
+        SizedBox(
+          width: 36,
+          child: Center(
+            child: Text(
+              count.toString(),
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: Colors.black87,
+              ),
+            ),
+          ),
+        ),
+
+        //* Plus Button
+        GestureDetector(
+          onTap: canAdd ? onAdd : null,
+          child: Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: canAdd ? const Color(0xFF1B75BC) : Colors.grey.shade200,
+              ),
+              color: Colors.white,
+            ),
+            child: Icon(
+              Icons.add,
+              size: 18,
+              color: canAdd ? const Color(0xFF1B75BC) : Colors.grey.shade300,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildWarningBanner() {
+    return Container(
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF9EE),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFFFE0B2), width: 1),
+      ),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              width: 6,
+              decoration: const BoxDecoration(
+                color: Color(0xFFF39C12),
+                borderRadius: BorderRadius.only(
+                  topLeft: Radius.circular(12),
+                  bottomLeft: Radius.circular(12),
+                ),
+              ),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(
+                      Icons.info_outline,
+                      color: Color(0xFFF39C12),
+                      size: 24,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            "💡 HARAP DIPERHATIKAN!",
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w900,
+                              color: Color(0xFFB95E04),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          RichText(
+                            text: TextSpan(
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: Color(0xFFB95E04),
+                                height: 1.6,
+                                fontWeight: FontWeight.w500,
+                              ),
+                              children: [
+                                const TextSpan(
+                                  text:
+                                      "Data identitas rombongan dapat diisi nanti pada menu ",
+                                ),
+                                WidgetSpan(
+                                  alignment: PlaceholderAlignment.middle,
+                                  child: Container(
+                                    margin: const EdgeInsets.symmetric(
+                                      horizontal: 2,
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFFFE082),
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                    child: const Text(
+                                      "Riwayat Pesanan",
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                        color: Color(0xFFB95E04),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const TextSpan(
+                                  text: " setelah proses pembayaran selesai.",
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

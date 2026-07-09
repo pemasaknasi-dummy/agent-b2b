@@ -457,25 +457,6 @@ class _OrderSummaryState extends State<OrderSummary> {
     try {
       _showMessage("Memproses pembayaran...", success: true);
 
-      //* Remove 'isPemesan' participant safely without mutating original list
-      List<Map<String, dynamic>> participantFinal = [];
-
-      for (var p in widget.participants) {
-        if (p["isPemesan"] == true) {
-          if (widget.pemesanData?["isParticipant"] == true) {
-            participantFinal.add(p); //* pemesan ikut
-          }
-        } else {
-          participantFinal.add(p); //* peserta lain masuk
-        }
-      }
-
-      //* Extract meeting point IDs from participants
-      final meetingPointIds = participantFinal
-          .map((p) => p["meetingPointId"])
-          .where((id) => id != null)
-          .toList();
-
       //* Helper function to normalize dateOfBirth to ISO format (yyyy-MM-dd)
       String? normalizeDateOfBirth(dynamic dateOfBirth) {
         if (dateOfBirth == null || dateOfBirth.toString().isEmpty) {
@@ -515,21 +496,87 @@ class _OrderSummaryState extends State<OrderSummary> {
         return null;
       }
 
-      //* Map participants to only include the fields API needs
-      final participantForApi = participantFinal.map((p) {
-        final normalizedDateOfBirth = normalizeDateOfBirth(p["dateOfBirth"]);
+      //* Determine if pemesan is a participant
+      final pemesanIsParticipant = widget.pemesanData?["isParticipant"] == true;
 
-        return {
-          "name": p["name"],
-          "email": p["email"],
-          "phone": p["phone"],
-          "gender": p["gender"],
-          "dateOfBirth": normalizedDateOfBirth,
-          "noKtp": p["noKtp"],
-          "label": p["isPemesan"] == true ? "pic" : "participant",
-          "customerType": p["customerType"],
-        };
-      }).toList();
+      //* Build personInCharge from pemesanData
+      final Map<String, dynamic>? personInCharge = widget.pemesanData != null
+          ? {
+              "name": widget.pemesanData!["name"] ?? "",
+              "email": widget.pemesanData!["email"] ?? "",
+              "phone": widget.pemesanData!["phone"] ?? "",
+              "noKtp": widget.pemesanData!["noKtp"] ?? "",
+              "dateOfBirth": normalizeDateOfBirth(
+                widget.pemesanData!["dateOfBirth"],
+              ),
+              "gender": widget.pemesanData!["gender"] ?? "",
+              "label": "pic",
+            }
+          : null;
+
+      //* Build participants list:
+      //* - If pemesan IS a participant: slot 0 = full pemesan data (pic), rest = empty
+      //* - If pemesan is NOT a participant: all slots = empty (customerType + label only)
+      final int slots = widget.totalOrder;
+      final List<Map<String, dynamic>> participantForApi = [];
+
+      //* Look up meetingPointId from participantList (stored in participant object, not pemesanData)
+      final pemesanParticipant = participantList.firstWhere(
+        (p) => p["isPemesan"] == true,
+        orElse: () => {},
+      );
+      final pemesanMeetingPointId = pemesanParticipant["meetingPointId"];
+
+      if (pemesanIsParticipant && widget.pemesanData != null) {
+        //* Pemesan ikut — slot 0 dengan data lengkap pemesan sebagai pic
+        participantForApi.add({
+          "name": widget.pemesanData!["name"] ?? "",
+          "email": widget.pemesanData!["email"] ?? "",
+          "phone": widget.pemesanData!["phone"] ?? "",
+          "noKtp": widget.pemesanData!["noKtp"] ?? "",
+          "dateOfBirth": normalizeDateOfBirth(
+            widget.pemesanData!["dateOfBirth"],
+          ),
+          "gender": widget.pemesanData!["gender"] ?? "",
+          "meetingPoint": pemesanMeetingPointId?.toString(),
+          "customerType": "ADULT",
+          "label": "pic",
+        });
+
+        //* Sisa slot diisi kosong sebagai participant
+        for (int i = 1; i < slots; i++) {
+          participantForApi.add({
+            "name": "",
+            "noKtp": "",
+            "dateOfBirth": "",
+            "gender": "",
+            "phone": "",
+            "email": "",
+            "customerType": "ADULT",
+            "label": "participant",
+          });
+        }
+      } else {
+        //* Pemesan tidak ikut — semua slot kosong (hanya customerType dan label)
+        for (int i = 0; i < slots; i++) {
+          participantForApi.add({
+            "name": "",
+            "noKtp": "",
+            "dateOfBirth": "",
+            "gender": "",
+            "phone": "",
+            "email": "",
+            "customerType": "ADULT",
+            "label": i == 0 ? "pic" : "participant",
+          });
+        }
+      }
+
+      //* Meeting point: only from pemesan, and only if pemesan is a participant
+      List<dynamic> meetingPointIds = [];
+      if (pemesanIsParticipant && pemesanMeetingPointId != null) {
+        meetingPointIds = [pemesanMeetingPointId];
+      }
 
       //* Add Ons
       final addOns = selectedAddOns
@@ -565,7 +612,7 @@ class _OrderSummaryState extends State<OrderSummary> {
       } else {
         final payload = {
           "userId": _userId,
-          "slots": participantFinal.length,
+          "slots": slots,
           if (_activePromoSource == PromoSource.cashback &&
               _selectedCashback != null)
             "voucherId": _selectedCashback!.id
@@ -574,6 +621,7 @@ class _OrderSummaryState extends State<OrderSummary> {
           "sourceId": 1, //* 1 for apps
           "sourcePlatform": sourcePlatform,
           "participants": participantForApi,
+          if (personInCharge != null) "personInCharge": personInCharge,
           "meetingPoint": meetingPointIds,
           "additional_order": addOns,
           "paymentMethod": selectedPayment?["id"],
@@ -582,7 +630,8 @@ class _OrderSummaryState extends State<OrderSummary> {
             "customDpAmount": int.parse(
               _dpAmountController.text.replaceAll(RegExp(r'[^0-9]'), ''),
             ),
-          },
+          } else
+            "paymentScheme": "FULL",
           if (_affiliateLinkSlug != null && _affiliateLinkSlug!.isNotEmpty)
             "affiliateLinkSlug": _affiliateLinkSlug,
         };

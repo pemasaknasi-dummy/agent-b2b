@@ -15,6 +15,7 @@ import 'package:travel_buddies_apps/pages/private_add_participant.dart';
 import 'package:travel_buddies_apps/models/trip.dart';
 import 'package:travel_buddies_apps/pages/order_summary.dart';
 import 'package:travel_buddies_apps/pages/invoice_preview_page.dart';
+import 'package:travel_buddies_apps/widgets/modals/participant_data_modal.dart';
 
 const Map<String, String> _paymentMethodTitles = {
   "QRIS": "QR Code",
@@ -546,13 +547,25 @@ Status Keberangkatan : $statusKeberangkatan''';
             }
           }
 
+          final String? noKtp = participant["noKtp"]?.toString();
+          final bool ktpIsEmpty =
+              noKtp == null || noKtp.isEmpty || noKtp.startsWith("EMPTY-");
+
           return {
             "name": participant["name"],
             "email": participant["email"],
             "phone": participant["phone"],
             "meetingPoint": meeting["location"],
             "meetingTime": meeting["time"],
+            "meetingPointId": bp["meetingPointId"] ?? meeting["id"],
             "customerType": bp["customerType"],
+            "noKtp": ktpIsEmpty ? "" : noKtp,
+            "gender": participant["gender"],
+            "dateOfBirth": participant["dateOfBirth"],
+            "nationality": participant["nationality"],
+            "ageGroup": participant["ageGroup"],
+            "bookingParticipantId": bp["id"],
+            "participantId": participant["id"],
           };
         }).toList() ??
         [];
@@ -1942,26 +1955,112 @@ Status Keberangkatan : $statusKeberangkatan''';
 
                   //* Expandable Section: Peserta dalam Pesanan Ini
                   _buildExpandableSection(
-                    title: "Peserta Dalam Pesanan Ini",
+                    title: "Peserta (${participants.length} Orang)",
                     isExpanded: _isPesertaExpanded,
                     onTap: () => setState(
                       () => _isPesertaExpanded = !_isPesertaExpanded,
                     ),
                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        //* Info banner jika ada data yang belum lengkap
+                        Builder(
+                          builder: (ctx) {
+                            final incompleteCount = participants
+                                .where(
+                                  (p) =>
+                                      p["name"] == null ||
+                                      p["name"].toString().trim().isEmpty ||
+                                      p["phone"] == null ||
+                                      p["phone"].toString().trim().isEmpty,
+                                )
+                                .length;
+                            if (incompleteCount == 0)
+                              return const SizedBox.shrink();
+                            return Container(
+                              margin: const EdgeInsets.only(bottom: 14),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 12,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFFF4EC),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: const Color(0xFFFFCDA8),
+                                  width: 1,
+                                ),
+                              ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Padding(
+                                    padding: EdgeInsets.only(top: 1),
+                                    child: Icon(
+                                      Icons.info_outline_rounded,
+                                      color: Color(0xFFE07B39),
+                                      size: 18,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text.rich(
+                                      TextSpan(
+                                        style: const TextStyle(
+                                          fontSize: 13,
+                                          color: Color(0xFFBF4F1A),
+                                          height: 1.5,
+                                        ),
+                                        children: [
+                                          const TextSpan(
+                                            text: "Harap lengkapi identitas ",
+                                          ),
+                                          TextSpan(
+                                            text: "$incompleteCount peserta",
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                          const TextSpan(
+                                            text:
+                                                " di bawah ini untuk asuransi & manifest perjalanan.",
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+
                         ...List.generate(participants.length, (index) {
                           final p = participants[index];
+                          final destinations = trip["destinations"];
+                          final Destination? dest =
+                              (destinations is List && destinations.isNotEmpty)
+                              ? Destination.fromJson(
+                                  destinations[0] as Map<String, dynamic>,
+                                )
+                              : null;
+                          final Trip tripModel = Trip.fromJson(trip);
+                          final int tripPriceVal = parseIntSafe(
+                            trip["promoPrice"] ?? trip["price"],
+                          );
 
-                          return _buildParticipantCard(
+                          return _buildNewParticipantCard(
                             index: index,
-                            name: p["name"] ?? "-",
-                            email:
-                                (p["email"] == null ||
-                                    p["email"].toString().trim().isEmpty)
-                                ? "-"
-                                : p["email"],
-                            phone: p["phone"] ?? "-",
-                            meetingPoint: p["meetingPoint"] ?? "-",
+                            participantData: p,
+                            bookingId:
+                                (booking["id"] as num?)?.toInt() ??
+                                (booking["bookingId"] as num?)?.toInt() ??
+                                0,
+                            destination: dest,
+                            trip: tripModel,
+                            tripPrice: tripPriceVal,
+                            canEdit: paymentStatus != "expired",
+                            onSaved: () => _refreshBooking(),
                           );
                         }),
 
@@ -2061,12 +2160,6 @@ Status Keberangkatan : $statusKeberangkatan''';
                           ),
                           const SizedBox(height: 8),
                         ],
-
-                        const Text(
-                          "Pastikan data sudah sesuai ya! ✨",
-                          textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 12, color: Colors.black54),
-                        ),
                       ],
                     ),
                   ),
@@ -3515,105 +3608,339 @@ Status Keberangkatan : $statusKeberangkatan''';
     );
   }
 
-  Widget _buildParticipantCard({
+  //* New card design matching the reference photo
+  Widget _buildNewParticipantCard({
     required int index,
-    required String name,
-    required String email,
-    required String phone,
-    required String meetingPoint,
+    required Map<String, dynamic> participantData,
+    required int bookingId,
+    required Destination? destination,
+    required Trip trip,
+    required int tripPrice,
+    required bool canEdit,
+    required VoidCallback onSaved,
   }) {
-    final bool isExpanded = _participantExpandedState[index] ?? true;
+    final String? name = participantData["name"]?.toString();
+    final bool hasName = name != null && name.trim().isNotEmpty;
+    final String? noKtp = participantData["noKtp"]?.toString();
+    final bool hasKtp = noKtp != null && noKtp.trim().isNotEmpty;
+    final String? gender = participantData["gender"]?.toString();
+    final bool hasGender = gender != null && gender.trim().isNotEmpty;
+    final String customerType =
+        participantData["customerType"]?.toString() ?? "ADULT";
+
+    final String? phone = participantData["phone"]?.toString();
+    final bool hasPhone = phone != null && phone.trim().isNotEmpty;
+
+    // A participant is "complete" if they have name + phone
+    final bool isComplete = hasName && hasPhone;
+
+    String categoryLabel;
+    switch (customerType.toUpperCase()) {
+      case "ADULT":
+        categoryLabel = "DEWASA (WNI)";
+        break;
+      case "CHILD":
+        categoryLabel = "ANAK-ANAK (WNI)";
+        break;
+      case "FOREIGN":
+        categoryLabel = "DEWASA (WNA)";
+        break;
+      case "FOREIGNCHILD":
+        categoryLabel = "ANAK-ANAK (WNA)";
+        break;
+      default:
+        categoryLabel = "DEWASA (WNI)";
+    }
+
+    String genderDisplay = "-";
+    if (gender == "Male")
+      genderDisplay = "Laki-laki";
+    else if (gender == "Female")
+      genderDisplay = "Perempuan";
+    else if (gender != null && gender.isNotEmpty)
+      genderDisplay = gender;
+
+    final Color stripeColor = isComplete
+        ? const Color(0xFF22C55E)
+        : const Color(0xFFF59E0B);
+
+    Future<void> openModal() async {
+      if (destination == null) return;
+      final result = await showModalBottomSheet<Map<String, dynamic>>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (_) => ParticipantDataModal(
+          initialData: participantData,
+          destination: destination,
+          trip: trip,
+          price: tripPrice,
+          isSimpleForm: false,
+          isPrivateTrip: false,
+          onSave: (data) {},
+        ),
+      );
+      if (result != null && mounted) {
+        final bookingParticipantId =
+            participantData["bookingParticipantId"] as int?;
+        try {
+          await ApiService.completeParticipants(
+            bookingId: bookingId,
+            bookingParticipantId: bookingParticipantId,
+            data: result,
+          );
+          onSaved();
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Data peserta berhasil diperbarui!'),
+                backgroundColor: Colors.green,
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+          }
+        } catch (e) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('Gagal menyimpan data: $e'),
+                backgroundColor: Colors.red,
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+          }
+        }
+      }
+    }
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
+      margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.grey.shade100,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        children: [
-          InkWell(
-            onTap: () => setState(() {
-              _participantExpandedState[index] = !isExpanded;
-            }),
-            borderRadius: isExpanded
-                ? const BorderRadius.vertical(top: Radius.circular(12))
-                : BorderRadius.circular(12),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-              child: Row(
-                children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFD7EDFF),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(
-                      Icons.person,
-                      color: Color(0xFF1B75BC),
-                      size: 22,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      name,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.black87,
-                      ),
-                    ),
-                  ),
-                  Icon(
-                    isExpanded
-                        ? Icons.keyboard_arrow_up
-                        : Icons.keyboard_arrow_down,
-                    color: Colors.grey.shade500,
-                  ),
-                ],
-              ),
-            ),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.grey.shade200),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
           ),
-
-          if (isExpanded) ...[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _infoCell(Icons.email_outlined, email),
-                  const SizedBox(height: 6),
-                  _infoCell(
-                    Icons.location_on_outlined,
-                    meetingPoint.isNotEmpty ? meetingPoint : "-",
-                  ),
-                  const SizedBox(height: 6),
-                  _infoCell(Icons.phone_outlined, _formatPhone(phone)),
-                ],
-              ),
-            ),
-          ],
         ],
       ),
-    );
-  }
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(14),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              //* Left color stripe
+              Container(width: 5, color: stripeColor),
 
-  Widget _infoCell(IconData icon, String value) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Icon(icon, size: 16, color: Colors.black54),
-        const SizedBox(width: 5),
-        Expanded(
-          child: Text(
-            value,
-            style: const TextStyle(fontSize: 12, color: Colors.black87),
+              //* Card content
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      //* Top row: label + status badge
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              "PESERTA ${index + 1} \u2022 $categoryLabel",
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.grey.shade500,
+                                letterSpacing: 0.3,
+                              ),
+                            ),
+                          ),
+                          //* Status badge
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isComplete
+                                  ? const Color(0xFFDCFCE7)
+                                  : const Color(0xFFFFF3CD),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: isComplete
+                                    ? const Color(0xFF22C55E)
+                                    : const Color(0xFFF59E0B),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (isComplete) ...[
+                                  const Icon(
+                                    Icons.check_circle_outline_rounded,
+                                    size: 13,
+                                    color: Color(0xFF16A34A),
+                                  ),
+                                  const SizedBox(width: 4),
+                                ],
+                                Text(
+                                  isComplete ? "LENGKAP" : "BELUM DIISI",
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    color: isComplete
+                                        ? const Color(0xFF16A34A)
+                                        : const Color(0xFFB45309),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+
+                      //* Participant name
+                      Text(
+                        hasName ? name : "Belum ada nama",
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: hasName
+                              ? Colors.black87
+                              : Colors.grey.shade400,
+                          fontStyle: hasName
+                              ? FontStyle.normal
+                              : FontStyle.italic,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+
+                      //* KTP + Gender row (only if at least one exists)
+                      if (hasKtp || hasGender) ...[
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.grey.shade50,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: Colors.grey.shade200),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Row(
+                                  children: [
+                                    Text(
+                                      "KTP: ",
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.grey.shade500,
+                                      ),
+                                    ),
+                                    Flexible(
+                                      child: Text(
+                                        hasKtp ? noKtp : "-",
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: Colors.black87,
+                                        ),
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Container(
+                                width: 1,
+                                height: 16,
+                                color: Colors.grey.shade300,
+                                margin: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                ),
+                              ),
+                              Row(
+                                children: [
+                                  Text(
+                                    "Gender: ",
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Colors.grey.shade500,
+                                    ),
+                                  ),
+                                  Text(
+                                    hasGender ? genderDisplay : "-",
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: Colors.black87,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                      ],
+
+                      if (canEdit)
+                        SizedBox(
+                          width: double.infinity,
+                          height: 44,
+                          child: isComplete
+                              ? OutlinedButton.icon(
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: Colors.black87,
+                                    side: BorderSide(
+                                        color: Colors.grey.shade300),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                  ),
+                                  onPressed: openModal,
+                                  icon: const Icon(Icons.edit_outlined,
+                                      size: 16),
+                                  label: const Text(
+                                    "Ubah Data",
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                )
+                              : ElevatedButton.icon(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: Colors.blue,
+                                    foregroundColor: Colors.white,
+                                    elevation: 0,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                  ),
+                                  onPressed: openModal,
+                                  icon: const Icon(Icons.edit_outlined,
+                                      size: 16),
+                                  label: const Text(
+                                    "Isi Data Peserta",
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
-      ],
+      ),
     );
   }
 
@@ -3627,17 +3954,17 @@ Status Keberangkatan : $statusKeberangkatan''';
   //   }
   // }
 
-  String _formatPhone(String raw) {
-    if (raw == "-" || raw.isEmpty) return "-";
-    final digits = raw.replaceAll(RegExp(r'\D'), '');
-    if (digits.isEmpty) return raw;
-    final buffer = StringBuffer();
-    for (int i = 0; i < digits.length; i++) {
-      if (i > 0 && i % 4 == 0) buffer.write(' ');
-      buffer.write(digits[i]);
-    }
-    return buffer.toString();
-  }
+  // String _formatPhone(String raw) {
+  //   if (raw == "-" || raw.isEmpty) return "-";
+  //   final digits = raw.replaceAll(RegExp(r'\D'), '');
+  //   if (digits.isEmpty) return raw;
+  //   final buffer = StringBuffer();
+  //   for (int i = 0; i < digits.length; i++) {
+  //     if (i > 0 && i % 4 == 0) buffer.write(' ');
+  //     buffer.write(digits[i]);
+  //   }
+  //   return buffer.toString();
+  // }
 
   Widget _buildInfoItem({
     required IconData icon,

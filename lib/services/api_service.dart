@@ -478,10 +478,7 @@ class ApiService {
   }
 
   //* Generic PUT
-  static Future<http.Response> put(
-    String endpoint,
-    Map<String, dynamic> body,
-  ) async {
+  static Future<http.Response> put(String endpoint, dynamic body) async {
     await _ensureTokenValid();
     final token = await _getAccessToken();
     final url = Uri.parse("$baseUrl$endpoint");
@@ -901,9 +898,40 @@ class ApiService {
 
   // Todo: INVOICE
 
+  //* Complete / update participant data
+  static Future<void> completeParticipants({
+    required int bookingId,
+    required int? bookingParticipantId,
+    required Map<String, dynamic> data,
+  }) async {
+    final body = {
+      "participants": [
+        {
+          ...data,
+          if (bookingParticipantId != null) "id": bookingParticipantId,
+          if (data['email'] == null) "email": "",
+          if (data['noKtp'] == null) "noKtp": "",
+          if (data['gender'] == null) "gender": "",
+          if (data['dateOfBirth'] == null) "dateOfBirth": "",
+        }
+      ]
+    };
+
+    final response = await put(
+      '/bookings/$bookingId/complete-participants',
+      body,
+    );
+
+    if (response.statusCode != 200 &&
+        response.statusCode != 201 &&
+        response.statusCode != 204) {
+      throw Exception(
+        'Gagal memperbarui data peserta: ${response.statusCode} → ${response.body}',
+      );
+    }
+  }
+
   /// Fetch raw PDF bytes untuk invoice tertentu.
-  /// Endpoint: GET /bookings/:id/invoice/pdf?inv=:invoiceNumber
-  ///
   /// Returns [Uint8List] berisi bytes PDF, atau null jika gagal.
   static Future<Uint8List?> getInvoicePdf({
     required int bookingId,

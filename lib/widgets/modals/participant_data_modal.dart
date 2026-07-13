@@ -122,18 +122,16 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
       return nameController.text.isNotEmpty;
     }
 
-    final bool isKtpValid = widget.isPrivateTrip && ktpController.text.isEmpty
-        ? true
-        : _isValidNik(ktpController.text);
+    final bool isKtpValid =
+        ktpController.text.isEmpty || _isValidNik(ktpController.text);
+    final bool isEmailValid =
+        emailController.text.isEmpty || _isValidEmail(emailController.text);
 
     final baseValid =
         nameController.text.isNotEmpty &&
-        isKtpValid &&
-        dobController.text.isNotEmpty &&
         phoneController.text.isNotEmpty &&
-        _isValidEmail(emailController.text) &&
-        meetingPoint != null &&
-        gender != null;
+        isKtpValid &&
+        isEmailValid;
 
     // Only require category selection if categories are available
     if (_allCategories.isNotEmpty) {
@@ -398,6 +396,7 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
               nameController,
               nameFocus,
               helper: "Pastikan sesuai dengan KTP",
+              isMandatory: true,
             ),
             const SizedBox(height: 10),
 
@@ -439,10 +438,11 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
               const SizedBox(height: 10),
 
               _buildNumberField(
-                "Nomor Ponsel",
+                "Nomor WhatsApp",
                 phoneController,
                 phoneFocus,
                 isPhone: true,
+                isMandatory: true,
               ),
               const SizedBox(height: 10),
 
@@ -679,6 +679,30 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
   //   );
   // }
 
+  Widget _buildLabel(String text, bool isFocused, bool isMandatory) {
+    return Text.rich(
+      TextSpan(
+        text: text,
+        style: TextStyle(
+          fontSize: 14,
+          color: isFocused ? const Color(0xFF1976D2) : Colors.grey,
+        ),
+        children: [
+          if (isMandatory)
+            const TextSpan(
+              text: '*',
+              style: TextStyle(color: Colors.red),
+            ),
+          if (!isMandatory)
+            const TextSpan(
+              text: ' (Opsional)',
+              style: TextStyle(color: Colors.grey),
+            ),
+        ],
+      ),
+    );
+  }
+
   //* Helper for TextField
   Widget _buildTextField(
     String label,
@@ -686,6 +710,7 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
     FocusNode focusNode, {
     String? helper,
     bool isEmail = false,
+    bool isMandatory = false,
   }) {
     final isFocused = focusNode.hasFocus;
     final isInvalidEmail =
@@ -704,11 +729,7 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
             controller: controller,
             focusNode: focusNode,
             decoration: InputDecoration(
-              labelText: label,
-              labelStyle: TextStyle(
-                fontSize: 14,
-                color: isFocused ? Color(0xFF1976D2) : Colors.grey,
-              ),
+              label: _buildLabel(label, isFocused, isMandatory),
               floatingLabelStyle: TextStyle(
                 fontSize: 15,
                 color: Color(0xFF1976D2),
@@ -763,6 +784,7 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
     IconData? icon,
     bool isKtp = false,
     bool isPhone = false,
+    bool isMandatory = false,
   }) {
     final isFocused = focusNode.hasFocus;
     final isInvalid =
@@ -771,7 +793,6 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
         !RegExp(
           r'^([a-zA-Z0-9]{8,9}|[a-zA-Z0-9]{16})$',
         ).hasMatch(controller.text);
-    final isInvalidPhone = isPhone && controller.text.isEmpty;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -794,11 +815,7 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
                   ]
                 : [FilteringTextInputFormatter.digitsOnly],
             decoration: InputDecoration(
-              labelText: label,
-              labelStyle: TextStyle(
-                fontSize: 14,
-                color: isFocused ? Color(0xFF1976D2) : Colors.grey,
-              ),
+              label: _buildLabel(label, isFocused, isMandatory),
               floatingLabelStyle: TextStyle(
                 fontSize: 15,
                 color: Color(0xFF1976D2),
@@ -828,8 +845,6 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
                   : null,
               errorText: isInvalid
                   ? "Minimal Passport 8 digit, KTP/KIA 16 digit"
-                  : isInvalidPhone
-                  ? "Nomor ponsel tidak boleh kosong"
                   : null,
             ),
           ),
@@ -856,11 +871,7 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
         readOnly: true,
         onTap: _pickDate,
         decoration: InputDecoration(
-          labelText: "Tanggal Lahir",
-          labelStyle: TextStyle(
-            fontSize: 14,
-            color: isFocused ? Color(0xFF1976D2) : Colors.grey,
-          ),
+          label: _buildLabel("Tanggal Lahir", isFocused, false),
           floatingLabelStyle: TextStyle(fontSize: 15, color: Color(0xFF1976D2)),
           filled: true,
           fillColor: isFocused ? Colors.white : Colors.grey.shade100,
@@ -892,6 +903,7 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
     FocusNode focusNode, {
     String? value,
     required ValueChanged<String?> onChanged,
+    bool isMandatory = false,
   }) {
     final isFocused = focusNode.hasFocus;
     return Padding(
@@ -900,11 +912,7 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
         initialValue: options.contains(value) ? value : null,
         isExpanded: true,
         decoration: InputDecoration(
-          labelText: label,
-          labelStyle: TextStyle(
-            fontSize: 14,
-            color: isFocused ? Color(0xFF1976D2) : Colors.grey,
-          ),
+          label: _buildLabel(label, isFocused, isMandatory),
           floatingLabelStyle: TextStyle(fontSize: 15, color: Color(0xFF1976D2)),
           filled: true,
           fillColor: isFocused ? Colors.white : Colors.grey.shade100,

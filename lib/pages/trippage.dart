@@ -729,7 +729,9 @@ class _TripPageState extends State<TripPage> {
                                   activeDetailStatus != "paid"
                               ? "Rp -"
                               : Formatter.formatPrice(
-                                  trip["activePaymentPrice"] ?? price,
+                                  status == "paid"
+                                      ? price
+                                      : (trip["activePaymentPrice"] ?? price),
                                 ),
                           style: TextStyle(
                             fontWeight: FontWeight.bold,

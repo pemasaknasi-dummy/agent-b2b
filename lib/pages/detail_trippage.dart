@@ -599,7 +599,14 @@ Status Keberangkatan : $statusKeberangkatan''';
         .toList();
 
     //* total for main trip (price * slots) - used for display
-    final int tripPrice = parseIntSafe(trip["promoPrice"] ?? trip["price"]);
+    int tripPrice = parseIntSafe(trip["promoPrice"] ?? trip["price"]);
+    final tripTitle = trip["title"]?.toString() ?? "";
+    for (final item in items) {
+      if (item["name"]?.toString() == tripTitle) {
+        tripPrice = parseIntSafe(item["price"]);
+        break;
+      }
+    }
     final int totalTripPrice = tripPrice * slots;
 
     //* additionalOrder and additionalPrices are needed for display
@@ -1050,6 +1057,58 @@ Status Keberangkatan : $statusKeberangkatan''';
                           ),
                         ],
                       ),
+                    )
+                  else if (paymentStatus == "expired")
+                    Container(
+                      margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFDF0F0),
+                        border: Border.all(color: const Color(0xFFF7BBBB)),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: const BoxDecoration(
+                              color: Color(0xFFFCDCDC),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.cancel_outlined,
+                              color: Color(0xFFB82424),
+                              size: 24,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  "Batas Waktu Pembayaran Habis",
+                                  style: TextStyle(
+                                    color: Color(0xFF871C1C),
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                const Text(
+                                  "Maaf, pesanan Anda telah kadaluarsa karena tidak menyelesaikan pembayaran dalam batas waktu yang ditentukan.",
+                                  style: TextStyle(
+                                    color: Color(0xFFB82424),
+                                    fontSize: 10,
+                                    height: 1.5,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
 
                   //* Hero Card
@@ -1243,30 +1302,46 @@ Status Keberangkatan : $statusKeberangkatan''';
                         const SizedBox(height: 16),
 
                         //* Harga Breakdown
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              "Total Harga Trip ($slots Pax)",
-                              style: const TextStyle(
-                                color: Colors.black54,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            Text(
-                              Formatter.formatPrice(totalTripPrice),
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ],
+                        Builder(
+                          builder: (context) {
+                            final bool isExpired =
+                                paymentStatus == "expired" ||
+                                activeDetailStatus == "expired";
+                            return Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  "Total Harga Trip ($slots Pax)",
+                                  style: TextStyle(
+                                    color: Colors.black,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                Text(
+                                  Formatter.formatPrice(totalTripPrice),
+                                  style: TextStyle(
+                                    color: isExpired
+                                        ? Colors.black38
+                                        : Colors.black,
+                                    decoration: isExpired
+                                        ? TextDecoration.lineThrough
+                                        : null,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
                         ),
 
                         //* Check if partial (Down Payment) or Full Payment
                         Builder(
                           builder: (context) {
+                            final bool isExpired =
+                                paymentStatus == "expired" ||
+                                activeDetailStatus == "expired";
                             final bool isDpScheme =
                                 booking["paymentScheme"]
                                     ?.toString()
@@ -1275,7 +1350,7 @@ Status Keberangkatan : $statusKeberangkatan''';
                             final bool isPending = paymentStatus == "pending";
                             final bool isDpPending =
                                 isDpScheme &&
-                                isPending &&
+                                (isPending || isExpired) &&
                                 booking["dpPaid"] != true;
                             final bool isDpPaid =
                                 paymentStatus == "partial" ||
@@ -1352,27 +1427,32 @@ Status Keberangkatan : $statusKeberangkatan''';
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,
                                         children: [
-                                          const Text(
+                                          Text(
                                             "Sisa Pelunasan",
                                             style: TextStyle(
-                                              color: Colors.black54,
+                                              color: isExpired
+                                                  ? Colors.black38
+                                                  : Colors.black54,
                                               fontSize: 13,
                                               fontWeight: FontWeight.w600,
                                             ),
                                           ),
-                                          Text(
-                                            "Dibayar maksimal H-7",
-                                            style: TextStyle(
-                                              color: Colors.grey.shade600,
-                                              fontSize: 11,
+                                          if (!isExpired)
+                                            Text(
+                                              "Dibayar maksimal H-7",
+                                              style: TextStyle(
+                                                color: Colors.grey.shade600,
+                                                fontSize: 11,
+                                              ),
                                             ),
-                                          ),
                                         ],
                                       ),
                                       Text(
                                         "- ${Formatter.formatPrice(sisaPelunasan)}",
-                                        style: const TextStyle(
-                                          color: Colors.black54,
+                                        style: TextStyle(
+                                          color: isExpired
+                                              ? Colors.black38
+                                              : Colors.black54,
                                           fontWeight: FontWeight.bold,
                                           fontSize: 13,
                                         ),
@@ -1404,17 +1484,22 @@ Status Keberangkatan : $statusKeberangkatan''';
                                     mainAxisAlignment:
                                         MainAxisAlignment.spaceBetween,
                                     children: [
-                                      const Text(
+                                      Text(
                                         "Down Payment (DP)",
                                         style: TextStyle(
-                                          color: Colors.black87,
+                                          color: isExpired
+                                              ? Colors.black38
+                                              : Colors.black87,
                                           fontSize: 13,
                                           fontWeight: FontWeight.bold,
                                         ),
                                       ),
                                       Text(
                                         Formatter.formatPrice(dpBaseAmount),
-                                        style: const TextStyle(
+                                        style: TextStyle(
+                                          color: isExpired
+                                              ? Colors.black38
+                                              : Colors.black,
                                           fontWeight: FontWeight.bold,
                                           fontSize: 13,
                                         ),
@@ -1427,18 +1512,22 @@ Status Keberangkatan : $statusKeberangkatan''';
                                       mainAxisAlignment:
                                           MainAxisAlignment.spaceBetween,
                                       children: [
-                                        const Text(
+                                        Text(
                                           "Nomor Unik",
                                           style: TextStyle(
-                                            color: Colors.black87,
+                                            color: isExpired
+                                                ? Colors.black38
+                                                : Colors.black,
                                             fontSize: 13,
                                             fontWeight: FontWeight.bold,
                                           ),
                                         ),
                                         Text(
                                           "+ ${Formatter.formatPrice(dpUnique)}",
-                                          style: const TextStyle(
-                                            color: Colors.green,
+                                          style: TextStyle(
+                                            color: isExpired
+                                                ? Colors.black38
+                                                : Colors.green,
                                             fontWeight: FontWeight.bold,
                                             fontSize: 13,
                                           ),
@@ -1464,18 +1553,24 @@ Status Keberangkatan : $statusKeberangkatan''';
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,
                                         children: [
-                                          const Text(
-                                            "Total Pembayaran",
+                                          Text(
+                                            "Total Tagihan",
                                             style: TextStyle(
-                                              color: Colors.black87,
+                                              color: isExpired
+                                                  ? Colors.red.shade700
+                                                  : Colors.black87,
                                               fontSize: 15,
                                               fontWeight: FontWeight.bold,
                                             ),
                                           ),
                                           Text(
-                                            "Pembayaran DP Saat Ini",
+                                            isExpired
+                                                ? "Batas Waktu Pembayaran Habis"
+                                                : "Pembayaran DP Saat Ini",
                                             style: TextStyle(
-                                              color: Colors.orange.shade800,
+                                              color: isExpired
+                                                  ? Colors.red.shade700
+                                                  : Colors.orange.shade800,
                                               fontSize: 11,
                                               fontWeight: FontWeight.w600,
                                             ),
@@ -1485,7 +1580,12 @@ Status Keberangkatan : $statusKeberangkatan''';
                                       Text(
                                         Formatter.formatPrice(dpGrossAmount),
                                         style: TextStyle(
-                                          color: Colors.orange.shade800,
+                                          color: isExpired
+                                              ? Colors.black38
+                                              : Colors.orange.shade800,
+                                          decoration: isExpired
+                                              ? TextDecoration.lineThrough
+                                              : null,
                                           fontWeight: FontWeight.bold,
                                           fontSize: 16,
                                         ),
@@ -1684,10 +1784,12 @@ Status Keberangkatan : $statusKeberangkatan''';
                                       mainAxisAlignment:
                                           MainAxisAlignment.spaceBetween,
                                       children: [
-                                        const Text(
+                                        Text(
                                           "Sisa Pelunasan",
                                           style: TextStyle(
-                                            color: Colors.black87,
+                                            color: isExpired
+                                                ? Colors.black38
+                                                : Colors.black87,
                                             fontSize: 13,
                                             fontWeight: FontWeight.bold,
                                           ),
@@ -1696,7 +1798,13 @@ Status Keberangkatan : $statusKeberangkatan''';
                                           Formatter.formatPrice(
                                             remainingAmount - pelunasanUnique,
                                           ),
-                                          style: const TextStyle(
+                                          style: TextStyle(
+                                            color: isExpired
+                                                ? Colors.black38
+                                                : Colors.black,
+                                            decoration: isExpired
+                                                ? TextDecoration.lineThrough
+                                                : null,
                                             fontWeight: FontWeight.bold,
                                             fontSize: 13,
                                           ),
@@ -1709,18 +1817,25 @@ Status Keberangkatan : $statusKeberangkatan''';
                                         mainAxisAlignment:
                                             MainAxisAlignment.spaceBetween,
                                         children: [
-                                          const Text(
+                                          Text(
                                             "Nomor Unik",
                                             style: TextStyle(
-                                              color: Colors.black87,
+                                              color: isExpired
+                                                  ? Colors.black38
+                                                  : Colors.black,
                                               fontSize: 13,
                                               fontWeight: FontWeight.bold,
                                             ),
                                           ),
                                           Text(
                                             "+ ${Formatter.formatPrice(pelunasanUnique)}",
-                                            style: const TextStyle(
-                                              color: Colors.green,
+                                            style: TextStyle(
+                                              color: isExpired
+                                                  ? Colors.black38
+                                                  : Colors.green,
+                                              decoration: isExpired
+                                                  ? TextDecoration.lineThrough
+                                                  : null,
                                               fontWeight: FontWeight.bold,
                                               fontSize: 13,
                                             ),
@@ -1748,18 +1863,24 @@ Status Keberangkatan : $statusKeberangkatan''';
                                           crossAxisAlignment:
                                               CrossAxisAlignment.start,
                                           children: [
-                                            const Text(
-                                              "Total Pembayaran",
+                                            Text(
+                                              "Total Tagihan",
                                               style: TextStyle(
-                                                color: Colors.black87,
+                                                color: isExpired
+                                                    ? Colors.red.shade700
+                                                    : Colors.black87,
                                                 fontSize: 15,
                                                 fontWeight: FontWeight.bold,
                                               ),
                                             ),
                                             Text(
-                                              "Pembayaran Pelunasan",
+                                              isExpired
+                                                  ? "Batas Waktu Pembayaran Habis"
+                                                  : "Pembayaran Pelunasan",
                                               style: TextStyle(
-                                                color: Colors.orange.shade800,
+                                                color: isExpired
+                                                    ? Colors.red.shade700
+                                                    : Colors.orange.shade800,
                                                 fontSize: 11,
                                                 fontWeight: FontWeight.w600,
                                               ),
@@ -1771,7 +1892,12 @@ Status Keberangkatan : $statusKeberangkatan''';
                                             remainingAmount,
                                           ),
                                           style: TextStyle(
-                                            color: Colors.orange.shade800,
+                                            color: isExpired
+                                                ? Colors.black38
+                                                : Colors.orange.shade800,
+                                            decoration: isExpired
+                                                ? TextDecoration.lineThrough
+                                                : null,
                                             fontWeight: FontWeight.bold,
                                             fontSize: 16,
                                           ),
@@ -1783,26 +1909,21 @@ Status Keberangkatan : $statusKeberangkatan''';
                               );
                             } else {
                               // === 3. Full Payment ===
-                              final labelPembayaran = isPrivateTrip
-                                  ? "Private Trip"
-                                  : "Open Trip";
                               int uniquePrice = uniqueNumberItem != null
                                   ? parseIntSafe(uniqueNumberItem["price"])
                                   : 0;
 
-                              if (isPending) {
+                              if (isPending || isExpired) {
                                 final details =
                                     booking["payment"]?["details"]
                                         as List<dynamic>? ??
                                     [];
-                                final pendingDetail = details.firstWhere(
-                                  (d) =>
-                                      (d["status"] ?? "")
-                                          .toString()
-                                          .toUpperCase() ==
-                                      "PENDING",
-                                  orElse: () => null,
-                                );
+                                final pendingDetail = details.firstWhere((d) {
+                                  final st = (d["status"] ?? "")
+                                      .toString()
+                                      .toUpperCase();
+                                  return st == "PENDING" || st == "EXPIRED";
+                                }, orElse: () => null);
                                 if (pendingDetail != null) {
                                   final allItems =
                                       booking["items"] as List<dynamic>? ?? [];
@@ -1826,36 +1947,26 @@ Status Keberangkatan : $statusKeberangkatan''';
 
                               return Column(
                                 children: [
-                                  const Padding(
-                                    padding: EdgeInsets.symmetric(vertical: 12),
-                                    child: Divider(
-                                      color: Colors.black12,
-                                      thickness: 1,
-                                      height: 1,
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 12,
                                     ),
-                                  ),
-                                  Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Text(
-                                        labelPembayaran,
-                                        style: const TextStyle(
-                                          color: Colors.black87,
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.bold,
+                                    child: Row(
+                                      children: List.generate(
+                                        50,
+                                        (i) => Expanded(
+                                          child: Container(
+                                            margin: const EdgeInsets.symmetric(
+                                              horizontal: 2,
+                                            ),
+                                            height: 1,
+                                            color: i.isEven
+                                                ? Colors.black26
+                                                : Colors.transparent,
+                                          ),
                                         ),
                                       ),
-                                      Text(
-                                        Formatter.formatPrice(
-                                          finalPrice - uniquePrice,
-                                        ),
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 13,
-                                        ),
-                                      ),
-                                    ],
+                                    ),
                                   ),
                                   if (uniquePrice > 0) ...[
                                     const SizedBox(height: 8),
@@ -1866,15 +1977,17 @@ Status Keberangkatan : $statusKeberangkatan''';
                                         const Text(
                                           "Nomor Unik",
                                           style: TextStyle(
-                                            color: Colors.black87,
+                                            color: Colors.black,
                                             fontSize: 13,
                                             fontWeight: FontWeight.bold,
                                           ),
                                         ),
                                         Text(
                                           "+ ${Formatter.formatPrice(uniquePrice)}",
-                                          style: const TextStyle(
-                                            color: Colors.green,
+                                          style: TextStyle(
+                                            color: isExpired
+                                                ? Colors.black38
+                                                : Colors.green,
                                             fontWeight: FontWeight.bold,
                                             fontSize: 13,
                                           ),
@@ -1900,20 +2013,26 @@ Status Keberangkatan : $statusKeberangkatan''';
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,
                                         children: [
-                                          const Text(
+                                          Text(
                                             "Total Tagihan",
                                             style: TextStyle(
-                                              color: Colors.black87,
+                                              color: isExpired
+                                                  ? Colors.red.shade700
+                                                  : Colors.black87,
                                               fontSize: 15,
                                               fontWeight: FontWeight.bold,
                                             ),
                                           ),
                                           Text(
-                                            paymentStatus == "paid"
+                                            isExpired
+                                                ? "Batas Waktu Pembayaran Habis"
+                                                : paymentStatus == "paid"
                                                 ? "Pembayaran Sukses"
                                                 : "Pembayaran Saat Ini",
                                             style: TextStyle(
-                                              color: paymentStatus == "paid"
+                                              color: isExpired
+                                                  ? Colors.red.shade700
+                                                  : paymentStatus == "paid"
                                                   ? Colors.green
                                                   : Colors.orange.shade800,
                                               fontSize: 11,
@@ -1925,7 +2044,12 @@ Status Keberangkatan : $statusKeberangkatan''';
                                       Text(
                                         Formatter.formatPrice(finalPrice),
                                         style: TextStyle(
-                                          color: Colors.orange.shade800,
+                                          color: isExpired
+                                              ? Colors.black38
+                                              : Colors.orange.shade800,
+                                          decoration: isExpired
+                                              ? TextDecoration.lineThrough
+                                              : null,
                                           fontWeight: FontWeight.bold,
                                           fontSize: 16,
                                         ),
@@ -2320,7 +2444,7 @@ Status Keberangkatan : $statusKeberangkatan''';
                             const Text(
                               "STATUS PEMBAYARAN",
                               style: TextStyle(
-                                fontSize: 10,
+                                fontSize: 11,
                                 fontWeight: FontWeight.bold,
                                 color: Colors.grey,
                               ),
@@ -2369,6 +2493,124 @@ Status Keberangkatan : $statusKeberangkatan''';
                           ),
                           label: const Text(
                             "Riwayat Invoice",
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.black87,
+                            ),
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            side: BorderSide(color: Colors.grey.shade300),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    ElevatedButton.icon(
+                      onPressed: _openWhatsApp,
+                      icon: const Icon(FontAwesomeIcons.whatsapp, size: 20),
+                      label: const Text(
+                        "Hubungi Admin",
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF25D366),
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(double.infinity, 48),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        elevation: 0,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
+
+          if (paymentStatus == "expired" || activeDetailStatus == "expired") {
+            return Container(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.05),
+                    blurRadius: 10,
+                    offset: const Offset(0, -5),
+                  ),
+                ],
+              ),
+              child: SafeArea(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              "STATUS PEMBAYARAN",
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.grey,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.cancel_outlined,
+                                  color: Colors.red.shade700,
+                                  size: 16,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  "Pembayaran Expired",
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.red.shade700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: () {
+                            final details =
+                                booking["payment"]?["details"]
+                                    as List<dynamic>? ??
+                                [];
+                            final bookingId =
+                                (booking["id"] as num?)?.toInt() ??
+                                (booking["bookingId"] as num?)?.toInt() ??
+                                0;
+                            _showInvoiceHistoryModal(
+                              context,
+                              details,
+                              bookingId,
+                            );
+                          },
+                          icon: const Icon(
+                            Icons.download,
+                            size: 14,
+                            color: Colors.black87,
+                          ),
+                          label: const Text(
+                            "Invoice",
                             style: TextStyle(
                               fontSize: 12,
                               color: Colors.black87,
@@ -2462,7 +2704,7 @@ Status Keberangkatan : $statusKeberangkatan''';
                             const Text(
                               "TOTAL PEMBAYARAN (DP)",
                               style: TextStyle(
-                                fontSize: 10,
+                                fontSize: 11,
                                 fontWeight: FontWeight.bold,
                                 color: Colors.grey,
                               ),
@@ -2697,7 +2939,7 @@ Status Keberangkatan : $statusKeberangkatan''';
                             const Text(
                               "SISA PELUNASAN POKOK",
                               style: TextStyle(
-                                fontSize: 10,
+                                fontSize: 11,
                                 fontWeight: FontWeight.bold,
                                 color: Colors.grey,
                               ),
@@ -3288,7 +3530,7 @@ Status Keberangkatan : $statusKeberangkatan''';
                         },
                       ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 40),
             ],
           ),
         );
@@ -3896,14 +4138,17 @@ Status Keberangkatan : $statusKeberangkatan''';
                                   style: OutlinedButton.styleFrom(
                                     foregroundColor: Colors.black87,
                                     side: BorderSide(
-                                        color: Colors.grey.shade300),
+                                      color: Colors.grey.shade300,
+                                    ),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(10),
                                     ),
                                   ),
                                   onPressed: openModal,
-                                  icon: const Icon(Icons.edit_outlined,
-                                      size: 16),
+                                  icon: const Icon(
+                                    Icons.edit_outlined,
+                                    size: 16,
+                                  ),
                                   label: const Text(
                                     "Ubah Data",
                                     style: TextStyle(
@@ -3922,8 +4167,10 @@ Status Keberangkatan : $statusKeberangkatan''';
                                     ),
                                   ),
                                   onPressed: openModal,
-                                  icon: const Icon(Icons.edit_outlined,
-                                      size: 16),
+                                  icon: const Icon(
+                                    Icons.edit_outlined,
+                                    size: 16,
+                                  ),
                                   label: const Text(
                                     "Isi Data Peserta",
                                     style: TextStyle(

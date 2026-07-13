@@ -17,7 +17,6 @@ import 'package:travel_buddies_apps/widgets/cashback_card.dart';
 import 'package:travel_buddies_apps/widgets/modals/terms_condition_modal.dart';
 import 'package:travel_buddies_apps/widgets/nav_bar.dart';
 import 'package:travel_buddies_apps/widgets/order_summary_bottom_bar.dart';
-import 'package:travel_buddies_apps/widgets/participant_data.dart';
 import 'package:travel_buddies_apps/widgets/skeleton_loader.dart'
     show SkeletonOrderSummary, SkeletonOrderSummaryBottomBar;
 import 'package:travel_buddies_apps/services/analytics_service.dart';
@@ -150,6 +149,10 @@ class _OrderSummaryState extends State<OrderSummary> {
   }
 
   int get serverTotalAmount {
+    return (_summaryPriceData?['basePublicPrice'] as num?)?.toInt() ?? 0;
+  }
+
+  int get serverDpTotalAmount {
     return (_summaryPriceData?['totalAmount'] as num?)?.toInt() ?? 0;
   }
 
@@ -179,7 +182,11 @@ class _OrderSummaryState extends State<OrderSummary> {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final departure = widget.selectedDate!.date;
-    final departureDate = DateTime(departure.year, departure.month, departure.day);
+    final departureDate = DateTime(
+      departure.year,
+      departure.month,
+      departure.day,
+    );
     return departureDate.difference(today).inDays >= 8;
   }
 
@@ -335,6 +342,7 @@ class _OrderSummaryState extends State<OrderSummary> {
           "promoId": _selectedPromoId,
         "slots": widget.totalOrder,
         "sourceId": 1,
+        "paymentOption": _paymentOption,
         "participants": widget.participants,
         "additional_order": selectedAddOns
             .map(
@@ -395,6 +403,35 @@ class _OrderSummaryState extends State<OrderSummary> {
       }
     }
 
+    if (result != null && _paymentOption == 'dp') {
+      final items = result['item_details'] as List?;
+      if (items != null) {
+        bool hasAdminFee = false;
+        for (var item in items) {
+          if ((item['id']?.toString().toLowerCase() ?? '') == 'admin-fee-dp') {
+            hasAdminFee = true;
+            break;
+          }
+        }
+
+        if (!hasAdminFee) {
+          final adminFeePerPax = 10000;
+          final qty = widget.totalOrder;
+          final adminFeeTotal = adminFeePerPax * qty;
+
+          items.add({
+            "id": "admin-fee-dp",
+            "name": "Biaya Layanan Transaksi",
+            "price": adminFeePerPax,
+            "quantity": qty,
+          });
+
+          final oldTotal = (result['totalAmount'] as num?)?.toInt() ?? 0;
+          result['totalAmount'] = oldTotal + adminFeeTotal;
+        }
+      }
+    }
+
     if (mounted) {
       setState(() {
         _isLoadingSummaryPrice = false;
@@ -419,25 +456,6 @@ class _OrderSummaryState extends State<OrderSummary> {
     setState(() => _isSubmitting = true);
     try {
       _showMessage("Memproses pembayaran...", success: true);
-
-      //* Remove 'isPemesan' participant safely without mutating original list
-      List<Map<String, dynamic>> participantFinal = [];
-
-      for (var p in widget.participants) {
-        if (p["isPemesan"] == true) {
-          if (widget.pemesanData?["isParticipant"] == true) {
-            participantFinal.add(p); //* pemesan ikut
-          }
-        } else {
-          participantFinal.add(p); //* peserta lain masuk
-        }
-      }
-
-      //* Extract meeting point IDs from participants
-      final meetingPointIds = participantFinal
-          .map((p) => p["meetingPointId"])
-          .where((id) => id != null)
-          .toList();
 
       //* Helper function to normalize dateOfBirth to ISO format (yyyy-MM-dd)
       String? normalizeDateOfBirth(dynamic dateOfBirth) {
@@ -478,21 +496,87 @@ class _OrderSummaryState extends State<OrderSummary> {
         return null;
       }
 
-      //* Map participants to only include the fields API needs
-      final participantForApi = participantFinal.map((p) {
-        final normalizedDateOfBirth = normalizeDateOfBirth(p["dateOfBirth"]);
+      //* Determine if pemesan is a participant
+      final pemesanIsParticipant = widget.pemesanData?["isParticipant"] == true;
 
-        return {
-          "name": p["name"],
-          "email": p["email"],
-          "phone": p["phone"],
-          "gender": p["gender"],
-          "dateOfBirth": normalizedDateOfBirth,
-          "noKtp": p["noKtp"],
-          "label": p["isPemesan"] == true ? "pic" : "participant",
-          "customerType": p["customerType"],
-        };
-      }).toList();
+      //* Build personInCharge from pemesanData
+      final Map<String, dynamic>? personInCharge = widget.pemesanData != null
+          ? {
+              "name": widget.pemesanData!["name"] ?? "",
+              "email": widget.pemesanData!["email"] ?? "",
+              "phone": widget.pemesanData!["phone"] ?? "",
+              "noKtp": widget.pemesanData!["noKtp"] ?? "",
+              "dateOfBirth": normalizeDateOfBirth(
+                widget.pemesanData!["dateOfBirth"],
+              ),
+              "gender": widget.pemesanData!["gender"] ?? "",
+              "label": "pic",
+            }
+          : null;
+
+      //* Build participants list:
+      //* - If pemesan IS a participant: slot 0 = full pemesan data (pic), rest = empty
+      //* - If pemesan is NOT a participant: all slots = empty (customerType + label only)
+      final int slots = widget.totalOrder;
+      final List<Map<String, dynamic>> participantForApi = [];
+
+      //* Look up meetingPointId from participantList (stored in participant object, not pemesanData)
+      final pemesanParticipant = participantList.firstWhere(
+        (p) => p["isPemesan"] == true,
+        orElse: () => {},
+      );
+      final pemesanMeetingPointId = pemesanParticipant["meetingPointId"];
+
+      if (pemesanIsParticipant && widget.pemesanData != null) {
+        //* Pemesan ikut — slot 0 dengan data lengkap pemesan sebagai pic
+        participantForApi.add({
+          "name": widget.pemesanData!["name"] ?? "",
+          "email": widget.pemesanData!["email"] ?? "",
+          "phone": widget.pemesanData!["phone"] ?? "",
+          "noKtp": widget.pemesanData!["noKtp"] ?? "",
+          "dateOfBirth": normalizeDateOfBirth(
+            widget.pemesanData!["dateOfBirth"],
+          ),
+          "gender": widget.pemesanData!["gender"] ?? "",
+          "meetingPoint": pemesanMeetingPointId?.toString(),
+          "customerType": "ADULT",
+          "label": "pic",
+        });
+
+        //* Sisa slot diisi kosong sebagai participant
+        for (int i = 1; i < slots; i++) {
+          participantForApi.add({
+            "name": "",
+            "noKtp": "",
+            "dateOfBirth": "",
+            "gender": "",
+            "phone": "",
+            "email": "",
+            "customerType": "ADULT",
+            "label": "participant",
+          });
+        }
+      } else {
+        //* Pemesan tidak ikut — semua slot kosong (hanya customerType dan label)
+        for (int i = 0; i < slots; i++) {
+          participantForApi.add({
+            "name": "",
+            "noKtp": "",
+            "dateOfBirth": "",
+            "gender": "",
+            "phone": "",
+            "email": "",
+            "customerType": "ADULT",
+            "label": i == 0 ? "pic" : "participant",
+          });
+        }
+      }
+
+      //* Meeting point: only from pemesan, and only if pemesan is a participant
+      List<dynamic> meetingPointIds = [];
+      if (pemesanIsParticipant && pemesanMeetingPointId != null) {
+        meetingPointIds = [pemesanMeetingPointId];
+      }
 
       //* Add Ons
       final addOns = selectedAddOns
@@ -528,7 +612,7 @@ class _OrderSummaryState extends State<OrderSummary> {
       } else {
         final payload = {
           "userId": _userId,
-          "slots": participantFinal.length,
+          "slots": slots,
           if (_activePromoSource == PromoSource.cashback &&
               _selectedCashback != null)
             "voucherId": _selectedCashback!.id
@@ -537,6 +621,7 @@ class _OrderSummaryState extends State<OrderSummary> {
           "sourceId": 1, //* 1 for apps
           "sourcePlatform": sourcePlatform,
           "participants": participantForApi,
+          if (personInCharge != null) "personInCharge": personInCharge,
           "meetingPoint": meetingPointIds,
           "additional_order": addOns,
           "paymentMethod": selectedPayment?["id"],
@@ -545,7 +630,8 @@ class _OrderSummaryState extends State<OrderSummary> {
             "customDpAmount": int.parse(
               _dpAmountController.text.replaceAll(RegExp(r'[^0-9]'), ''),
             ),
-          },
+          } else
+            "paymentScheme": "FULL",
           if (_affiliateLinkSlug != null && _affiliateLinkSlug!.isNotEmpty)
             "affiliateLinkSlug": _affiliateLinkSlug,
         };
@@ -655,6 +741,132 @@ class _OrderSummaryState extends State<OrderSummary> {
     );
   }
 
+  Widget _buildDashedDivider() {
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final boxWidth = constraints.constrainWidth();
+        const dashWidth = 2.0;
+        const dashHeight = 1.0;
+        final dashCount = (boxWidth / (2 * dashWidth)).floor();
+        return Flex(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          direction: Axis.horizontal,
+          children: List.generate(dashCount, (_) {
+            return SizedBox(
+              width: dashWidth,
+              height: dashHeight,
+              child: DecoratedBox(
+                decoration: BoxDecoration(color: Colors.grey.shade300),
+              ),
+            );
+          }),
+        );
+      },
+    );
+  }
+
+  Widget _buildWarningBanner() {
+    return Container(
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF9EE),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFFFE0B2), width: 1),
+      ),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              width: 6,
+              decoration: const BoxDecoration(
+                color: Color(0xFFF39C12),
+                borderRadius: BorderRadius.only(
+                  topLeft: Radius.circular(12),
+                  bottomLeft: Radius.circular(12),
+                ),
+              ),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(
+                      Icons.info_outline,
+                      color: Color(0xFFF39C12),
+                      size: 24,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            "💡 HARAP DIPERHATIKAN!",
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w900,
+                              color: Color(0xFFB95E04),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          RichText(
+                            text: TextSpan(
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: Color(0xFFB95E04),
+                                height: 1.6,
+                                fontWeight: FontWeight.w500,
+                              ),
+                              children: [
+                                const TextSpan(
+                                  text:
+                                      "Data identitas rombongan dapat diisi nanti pada menu ",
+                                ),
+                                WidgetSpan(
+                                  alignment: PlaceholderAlignment.middle,
+                                  child: Container(
+                                    margin: const EdgeInsets.symmetric(
+                                      horizontal: 2,
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFFFE082),
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                    child: const Text(
+                                      "Riwayat Pesanan",
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                        color: Color(0xFFB95E04),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const TextSpan(
+                                  text: " setelah proses pembayaran selesai.",
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final destinationId = widget.trip.destinations.isNotEmpty
@@ -686,76 +898,178 @@ class _OrderSummaryState extends State<OrderSummary> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  //* Trip Info Card
+                  //* Rincian Pesanan Card
                   Container(
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: Row(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(8),
-                          child: hasImage
-                              ? Image.network(
-                                  widget.trip.images.first.url,
-                                  width: 80,
-                                  height: 80,
-                                  fit: BoxFit.cover,
-                                )
-                              : Image.asset(
-                                  "assets/empty_image.webp",
-                                  width: 80,
-                                  height: 80,
-                                  fit: BoxFit.cover,
-                                ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(5),
-                                decoration: BoxDecoration(
-                                  color: Colors.grey.shade100,
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(Icons.calendar_today, size: 14),
-                                    SizedBox(width: 4),
-                                    Text(formattedDate),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                "${widget.trip.title} ${widget.trip.days} Hari",
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w400,
-                                ),
-                              ),
-                              Text(
-                                widget.trip.subtitle,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
+                        const Text(
+                          "Rincian Pesanan",
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
                           ),
                         ),
+                        const SizedBox(height: 16),
+                        Row(
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: hasImage
+                                  ? Image.network(
+                                      widget.trip.images.first.url,
+                                      width: 80,
+                                      height: 80,
+                                      fit: BoxFit.cover,
+                                    )
+                                  : Image.asset(
+                                      "assets/empty_image.webp",
+                                      width: 80,
+                                      height: 80,
+                                      fit: BoxFit.cover,
+                                    ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(5),
+                                    decoration: BoxDecoration(
+                                      color: Colors.grey.shade100,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(Icons.calendar_today, size: 14),
+                                        SizedBox(width: 4),
+                                        Text(formattedDate),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    "${widget.trip.title} ${widget.trip.days} Hari",
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w400,
+                                    ),
+                                  ),
+                                  Text(
+                                    widget.trip.subtitle,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+
+                        const SizedBox(height: 16),
+                        _buildDashedDivider(),
+                        const SizedBox(height: 16),
+
+                        //* Meeting Point
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: Container(
+                                padding: const EdgeInsets.all(4),
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: Colors.grey.shade100,
+                                ),
+                                child: const Icon(
+                                  Icons.location_on_outlined,
+                                  size: 16,
+                                  color: Colors.grey,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    "Meeting Point",
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Colors.black54,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    (pemesan?["meetingPoint"] ??
+                                            (participantList.isNotEmpty
+                                                ? participantList
+                                                      .first["meetingPoint"]
+                                                : null)) ??
+                                        "-",
+                                    style: const TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+
+                        const SizedBox(height: 16),
+                        _buildDashedDivider(),
+                        const SizedBox(height: 16),
+
+                        // Jumlah Tiket
+                        const Text(
+                          "Jumlah Tiket",
+                          style: TextStyle(fontSize: 12, color: Colors.black54),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text(
+                              "Dewasa (WNI)",
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            Text(
+                              "${widget.totalOrder}x",
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+
+                        const SizedBox(height: 16),
+
+                        // Warning Banner
+                        _buildWarningBanner(),
                       ],
                     ),
                   ),
 
                   const SizedBox(height: 16),
 
-                  //* Detail Pemesan
+                  //* Data Pemesan Utama
                   if (pemesan != null) ...[
                     Container(
                       padding: const EdgeInsets.all(16),
@@ -767,56 +1081,66 @@ class _OrderSummaryState extends State<OrderSummary> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           const Text(
-                            "Detail Pemesan",
+                            "Data Pemesan Utama",
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 12),
                           Container(
+                            padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: Colors.grey.shade100,
+                              color: Colors.grey.shade50,
                               borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: Colors.grey.shade200),
                             ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                    vertical: 12,
+                                Container(
+                                  width: 40,
+                                  height: 40,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: Colors.white,
+                                    border: Border.all(
+                                      color: Colors.grey.shade300,
+                                    ),
                                   ),
-                                  child: Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
+                                  child: const Icon(
+                                    Icons.person_outline,
+                                    color: Colors.grey,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
-                                      Row(
-                                        children: [
-                                          Container(
-                                            width: 30,
-                                            height: 30,
-                                            decoration: BoxDecoration(
-                                              color: const Color(0xFFE9EFF6),
-                                              borderRadius:
-                                                  BorderRadius.circular(8),
-                                            ),
-                                            child: Icon(
-                                              Icons.person,
-                                              size: 22,
-                                              color: Color(0XFF1B75BC),
-                                            ),
-                                          ),
-                                          const SizedBox(width: 8),
-                                          Text(
-                                            pemesan["name"] ?? "-",
-                                            style: TextStyle(
-                                              fontSize: 15,
-                                              fontWeight: FontWeight.bold,
-                                              color: Colors.black87,
-                                            ),
-                                          ),
-                                        ],
+                                      Text(
+                                        pemesan["name"] ?? "-",
+                                        style: const TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        pemesan["email"] ?? "-",
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          color: Colors.grey.shade600,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        pemesan["phone"] ?? "-",
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          color: Colors.grey.shade600,
+                                        ),
                                       ),
                                     ],
                                   ),
@@ -827,38 +1151,31 @@ class _OrderSummaryState extends State<OrderSummary> {
                         ],
                       ),
                     ),
-
-                    const SizedBox(height: 16),
-                  ],
-
-                  //* Daftar Peserta
-                  if (participantList.isNotEmpty) ...[
-                    ParticipantData(participants: participantList),
-
                     const SizedBox(height: 16),
                   ],
 
                   //* Add On Activities
-                  AddOn(
-                    destinationId: destinationId,
-                    tripId: widget.trip.id,
-                    participantCount: widget.totalOrder,
-                    isRepayment: widget.repaymentBookingId != null,
-                    onTotalChanged: (int total) {
-                      setState(() {
-                        _addOnTotal = total;
-                      });
-                    },
-                    onSelectedAddOnsChanged:
-                        (List<Map<String, dynamic>> selected) {
-                          setState(() {
-                            selectedAddOns = selected;
-                          });
-                          _fetchSummaryPrice();
-                        },
-                  ),
-
-                  const SizedBox(height: 16),
+                  if (widget.repaymentBookingId == null) ...[
+                    AddOn(
+                      destinationId: destinationId,
+                      tripId: widget.trip.id,
+                      participantCount: widget.totalOrder,
+                      isRepayment: widget.repaymentBookingId != null,
+                      onTotalChanged: (int total) {
+                        setState(() {
+                          _addOnTotal = total;
+                        });
+                      },
+                      onSelectedAddOnsChanged:
+                          (List<Map<String, dynamic>> selected) {
+                            setState(() {
+                              selectedAddOns = selected;
+                            });
+                            _fetchSummaryPrice();
+                          },
+                    ),
+                    const SizedBox(height: 16),
+                  ],
 
                   //* Pilihan Pembayaran
                   if (widget.repaymentBookingId == null) ...[
@@ -885,6 +1202,7 @@ class _OrderSummaryState extends State<OrderSummary> {
                               setState(() {
                                 _paymentOption = 'full';
                               });
+                              _fetchSummaryPrice();
                             },
                             child: Container(
                               padding: const EdgeInsets.all(16),
@@ -910,6 +1228,7 @@ class _OrderSummaryState extends State<OrderSummary> {
                                         setState(() {
                                           _paymentOption = val!;
                                         });
+                                        _fetchSummaryPrice();
                                       },
                                       activeColor: Colors.blue,
                                       materialTapTargetSize:
@@ -966,11 +1285,14 @@ class _OrderSummaryState extends State<OrderSummary> {
                             const SizedBox(height: 12),
                             // Option 2: DP
                             GestureDetector(
-                              onTap: dpEligible ? () {
-                                setState(() {
-                                  _paymentOption = 'dp';
-                                });
-                              } : null,
+                              onTap: dpEligible
+                                  ? () {
+                                      setState(() {
+                                        _paymentOption = 'dp';
+                                      });
+                                      _fetchSummaryPrice();
+                                    }
+                                  : null,
                               child: Container(
                                 padding: const EdgeInsets.all(16),
                                 decoration: BoxDecoration(
@@ -980,7 +1302,9 @@ class _OrderSummaryState extends State<OrderSummary> {
                                         : Colors.grey.shade300,
                                   ),
                                   borderRadius: BorderRadius.circular(12),
-                                  color: dpEligible ? Colors.white : const Color(0xFFF8FAFC),
+                                  color: dpEligible
+                                      ? Colors.white
+                                      : const Color(0xFFF8FAFC),
                                 ),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -995,13 +1319,21 @@ class _OrderSummaryState extends State<OrderSummary> {
                                           child: Radio<String>(
                                             value: 'dp',
                                             groupValue: _paymentOption,
-                                            onChanged: dpEligible ? (val) {
-                                              setState(() {
-                                                _paymentOption = val!;
-                                              });
-                                            } : null,
+                                            onChanged: dpEligible
+                                                ? (val) {
+                                                    setState(() {
+                                                      _paymentOption = val!;
+                                                    });
+                                                    _fetchSummaryPrice();
+                                                  }
+                                                : null,
                                             activeColor: Colors.blue,
-                                            fillColor: !dpEligible ? MaterialStateProperty.resolveWith((states) => Colors.grey.shade300) : null,
+                                            fillColor: !dpEligible
+                                                ? MaterialStateProperty.resolveWith(
+                                                    (states) =>
+                                                        Colors.grey.shade300,
+                                                  )
+                                                : null,
                                             materialTapTargetSize:
                                                 MaterialTapTargetSize
                                                     .shrinkWrap,
@@ -1012,20 +1344,25 @@ class _OrderSummaryState extends State<OrderSummary> {
                                         const SizedBox(width: 12),
                                         Expanded(
                                           child: Padding(
-                                            padding: const EdgeInsets.only(top: 2),
+                                            padding: const EdgeInsets.only(
+                                              top: 2,
+                                            ),
                                             child: Text(
                                               "Bayar Bertahap (Cicilan)",
                                               style: TextStyle(
                                                 fontWeight: FontWeight.bold,
                                                 fontSize: 14,
-                                                color: dpEligible ? Colors.black : Colors.grey.shade400,
+                                                color: dpEligible
+                                                    ? Colors.black
+                                                    : Colors.grey.shade400,
                                               ),
                                             ),
                                           ),
                                         ),
                                       ],
                                     ),
-                                    if (_paymentOption == 'dp' && dpEligible) ...[
+                                    if (_paymentOption == 'dp' &&
+                                        dpEligible) ...[
                                       const SizedBox(height: 16),
                                       Padding(
                                         padding: const EdgeInsets.only(
@@ -1184,7 +1521,7 @@ class _OrderSummaryState extends State<OrderSummary> {
                                                         : 0;
                                                     final int remaining =
                                                         (hasServerData
-                                                            ? serverTotalAmount
+                                                            ? serverDpTotalAmount
                                                             : discountedTotal) -
                                                         currentDp;
                                                     return Text(
@@ -1318,7 +1655,8 @@ class _OrderSummaryState extends State<OrderSummary> {
                                         ),
                                         children: [
                                           TextSpan(
-                                            text: "Pembayaran DP hanya tersedia hingga H-8 sebelum keberangkatan. Mulai ",
+                                            text:
+                                                "Pembayaran DP hanya tersedia hingga H-8 sebelum keberangkatan. Mulai ",
                                           ),
                                           TextSpan(
                                             text: "H-7",
@@ -1328,7 +1666,8 @@ class _OrderSummaryState extends State<OrderSummary> {
                                             ),
                                           ),
                                           TextSpan(
-                                            text: ", pembayaran wajib dilakukan secara penuh (lunas).",
+                                            text:
+                                                ", pembayaran wajib dilakukan secara penuh (lunas).",
                                           ),
                                         ],
                                       ),
@@ -1426,7 +1765,7 @@ class _OrderSummaryState extends State<OrderSummary> {
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFE3F2FD),
+                        color: Colors.blue.shade50,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Row(
@@ -1689,6 +2028,7 @@ class _OrderSummaryState extends State<OrderSummary> {
                   buttonText: "Bayar Sekarang",
                   isLoadingSummaryPrice: _isLoadingSummaryPrice,
                   summaryPriceData: _summaryPriceData,
+                  paymentOption: _paymentOption,
                   onNext: () async {
                     if (_paymentOption == null || _paymentOption!.isEmpty) {
                       _showMessage(

@@ -109,10 +109,6 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
     return true;
   }
 
-  bool _isValidPhone(String phone) {
-    return RegExp(r'^\d{10,13}$').hasMatch(phone);
-  }
-
   bool _isValidEmail(String email) {
     final emailRegex = RegExp(
       r'^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$',
@@ -126,18 +122,16 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
       return nameController.text.isNotEmpty;
     }
 
-    final bool isKtpValid = widget.isPrivateTrip && ktpController.text.isEmpty
-        ? true
-        : _isValidNik(ktpController.text);
+    final bool isKtpValid =
+        ktpController.text.isEmpty || _isValidNik(ktpController.text);
+    final bool isEmailValid =
+        emailController.text.isEmpty || _isValidEmail(emailController.text);
 
     final baseValid =
         nameController.text.isNotEmpty &&
+        phoneController.text.isNotEmpty &&
         isKtpValid &&
-        dobController.text.isNotEmpty &&
-        _isValidPhone(phoneController.text) &&
-        _isValidEmail(emailController.text) &&
-        meetingPoint != null &&
-        gender != null;
+        isEmailValid;
 
     // Only require category selection if categories are available
     if (_allCategories.isNotEmpty) {
@@ -402,79 +396,82 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
               nameController,
               nameFocus,
               helper: "Pastikan sesuai dengan KTP",
+              isMandatory: true,
             ),
             const SizedBox(height: 10),
 
             if (!widget.isSimpleForm) ...[
               _buildNumberField(
                 "Nomor KTP/KIA/Passport",
-              ktpController,
-              ktpFocus,
-              isKtp: true,
-              helper: "Diperuntukkan bagi keperluan pihak asuransi perjalanan",
-            ),
-            const SizedBox(height: 10),
+                ktpController,
+                ktpFocus,
+                isKtp: true,
+                helper:
+                    "Diperuntukkan bagi keperluan pihak asuransi perjalanan",
+              ),
+              const SizedBox(height: 10),
 
-            _buildDateField(dateFocus),
-            const SizedBox(height: 10),
+              _buildDateField(dateFocus),
+              const SizedBox(height: 10),
 
-            _buildDropdown(
-              "Jenis Kelamin",
-              ["Laki-laki", "Perempuan"],
-              genderFocus,
-              value: gender == "Male"
-                  ? "Laki-laki"
-                  : gender == "Female"
-                  ? "Perempuan"
-                  : null,
-              onChanged: (val) {
-                setState(() {
-                  if (val == "Laki-laki") {
-                    gender = "Male";
-                  } else if (val == "Perempuan") {
-                    gender = "Female";
-                  } else {
-                    gender = null;
-                  }
-                });
-              },
-            ),
-            const SizedBox(height: 10),
+              _buildDropdown(
+                "Jenis Kelamin",
+                ["Laki-laki", "Perempuan"],
+                genderFocus,
+                value: gender == "Male"
+                    ? "Laki-laki"
+                    : gender == "Female"
+                    ? "Perempuan"
+                    : null,
+                onChanged: (val) {
+                  setState(() {
+                    if (val == "Laki-laki") {
+                      gender = "Male";
+                    } else if (val == "Perempuan") {
+                      gender = "Female";
+                    } else {
+                      gender = null;
+                    }
+                  });
+                },
+              ),
+              const SizedBox(height: 10),
 
-            _buildNumberField(
-              "Nomor Ponsel",
-              phoneController,
-              phoneFocus,
-              isPhone: true,
-            ),
-            const SizedBox(height: 10),
+              _buildNumberField(
+                "Nomor WhatsApp",
+                phoneController,
+                phoneFocus,
+                isPhone: true,
+                isMandatory: true,
+              ),
+              const SizedBox(height: 10),
 
-            _buildTextField(
-              "Alamat Email",
-              emailController,
-              emailFocus,
-              isEmail: true,
-            ),
-            const SizedBox(height: 10),
+              _buildTextField(
+                "Alamat Email",
+                emailController,
+                emailFocus,
+                isEmail: true,
+              ),
+              const SizedBox(height: 10),
 
-            _buildDropdown(
-              "Meeting Point",
-              widget.destination.destinationMeetingPoints
-                  .map(_formatMeetingPoint)
-                  .toList(),
-              meepoFocus,
-              value: meetingPoint,
-              onChanged: (val) {
-                final selected = widget.destination.destinationMeetingPoints
-                    .firstWhere((mp) => _formatMeetingPoint(mp) == val);
-                setState(() {
-                  meetingPointId = selected.id;
-                  meetingPoint =
-                      "${selected.time} WIB - ${selected.meetingPoint?.location}";
-                });
-              },
-            ),
-            const Text(
+              _buildDropdown(
+                "Meeting Point",
+                widget.destination.destinationMeetingPoints
+                    .map(_formatMeetingPoint)
+                    .toList(),
+                meepoFocus,
+                value: meetingPoint,
+                onChanged: (val) {
+                  final selected = widget.destination.destinationMeetingPoints
+                      .firstWhere((mp) => _formatMeetingPoint(mp) == val);
+                  setState(() {
+                    meetingPointId = selected.id;
+                    meetingPoint =
+                        "${selected.time} WIB - ${selected.meetingPoint?.location}";
+                  });
+                },
+              ),
+              const Text(
                 "Agar mudah, meeting point bisa disesuaikan dengan lokasi peserta yang paling dekat",
                 style: TextStyle(fontSize: 12, color: Colors.black54),
               ),
@@ -497,7 +494,9 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
                     ? () {
                         final data = {
                           "name": nameController.text,
-                          "noKtp": (widget.isPrivateTrip && ktpController.text.isEmpty)
+                          "noKtp":
+                              (widget.isPrivateTrip &&
+                                  ktpController.text.isEmpty)
                               ? "EMPTY-${DateTime.now().millisecondsSinceEpoch}"
                               : ktpController.text,
                           "dateOfBirth": selectedDateIso ?? dobController.text,
@@ -680,6 +679,30 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
   //   );
   // }
 
+  Widget _buildLabel(String text, bool isFocused, bool isMandatory) {
+    return Text.rich(
+      TextSpan(
+        text: text,
+        style: TextStyle(
+          fontSize: 14,
+          color: isFocused ? const Color(0xFF1976D2) : Colors.grey,
+        ),
+        children: [
+          if (isMandatory)
+            const TextSpan(
+              text: '*',
+              style: TextStyle(color: Colors.red),
+            ),
+          if (!isMandatory)
+            const TextSpan(
+              text: ' (Opsional)',
+              style: TextStyle(color: Colors.grey),
+            ),
+        ],
+      ),
+    );
+  }
+
   //* Helper for TextField
   Widget _buildTextField(
     String label,
@@ -687,6 +710,7 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
     FocusNode focusNode, {
     String? helper,
     bool isEmail = false,
+    bool isMandatory = false,
   }) {
     final isFocused = focusNode.hasFocus;
     final isInvalidEmail =
@@ -705,11 +729,7 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
             controller: controller,
             focusNode: focusNode,
             decoration: InputDecoration(
-              labelText: label,
-              labelStyle: TextStyle(
-                fontSize: 14,
-                color: isFocused ? Color(0xFF1976D2) : Colors.grey,
-              ),
+              label: _buildLabel(label, isFocused, isMandatory),
               floatingLabelStyle: TextStyle(
                 fontSize: 15,
                 color: Color(0xFF1976D2),
@@ -764,6 +784,7 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
     IconData? icon,
     bool isKtp = false,
     bool isPhone = false,
+    bool isMandatory = false,
   }) {
     final isFocused = focusNode.hasFocus;
     final isInvalid =
@@ -772,10 +793,6 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
         !RegExp(
           r'^([a-zA-Z0-9]{8,9}|[a-zA-Z0-9]{16})$',
         ).hasMatch(controller.text);
-    final isInvalidPhone =
-        isPhone &&
-        controller.text.isNotEmpty &&
-        !RegExp(r'^\d{10,13}$').hasMatch(controller.text);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -798,11 +815,7 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
                   ]
                 : [FilteringTextInputFormatter.digitsOnly],
             decoration: InputDecoration(
-              labelText: label,
-              labelStyle: TextStyle(
-                fontSize: 14,
-                color: isFocused ? Color(0xFF1976D2) : Colors.grey,
-              ),
+              label: _buildLabel(label, isFocused, isMandatory),
               floatingLabelStyle: TextStyle(
                 fontSize: 15,
                 color: Color(0xFF1976D2),
@@ -832,8 +845,6 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
                   : null,
               errorText: isInvalid
                   ? "Minimal Passport 8 digit, KTP/KIA 16 digit"
-                  : isInvalidPhone
-                  ? "Nomor handphone harus 10-13 digit"
                   : null,
             ),
           ),
@@ -860,11 +871,7 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
         readOnly: true,
         onTap: _pickDate,
         decoration: InputDecoration(
-          labelText: "Tanggal Lahir",
-          labelStyle: TextStyle(
-            fontSize: 14,
-            color: isFocused ? Color(0xFF1976D2) : Colors.grey,
-          ),
+          label: _buildLabel("Tanggal Lahir", isFocused, false),
           floatingLabelStyle: TextStyle(fontSize: 15, color: Color(0xFF1976D2)),
           filled: true,
           fillColor: isFocused ? Colors.white : Colors.grey.shade100,
@@ -896,6 +903,7 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
     FocusNode focusNode, {
     String? value,
     required ValueChanged<String?> onChanged,
+    bool isMandatory = false,
   }) {
     final isFocused = focusNode.hasFocus;
     return Padding(
@@ -904,11 +912,7 @@ class _ParticipantDataModalState extends State<ParticipantDataModal> {
         initialValue: options.contains(value) ? value : null,
         isExpanded: true,
         decoration: InputDecoration(
-          labelText: label,
-          labelStyle: TextStyle(
-            fontSize: 14,
-            color: isFocused ? Color(0xFF1976D2) : Colors.grey,
-          ),
+          label: _buildLabel(label, isFocused, isMandatory),
           floatingLabelStyle: TextStyle(fontSize: 15, color: Color(0xFF1976D2)),
           filled: true,
           fillColor: isFocused ? Colors.white : Colors.grey.shade100,

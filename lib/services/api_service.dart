@@ -2,6 +2,7 @@
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
@@ -432,6 +433,20 @@ class ApiService {
     );
   }
 
+  //* GET terms and conditions
+  static Future<Map<String, dynamic>?> getTermsAndConditions() async {
+    try {
+      final response = await publicGet("/terms/published");
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      }
+      return null;
+    } catch (e) {
+      debugPrint("Error fetching terms and conditions: $e");
+      return null;
+    }
+  }
+
   //* Generic POST
   static Future<http.Response> post(
     String endpoint, {
@@ -463,10 +478,7 @@ class ApiService {
   }
 
   //* Generic PUT
-  static Future<http.Response> put(
-    String endpoint,
-    Map<String, dynamic> body,
-  ) async {
+  static Future<http.Response> put(String endpoint, dynamic body) async {
     await _ensureTokenValid();
     final token = await _getAccessToken();
     final url = Uri.parse("$baseUrl$endpoint");
@@ -881,6 +893,77 @@ class ApiService {
         "message": "Terjadi kesalahan koneksi",
         "statusCode": 500,
       };
+    }
+  }
+
+  // Todo: INVOICE
+
+  //* Complete / update participant data
+  static Future<void> completeParticipants({
+    required int bookingId,
+    required int? bookingParticipantId,
+    required Map<String, dynamic> data,
+  }) async {
+    final body = {
+      "participants": [
+        {
+          ...data,
+          if (bookingParticipantId != null) "id": bookingParticipantId,
+          if (data['email'] == null) "email": "",
+          if (data['noKtp'] == null) "noKtp": "",
+          if (data['gender'] == null) "gender": "",
+          if (data['dateOfBirth'] == null) "dateOfBirth": "",
+        }
+      ]
+    };
+
+    final response = await put(
+      '/bookings/$bookingId/complete-participants',
+      body,
+    );
+
+    if (response.statusCode != 200 &&
+        response.statusCode != 201 &&
+        response.statusCode != 204) {
+      throw Exception(
+        'Gagal memperbarui data peserta: ${response.statusCode} → ${response.body}',
+      );
+    }
+  }
+
+  /// Fetch raw PDF bytes untuk invoice tertentu.
+  /// Returns [Uint8List] berisi bytes PDF, atau null jika gagal.
+  static Future<Uint8List?> getInvoicePdf({
+    required int bookingId,
+    required String invoiceNumber,
+  }) async {
+    try {
+      await _ensureTokenValid();
+      final token = await _getAccessToken();
+
+      final uri = Uri.parse(
+        "$baseUrl/bookings/$bookingId/invoice/pdf",
+      ).replace(queryParameters: {"inv": invoiceNumber});
+
+      final response = await http.get(
+        uri,
+        headers: {
+          "Authorization": "Bearer $token",
+          "Accept": "application/pdf",
+        },
+      );
+
+      if (response.statusCode == 200) {
+        return response.bodyBytes;
+      } else {
+        debugPrint(
+          "Failed to fetch invoice PDF [$invoiceNumber]: ${response.statusCode}",
+        );
+        return null;
+      }
+    } catch (e) {
+      debugPrint("Error fetching invoice PDF: $e");
+      return null;
     }
   }
 }

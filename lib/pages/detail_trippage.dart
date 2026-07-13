@@ -14,6 +14,8 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:travel_buddies_apps/pages/private_add_participant.dart';
 import 'package:travel_buddies_apps/models/trip.dart';
 import 'package:travel_buddies_apps/pages/order_summary.dart';
+import 'package:travel_buddies_apps/pages/invoice_preview_page.dart';
+import 'package:travel_buddies_apps/widgets/modals/participant_data_modal.dart';
 
 const Map<String, String> _paymentMethodTitles = {
   "QRIS": "QR Code",
@@ -58,6 +60,7 @@ class _DetailTripPageState extends State<DetailTripPage> {
 
   bool _isLoadingDocs = false;
   bool _isRincianExpanded = true;
+  bool _isPaymentExpanded = true;
   bool _isPesertaExpanded = true;
   bool _isInfoExpanded = true;
   bool _isShareExpanded = true;
@@ -78,7 +81,18 @@ class _DetailTripPageState extends State<DetailTripPage> {
     }
 
     // Todo: bisa ganti dengan waktu expired dari API
-    if (widget.trip["status"]?.toLowerCase() == "pending") {
+    final paymentDetails = widget.trip["payment"]?["details"];
+    bool hasPendingDetail = false;
+    if (paymentDetails is List) {
+      hasPendingDetail = paymentDetails.any(
+        (d) => d["status"]?.toString().toLowerCase() == "pending",
+      );
+    }
+
+    if (widget.trip["status"]?.toLowerCase() == "pending" ||
+        widget.trip["payment"]?["status"]?.toString().toLowerCase() ==
+            "pending" ||
+        hasPendingDetail) {
       _startCountdown();
     }
 
@@ -110,8 +124,31 @@ class _DetailTripPageState extends State<DetailTripPage> {
 
   void _updateRemaining() {
     try {
-      //* Get createdAt from trip data
-      final createdAtString = widget.trip["createdAt"];
+      final booking = _bookingData ?? widget.trip;
+      final paymentDetails = booking["payment"]?["details"];
+      String? createdAtString;
+
+      if (paymentDetails is List) {
+        final pendingDetails = paymentDetails
+            .where((d) => d["status"]?.toString().toLowerCase() == "pending")
+            .toList();
+        if (pendingDetails.isNotEmpty) {
+          pendingDetails.sort((a, b) {
+            final dateA =
+                DateTime.tryParse(a["createdAt"]?.toString() ?? "") ??
+                DateTime.fromMillisecondsSinceEpoch(0);
+            final dateB =
+                DateTime.tryParse(b["createdAt"]?.toString() ?? "") ??
+                DateTime.fromMillisecondsSinceEpoch(0);
+            return dateB.compareTo(dateA); // descending
+          });
+          createdAtString = pendingDetails.first["createdAt"];
+        }
+      }
+
+      if (createdAtString == null || createdAtString.isEmpty) {
+        createdAtString = booking["createdAt"];
+      }
 
       if (createdAtString != null && createdAtString.toString().isNotEmpty) {
         //* Parse createdAt and add 45 minutes
@@ -510,13 +547,25 @@ Status Keberangkatan : $statusKeberangkatan''';
             }
           }
 
+          final String? noKtp = participant["noKtp"]?.toString();
+          final bool ktpIsEmpty =
+              noKtp == null || noKtp.isEmpty || noKtp.startsWith("EMPTY-");
+
           return {
             "name": participant["name"],
             "email": participant["email"],
             "phone": participant["phone"],
             "meetingPoint": meeting["location"],
             "meetingTime": meeting["time"],
+            "meetingPointId": bp["meetingPointId"] ?? meeting["id"],
             "customerType": bp["customerType"],
+            "noKtp": ktpIsEmpty ? "" : noKtp,
+            "gender": participant["gender"],
+            "dateOfBirth": participant["dateOfBirth"],
+            "nationality": participant["nationality"],
+            "ageGroup": participant["ageGroup"],
+            "bookingParticipantId": bp["id"],
+            "participantId": participant["id"],
           };
         }).toList() ??
         [];
@@ -550,10 +599,14 @@ Status Keberangkatan : $statusKeberangkatan''';
         .toList();
 
     //* total for main trip (price * slots) - used for display
-    final List<dynamic> rawItems = (booking["items"] as List<dynamic>?) ?? [];
-    final int tripPrice = rawItems.isNotEmpty
-        ? ((rawItems[0]["price"] as num?)?.toInt() ?? 0)
-        : 0;
+    int tripPrice = parseIntSafe(trip["promoPrice"] ?? trip["price"]);
+    final tripTitle = trip["title"]?.toString() ?? "";
+    for (final item in items) {
+      if (item["name"]?.toString() == tripTitle) {
+        tripPrice = parseIntSafe(item["price"]);
+        break;
+      }
+    }
     final int totalTripPrice = tripPrice * slots;
 
     //* additionalOrder and additionalPrices are needed for display
@@ -569,8 +622,10 @@ Status Keberangkatan : $statusKeberangkatan''';
     final Map<dynamic, int> paidAdditionalQty = {};
     for (final item in paidItems) {
       final itemName = (item["name"]?.toString() ?? "").toLowerCase().trim();
-      if (itemName == "unique number" || itemName.startsWith("add participant"))
+      if (itemName == "unique number" ||
+          itemName.startsWith("add participant")) {
         continue;
+      }
       // Exact name match against additionalOrder to avoid trip item collision
       // Also match items with " (+...)" suffix for additional participants' add-ons
       for (final ao in additionalOrder) {
@@ -629,6 +684,46 @@ Status Keberangkatan : $statusKeberangkatan''';
       }
     }
 
+    //* Calculate total add-ons price to use it in UI globally
+    int totalAddOnsPrice = 0;
+    for (final item in additionalOrder) {
+      final additionalId = item["additionalId"];
+      final quantity = (item["quantity"] is int)
+          ? item["quantity"] as int
+          : int.tryParse(item["quantity"]?.toString() ?? "1") ?? 1;
+
+      //* find matching additional price
+      final matching = additionalPrices.firstWhere(
+        (p) => p["additionalId"] == additionalId,
+        orElse: () => null,
+      );
+
+      if (matching != null) {
+        final pPromo = parseIntSafe(matching["promoPrice"]);
+        final pBase = parseIntSafe(matching["price"]);
+        final unitPrice = (pPromo > 0) ? pPromo : pBase;
+        totalAddOnsPrice += unitPrice * quantity;
+      }
+    }
+
+    int totalAddOnsPriceFromItems = 0;
+    for (final detail in paymentDetailsList) {
+      final rawResponse = detail["rawResponse"];
+      if (rawResponse is Map<String, dynamic>) {
+        final items = rawResponse["items"] as List<dynamic>? ?? [];
+        for (final item in items) {
+          final name = item["name"]?.toString() ?? "";
+          if (name.toLowerCase().contains("(additional)")) {
+            final price = parseIntSafe(item["price"]);
+            final qty = parseIntSafe(item["quantity"]);
+            totalAddOnsPriceFromItems += price * (qty > 0 ? qty : 1);
+          }
+        }
+      }
+    }
+
+    totalAddOnsPrice += totalAddOnsPriceFromItems;
+
     //* finalPrice = sum of PAID payment grossAmount only (exclude EXPIRED)
     int finalPrice;
     final paidPaymentDetails = paymentDetailsList
@@ -650,29 +745,6 @@ Status Keberangkatan : $statusKeberangkatan''';
       finalPrice = parseIntSafe(booking["amount"]);
     } else {
       //* Fallback: calculate manually if amount is not provided
-      //* calculate total add-ons price
-      int totalAddOnsPrice = 0;
-
-      for (final item in additionalOrder) {
-        final additionalId = item["additionalId"];
-        final quantity = (item["quantity"] is int)
-            ? item["quantity"] as int
-            : int.tryParse(item["quantity"]?.toString() ?? "1") ?? 1;
-
-        //* find matching additional price
-        final matching = additionalPrices.firstWhere(
-          (p) => p["additionalId"] == additionalId,
-          orElse: () => null,
-        );
-
-        if (matching != null) {
-          final pPromo = parseIntSafe(matching["promoPrice"]);
-          final pBase = parseIntSafe(matching["price"]);
-          final unitPrice = (pPromo > 0) ? pPromo : pBase;
-          totalAddOnsPrice += unitPrice * quantity;
-        }
-      }
-
       //* final total (int)
       finalPrice = totalTripPrice + totalAddOnsPrice;
     }
@@ -702,93 +774,52 @@ Status Keberangkatan : $statusKeberangkatan''';
         paymentStatus == "paid" &&
         (isTripDone || (isTripDepart && isWithinFeedbackTime));
 
-    late String headerBadgeText;
-    late Color headerBadgeBgColor;
-    late Color headerBadgeTextColor;
-
-    switch (paymentStatus) {
-      case "expired":
-        headerBadgeText = "Waktu Habis";
-        headerBadgeBgColor = const Color(0xFFFFD3CE);
-        headerBadgeTextColor = Colors.red;
-        break;
-
-      case "pending":
-        headerBadgeText = "Menunggu Pembayaran";
-        headerBadgeBgColor = const Color(0xFFBCECFF);
-        headerBadgeTextColor = Colors.blue;
-        break;
-
-      case "paid":
-        switch (tripStatus) {
-          case "depart":
-          case "full":
-            headerBadgeText = "Trip Dikonfirmasi Berangkat";
-            headerBadgeBgColor = const Color(0xFFDAFFDC);
-            headerBadgeTextColor = Colors.green;
-            break;
-
-          case "cancel":
-            headerBadgeText = "Trip Batal";
-            headerBadgeBgColor = const Color(0xFFFF383C);
-            headerBadgeTextColor = Colors.white;
-            break;
-
-          case "done":
-            headerBadgeText = "Trip Selesai";
-            headerBadgeBgColor = Colors.grey.shade200;
-            headerBadgeTextColor = Colors.black;
-            break;
-
-          default:
-            headerBadgeText = "";
-            headerBadgeBgColor = Colors.transparent;
-            headerBadgeTextColor = Colors.transparent;
-        }
-        break;
-
-      default:
-        headerBadgeText = "";
-        headerBadgeBgColor = Colors.transparent;
-        headerBadgeTextColor = Colors.transparent;
-    }
-
-    late String paymentStatusText;
-    late Color paymentStatusColor;
-    late Color paymentStatusBgColor;
-
     // Gunakan status dari active payment detail, bukan overall booking status
     final activeDetailStatus =
         (activePaymentDetail?["status"]?.toString() ?? status).toLowerCase();
 
-    switch (activeDetailStatus) {
-      case "expired":
-        paymentStatusText = "Expired";
-        paymentStatusColor = const Color(0xFFFE5E00);
-        paymentStatusBgColor = const Color(0xFFFFE6D7);
-        break;
-
-      case "pending":
-        paymentStatusText = "Menunggu Pembayaran";
-        paymentStatusColor = Colors.blue;
-        paymentStatusBgColor = Colors.blue.shade50;
-        break;
-
-      case "paid":
-        paymentStatusText = "Lunas";
-        paymentStatusColor = Colors.green;
-        paymentStatusBgColor = Colors.green.shade50;
-        break;
-
-      default:
-        paymentStatusText = "-";
-        paymentStatusColor = Colors.black;
-        paymentStatusBgColor = Colors.grey.shade200;
-    }
-
     //* format waktu mm:ss
     String countdownText =
         "${_remaining.inMinutes.remainder(60).toString().padLeft(2, '0')}:${_remaining.inSeconds.remainder(60).toString().padLeft(2, '0')}";
+
+    final bool isDpScheme =
+        booking["paymentScheme"]?.toString().toUpperCase() == "DP";
+    int remainingAmountForBanner = parseIntSafe(
+      booking["payment"]?["remainingAmount"],
+    );
+    if (remainingAmountForBanner <= 0) {
+      int totalTagihan = parseIntSafe(
+        booking["payment"]?["totalAmount"] ?? booking["amount"],
+      );
+      remainingAmountForBanner = totalTagihan > 0 && finalPrice > 0
+          ? totalTagihan - finalPrice
+          : 0;
+    }
+
+    final bool isWaitingForPelunasan =
+        paymentStatus != "paid" &&
+        (paymentStatus == "partial" ||
+            paymentStatus == "partial_paid" ||
+            (isDpScheme && booking["dpPaid"] == true)) &&
+        (activeDetailStatus != "pending" ||
+            activePaymentDetail?["xenditInvoiceUrl"] == null) &&
+        remainingAmountForBanner > 0;
+
+    String deadlineString = "";
+    if (isWaitingForPelunasan) {
+      final DateTime deadlineRaw = tripDateParsed.subtract(
+        const Duration(days: 7),
+      );
+      final DateTime pelunasanDeadline = DateTime(
+        deadlineRaw.year,
+        deadlineRaw.month,
+        deadlineRaw.day,
+        23,
+        59,
+      );
+      deadlineString =
+          "${DateFormat('dd MMM yyyy', 'id_ID').format(pelunasanDeadline)}, 23:59 WIB";
+    }
 
     return Scaffold(
       backgroundColor: Colors.grey.shade100,
@@ -798,7 +829,7 @@ Status Keberangkatan : $statusKeberangkatan''';
         elevation: 0,
         centerTitle: true,
         title: Text(
-          trip["title"] ?? "-",
+          "Detail Pesanan",
           style: const TextStyle(
             color: Colors.black,
             fontWeight: FontWeight.bold,
@@ -818,457 +849,1218 @@ Status Keberangkatan : $statusKeberangkatan''';
             child: SingleChildScrollView(
               child: Column(
                 children: [
-                  //* Hero Card with Image
+                  if ((paymentStatus == "pending" ||
+                          (activeDetailStatus == "pending" &&
+                              activePaymentDetail?["xenditInvoiceUrl"] !=
+                                  null)) &&
+                      _remaining.inSeconds > 0)
+                    Container(
+                      margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFF7ED),
+                        border: Border.all(color: Colors.orange.shade200),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: Colors.orange.shade100,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              Icons.timer_outlined,
+                              color: Colors.orange.shade800,
+                              size: 24,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  (booking["paymentScheme"]
+                                                  ?.toString()
+                                                  .toUpperCase() ==
+                                              "DP" &&
+                                          (booking["dpPaid"] == true ||
+                                              paymentStatus == "partial" ||
+                                              paymentStatus == "partial_paid"))
+                                      ? "Selesaikan Pembayaran Pelunasan"
+                                      : booking["paymentScheme"]
+                                                ?.toString()
+                                                .toUpperCase() ==
+                                            "DP"
+                                      ? "Selesaikan Pembayaran DP"
+                                      : "Selesaikan Pembayaran",
+                                  style: TextStyle(
+                                    color: Colors.orange.shade900,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  "Batas waktu pembayaran Anda akan berakhir dalam:",
+                                  style: TextStyle(
+                                    color: Colors.orange.shade900,
+                                    fontSize: 11,
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 8,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.orange.shade800,
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    countdownText,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else if (isWaitingForPelunasan)
+                    Container(
+                      margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFFBEB),
+                        border: Border.all(color: const Color(0xFFFDE68A)),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: const BoxDecoration(
+                              color: Color(0xFFFEF3C7),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.access_time_outlined,
+                              color: Color(0xFFB45309),
+                              size: 24,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  "Menunggu Pelunasan Sisa Pokok",
+                                  style: TextStyle(
+                                    color: Color(0xFF92400E),
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                const Text(
+                                  "DP telah diverifikasi. Silakan lunasi sisa pembayaran sebelum batas waktu berikut:",
+                                  style: TextStyle(
+                                    color: Color(0xFF92400E),
+                                    fontSize: 11,
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 8,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFD97706),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    deadlineString,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else if (paymentStatus == "paid")
+                    Container(
+                      margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF0FDF4),
+                        border: Border.all(color: const Color(0xFFBBF7D0)),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: const BoxDecoration(
+                              color: Color(0xFFDCFCE7),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.check_circle_outline,
+                              color: Color(0xFF166534),
+                              size: 24,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  "Seluruh Tagihan Lunas",
+                                  style: TextStyle(
+                                    color: Color(0xFF14532D),
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                const Text(
+                                  "Selamat! Seluruh riwayat invoice (DP dan Pelunasan sisa pokok) Anda telah diverifikasi sepenuhnya. Sampai jumpa di meeting point!",
+                                  style: TextStyle(
+                                    color: Color(0xFF14532D),
+                                    fontSize: 10,
+                                    height: 1.5,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else if (paymentStatus == "expired")
+                    Container(
+                      margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFDF0F0),
+                        border: Border.all(color: const Color(0xFFF7BBBB)),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: const BoxDecoration(
+                              color: Color(0xFFFCDCDC),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.cancel_outlined,
+                              color: Color(0xFFB82424),
+                              size: 24,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  "Batas Waktu Pembayaran Habis",
+                                  style: TextStyle(
+                                    color: Color(0xFF871C1C),
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                const Text(
+                                  "Maaf, pesanan Anda telah kadaluarsa karena tidak menyelesaikan pembayaran dalam batas waktu yang ditentukan.",
+                                  style: TextStyle(
+                                    color: Color(0xFFB82424),
+                                    fontSize: 10,
+                                    height: 1.5,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                  //* Hero Card
                   Container(
                     margin: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(16),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.08),
+                          color: Colors.black.withValues(alpha: 0.04),
                           blurRadius: 8,
                           offset: const Offset(0, 2),
                         ),
                       ],
                     ),
-                    child: Column(
+                    child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        //* Image with Status Badge
-                        Stack(
-                          children: [
-                            // Background Image
-                            ClipRRect(
-                              borderRadius: const BorderRadius.vertical(
-                                top: Radius.circular(16),
-                              ),
-                              child:
-                                  (trip["image"] != null &&
-                                      trip["image"].toString().isNotEmpty)
-                                  ? Image.network(
-                                      trip["image"],
-                                      width: double.infinity,
-                                      height: 150,
-                                      fit: BoxFit.cover,
-                                      errorBuilder:
-                                          (context, error, stackTrace) {
-                                            return Image.asset(
-                                              "assets/empty_image.webp",
-                                              width: double.infinity,
-                                              height: 150,
-                                              fit: BoxFit.cover,
-                                            );
-                                          },
-                                    )
-                                  : Image.asset(
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child:
+                              (trip["image"] != null &&
+                                  trip["image"].toString().isNotEmpty)
+                              ? Image.network(
+                                  trip["image"],
+                                  width: 80,
+                                  height: 80,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stackTrace) {
+                                    return Image.asset(
                                       "assets/empty_image.webp",
-                                      width: double.infinity,
-                                      height: 150,
+                                      width: 80,
+                                      height: 80,
                                       fit: BoxFit.cover,
-                                    ),
-                            ),
-
-                            // Dark overlay gradient
-                            Container(
-                              height: 150,
-                              decoration: BoxDecoration(
-                                borderRadius: const BorderRadius.vertical(
-                                  top: Radius.circular(16),
+                                    );
+                                  },
+                                )
+                              : Image.asset(
+                                  "assets/empty_image.webp",
+                                  width: 80,
+                                  height: 80,
+                                  fit: BoxFit.cover,
                                 ),
-                                gradient: LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  colors: [
-                                    Colors.black.withValues(alpha: 0.3),
-                                    Colors.black.withValues(alpha: 0.6),
-                                  ],
-                                ),
-                              ),
-                            ),
-
-                            // Content overlay
-                            Positioned(
-                              top: 16,
-                              left: 16,
-                              right: 16,
-
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  // Status Badge
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 16,
-                                      vertical: 8,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: headerBadgeBgColor,
-                                      border: Border.all(
-                                        color: headerBadgeTextColor,
-                                      ),
-                                      borderRadius: BorderRadius.circular(20),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Container(
-                                          width: 8,
-                                          height: 8,
-                                          decoration: BoxDecoration(
-                                            color: headerBadgeTextColor,
-                                            shape: BoxShape.circle,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 6),
-                                        Text(
-                                          headerBadgeText,
-                                          style: TextStyle(
-                                            color: headerBadgeTextColor,
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-
-                                        //* Countdown Bar (Pending status)
-                                        if (paymentStatus == "pending") ...[
-                                          const SizedBox(width: 6),
-                                          Text(
-                                            countdownText,
-                                            style: TextStyle(
-                                              color: headerBadgeTextColor,
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                        ],
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            // Title and Location at bottom
-                            Positioned(
-                              top: 60,
-                              left: 16,
-                              right: 16,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    trip["title"] ?? "",
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold,
-                                      shadows: [
-                                        Shadow(
-                                          color: Colors.black45,
-                                          offset: Offset(0, 1),
-                                          blurRadius: 4,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Row(
-                                    children: [
-                                      const Icon(
-                                        Icons.location_on,
-                                        color: Colors.white,
-                                        size: 16,
-                                      ),
-                                      const SizedBox(width: 4),
-                                      Expanded(
-                                        child: Text(
-                                          trip["location"] ?? "",
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 13,
-                                            shadows: [
-                                              Shadow(
-                                                color: Colors.black45,
-                                                offset: Offset(0, 1),
-                                                blurRadius: 4,
-                                              ),
-                                            ],
-                                          ),
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
                         ),
-
-                        //* Trip Info
-                        Padding(
-                          padding: const EdgeInsets.all(16),
+                        const SizedBox(width: 16),
+                        Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              //* Date and Participants
+                              Text(
+                                trip["title"] ?? "",
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.black87,
+                                ),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 8),
                               Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Text(
-                                    "Tanggal Trip",
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                    ),
+                                  const Icon(
+                                    Icons.location_on_outlined,
+                                    color: Colors.black87,
+                                    size: 14,
                                   ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    _formatDisplayDate(trip["date"]),
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      color: Colors.black87,
+                                  const SizedBox(width: 4),
+                                  Expanded(
+                                    child: Text(
+                                      trip["location"] ?? "",
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.black87,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
                                 ],
                               ),
-
-                              const SizedBox(height: 16),
-
-                              //* Payment Status
-                              Container(
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: Colors.grey.shade100,
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: Row(
-                                  children: [
-                                    // Status icon and text
-                                    Container(
-                                      padding: const EdgeInsets.all(4),
-                                      decoration: BoxDecoration(
-                                        color: paymentStatusBgColor,
-                                        borderRadius: BorderRadius.circular(10),
-                                        shape: BoxShape.rectangle,
-                                      ),
-                                      child: Icon(
-                                        activeDetailStatus == "paid"
-                                            ? Icons.check_circle
-                                            : activeDetailStatus == "pending"
-                                            ? Icons.access_time
-                                            : Icons.cancel,
-                                        color: paymentStatusColor,
-                                        size: 30,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            paymentDetailsList.length > 1
-                                                ? 'Status Pembayaran ${activePaymentIndex + 1}'
-                                                : 'Status Pembayaran',
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              color: Colors.black,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            paymentStatusText,
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.bold,
-                                              color: paymentStatusColor,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    // Price
-                                    Text(
-                                      activeDetailStatus == "expired"
-                                          ? "Rp -"
-                                          : Formatter.formatPrice(
-                                              parseIntSafe(
-                                                activePaymentDetail?["grossAmount"] ??
-                                                    activePaymentDetail?["amount"] ??
-                                                    finalPrice,
-                                              ),
-                                            ),
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        color: activeDetailStatus == "expired"
-                                            ? const Color(0xFFFE5E00)
-                                            : Colors.black,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-
-                              const SizedBox(height: 16),
-
-                              //* Payment Method
+                              const SizedBox(height: 4),
                               Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text(
-                                    "Metode Pembayaran",
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w500,
-                                    ),
+                                  const Icon(
+                                    Icons.access_time_outlined,
+                                    color: Colors.black87,
+                                    size: 14,
                                   ),
-                                  Column(
-                                    crossAxisAlignment: CrossAxisAlignment.end,
-                                    children: [
-                                      Text(
-                                        paymentMethodLabel == "Virtual Account"
-                                            ? "Bank $paymentMethodName"
-                                            : paymentMethodName,
-                                        style: const TextStyle(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.bold,
-                                        ),
+                                  const SizedBox(width: 4),
+                                  Expanded(
+                                    child: Text(
+                                      Formatter.formatIndonesianDate(
+                                        trip["date"],
                                       ),
-                                      Text(
-                                        paymentMethodLabel,
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: Colors.grey.shade600,
-                                        ),
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.black87,
                                       ),
-                                    ],
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
                                   ),
                                 ],
                               ),
                             ],
                           ),
                         ),
+                      ],
+                    ),
+                  ),
 
-                        //* Lanjutkan Pelunasan button
-                        if (paymentStatus == "partial") ...[
-                          const SizedBox(height: 16),
-                          SizedBox(
-                            width: double.infinity,
-                            child: ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.blue,
-                                foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 12,
+                  //* Expandable Section: Rincian Pembayaran
+                  _buildExpandableSection(
+                    title: "Rincian Pembayaran",
+                    isExpanded: _isPaymentExpanded,
+                    onTap: () => setState(
+                      () => _isPaymentExpanded = !_isPaymentExpanded,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        //* Metode Pembayaran
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: Colors.blue.shade50,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(8),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(8),
                                 ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
+                                child: const Icon(
+                                  Icons.account_balance_wallet_outlined,
+                                  color: Colors.blue,
                                 ),
                               ),
-                              onPressed: () {
-                                final bookingId =
-                                    (booking["id"] as num?)?.toInt() ??
-                                    (booking["bookingId"] as num?)?.toInt() ??
-                                    0;
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      "Metode Pembayaran",
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.black87,
+                                      ),
+                                    ),
+                                    Text(
+                                      paymentMethodLabel == "Virtual Account"
+                                          ? "Bank $paymentMethodName"
+                                          : paymentMethodName,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 14,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.blue.shade100,
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  paymentMethodLabel,
+                                  style: const TextStyle(
+                                    color: Colors.blue,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 10,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
 
-                                int remainingAmount = parseIntSafe(
-                                  booking["payment"]?["remainingAmount"],
+                        const SizedBox(height: 16),
+
+                        //* Harga Breakdown
+                        Builder(
+                          builder: (context) {
+                            final bool isExpired =
+                                paymentStatus == "expired" ||
+                                activeDetailStatus == "expired";
+                            return Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  "Total Harga Trip ($slots Pax)",
+                                  style: TextStyle(
+                                    color: Colors.black,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                Text(
+                                  Formatter.formatPrice(totalTripPrice),
+                                  style: TextStyle(
+                                    color: isExpired
+                                        ? Colors.black38
+                                        : Colors.black,
+                                    decoration: isExpired
+                                        ? TextDecoration.lineThrough
+                                        : null,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
+                        ),
+
+                        //* Check if partial (Down Payment) or Full Payment
+                        Builder(
+                          builder: (context) {
+                            final bool isExpired =
+                                paymentStatus == "expired" ||
+                                activeDetailStatus == "expired";
+                            final bool isDpScheme =
+                                booking["paymentScheme"]
+                                    ?.toString()
+                                    .toUpperCase() ==
+                                "DP";
+                            final bool isPending = paymentStatus == "pending";
+                            final bool isDpPending =
+                                isDpScheme &&
+                                (isPending || isExpired) &&
+                                booking["dpPaid"] != true;
+                            final bool isDpPaid =
+                                paymentStatus == "partial" ||
+                                paymentStatus == "partial_paid" ||
+                                (isDpScheme && booking["dpPaid"] == true);
+
+                            if (isDpPending) {
+                              // 1. DP Belum Dibayar
+                              final details =
+                                  booking["payment"]?["details"]
+                                      as List<dynamic>? ??
+                                  [];
+                              final dpDetail = details.firstWhere(
+                                (d) => (d["orderId"] ?? "")
+                                    .toString()
+                                    .toUpperCase()
+                                    .contains("-DP"),
+                                orElse: () => details.firstWhere(
+                                  (d) =>
+                                      (d["status"] ?? "")
+                                          .toString()
+                                          .toUpperCase() ==
+                                      "EXPIRED",
+                                  orElse: () => null,
+                                ),
+                              );
+
+                              int dpGrossAmount = 0;
+                              int dpUnique = 0;
+                              if (dpDetail != null) {
+                                dpGrossAmount = parseIntSafe(
+                                  dpDetail["grossAmount"],
                                 );
-                                if (remainingAmount <= 0) {
-                                  int totalTagihan = parseIntSafe(
-                                    booking["payment"]?["totalAmount"] ??
-                                        booking["amount"],
+                                if (dpGrossAmount == 0) {
+                                  dpGrossAmount = parseIntSafe(
+                                    dpDetail["amount"],
                                   );
-                                  remainingAmount = totalTagihan - finalPrice;
                                 }
 
-                                final Map<String, dynamic> tripMap = Map<String, dynamic>.from(
-                                    (booking["trip"] is Map<String, dynamic>)
-                                    ? booking["trip"]
-                                    : {}
+                                final allItems =
+                                    booking["items"] as List<dynamic>? ?? [];
+                                final uniqueItem = allItems.firstWhere(
+                                  (item) =>
+                                      item["name"]?.toString().toLowerCase() ==
+                                          "unique number" &&
+                                      item["paymentId"] == dpDetail["id"],
+                                  orElse: () => null,
                                 );
-                                if (tripMap["image"] != null && tripMap["images"] == null) {
-                                  tripMap["images"] = [tripMap["image"]];
+                                if (uniqueItem != null) {
+                                  dpUnique = parseIntSafe(uniqueItem["price"]);
                                 }
-                                
-                                final Map<String, dynamic> tripDateMap = (booking["tripDate"] is Map<String, dynamic>) ? booking["tripDate"] : {};
-                                final AvailableDate? selectedDate = tripDateMap.isNotEmpty ? AvailableDate.fromJson(tripDateMap) : null;
+                              } else {
+                                dpGrossAmount = finalPrice;
+                              }
 
-                                final int totalOrder = parseIntSafe(
-                                  booking["totalOrder"] ??
-                                      booking["slots"] ??
-                                      1,
-                                );
+                              final int dpBaseAmount = dpGrossAmount - dpUnique;
+                              final int totalTagihan = parseIntSafe(
+                                booking["payment"]?["totalAmount"] ??
+                                    booking["amount"],
+                              );
+                              final int sisaPelunasan =
+                                  totalTagihan - dpGrossAmount;
 
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) => OrderSummary(
-                                      trip: Trip.fromJson(tripMap),
-                                      participants: participants,
-                                      totalOrder: totalOrder,
-                                      totalTripPrice: remainingAmount,
-                                      isPrivateTrip:
-                                          tripMap["isPrivateTrip"] == true ||
-                                          tripMap["isPrivate"] == true,
-                                      repaymentBookingId: bookingId,
-                                      remainingAmount: remainingAmount,
-                                      selectedDate: selectedDate,
+                              return Column(
+                                children: [
+                                  const SizedBox(height: 8),
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            "Sisa Pelunasan",
+                                            style: TextStyle(
+                                              color: isExpired
+                                                  ? Colors.black38
+                                                  : Colors.black54,
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                          if (!isExpired)
+                                            Text(
+                                              "Dibayar maksimal H-7",
+                                              style: TextStyle(
+                                                color: Colors.grey.shade600,
+                                                fontSize: 11,
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                      Text(
+                                        "- ${Formatter.formatPrice(sisaPelunasan)}",
+                                        style: TextStyle(
+                                          color: isExpired
+                                              ? Colors.black38
+                                              : Colors.black54,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 12,
+                                    ),
+                                    child: Row(
+                                      children: List.generate(
+                                        50,
+                                        (i) => Expanded(
+                                          child: Container(
+                                            margin: const EdgeInsets.symmetric(
+                                              horizontal: 2,
+                                            ),
+                                            height: 1,
+                                            color: i.isEven
+                                                ? Colors.black26
+                                                : Colors.transparent,
+                                          ),
+                                        ),
+                                      ),
                                     ),
                                   ),
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        "Down Payment (DP)",
+                                        style: TextStyle(
+                                          color: isExpired
+                                              ? Colors.black38
+                                              : Colors.black87,
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                      Text(
+                                        Formatter.formatPrice(dpBaseAmount),
+                                        style: TextStyle(
+                                          color: isExpired
+                                              ? Colors.black38
+                                              : Colors.black,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  if (dpUnique > 0) ...[
+                                    const SizedBox(height: 8),
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Text(
+                                          "Nomor Unik",
+                                          style: TextStyle(
+                                            color: isExpired
+                                                ? Colors.black38
+                                                : Colors.black,
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                        Text(
+                                          "+ ${Formatter.formatPrice(dpUnique)}",
+                                          style: TextStyle(
+                                            color: isExpired
+                                                ? Colors.black38
+                                                : Colors.green,
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 13,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                  const Padding(
+                                    padding: EdgeInsets.symmetric(vertical: 12),
+                                    child: Divider(
+                                      color: Colors.black12,
+                                      thickness: 1,
+                                      height: 1,
+                                    ),
+                                  ),
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.center,
+                                    children: [
+                                      Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            "Total Tagihan",
+                                            style: TextStyle(
+                                              color: isExpired
+                                                  ? Colors.red.shade700
+                                                  : Colors.black87,
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                          Text(
+                                            isExpired
+                                                ? "Batas Waktu Pembayaran Habis"
+                                                : "Pembayaran DP Saat Ini",
+                                            style: TextStyle(
+                                              color: isExpired
+                                                  ? Colors.red.shade700
+                                                  : Colors.orange.shade800,
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      Text(
+                                        Formatter.formatPrice(dpGrossAmount),
+                                        style: TextStyle(
+                                          color: isExpired
+                                              ? Colors.black38
+                                              : Colors.orange.shade800,
+                                          decoration: isExpired
+                                              ? TextDecoration.lineThrough
+                                              : null,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 16,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              );
+                            } else if (isDpPaid) {
+                              // 2. DP Sudah Dibayar (Sisa Pelunasan)
+                              int remainingAmount = parseIntSafe(
+                                booking["payment"]?["remainingAmount"],
+                              );
+                              if (remainingAmount <= 0) {
+                                int totalTagihan = parseIntSafe(
+                                  booking["payment"]?["totalAmount"] ??
+                                      booking["amount"],
                                 );
-                              },
-                              child: const Text(
-                                "Pelunasan",
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 15,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
+                                remainingAmount = totalTagihan - finalPrice;
+                              }
 
-                        //* Lihat Semuanya button
-                        if (paymentDetailsList.length > 1) ...[
-                          const SizedBox(height: 16),
-                          SizedBox(
-                            width: double.infinity,
-                            child: OutlinedButton(
-                              onPressed: () => _showAllPaymentStatusModal(
-                                context,
-                                paymentDetailsList,
-                                finalPrice,
-                              ),
-                              style: OutlinedButton.styleFrom(
-                                side: const BorderSide(
-                                  color: Colors.blue,
-                                  width: 1.5,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 12,
-                                ),
-                              ),
-                              child: const Text(
-                                "Lihat Semuanya",
-                                style: TextStyle(
-                                  color: Colors.blue,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 15,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
+                              final details =
+                                  booking["payment"]?["details"]
+                                      as List<dynamic>? ??
+                                  [];
+                              final pelunasanDetail = details.firstWhere(
+                                (d) =>
+                                    (d["status"] ?? "")
+                                        .toString()
+                                        .toUpperCase() ==
+                                    "PENDING",
+                                orElse: () => null,
+                              );
+                              int pelunasanUnique = 0;
+                              if (pelunasanDetail != null) {
+                                final allItems =
+                                    booking["items"] as List<dynamic>? ?? [];
+                                final uniqueItem = allItems.firstWhere(
+                                  (item) =>
+                                      item["name"]?.toString().toLowerCase() ==
+                                          "unique number" &&
+                                      item["paymentId"] ==
+                                          pelunasanDetail["id"],
+                                  orElse: () => null,
+                                );
+                                if (uniqueItem != null) {
+                                  pelunasanUnique = parseIntSafe(
+                                    uniqueItem["price"],
+                                  );
+                                }
+                              }
+
+                              return Column(
+                                children: [
+                                  const SizedBox(height: 8),
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      const Text(
+                                        "Down Payment (DP)",
+                                        style: TextStyle(
+                                          color: Colors.black54,
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      Row(
+                                        children: [
+                                          const Icon(
+                                            Icons.check_circle_outline,
+                                            color: Colors.green,
+                                            size: 14,
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Text(
+                                            "Lunas",
+                                            style: const TextStyle(
+                                              color: Colors.green,
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 13,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+
+                                  if (activeDetailStatus != "paid") ...[
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 12,
+                                      ),
+                                      child: Row(
+                                        children: List.generate(
+                                          50,
+                                          (i) => Expanded(
+                                            child: Container(
+                                              margin:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 2,
+                                                  ),
+                                              height: 1,
+                                              color: i.isEven
+                                                  ? Colors.black26
+                                                  : Colors.transparent,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+
+                                  if (activeDetailStatus == "paid") ...[
+                                    const SizedBox(height: 8),
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        const Text(
+                                          "Sisa Pelunasan Pokok Trip",
+                                          style: TextStyle(
+                                            color: Colors.black54,
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                        Row(
+                                          children: const [
+                                            Icon(
+                                              Icons.check_circle_outline,
+                                              color: Colors.green,
+                                              size: 14,
+                                            ),
+                                            SizedBox(width: 4),
+                                            Text(
+                                              "Lunas",
+                                              style: TextStyle(
+                                                color: Colors.green,
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 13,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
+                                    const Padding(
+                                      padding: EdgeInsets.symmetric(
+                                        vertical: 12,
+                                      ),
+                                      child: Divider(
+                                        color: Colors.black12,
+                                        thickness: 1,
+                                        height: 1,
+                                      ),
+                                    ),
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.center,
+                                      children: [
+                                        const Text(
+                                          "Status Pembayaran",
+                                          style: TextStyle(
+                                            color: Colors.black,
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 12,
+                                            vertical: 8,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: Colors.green.shade50,
+                                            borderRadius: BorderRadius.circular(
+                                              6,
+                                            ),
+                                          ),
+                                          child: const Text(
+                                            "TELAH LUNAS SEMUA",
+                                            style: TextStyle(
+                                              color: Colors.green,
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 12,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ] else ...[
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Text(
+                                          "Sisa Pelunasan",
+                                          style: TextStyle(
+                                            color: isExpired
+                                                ? Colors.black38
+                                                : Colors.black87,
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                        Text(
+                                          Formatter.formatPrice(
+                                            remainingAmount - pelunasanUnique,
+                                          ),
+                                          style: TextStyle(
+                                            color: isExpired
+                                                ? Colors.black38
+                                                : Colors.black,
+                                            decoration: isExpired
+                                                ? TextDecoration.lineThrough
+                                                : null,
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 13,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    if (pelunasanUnique > 0) ...[
+                                      const SizedBox(height: 8),
+                                      Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Text(
+                                            "Nomor Unik",
+                                            style: TextStyle(
+                                              color: isExpired
+                                                  ? Colors.black38
+                                                  : Colors.black,
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                          Text(
+                                            "+ ${Formatter.formatPrice(pelunasanUnique)}",
+                                            style: TextStyle(
+                                              color: isExpired
+                                                  ? Colors.black38
+                                                  : Colors.green,
+                                              decoration: isExpired
+                                                  ? TextDecoration.lineThrough
+                                                  : null,
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 13,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                    const Padding(
+                                      padding: EdgeInsets.symmetric(
+                                        vertical: 12,
+                                      ),
+                                      child: Divider(
+                                        color: Colors.black12,
+                                        thickness: 1,
+                                        height: 1,
+                                      ),
+                                    ),
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.center,
+                                      children: [
+                                        Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              "Total Tagihan",
+                                              style: TextStyle(
+                                                color: isExpired
+                                                    ? Colors.red.shade700
+                                                    : Colors.black87,
+                                                fontSize: 15,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                            Text(
+                                              isExpired
+                                                  ? "Batas Waktu Pembayaran Habis"
+                                                  : "Pembayaran Pelunasan",
+                                              style: TextStyle(
+                                                color: isExpired
+                                                    ? Colors.red.shade700
+                                                    : Colors.orange.shade800,
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        Text(
+                                          Formatter.formatPrice(
+                                            remainingAmount,
+                                          ),
+                                          style: TextStyle(
+                                            color: isExpired
+                                                ? Colors.black38
+                                                : Colors.orange.shade800,
+                                            decoration: isExpired
+                                                ? TextDecoration.lineThrough
+                                                : null,
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 16,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ],
+                              );
+                            } else {
+                              // === 3. Full Payment ===
+                              int uniquePrice = uniqueNumberItem != null
+                                  ? parseIntSafe(uniqueNumberItem["price"])
+                                  : 0;
+
+                              if (isPending || isExpired) {
+                                final details =
+                                    booking["payment"]?["details"]
+                                        as List<dynamic>? ??
+                                    [];
+                                final pendingDetail = details.firstWhere((d) {
+                                  final st = (d["status"] ?? "")
+                                      .toString()
+                                      .toUpperCase();
+                                  return st == "PENDING" || st == "EXPIRED";
+                                }, orElse: () => null);
+                                if (pendingDetail != null) {
+                                  final allItems =
+                                      booking["items"] as List<dynamic>? ?? [];
+                                  final uniqueItem = allItems.firstWhere(
+                                    (item) =>
+                                        item["name"]
+                                                ?.toString()
+                                                .toLowerCase() ==
+                                            "unique number" &&
+                                        item["paymentId"] ==
+                                            pendingDetail["id"],
+                                    orElse: () => null,
+                                  );
+                                  if (uniqueItem != null) {
+                                    uniquePrice = parseIntSafe(
+                                      uniqueItem["price"],
+                                    );
+                                  }
+                                }
+                              }
+
+                              return Column(
+                                children: [
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 12,
+                                    ),
+                                    child: Row(
+                                      children: List.generate(
+                                        50,
+                                        (i) => Expanded(
+                                          child: Container(
+                                            margin: const EdgeInsets.symmetric(
+                                              horizontal: 2,
+                                            ),
+                                            height: 1,
+                                            color: i.isEven
+                                                ? Colors.black26
+                                                : Colors.transparent,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  if (uniquePrice > 0) ...[
+                                    const SizedBox(height: 8),
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        const Text(
+                                          "Nomor Unik",
+                                          style: TextStyle(
+                                            color: Colors.black,
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                        Text(
+                                          "+ ${Formatter.formatPrice(uniquePrice)}",
+                                          style: TextStyle(
+                                            color: isExpired
+                                                ? Colors.black38
+                                                : Colors.green,
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 13,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                  const Padding(
+                                    padding: EdgeInsets.symmetric(vertical: 12),
+                                    child: Divider(
+                                      color: Colors.black12,
+                                      thickness: 1,
+                                      height: 1,
+                                    ),
+                                  ),
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.center,
+                                    children: [
+                                      Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            "Total Tagihan",
+                                            style: TextStyle(
+                                              color: isExpired
+                                                  ? Colors.red.shade700
+                                                  : Colors.black87,
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                          Text(
+                                            isExpired
+                                                ? "Batas Waktu Pembayaran Habis"
+                                                : paymentStatus == "paid"
+                                                ? "Pembayaran Sukses"
+                                                : "Pembayaran Saat Ini",
+                                            style: TextStyle(
+                                              color: isExpired
+                                                  ? Colors.red.shade700
+                                                  : paymentStatus == "paid"
+                                                  ? Colors.green
+                                                  : Colors.orange.shade800,
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      Text(
+                                        Formatter.formatPrice(finalPrice),
+                                        style: TextStyle(
+                                          color: isExpired
+                                              ? Colors.black38
+                                              : Colors.orange.shade800,
+                                          decoration: isExpired
+                                              ? TextDecoration.lineThrough
+                                              : null,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 16,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              );
+                            }
+                          },
+                        ),
                       ],
                     ),
                   ),
@@ -1285,495 +2077,114 @@ Status Keberangkatan : $statusKeberangkatan''';
                       child: _buildFeedbackContent(),
                     ),
 
-                  //* Expandable Section: Rincian Harga
-                  _buildExpandableSection(
-                    title: "Rincian Harga",
-                    isExpanded: _isRincianExpanded,
-                    onTap: () => setState(
-                      () => _isRincianExpanded = !_isRincianExpanded,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        //* Total pax
-                        Container(
-                          width: double.infinity,
-                          padding: EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: Colors.grey.shade100,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text(
-                            "Total untuk $slots Pax Paket Trip",
-                            style: TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                        ),
-
-                        const SizedBox(height: 16),
-
-                        //* Harga Trip
-                        if (tripItems.isNotEmpty) ...[
-                          const Text(
-                            "Harga Trip",
-                            style: TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                          const SizedBox(height: 8),
-                          ...tripItems.map((item) {
-                            final name = item["name"]?.toString() ?? "-";
-                            final price = (item["price"] as num?)?.toInt() ?? 0;
-                            int quantity =
-                                (item["quantity"] as num?)?.toInt() ?? 1;
-
-                            final bool isDp = RegExp(r'\bDP\b', caseSensitive: false).hasMatch(name) ||
-                                name.toLowerCase().contains('down payment') ||
-                                name.toLowerCase().contains('cicilan') ||
-                                name.toLowerCase().contains('tahap');
-
-                            // Override quantity with 'slots' if there's only 1 base trip item,
-                            // to handle cases where backend doesn't merge newly added participant quantities.
-                            if (tripItems.length == 1 && !isDp) {
-                              quantity = slots;
-                            }
-
-                            final lineTotal = isDp ? price : (price * quantity);
-
-                            return Padding(
-                              padding: const EdgeInsets.only(bottom: 6),
-                              child: Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Expanded(
-                                    child: Text.rich(
-                                      TextSpan(
-                                        children: [
-                                          TextSpan(text: name),
-                                          if (quantity > 1 && !isDp)
-                                            TextSpan(
-                                              text: " (x$quantity)",
-                                              style: const TextStyle(
-                                                color: Colors.black,
-                                                fontWeight: FontWeight.bold,
-                                              ),
-                                            ),
-                                        ],
-                                      ),
-                                      style: const TextStyle(
-                                        fontSize: 13,
-                                        color: Colors.black54,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    Formatter.formatPrice(lineTotal),
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            );
-                          }),
-                          const SizedBox(height: 16),
-                        ],
-
-                        //* Harga Additional
-                        const Text(
-                          "Harga Additional",
-                          style: TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                        const SizedBox(height: 8),
-
-                        if (additionalOrder.isEmpty)
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              const Text(
-                                "Tidak ada harga additional",
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: Colors.black54,
-                                ),
-                              ),
-                              const Text(
-                                "Rp -",
-                                style: TextStyle(fontWeight: FontWeight.bold),
-                              ),
-                            ],
-                          )
-                        else
-                          ...List.generate(additionalOrder.length, (index) {
-                            final item = additionalOrder[index];
-                            final name = item["name"]?.toString() ?? "-";
-                            final additionalId = item["additionalId"];
-                            // Use PAID-only quantity; skip if 0 (all EXPIRED)
-                            final quantity =
-                                paidAdditionalQty[additionalId] ?? 0;
-                            if (quantity == 0) return const SizedBox.shrink();
-                            final matching = additionalPrices.firstWhere(
-                              (p) => p["additionalId"] == additionalId,
-                              orElse: () => null,
-                            );
-
-                            final pPromo = parseIntSafe(
-                              matching?["promoPrice"],
-                            );
-                            final pBase = parseIntSafe(matching?["price"]);
-                            final unitPrice = (pPromo > 0) ? pPromo : pBase;
-                            final totalAddOnsPrice = unitPrice * quantity;
-
-                            return Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Expanded(
-                                  child: Text.rich(
-                                    TextSpan(
-                                      children: [
-                                        TextSpan(text: name),
-                                        if (quantity > 0)
-                                          TextSpan(
-                                            text: " (x$quantity)",
-                                            style: const TextStyle(
-                                              color: Colors.black,
-                                              fontWeight: FontWeight.bold,
-                                            ),
-                                          ),
-                                      ],
-                                    ),
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      color: Colors.black54,
-                                    ),
-                                  ),
-                                ),
-                                Text(
-                                  totalAddOnsPrice == 0
-                                      ? "Rp -"
-                                      : Formatter.formatPrice(totalAddOnsPrice),
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ],
-                            );
-                          }),
-
-                        const SizedBox(height: 16),
-
-                        //* Unique Number
-                        if (uniqueNumberItem != null) ...[
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              const Text(
-                                "Nomor Unik",
-                                style: TextStyle(fontWeight: FontWeight.bold),
-                              ),
-                              Text(
-                                Formatter.formatPrice(
-                                  parseIntSafe(uniqueNumberItem["price"]),
-                                ),
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-
-                        const SizedBox(height: 16),
-
-                        //* Discount Promo Section
-                        if (promoDiscountItems.isNotEmpty) ...[
-                          Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: Colors.green.shade50,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  "Diskon Promo",
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    color: Colors.green.shade800,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                ...promoDiscountItems.map((item) {
-                                  final name = item["name"]?.toString() ?? "-";
-                                  final price =
-                                      (item["price"] as num?)?.toInt() ?? 0;
-                                  final quantity =
-                                      (item["quantity"] as num?)?.toInt() ?? 1;
-                                  final lineTotal = (price * quantity).abs();
-
-                                  // Extract promo name (remove "Promo: " prefix if present)
-                                  final displayName = name.replaceFirst(
-                                    RegExp(r'^Promo:\s*', caseSensitive: false),
-                                    '',
-                                  );
-
-                                  return Padding(
-                                    padding: const EdgeInsets.only(bottom: 4),
-                                    child: Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            quantity > 1
-                                                ? "$displayName untuk (x$quantity) Peserta"
-                                                : displayName,
-                                            style: TextStyle(
-                                              fontSize: 13,
-                                              color: Colors.green.shade700,
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Text(
-                                          Formatter.formatPrice(lineTotal),
-                                          style: TextStyle(
-                                            fontSize: 14,
-                                            color: Colors.green.shade800,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                }),
-                              ],
-                            ),
-                          ),
-                        ],
-
-                        //* Diskon Voucher Section
-                        if (voucherCashbackItems.isNotEmpty) ...[
-                          Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: Colors.green.shade50,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  "Cashback Potongan",
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    color: Colors.green.shade800,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                ...voucherCashbackItems.map((item) {
-                                  final name = item["name"]?.toString() ?? "-";
-                                  final price =
-                                      (item["price"] as num?)?.toInt() ?? 0;
-                                  final quantity =
-                                      (item["quantity"] as num?)?.toInt() ?? 1;
-                                  final lineTotal = price * quantity;
-                                  // Backend sends discount as negative; show as positive amount
-                                  final displayAmount = lineTotal.abs();
-
-                                  // Extract voucher name (remove "Voucher: " prefix if present)
-                                  final displayName = name.replaceFirst(
-                                    RegExp(
-                                      r'^Voucher:\s*',
-                                      caseSensitive: false,
-                                    ),
-                                    '',
-                                  );
-
-                                  // Extract percentage if present in name (e.g., "10%")
-                                  String displayText = displayName;
-                                  final percentMatch = RegExp(
-                                    r'(\d+)%',
-                                  ).firstMatch(displayName);
-                                  if (percentMatch != null) {
-                                    percentMatch.group(1);
-                                    displayText = displayName;
-                                  }
-
-                                  return Padding(
-                                    padding: const EdgeInsets.only(bottom: 4),
-                                    child: Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            quantity > 1
-                                                ? "$displayText untuk (x$quantity) Peserta"
-                                                : displayText,
-                                            style: TextStyle(
-                                              fontSize: 13,
-                                              color: Colors.green.shade700,
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Text(
-                                          Formatter.formatPrice(displayAmount),
-                                          style: TextStyle(
-                                            fontSize: 14,
-                                            color: Colors.green.shade800,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                }),
-                              ],
-                            ),
-                          ),
-                        ],
-
-                        //* Diskon Cashback Section
-                        if (cashbackDiscountItems.isNotEmpty) ...[
-                          Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: Colors.green.shade50,
-                              borderRadius: BorderRadius.vertical(
-                                top: Radius.circular(8),
-                              ),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  "Cashback yang akan didapatkan",
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    color: Colors.green.shade800,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                ...cashbackDiscountItems.map((item) {
-                                  final name = item["name"]?.toString() ?? "-";
-                                  final price =
-                                      (item["price"] as num?)?.toInt() ?? 0;
-                                  final quantity =
-                                      (item["quantity"] as num?)?.toInt() ?? 1;
-                                  final lineTotal = price * quantity;
-                                  // Backend sends voucher as negative (discount); show as positive "cashback akan didapatkan"
-                                  final displayAmount = lineTotal.abs();
-
-                                  // Extract cashback name (remove "Cashback: " prefix if present)
-                                  final displayName = name.replaceFirst(
-                                    RegExp(
-                                      r'^Cashback:\s*',
-                                      caseSensitive: false,
-                                    ),
-                                    '',
-                                  );
-
-                                  return Padding(
-                                    padding: const EdgeInsets.only(bottom: 4),
-                                    child: Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            quantity > 1
-                                                ? "$displayName untuk (x$quantity) Peserta"
-                                                : displayName,
-                                            style: TextStyle(
-                                              fontSize: 13,
-                                              color: Colors.green.shade700,
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Text(
-                                          Formatter.formatPrice(displayAmount),
-                                          style: TextStyle(
-                                            fontSize: 14,
-                                            color: Colors.green.shade800,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                }),
-                              ],
-                            ),
-                          ),
-                          //* Yellow info box (only for voucher-xxx)
-                          Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFFD604),
-                              borderRadius: BorderRadius.vertical(
-                                bottom: Radius.circular(8),
-                              ),
-                            ),
-                            child: const Text(
-                              "Penggunaan cashback hanya bisa digunakan untuk pembelian selanjutnya.",
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: Colors.black87,
-                              ),
-                            ),
-                          ),
-                        ],
-
-                        const SizedBox(height: 16),
-
-                        //* Total
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Text(
-                              "Total Harga",
-                              style: TextStyle(fontWeight: FontWeight.bold),
-                            ),
-                            Text(
-                              Formatter.formatPrice(finalPrice),
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-
                   //* Expandable Section: Peserta dalam Pesanan Ini
                   _buildExpandableSection(
-                    title: "Peserta Dalam Pesanan Ini",
+                    title: "Peserta (${participants.length} Orang)",
                     isExpanded: _isPesertaExpanded,
                     onTap: () => setState(
                       () => _isPesertaExpanded = !_isPesertaExpanded,
                     ),
                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        //* Info banner jika ada data yang belum lengkap
+                        Builder(
+                          builder: (ctx) {
+                            final incompleteCount = participants
+                                .where(
+                                  (p) =>
+                                      p["name"] == null ||
+                                      p["name"].toString().trim().isEmpty ||
+                                      p["phone"] == null ||
+                                      p["phone"].toString().trim().isEmpty,
+                                )
+                                .length;
+                            if (incompleteCount == 0)
+                              return const SizedBox.shrink();
+                            return Container(
+                              margin: const EdgeInsets.only(bottom: 14),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 12,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFFF4EC),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: const Color(0xFFFFCDA8),
+                                  width: 1,
+                                ),
+                              ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Padding(
+                                    padding: EdgeInsets.only(top: 1),
+                                    child: Icon(
+                                      Icons.info_outline_rounded,
+                                      color: Color(0xFFE07B39),
+                                      size: 18,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text.rich(
+                                      TextSpan(
+                                        style: const TextStyle(
+                                          fontSize: 13,
+                                          color: Color(0xFFBF4F1A),
+                                          height: 1.5,
+                                        ),
+                                        children: [
+                                          const TextSpan(
+                                            text: "Harap lengkapi identitas ",
+                                          ),
+                                          TextSpan(
+                                            text: "$incompleteCount peserta",
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                          const TextSpan(
+                                            text:
+                                                " di bawah ini untuk asuransi & manifest perjalanan.",
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+
                         ...List.generate(participants.length, (index) {
                           final p = participants[index];
+                          final destinations = trip["destinations"];
+                          final Destination? dest =
+                              (destinations is List && destinations.isNotEmpty)
+                              ? Destination.fromJson(
+                                  destinations[0] as Map<String, dynamic>,
+                                )
+                              : null;
+                          final Trip tripModel = Trip.fromJson(trip);
+                          final int tripPriceVal = parseIntSafe(
+                            trip["promoPrice"] ?? trip["price"],
+                          );
 
-                          return _buildParticipantCard(
+                          return _buildNewParticipantCard(
                             index: index,
-                            name: p["name"] ?? "-",
-                            email:
-                                (p["email"] == null ||
-                                    p["email"].toString().trim().isEmpty)
-                                ? "-"
-                                : p["email"],
-                            phone: p["phone"] ?? "-",
-                            meetingPoint: p["meetingPoint"] ?? "-",
+                            participantData: p,
+                            bookingId:
+                                (booking["id"] as num?)?.toInt() ??
+                                (booking["bookingId"] as num?)?.toInt() ??
+                                0,
+                            destination: dest,
+                            trip: tripModel,
+                            tripPrice: tripPriceVal,
+                            canEdit: paymentStatus != "expired",
+                            onSaved: () => _refreshBooking(),
                           );
                         }),
 
@@ -1873,12 +2284,6 @@ Status Keberangkatan : $statusKeberangkatan''';
                           ),
                           const SizedBox(height: 8),
                         ],
-
-                        const Text(
-                          "Pastikan data sudah sesuai ya! ✨",
-                          textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 12, color: Colors.black54),
-                        ),
                       ],
                     ),
                   ),
@@ -1888,7 +2293,7 @@ Status Keberangkatan : $statusKeberangkatan''';
                       tripStatus != "done")
                     //* Expandable Section: Informasi Trip
                     _buildExpandableSection(
-                      title: "Informasi Trip",
+                      title: "Informasi Penting",
                       isExpanded: _isInfoExpanded,
                       onTap: () =>
                           setState(() => _isInfoExpanded = !_isInfoExpanded),
@@ -1898,11 +2303,11 @@ Status Keberangkatan : $statusKeberangkatan''';
                             icon: Icons.info_outline,
                             iconColor: Colors.blue,
                             iconBgColor: Colors.blue.shade50,
-                            title: "Pemberitahuan Keputusan Trip",
+                            title: "Keputusan Trip",
                             description: Text.rich(
                               TextSpan(
                                 text:
-                                    "Kami akan menginformasikan keputusan trip ini di tanggal ",
+                                    "Kami akan menginformasikan keputusan berangkat/tidaknya trip ini pada tanggal ",
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: Colors.grey.shade700,
@@ -1924,12 +2329,12 @@ Status Keberangkatan : $statusKeberangkatan''';
                           ),
                           const SizedBox(height: 12),
                           _buildInfoItem(
-                            icon: Icons.check_circle_outline,
-                            iconColor: Colors.green,
-                            iconBgColor: Colors.green.shade50,
-                            title: "Garansi Refund",
+                            icon: Icons.calendar_month,
+                            iconColor: Colors.purple,
+                            iconBgColor: Colors.purple.shade50,
+                            title: "Jadwal Pelunasan",
                             description: Text(
-                              "Tenang! Kalau kuota trip tidak terpenuhi, 100% uang kamu akan kami refund sepenuhnya maksimal dalam H+3 hari kerja dari pengajuan refund.",
+                              "Sisa tagihan pokok paling lambat H-7 sebelum keberangkatan trip.",
                               style: TextStyle(
                                 fontSize: 12,
                                 color: Colors.grey.shade700,
@@ -1994,14 +2399,7 @@ Status Keberangkatan : $statusKeberangkatan''';
                       ),
                     ),
 
-                  SizedBox(
-                    height:
-                        (activeDetailStatus == "pending" ||
-                            paymentStatus == "partial" ||
-                            paymentStatus == "partial_paid")
-                        ? 190
-                        : 140,
-                  ),
+                  const SizedBox(height: 24),
                 ],
               ),
             ),
@@ -2009,108 +2407,871 @@ Status Keberangkatan : $statusKeberangkatan''';
         ],
       ),
 
-      //* Bottom Buttons
-      bottomSheet: Container(
-        color: Colors.white,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            //* Continue Payment Button (Pending)
-            if (activeDetailStatus == "pending" &&
-                paymentDetailsList.any(
-                  (d) =>
-                      (d["status"] ?? "").toString().toUpperCase() ==
-                          "PENDING" &&
-                      d["xenditInvoiceUrl"] != null,
-                ))
-              SizedBox(
-                width: double.infinity,
-                height: 53,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.blue,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                  onPressed: () async {
-                    // URL ada di payment.details, cari yang PENDING dulu
-                    final details =
-                        booking["payment"]?["details"] as List<dynamic>? ?? [];
-                    final pendingDetail = details.firstWhere(
-                      (d) =>
-                          (d["status"] ?? "").toString().toUpperCase() ==
-                          "PENDING",
-                      orElse: () => details.isNotEmpty ? details.last : null,
-                    );
-                    final xenditUrl = pendingDetail?["xenditInvoiceUrl"]
-                        ?.toString();
+      bottomNavigationBar: Builder(
+        builder: (context) {
+          final bool isDpScheme =
+              booking["paymentScheme"]?.toString().toUpperCase() == "DP";
+          final bool isDpPending =
+              isDpScheme &&
+              activeDetailStatus == "pending" &&
+              booking["dpPaid"] != true;
+          final bool isFullyPaid = activeDetailStatus == "paid";
 
-                    if (xenditUrl != null && xenditUrl.toString().isNotEmpty) {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) =>
-                              PaymentWebView(paymentUrl: xenditUrl.toString()),
-                        ),
-                      );
-                    } else {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            "Link pembayaran sudah kadaluwarsa. Silakan melakukan pembelian ulang",
-                          ),
-                          backgroundColor: Colors.red,
-                          behavior: SnackBarBehavior.floating,
-                        ),
-                      );
-                    }
-                  },
-                  child: const Text(
-                    "Lanjutkan Pembayaran",
-                    style: TextStyle(fontWeight: FontWeight.bold),
+          if (isFullyPaid) {
+            return Container(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.05),
+                    blurRadius: 10,
+                    offset: const Offset(0, -5),
                   ),
-                ),
+                ],
               ),
-
-            const SizedBox(height: 12),
-
-            //* WhatsApp Button
-            GestureDetector(
-              onTap: _openWhatsApp,
-              child: Container(
-                margin: const EdgeInsets.only(bottom: 50),
-                padding: EdgeInsets.all(16),
-                width: double.infinity,
-                height: 53,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF25D366),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.start,
-                  children: const [
-                    Icon(
-                      FontAwesomeIcons.whatsapp,
-                      color: Colors.white,
-                      size: 20,
+              child: SafeArea(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              "STATUS PEMBAYARAN",
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.grey,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Row(
+                              children: [
+                                const Icon(
+                                  Icons.check_circle_outline,
+                                  color: Colors.green,
+                                  size: 16,
+                                ),
+                                const SizedBox(width: 4),
+                                const Text(
+                                  "Telah Lunas Semua",
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.green,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: () {
+                            final details =
+                                booking["payment"]?["details"]
+                                    as List<dynamic>? ??
+                                [];
+                            final bookingId =
+                                (booking["id"] as num?)?.toInt() ??
+                                (booking["bookingId"] as num?)?.toInt() ??
+                                0;
+                            _showInvoiceHistoryModal(
+                              context,
+                              details,
+                              bookingId,
+                            );
+                          },
+                          icon: const Icon(
+                            Icons.download,
+                            size: 14,
+                            color: Colors.black87,
+                          ),
+                          label: const Text(
+                            "Riwayat Invoice",
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.black87,
+                            ),
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            side: BorderSide(color: Colors.grey.shade300),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    SizedBox(width: 8),
-                    Text(
-                      "Hubungi Admin",
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
+                    const SizedBox(height: 12),
+                    ElevatedButton.icon(
+                      onPressed: _openWhatsApp,
+                      icon: const Icon(FontAwesomeIcons.whatsapp, size: 20),
+                      label: const Text(
+                        "Hubungi Admin",
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF25D366),
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(double.infinity, 48),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        elevation: 0,
                       ),
                     ),
                   ],
                 ),
               ),
+            );
+          }
+
+          if (paymentStatus == "expired" || activeDetailStatus == "expired") {
+            return Container(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.05),
+                    blurRadius: 10,
+                    offset: const Offset(0, -5),
+                  ),
+                ],
+              ),
+              child: SafeArea(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              "STATUS PEMBAYARAN",
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.grey,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.cancel_outlined,
+                                  color: Colors.red.shade700,
+                                  size: 16,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  "Pembayaran Expired",
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.red.shade700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: () {
+                            final details =
+                                booking["payment"]?["details"]
+                                    as List<dynamic>? ??
+                                [];
+                            final bookingId =
+                                (booking["id"] as num?)?.toInt() ??
+                                (booking["bookingId"] as num?)?.toInt() ??
+                                0;
+                            _showInvoiceHistoryModal(
+                              context,
+                              details,
+                              bookingId,
+                            );
+                          },
+                          icon: const Icon(
+                            Icons.download,
+                            size: 14,
+                            color: Colors.black87,
+                          ),
+                          label: const Text(
+                            "Invoice",
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.black87,
+                            ),
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            side: BorderSide(color: Colors.grey.shade300),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    ElevatedButton.icon(
+                      onPressed: _openWhatsApp,
+                      icon: const Icon(FontAwesomeIcons.whatsapp, size: 20),
+                      label: const Text(
+                        "Hubungi Admin",
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF25D366),
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(double.infinity, 48),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        elevation: 0,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
+
+          if (isDpPending) {
+            int dpGrossAmount = finalPrice;
+            final details =
+                booking["payment"]?["details"] as List<dynamic>? ?? [];
+            final dpDetail = details.firstWhere(
+              (d) =>
+                  (d["orderId"] ?? "").toString().toUpperCase().contains("-DP"),
+              orElse: () => details.firstWhere(
+                (d) =>
+                    (d["status"] ?? "").toString().toUpperCase() == "EXPIRED",
+                orElse: () => null,
+              ),
+            );
+            if (dpDetail != null) {
+              dpGrossAmount = parseIntSafe(dpDetail["grossAmount"]);
+              if (dpGrossAmount == 0) {
+                dpGrossAmount = parseIntSafe(dpDetail["amount"]);
+              }
+            }
+
+            final xenditUrl = dpDetail?["xenditInvoiceUrl"]?.toString();
+            final bool isDpExpired =
+                (dpDetail?["status"] ?? "").toString().toUpperCase() ==
+                "EXPIRED";
+
+            return Container(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.05),
+                    blurRadius: 10,
+                    offset: const Offset(0, -5),
+                  ),
+                ],
+              ),
+              child: SafeArea(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              "TOTAL PEMBAYARAN (DP)",
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.grey,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              Formatter.formatPrice(dpGrossAmount),
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.orange.shade800,
+                              ),
+                            ),
+                          ],
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: () {
+                            final details =
+                                booking["payment"]?["details"]
+                                    as List<dynamic>? ??
+                                [];
+                            final pendingDetail = details.firstWhere(
+                              (d) =>
+                                  (d["status"] ?? "")
+                                      .toString()
+                                      .toUpperCase() ==
+                                  "PENDING",
+                              orElse: () =>
+                                  details.isNotEmpty ? details.last : null,
+                            );
+                            final invoices =
+                                pendingDetail?["paymentInvoices"]
+                                    as List<dynamic>? ??
+                                [];
+                            final inv = invoices.isNotEmpty
+                                ? invoices.last["invoiceNumber"]
+                                : null;
+                            if (inv != null) {
+                              final bookingId =
+                                  (booking["id"] as num?)?.toInt() ??
+                                  (booking["bookingId"] as num?)?.toInt() ??
+                                  0;
+                              _openInvoicePreview(
+                                context,
+                                bookingId,
+                                inv.toString(),
+                              );
+                            } else {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text("Invoice belum tersedia."),
+                                ),
+                              );
+                            }
+                          },
+                          icon: const Icon(
+                            Icons.download,
+                            size: 14,
+                            color: Colors.black87,
+                          ),
+                          label: const Text(
+                            "Riwayat Invoice",
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.black87,
+                            ),
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            side: BorderSide(color: Colors.grey.shade300),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          flex: 1,
+                          child: ElevatedButton.icon(
+                            onPressed: _openWhatsApp,
+                            icon: const Icon(
+                              FontAwesomeIcons.whatsapp,
+                              size: 20,
+                            ),
+                            label: const Text(
+                              "Admin",
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF25D366),
+                              foregroundColor: Colors.white,
+                              minimumSize: const Size(double.infinity, 53),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              elevation: 0,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          flex: 2,
+                          child: ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.blue,
+                              foregroundColor: Colors.white,
+                              minimumSize: const Size(double.infinity, 53),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              elevation: 0,
+                            ),
+                            onPressed: () async {
+                              if (isDpExpired) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      "Link pembayaran sudah kadaluwarsa. Silakan melakukan pembelian ulang",
+                                    ),
+                                    backgroundColor: Colors.red,
+                                    behavior: SnackBarBehavior.floating,
+                                  ),
+                                );
+                                return;
+                              }
+                              if (xenditUrl != null && xenditUrl.isNotEmpty) {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) =>
+                                        PaymentWebView(paymentUrl: xenditUrl),
+                                  ),
+                                );
+                              } else {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      "Link pembayaran sudah kadaluwarsa. Silakan melakukan pembelian ulang",
+                                    ),
+                                    backgroundColor: Colors.red,
+                                    behavior: SnackBarBehavior.floating,
+                                  ),
+                                );
+                              }
+                            },
+                            child: const Text(
+                              "Bayar DP Sekarang",
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 15,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
+
+          //* DP sudah PAID tapi Pelunasan (FINAL) masih EXPIRED
+          final bool isDpFinalExpired = () {
+            if (!isDpScheme) return false;
+            if (booking["dpPaid"] != true) return false;
+            final details =
+                booking["payment"]?["details"] as List<dynamic>? ?? [];
+            final finalDetail = details.firstWhere(
+              (d) => (d["orderId"] ?? "").toString().toUpperCase().contains(
+                "-FINAL",
+              ),
+              orElse: () => details.firstWhere(
+                (d) =>
+                    (d["status"] ?? "").toString().toUpperCase() == "EXPIRED",
+                orElse: () => null,
+              ),
+            );
+            return finalDetail != null &&
+                (finalDetail["status"] ?? "").toString().toUpperCase() ==
+                    "EXPIRED";
+          }();
+
+          if (paymentStatus == "partial" || isDpFinalExpired) {
+            int remainingAmount = parseIntSafe(
+              booking["payment"]?["remainingAmount"],
+            );
+            if (remainingAmount <= 0) {
+              int totalTagihan = parseIntSafe(
+                booking["payment"]?["totalAmount"] ?? booking["amount"],
+              );
+              remainingAmount = totalTagihan - finalPrice;
+            }
+
+            int tagihanAkhir = remainingAmount;
+            if (uniqueNumberItem != null) {
+              tagihanAkhir;
+            }
+
+            final bool repaymentPastDueDate =
+                booking["repaymentPastDueDate"] == true;
+
+            return Container(
+              padding: EdgeInsets.fromLTRB(16, 12, 16, 24),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.05),
+                    blurRadius: 10,
+                    offset: const Offset(0, -5),
+                  ),
+                ],
+              ),
+              child: SafeArea(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              "SISA PELUNASAN POKOK",
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.grey,
+                              ),
+                            ),
+                            Text(
+                              Formatter.formatPrice(tagihanAkhir),
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.orange.shade800,
+                              ),
+                            ),
+                          ],
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: () {
+                            final details =
+                                booking["payment"]?["details"]
+                                    as List<dynamic>? ??
+                                [];
+                            final bookingId =
+                                (booking["id"] as num?)?.toInt() ??
+                                (booking["bookingId"] as num?)?.toInt() ??
+                                0;
+                            _showInvoiceHistoryModal(
+                              context,
+                              details,
+                              bookingId,
+                            );
+                          },
+                          icon: const Icon(
+                            Icons.download,
+                            size: 14,
+                            color: Colors.black87,
+                          ),
+                          label: const Text(
+                            "Riwayat Invoice",
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.black87,
+                            ),
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            side: BorderSide(color: Colors.grey.shade300),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          flex: 1,
+                          child: ElevatedButton.icon(
+                            onPressed: _openWhatsApp,
+                            icon: const Icon(
+                              FontAwesomeIcons.whatsapp,
+                              size: 20,
+                            ),
+                            label: const Text("Admin"),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF25D366),
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              elevation: 0,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          flex: 2,
+                          child: ElevatedButton(
+                            onPressed: () async {
+                              if (repaymentPastDueDate) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      "Link pembayaran sudah kadaluwarsa. Silakan melakukan pembelian ulang",
+                                    ),
+                                    backgroundColor: Colors.red,
+                                    behavior: SnackBarBehavior.floating,
+                                  ),
+                                );
+                                return;
+                              }
+
+                              final pendingPayment = paymentDetailsList
+                                  .lastWhere(
+                                    (d) =>
+                                        (d["status"] ?? "")
+                                                .toString()
+                                                .toUpperCase() ==
+                                            "PENDING" &&
+                                        d["xenditInvoiceUrl"] != null &&
+                                        d["xenditInvoiceUrl"]
+                                            .toString()
+                                            .isNotEmpty,
+                                    orElse: () => null,
+                                  );
+
+                              if (pendingPayment != null) {
+                                final invoiceUrl =
+                                    pendingPayment["xenditInvoiceUrl"]
+                                        .toString();
+                                if (context.mounted) {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => PaymentWebView(
+                                        paymentUrl: invoiceUrl,
+                                      ),
+                                    ),
+                                  );
+                                }
+                                return;
+                              }
+
+                              final bookingId =
+                                  (booking["id"] as num?)?.toInt() ??
+                                  (booking["bookingId"] as num?)?.toInt() ??
+                                  0;
+
+                              final Map<String, dynamic> tripMap =
+                                  Map<String, dynamic>.from(
+                                    (booking["trip"] is Map<String, dynamic>)
+                                        ? booking["trip"]
+                                        : {},
+                                  );
+                              if (tripMap["image"] != null &&
+                                  tripMap["images"] == null) {
+                                tripMap["images"] = [tripMap["image"]];
+                              }
+
+                              final Map<String, dynamic> tripDateMap =
+                                  (booking["tripDate"] is Map<String, dynamic>)
+                                  ? booking["tripDate"]
+                                  : {};
+                              final AvailableDate? selectedDate =
+                                  tripDateMap.isNotEmpty
+                                  ? AvailableDate.fromJson(tripDateMap)
+                                  : null;
+
+                              final int totalOrder = parseIntSafe(
+                                booking["totalOrder"] ?? booking["slots"] ?? 1,
+                              );
+
+                              if (context.mounted) {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => OrderSummary(
+                                      trip: Trip.fromJson(tripMap),
+                                      participants: participants,
+                                      totalOrder: totalOrder,
+                                      totalTripPrice: remainingAmount,
+                                      isPrivateTrip:
+                                          tripMap["isPrivateTrip"] == true ||
+                                          tripMap["isPrivate"] == true,
+                                      repaymentBookingId: bookingId,
+                                      remainingAmount: remainingAmount,
+                                      selectedDate: selectedDate,
+                                    ),
+                                  ),
+                                );
+                              }
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.amber.shade600,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              elevation: 0,
+                            ),
+                            child: const Text(
+                              "Bayar Pelunasan",
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 15,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
+
+          return Container(
+            color: Colors.white,
+            padding: EdgeInsets.fromLTRB(16, 8, 16, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                //* Continue Payment Button (Pending)
+                if (activeDetailStatus == "pending" &&
+                    paymentDetailsList.any(
+                      (d) =>
+                          (d["status"] ?? "").toString().toUpperCase() ==
+                              "PENDING" &&
+                          d["xenditInvoiceUrl"] != null,
+                    ))
+                  SizedBox(
+                    width: double.infinity,
+                    height: 53,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.blue,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      onPressed: () async {
+                        // URL ada di payment.details, cari yang PENDING dulu
+                        final details =
+                            booking["payment"]?["details"] as List<dynamic>? ??
+                            [];
+                        final pendingDetail = details.firstWhere(
+                          (d) =>
+                              (d["status"] ?? "").toString().toUpperCase() ==
+                              "PENDING",
+                          orElse: () =>
+                              details.isNotEmpty ? details.last : null,
+                        );
+                        final xenditUrl = pendingDetail?["xenditInvoiceUrl"]
+                            ?.toString();
+
+                        if (xenditUrl != null &&
+                            xenditUrl.toString().isNotEmpty) {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => PaymentWebView(
+                                paymentUrl: xenditUrl.toString(),
+                              ),
+                            ),
+                          );
+                        } else {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                "Link pembayaran sudah kadaluwarsa. Silakan melakukan pembelian ulang",
+                              ),
+                              backgroundColor: Colors.red,
+                              behavior: SnackBarBehavior.floating,
+                            ),
+                          );
+                        }
+                      },
+                      child: const Text(
+                        "Lanjutkan Pembayaran",
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ),
+
+                const SizedBox(height: 12),
+
+                //* Invoice Button (Pending)
+                if (activeDetailStatus == "pending")
+                  OutlinedButton.icon(
+                    onPressed: () {
+                      final details =
+                          booking["payment"]?["details"] as List<dynamic>? ??
+                          [];
+                      final bookingId =
+                          (booking["id"] as num?)?.toInt() ??
+                          (booking["bookingId"] as num?)?.toInt() ??
+                          0;
+                      _showInvoiceHistoryModal(context, details, bookingId);
+                    },
+                    icon: const Icon(
+                      Icons.download,
+                      size: 14,
+                      color: Colors.black87,
+                    ),
+                    label: const Text(
+                      "Riwayat Invoice",
+                      style: TextStyle(
+                        color: Colors.black87,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(double.infinity, 48),
+                      side: BorderSide(color: Colors.grey.shade300),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                  ),
+
+                const SizedBox(height: 12),
+
+                //* WhatsApp Button
+                ElevatedButton.icon(
+                  onPressed: _openWhatsApp,
+                  icon: const Icon(FontAwesomeIcons.whatsapp, size: 20),
+                  label: const Text(
+                    "Hubungi Admin",
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF25D366),
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size(double.infinity, 48),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    elevation: 0,
+                  ),
+                ),
+                const SizedBox(height: 24),
+              ],
             ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
@@ -2168,6 +3329,212 @@ Status Keberangkatan : $statusKeberangkatan''';
             ),
         ],
       ),
+    );
+  }
+
+  void _openInvoicePreview(
+    BuildContext context,
+    int bookingId,
+    String invoiceNumber,
+  ) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => InvoicePreviewPage(
+          bookingId: bookingId,
+          invoiceNumber: invoiceNumber,
+        ),
+      ),
+    );
+  }
+
+  void _showInvoiceHistoryModal(
+    BuildContext context,
+    List<dynamic> details,
+    int bookingId,
+  ) {
+    // Extract all invoices from details
+    final List<Map<String, dynamic>> allInvoices = [];
+
+    for (final detail in details) {
+      final invoices = detail["paymentInvoices"] as List<dynamic>? ?? [];
+      final orderId = detail["orderId"]?.toString() ?? "";
+      final isDp = orderId.toUpperCase().contains("-DP");
+      final paymentType = isDp ? "Down Payment (DP)" : "Pelunasan";
+
+      for (final inv in invoices) {
+        if (inv["invoiceNumber"] != null) {
+          allInvoices.add({
+            "type": paymentType,
+            "invoiceNumber": inv["invoiceNumber"],
+            "createdAt": inv["createdAt"],
+          });
+        }
+      }
+    }
+
+    // Sort by createdAt descending (newest first)
+    allInvoices.sort((a, b) {
+      final dateA =
+          DateTime.tryParse(a["createdAt"]?.toString() ?? "") ??
+          DateTime.fromMillisecondsSinceEpoch(0);
+      final dateB =
+          DateTime.tryParse(b["createdAt"]?.toString() ?? "") ??
+          DateTime.fromMillisecondsSinceEpoch(0);
+      return dateB.compareTo(dateA);
+    });
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        return Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(context).size.height * 0.7,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Handle bar
+              Center(
+                child: Container(
+                  margin: const EdgeInsets.only(top: 12, bottom: 16),
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade300,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+
+              // Header
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 20),
+                child: Text(
+                  "Riwayat Invoice",
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // Content
+              Expanded(
+                child: allInvoices.isEmpty
+                    ? Center(
+                        child: Text(
+                          "Belum ada invoice",
+                          style: TextStyle(color: Colors.grey.shade500),
+                        ),
+                      )
+                    : ListView.separated(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 8,
+                        ),
+                        itemCount: allInvoices.length,
+                        separatorBuilder: (context, index) =>
+                            const Divider(height: 24),
+                        itemBuilder: (context, index) {
+                          final inv = allInvoices[index];
+                          final dateStr = Formatter.formatIndonesianDate(
+                            inv["createdAt"]?.toString(),
+                          );
+
+                          return Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              Container(
+                                width: 40,
+                                height: 40,
+                                decoration: BoxDecoration(
+                                  color: Colors.blue.shade50,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  Icons.receipt_long,
+                                  color: Colors.blue.shade600,
+                                  size: 20,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      inv["invoiceNumber"] ?? "-",
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 14,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      inv["type"] ?? "-",
+                                      style: TextStyle(
+                                        color: Colors.orange.shade800,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      dateStr,
+                                      style: TextStyle(
+                                        color: Colors.grey.shade600,
+                                        fontSize: 11,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              ElevatedButton(
+                                onPressed: () {
+                                  Navigator.pop(context);
+                                  _openInvoicePreview(
+                                    context,
+                                    bookingId,
+                                    inv["invoiceNumber"],
+                                  );
+                                },
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.white,
+                                  foregroundColor: Colors.blue.shade700,
+                                  elevation: 0,
+                                  side: BorderSide(color: Colors.blue.shade200),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 8,
+                                  ),
+                                ),
+                                child: const Text(
+                                  "Lihat",
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+              ),
+              const SizedBox(height: 40),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -2483,121 +3850,344 @@ Status Keberangkatan : $statusKeberangkatan''';
     );
   }
 
-  Widget _buildParticipantCard({
+  //* New card design matching the reference photo
+  Widget _buildNewParticipantCard({
     required int index,
-    required String name,
-    required String email,
-    required String phone,
-    required String meetingPoint,
+    required Map<String, dynamic> participantData,
+    required int bookingId,
+    required Destination? destination,
+    required Trip trip,
+    required int tripPrice,
+    required bool canEdit,
+    required VoidCallback onSaved,
   }) {
-    final bool isExpanded = _participantExpandedState[index] ?? true;
+    final String? name = participantData["name"]?.toString();
+    final bool hasName = name != null && name.trim().isNotEmpty;
+    final String? noKtp = participantData["noKtp"]?.toString();
+    final bool hasKtp = noKtp != null && noKtp.trim().isNotEmpty;
+    final String? gender = participantData["gender"]?.toString();
+    final bool hasGender = gender != null && gender.trim().isNotEmpty;
+    final String customerType =
+        participantData["customerType"]?.toString() ?? "ADULT";
+
+    final String? phone = participantData["phone"]?.toString();
+    final bool hasPhone = phone != null && phone.trim().isNotEmpty;
+
+    // A participant is "complete" if they have name + phone
+    final bool isComplete = hasName && hasPhone;
+
+    String categoryLabel;
+    switch (customerType.toUpperCase()) {
+      case "ADULT":
+        categoryLabel = "DEWASA (WNI)";
+        break;
+      case "CHILD":
+        categoryLabel = "ANAK-ANAK (WNI)";
+        break;
+      case "FOREIGN":
+        categoryLabel = "DEWASA (WNA)";
+        break;
+      case "FOREIGNCHILD":
+        categoryLabel = "ANAK-ANAK (WNA)";
+        break;
+      default:
+        categoryLabel = "DEWASA (WNI)";
+    }
+
+    String genderDisplay = "-";
+    if (gender == "Male")
+      genderDisplay = "Laki-laki";
+    else if (gender == "Female")
+      genderDisplay = "Perempuan";
+    else if (gender != null && gender.isNotEmpty)
+      genderDisplay = gender;
+
+    final Color stripeColor = isComplete
+        ? const Color(0xFF22C55E)
+        : const Color(0xFFF59E0B);
+
+    Future<void> openModal() async {
+      if (destination == null) return;
+      final result = await showModalBottomSheet<Map<String, dynamic>>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (_) => ParticipantDataModal(
+          initialData: participantData,
+          destination: destination,
+          trip: trip,
+          price: tripPrice,
+          isSimpleForm: false,
+          isPrivateTrip: false,
+          onSave: (data) {},
+        ),
+      );
+      if (result != null && mounted) {
+        final bookingParticipantId =
+            participantData["bookingParticipantId"] as int?;
+        try {
+          await ApiService.completeParticipants(
+            bookingId: bookingId,
+            bookingParticipantId: bookingParticipantId,
+            data: result,
+          );
+          onSaved();
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Data peserta berhasil diperbarui!'),
+                backgroundColor: Colors.green,
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+          }
+        } catch (e) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('Gagal menyimpan data: $e'),
+                backgroundColor: Colors.red,
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+          }
+        }
+      }
+    }
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
+      margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.grey.shade100,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        children: [
-          InkWell(
-            onTap: () => setState(() {
-              _participantExpandedState[index] = !isExpanded;
-            }),
-            borderRadius: isExpanded
-                ? const BorderRadius.vertical(top: Radius.circular(12))
-                : BorderRadius.circular(12),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-              child: Row(
-                children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFD7EDFF),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(
-                      Icons.person,
-                      color: Color(0xFF1B75BC),
-                      size: 22,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      name,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.black87,
-                      ),
-                    ),
-                  ),
-                  Icon(
-                    isExpanded
-                        ? Icons.keyboard_arrow_up
-                        : Icons.keyboard_arrow_down,
-                    color: Colors.grey.shade500,
-                  ),
-                ],
-              ),
-            ),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.grey.shade200),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
           ),
-
-          if (isExpanded) ...[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Left column: email + phone
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _infoCell(Icons.email_outlined, email),
-                        const SizedBox(height: 6),
-                        _infoCell(Icons.phone_outlined, _formatPhone(phone)),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  // Right column: meeting point
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _infoCell(
-                          Icons.location_on_outlined,
-                          meetingPoint.isNotEmpty ? meetingPoint : "-",
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
         ],
       ),
-    );
-  }
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(14),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              //* Left color stripe
+              Container(width: 5, color: stripeColor),
 
-  Widget _infoCell(IconData icon, String value) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Icon(icon, size: 16, color: Colors.black54),
-        const SizedBox(width: 5),
-        Expanded(
-          child: Text(
-            value,
-            style: const TextStyle(fontSize: 12, color: Colors.black87),
+              //* Card content
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      //* Top row: label + status badge
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              "PESERTA ${index + 1} \u2022 $categoryLabel",
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.grey.shade500,
+                                letterSpacing: 0.3,
+                              ),
+                            ),
+                          ),
+                          //* Status badge
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isComplete
+                                  ? const Color(0xFFDCFCE7)
+                                  : const Color(0xFFFFF3CD),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: isComplete
+                                    ? const Color(0xFF22C55E)
+                                    : const Color(0xFFF59E0B),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (isComplete) ...[
+                                  const Icon(
+                                    Icons.check_circle_outline_rounded,
+                                    size: 13,
+                                    color: Color(0xFF16A34A),
+                                  ),
+                                  const SizedBox(width: 4),
+                                ],
+                                Text(
+                                  isComplete ? "LENGKAP" : "BELUM DIISI",
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    color: isComplete
+                                        ? const Color(0xFF16A34A)
+                                        : const Color(0xFFB45309),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+
+                      //* Participant name
+                      Text(
+                        hasName ? name : "Belum ada nama",
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: hasName
+                              ? Colors.black87
+                              : Colors.grey.shade400,
+                          fontStyle: hasName
+                              ? FontStyle.normal
+                              : FontStyle.italic,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+
+                      //* KTP + Gender row (only if at least one exists)
+                      if (hasKtp || hasGender) ...[
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.grey.shade50,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: Colors.grey.shade200),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Row(
+                                  children: [
+                                    Text(
+                                      "KTP: ",
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.grey.shade500,
+                                      ),
+                                    ),
+                                    Flexible(
+                                      child: Text(
+                                        hasKtp ? noKtp : "-",
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: Colors.black87,
+                                        ),
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Container(
+                                width: 1,
+                                height: 16,
+                                color: Colors.grey.shade300,
+                                margin: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                ),
+                              ),
+                              Row(
+                                children: [
+                                  Text(
+                                    "Gender: ",
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Colors.grey.shade500,
+                                    ),
+                                  ),
+                                  Text(
+                                    hasGender ? genderDisplay : "-",
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: Colors.black87,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                      ],
+
+                      if (canEdit)
+                        SizedBox(
+                          width: double.infinity,
+                          height: 44,
+                          child: isComplete
+                              ? OutlinedButton.icon(
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: Colors.black87,
+                                    side: BorderSide(
+                                      color: Colors.grey.shade300,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                  ),
+                                  onPressed: openModal,
+                                  icon: const Icon(
+                                    Icons.edit_outlined,
+                                    size: 16,
+                                  ),
+                                  label: const Text(
+                                    "Ubah Data",
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                )
+                              : ElevatedButton.icon(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: Colors.blue,
+                                    foregroundColor: Colors.white,
+                                    elevation: 0,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                  ),
+                                  onPressed: openModal,
+                                  icon: const Icon(
+                                    Icons.edit_outlined,
+                                    size: 16,
+                                  ),
+                                  label: const Text(
+                                    "Isi Data Peserta",
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
-      ],
+      ),
     );
   }
 
@@ -2611,17 +4201,17 @@ Status Keberangkatan : $statusKeberangkatan''';
   //   }
   // }
 
-  String _formatPhone(String raw) {
-    if (raw == "-" || raw.isEmpty) return "-";
-    final digits = raw.replaceAll(RegExp(r'\D'), '');
-    if (digits.isEmpty) return raw;
-    final buffer = StringBuffer();
-    for (int i = 0; i < digits.length; i++) {
-      if (i > 0 && i % 4 == 0) buffer.write(' ');
-      buffer.write(digits[i]);
-    }
-    return buffer.toString();
-  }
+  // String _formatPhone(String raw) {
+  //   if (raw == "-" || raw.isEmpty) return "-";
+  //   final digits = raw.replaceAll(RegExp(r'\D'), '');
+  //   if (digits.isEmpty) return raw;
+  //   final buffer = StringBuffer();
+  //   for (int i = 0; i < digits.length; i++) {
+  //     if (i > 0 && i % 4 == 0) buffer.write(' ');
+  //     buffer.write(digits[i]);
+  //   }
+  //   return buffer.toString();
+  // }
 
   Widget _buildInfoItem({
     required IconData icon,
@@ -2631,7 +4221,7 @@ Status Keberangkatan : $statusKeberangkatan''';
     required Widget description,
   }) {
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
           width: 30,
@@ -2664,17 +4254,6 @@ Status Keberangkatan : $statusKeberangkatan''';
     );
   }
 
-  String _formatDisplayDate(String? isoDate) {
-    if (isoDate == null || isoDate.isEmpty) return "-";
-    try {
-      final date = DateTime.parse(isoDate).toLocal();
-      final formatter = DateFormat("MMMM dd, yyyy", "id_ID");
-      return formatter.format(date);
-    } catch (e) {
-      return "-";
-    }
-  }
-
   String _mapPaymentMethod(dynamic methodId) {
     if (methodId == null) return "-";
     final normalized = methodId.toString().toUpperCase();
@@ -2684,224 +4263,5 @@ Status Keberangkatan : $statusKeberangkatan''';
   String _formatPaymentMethod(dynamic methodId) {
     if (methodId == null) return "-";
     return methodId.toString().toUpperCase().replaceAll("_", " ");
-  }
-
-  void _showAllPaymentStatusModal(
-    BuildContext context,
-    List<dynamic> paymentDetailsList,
-    int finalPrice,
-  ) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) {
-        return Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.only(
-              topLeft: Radius.circular(24),
-              topRight: Radius.circular(24),
-            ),
-          ),
-          padding: const EdgeInsets.all(16),
-          // Limit height so it scrolls if too many payments
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(context).size.height * 0.8,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Header
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: () => Navigator.pop(context),
-                  ),
-                  const Text(
-                    "Status Pembayaran",
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(width: 48), // Balance header
-                ],
-              ),
-              const SizedBox(height: 16),
-              // List of payments
-              Flexible(
-                child: ListView.builder(
-                  shrinkWrap: true,
-                  itemCount: paymentDetailsList.length,
-                  itemBuilder: (context, index) {
-                    // Reverse index to show latest first
-                    final actualIndex = paymentDetailsList.length - 1 - index;
-                    final detail = paymentDetailsList[actualIndex];
-
-                    final status =
-                        detail["status"]?.toString().toUpperCase() ?? "PENDING";
-                    int totalAmount = 0;
-                    if (detail["grossAmount"] != null) {
-                      totalAmount =
-                          int.tryParse(detail["grossAmount"].toString()) ?? 0;
-                    } else if (detail["amount"] != null) {
-                      totalAmount =
-                          int.tryParse(detail["amount"].toString()) ?? 0;
-                    } else if (detail["totalAmount"] != null) {
-                      totalAmount =
-                          int.tryParse(detail["totalAmount"].toString()) ?? 0;
-                    }
-                    if (totalAmount == 0) {
-                      totalAmount = finalPrice;
-                    }
-                    final methodId = detail["method"];
-                    final methodLabel = _mapPaymentMethod(methodId);
-                    final methodName = _formatPaymentMethod(methodId);
-
-                    String paymentStatusText = "-";
-                    Color paymentStatusColor = Colors.black;
-                    Color paymentStatusBgColor = Colors.grey.shade200;
-
-                    switch (status.toLowerCase()) {
-                      case "expired":
-                        paymentStatusText = "Expired";
-                        paymentStatusColor = const Color(0xFFFE5E00);
-                        paymentStatusBgColor = const Color(0xFFFFE6D7);
-                        break;
-                      case "pending":
-                        paymentStatusText = "Menunggu Pembayaran";
-                        paymentStatusColor = Colors.blue;
-                        paymentStatusBgColor = Colors.blue.shade50;
-                        break;
-                      case "paid":
-                        paymentStatusText = "Lunas";
-                        paymentStatusColor = Colors.green;
-                        paymentStatusBgColor = Colors.green.shade50;
-                        break;
-                    }
-
-                    return Container(
-                      margin: const EdgeInsets.only(bottom: 24),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Status box
-                          Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: Colors.grey.shade200,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Row(
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.all(4),
-                                  decoration: BoxDecoration(
-                                    color: paymentStatusBgColor,
-                                    borderRadius: BorderRadius.circular(10),
-                                    shape: BoxShape.rectangle,
-                                  ),
-                                  child: Icon(
-                                    status == "PAID"
-                                        ? Icons.check_circle
-                                        : status == "PENDING"
-                                        ? Icons.access_time
-                                        : Icons.cancel,
-                                    color: paymentStatusColor,
-                                    size: 24,
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        'Status Pembayaran ${actualIndex + 1}',
-                                        style: const TextStyle(
-                                          fontSize: 13,
-                                          color: Colors.black,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        paymentStatusText,
-                                        style: TextStyle(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.bold,
-                                          color: paymentStatusColor,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                Text(
-                                  status.toLowerCase() != "pending" &&
-                                          status.toLowerCase() != "paid"
-                                      ? "Rp -"
-                                      : Formatter.formatPrice(totalAmount),
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 14,
-                                    color:
-                                        status.toLowerCase() != "pending" &&
-                                            status.toLowerCase() != "paid"
-                                        ? const Color(0xFFFE5E00)
-                                        : Colors.black,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          // Payment method
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                "Metode Pembayaran",
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  Text(
-                                    methodLabel == "Virtual Account"
-                                        ? "Bank $methodName"
-                                        : methodName,
-                                    style: const TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                  Text(
-                                    methodLabel,
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: Colors.grey.shade600,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
   }
 }

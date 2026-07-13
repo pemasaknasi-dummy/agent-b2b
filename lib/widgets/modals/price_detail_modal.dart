@@ -3,18 +3,20 @@ import 'package:travel_buddies_apps/helpers/formatter.dart';
 
 class PriceDetailModal extends StatelessWidget {
   final Map<String, dynamic>? summaryPriceData;
+  final String? paymentOption;
 
   const PriceDetailModal({
     super.key,
     required this.summaryPriceData,
+    this.paymentOption,
   });
 
   @override
   Widget build(BuildContext context) {
-    final bool hasItemDetails = summaryPriceData != null &&
-        summaryPriceData!["item_details"] is List;
-    final bool hasRepaymentData = summaryPriceData != null &&
-        summaryPriceData!["baseAmount"] != null;
+    final bool hasItemDetails =
+        summaryPriceData != null && summaryPriceData!["item_details"] is List;
+    final bool hasRepaymentData =
+        summaryPriceData != null && summaryPriceData!["baseAmount"] != null;
 
     if (!hasItemDetails && !hasRepaymentData) {
       return DraggableScrollableSheet(
@@ -61,9 +63,12 @@ class PriceDetailModal extends StatelessWidget {
     }
 
     if (hasRepaymentData && !hasItemDetails) {
-      final int baseAmount = (summaryPriceData!["baseAmount"] as num?)?.toInt() ?? 0;
-      final int additionalAmount = (summaryPriceData!["additionalAmount"] as num?)?.toInt() ?? 0;
-      final int totalAmount = (summaryPriceData!["totalAmount"] as num?)?.toInt() ?? 0;
+      final int baseAmount =
+          (summaryPriceData!["baseAmount"] as num?)?.toInt() ?? 0;
+      final int additionalAmount =
+          (summaryPriceData!["additionalAmount"] as num?)?.toInt() ?? 0;
+      final int totalAmount =
+          (summaryPriceData!["totalAmount"] as num?)?.toInt() ?? 0;
 
       return DraggableScrollableSheet(
         expand: false,
@@ -124,7 +129,9 @@ class PriceDetailModal extends StatelessWidget {
                             const Text("Tambahan Aktivitas"),
                             Text(
                               Formatter.formatPrice(additionalAmount),
-                              style: const TextStyle(fontWeight: FontWeight.bold),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ],
                         ),
@@ -160,7 +167,8 @@ class PriceDetailModal extends StatelessWidget {
     }
 
     final items = summaryPriceData!["item_details"] as List<dynamic>? ?? [];
-    final totalAmount = (summaryPriceData!["totalAmount"] as num?)?.toInt() ?? 0;
+    final totalAmount =
+        (summaryPriceData!["totalAmount"] as num?)?.toInt() ?? 0;
 
     // Categorize items
     final List<Map<String, dynamic>> tripItems = [];
@@ -168,6 +176,7 @@ class PriceDetailModal extends StatelessWidget {
     final List<Map<String, dynamic>> promoDiscountItems = [];
     final List<Map<String, dynamic>> cashbackDiscountItems = [];
     final List<Map<String, dynamic>> voucherCashbackItems = [];
+    final List<Map<String, dynamic>> adminFeeItems = [];
 
     for (var item in items) {
       final map = Map<String, dynamic>.from(item as Map);
@@ -175,8 +184,13 @@ class PriceDetailModal extends StatelessWidget {
       final name = (map["name"]?.toString() ?? "").toLowerCase();
       final price = (map["price"] as num?)?.toInt() ?? 0;
 
-      // Check id field first for discount categorization
-      if (id.contains("cashback")) {
+      // Biaya Layanan Transaksi (admin-fee-dp) - only shown when paymentOption == "dp"
+      if (id.contains("admin-fee")) {
+        if (paymentOption == "dp") {
+          adminFeeItems.add(map);
+        }
+        // Skip admin fee if not dp payment
+      } else if (id.contains("cashback")) {
         // Cashback items (immediate discount - show as "Cashback Potongan")
         cashbackDiscountItems.add(map);
       } else if (id.contains("voucher")) {
@@ -185,14 +199,16 @@ class PriceDetailModal extends StatelessWidget {
       } else if (id.contains("promo")) {
         // Promo discount items
         promoDiscountItems.add(map);
-      } else if (price < 0 || name.contains("diskon") || name.contains("promo")) {
+      } else if (price < 0 ||
+          name.contains("diskon") ||
+          name.contains("promo")) {
         // Fallback: check name and price for discounts
         promoDiscountItems.add(map);
       } else if (id.contains("trip-") ||
-                 name.contains("snorkeling di peucang") || 
-                 name.contains("open trip") || 
-                 name.contains("pulau") ||
-                 items.indexOf(item) == 0) {
+          name.contains("snorkeling di peucang") ||
+          name.contains("open trip") ||
+          name.contains("pulau") ||
+          items.indexOf(item) == 0) {
         tripItems.add(map);
       } else {
         additionalItems.add(map);
@@ -247,10 +263,10 @@ class PriceDetailModal extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      //* Harga Open Trip Section
+                      //* Harga Trip Section
                       if (tripItems.isNotEmpty) ...[
                         const Text(
-                          "Harga Open Trip",
+                          "Harga Trip",
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 15,
@@ -260,9 +276,10 @@ class PriceDetailModal extends StatelessWidget {
                         ...tripItems.map((item) {
                           final name = item["name"]?.toString() ?? "-";
                           final price = (item["price"] as num?)?.toInt() ?? 0;
-                          final quantity = (item["quantity"] as num?)?.toInt() ?? 1;
+                          final quantity =
+                              (item["quantity"] as num?)?.toInt() ?? 1;
                           final lineTotal = price * quantity;
-                          
+
                           return Padding(
                             padding: const EdgeInsets.only(bottom: 6),
                             child: Row(
@@ -272,9 +289,7 @@ class PriceDetailModal extends StatelessWidget {
                                   child: Text.rich(
                                     TextSpan(
                                       children: [
-                                        TextSpan(
-                                          text: name,
-                                        ),
+                                        TextSpan(text: name),
                                         if (quantity > 0)
                                           TextSpan(
                                             text: " (x$quantity)",
@@ -320,16 +335,20 @@ class PriceDetailModal extends StatelessWidget {
                           padding: EdgeInsets.only(bottom: 8),
                           child: Text(
                             "Tidak ada harga additional",
-                            style: TextStyle(fontSize: 13, color: Colors.black54),
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: Colors.black54,
+                            ),
                           ),
                         )
                       else
                         ...additionalItems.map((item) {
                           final name = item["name"]?.toString() ?? "-";
                           final price = (item["price"] as num?)?.toInt() ?? 0;
-                          final quantity = (item["quantity"] as num?)?.toInt() ?? 1;
+                          final quantity =
+                              (item["quantity"] as num?)?.toInt() ?? 1;
                           final lineTotal = price * quantity;
-                          
+
                           return Padding(
                             padding: const EdgeInsets.only(bottom: 6),
                             child: Row(
@@ -339,9 +358,7 @@ class PriceDetailModal extends StatelessWidget {
                                   child: Text.rich(
                                     TextSpan(
                                       children: [
-                                        TextSpan(
-                                          text: name,
-                                        ),
+                                        TextSpan(text: name),
                                         if (quantity > 0)
                                           TextSpan(
                                             text: " (x$quantity)",
@@ -371,6 +388,62 @@ class PriceDetailModal extends StatelessWidget {
                           );
                         }),
 
+                      //* Biaya Layanan Transaksi Section (only for DP payment)
+                      if (adminFeeItems.isNotEmpty) ...[
+                        const SizedBox(height: 16),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              "Biaya Admin",
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            ...adminFeeItems.map((item) {
+                              final name = item["name"]?.toString() ?? "-";
+                              final price =
+                                  (item["price"] as num?)?.toInt() ?? 0;
+                              final quantity =
+                                  (item["quantity"] as num?)?.toInt() ?? 1;
+                              final lineTotal = price * quantity;
+
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 4),
+                                child: Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Expanded(
+                                      child: Text.rich(
+                                        TextSpan(
+                                          children: [TextSpan(text: name)],
+                                        ),
+                                        style: const TextStyle(
+                                          fontSize: 13,
+                                          color: Colors.black54,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      Formatter.formatPrice(lineTotal),
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        color: Colors.black,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }),
+                          ],
+                        ),
+                      ],
+
                       //* Diskon Promo Section
                       if (promoDiscountItems.isNotEmpty) ...[
                         const SizedBox(height: 16),
@@ -394,18 +467,23 @@ class PriceDetailModal extends StatelessWidget {
                               const SizedBox(height: 8),
                               ...promoDiscountItems.map((item) {
                                 final name = item["name"]?.toString() ?? "-";
-                                final price = (item["price"] as num?)?.toInt() ?? 0;
-                                final quantity = (item["quantity"] as num?)?.toInt() ?? 1;
+                                final price =
+                                    (item["price"] as num?)?.toInt() ?? 0;
+                                final quantity =
+                                    (item["quantity"] as num?)?.toInt() ?? 1;
                                 final lineTotal = (price * quantity).abs();
-                                
+
                                 return Padding(
                                   padding: const EdgeInsets.only(bottom: 4),
                                   child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
                                     children: [
                                       Expanded(
                                         child: Text(
-                                          quantity > 1 ? "$name (x$quantity)" : name,
+                                          quantity > 1
+                                              ? "$name (x$quantity)"
+                                              : name,
                                           style: TextStyle(
                                             fontSize: 13,
                                             color: Colors.green.shade700,
@@ -453,31 +531,44 @@ class PriceDetailModal extends StatelessWidget {
                               const SizedBox(height: 8),
                               ...voucherCashbackItems.map((item) {
                                 final name = item["name"]?.toString() ?? "-";
-                                final price = (item["price"] as num?)?.toInt() ?? 0;
-                                final quantity = (item["quantity"] as num?)?.toInt() ?? 1;
+                                final price =
+                                    (item["price"] as num?)?.toInt() ?? 0;
+                                final quantity =
+                                    (item["quantity"] as num?)?.toInt() ?? 1;
                                 final lineTotal = price * quantity;
                                 // Backend sends discount as negative; show as positive amount
                                 final displayAmount = lineTotal.abs();
-                                
+
                                 // Extract cashback name (remove "Cashback: " prefix if present)
-                                final displayName = name.replaceFirst(RegExp(r'^Cashback:\s*', caseSensitive: false), '');
-                                
+                                final displayName = name.replaceFirst(
+                                  RegExp(
+                                    r'^Cashback:\s*',
+                                    caseSensitive: false,
+                                  ),
+                                  '',
+                                );
+
                                 // Extract percentage if present in name (e.g., "10%")
                                 String displayText = displayName;
-                                final percentMatch = RegExp(r'(\d+)%').firstMatch(displayName);
+                                final percentMatch = RegExp(
+                                  r'(\d+)%',
+                                ).firstMatch(displayName);
                                 if (percentMatch != null) {
                                   percentMatch.group(1);
                                   displayText = displayName;
                                 }
-                                
+
                                 return Padding(
                                   padding: const EdgeInsets.only(bottom: 4),
                                   child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
                                     children: [
                                       Expanded(
                                         child: Text(
-                                          quantity > 1 ? "$displayText untuk (x$quantity) Peserta" : "$displayText untuk (x$quantity) Peserta",
+                                          quantity > 1
+                                              ? "$displayText untuk (x$quantity) Peserta"
+                                              : "$displayText untuk (x$quantity) Peserta",
                                           style: TextStyle(
                                             fontSize: 13,
                                             color: Colors.green.shade700,
@@ -509,7 +600,9 @@ class PriceDetailModal extends StatelessWidget {
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
                             color: Colors.green.shade50,
-                            borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
+                            borderRadius: BorderRadius.vertical(
+                              top: Radius.circular(8),
+                            ),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -525,23 +618,34 @@ class PriceDetailModal extends StatelessWidget {
                               const SizedBox(height: 8),
                               ...cashbackDiscountItems.map((item) {
                                 final name = item["name"]?.toString() ?? "-";
-                                final price = (item["price"] as num?)?.toInt() ?? 0;
-                                final quantity = (item["quantity"] as num?)?.toInt() ?? 1;
+                                final price =
+                                    (item["price"] as num?)?.toInt() ?? 0;
+                                final quantity =
+                                    (item["quantity"] as num?)?.toInt() ?? 1;
                                 final lineTotal = price * quantity;
                                 // Backend sends voucher as negative (discount); show as positive "cashback akan didapatkan"
                                 final displayAmount = lineTotal.abs();
-                                
+
                                 // Extract cashback name (remove "Cashback: " prefix if present)
-                                final displayName = name.replaceFirst(RegExp(r'^Cashback:\s*', caseSensitive: false), '');
-                                
+                                final displayName = name.replaceFirst(
+                                  RegExp(
+                                    r'^Cashback:\s*',
+                                    caseSensitive: false,
+                                  ),
+                                  '',
+                                );
+
                                 return Padding(
                                   padding: const EdgeInsets.only(bottom: 4),
                                   child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
                                     children: [
                                       Expanded(
                                         child: Text(
-                                          quantity > 1 ? "$displayName untuk (x$quantity) Peserta" : "$displayName untuk (x$quantity) Peserta",
+                                          quantity > 1
+                                              ? "$displayName untuk (x$quantity) Peserta"
+                                              : "$displayName untuk (x$quantity) Peserta",
                                           style: TextStyle(
                                             fontSize: 13,
                                             color: Colors.green.shade700,
@@ -569,7 +673,9 @@ class PriceDetailModal extends StatelessWidget {
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
                             color: const Color(0xFFFFD604),
-                            borderRadius: BorderRadius.vertical(bottom: Radius.circular(8)),
+                            borderRadius: BorderRadius.vertical(
+                              bottom: Radius.circular(8),
+                            ),
                           ),
                           child: const Text(
                             "Penggunaan cashback hanya bisa digunakan untuk pembelian selanjutnya.",

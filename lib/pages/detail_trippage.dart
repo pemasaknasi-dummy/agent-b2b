@@ -1706,7 +1706,7 @@ Status Keberangkatan : $statusKeberangkatan''';
                                           MainAxisAlignment.spaceBetween,
                                       children: [
                                         const Text(
-                                          "Pelunasan Trip Sisa Pokok",
+                                          "Sisa Pelunasan Pokok Trip",
                                           style: TextStyle(
                                             color: Colors.black54,
                                             fontSize: 13,

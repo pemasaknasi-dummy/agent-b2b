@@ -48,7 +48,7 @@ class CategoryCardsSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 100,
+      height: 112,
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
         itemCount: 4,
@@ -65,7 +65,7 @@ class TravelCardsSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 220,
+      height: 232,
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
         itemCount: 3,

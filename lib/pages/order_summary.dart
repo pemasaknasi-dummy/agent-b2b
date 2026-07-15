@@ -156,6 +156,10 @@ class _OrderSummaryState extends State<OrderSummary> {
     return (_summaryPriceData?['totalAmount'] as num?)?.toInt() ?? 0;
   }
 
+  int get serverRemainingAmount {
+    return (_summaryPriceData?['remainingAmount'] as num?)?.toInt() ?? 0;
+  }
+
   String get rewardBannerMessage {
     final rewardType = _selectedApplicablePromo?['rewardType']?.toString();
 
@@ -241,6 +245,9 @@ class _OrderSummaryState extends State<OrderSummary> {
               _dpAmountController.text = formattedVal;
             }
           }
+          // Re-fetch summary price so the API returns correct dpAmount,
+          // remainingAmount and admin fee based on the new customDpAmount
+          _fetchSummaryPrice(showSkeleton: false);
         }
       });
     }
@@ -342,7 +349,16 @@ class _OrderSummaryState extends State<OrderSummary> {
           "promoId": _selectedPromoId,
         "slots": widget.totalOrder,
         "sourceId": 1,
-        "paymentOption": _paymentOption,
+        "paymentScheme": _paymentOption == 'dp' ? "DP" : "FULL",
+        if (_paymentOption == 'dp') ...{
+          "customDpAmount": () {
+            final text = _dpAmountController.text.replaceAll(
+              RegExp(r'[^0-9]'),
+              '',
+            );
+            return text.isEmpty ? 0 : int.parse(text);
+          }(),
+        },
         "participants": widget.participants,
         "additional_order": selectedAddOns
             .map(
@@ -356,6 +372,7 @@ class _OrderSummaryState extends State<OrderSummary> {
       };
 
       if (widget.isPrivateTrip) {
+
         if (widget.selectedDate != null) {
           final d = widget.selectedDate!.date;
           body["date"] =
@@ -403,34 +420,9 @@ class _OrderSummaryState extends State<OrderSummary> {
       }
     }
 
-    if (result != null && _paymentOption == 'dp') {
-      final items = result['item_details'] as List?;
-      if (items != null) {
-        bool hasAdminFee = false;
-        for (var item in items) {
-          if ((item['id']?.toString().toLowerCase() ?? '') == 'admin-fee-dp') {
-            hasAdminFee = true;
-            break;
-          }
-        }
-
-        if (!hasAdminFee) {
-          final adminFeePerPax = 10000;
-          final qty = widget.totalOrder;
-          final adminFeeTotal = adminFeePerPax * qty;
-
-          items.add({
-            "id": "admin-fee-dp",
-            "name": "Biaya Layanan Transaksi",
-            "price": adminFeePerPax,
-            "quantity": qty,
-          });
-
-          final oldTotal = (result['totalAmount'] as num?)?.toInt() ?? 0;
-          result['totalAmount'] = oldTotal + adminFeeTotal;
-        }
-      }
-    }
+    // No client-side totalAmount adjustment needed for DP:
+    // The API already returns the correct totalAmount (including admin fee)
+    // and remainingAmount when paymentScheme=DP + customDpAmount is sent.
 
     if (mounted) {
       setState(() {
@@ -1519,11 +1511,17 @@ class _OrderSummaryState extends State<OrderSummary> {
                                                         textVal.isNotEmpty
                                                         ? int.parse(textVal)
                                                         : 0;
+                                                    // Use remainingAmount from API when available;
+                                                    // fallback to manual calculation
                                                     final int remaining =
-                                                        (hasServerData
-                                                            ? serverDpTotalAmount
-                                                            : discountedTotal) -
-                                                        currentDp;
+                                                        (hasServerData &&
+                                                                serverRemainingAmount >
+                                                                    0)
+                                                            ? serverRemainingAmount
+                                                            : (hasServerData
+                                                                  ? serverDpTotalAmount
+                                                                  : discountedTotal) -
+                                                              currentDp;
                                                     return Text(
                                                       Formatter.formatPrice(
                                                         remaining < 0

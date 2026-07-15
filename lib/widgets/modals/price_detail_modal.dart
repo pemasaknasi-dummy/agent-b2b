@@ -408,7 +408,7 @@ class PriceDetailModal extends StatelessWidget {
                                   (item["price"] as num?)?.toInt() ?? 0;
                               final quantity =
                                   (item["quantity"] as num?)?.toInt() ?? 1;
-                              final lineTotal = price * quantity;
+                              final adminFees = price * quantity;
 
                               return Padding(
                                 padding: const EdgeInsets.only(bottom: 4),
@@ -429,7 +429,7 @@ class PriceDetailModal extends StatelessWidget {
                                     ),
                                     const SizedBox(width: 8),
                                     Text(
-                                      Formatter.formatPrice(lineTotal),
+                                      Formatter.formatPrice(adminFees),
                                       style: TextStyle(
                                         fontSize: 14,
                                         color: Colors.black,

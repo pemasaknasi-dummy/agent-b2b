@@ -182,6 +182,7 @@ class _OrderSummaryState extends State<OrderSummary> {
   );
 
   bool get dpEligible {
+    if (widget.isPrivateTrip) return false;
     if (widget.selectedDate == null) return true;
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
@@ -372,7 +373,6 @@ class _OrderSummaryState extends State<OrderSummary> {
       };
 
       if (widget.isPrivateTrip) {
-
         if (widget.selectedDate != null) {
           final d = widget.selectedDate!.date;
           body["date"] =
@@ -1515,10 +1515,10 @@ class _OrderSummaryState extends State<OrderSummary> {
                                                     // fallback to manual calculation
                                                     final int remaining =
                                                         (hasServerData &&
-                                                                serverRemainingAmount >
-                                                                    0)
-                                                            ? serverRemainingAmount
-                                                            : (hasServerData
+                                                            serverRemainingAmount >
+                                                                0)
+                                                        ? serverRemainingAmount
+                                                        : (hasServerData
                                                                   ? serverDpTotalAmount
                                                                   : discountedTotal) -
                                                               currentDp;
@@ -1610,7 +1610,7 @@ class _OrderSummaryState extends State<OrderSummary> {
                                 ),
                               ),
                             ),
-                            if (!dpEligible && !widget.isPrivateTrip) ...[
+                            if (!dpEligible && widget.isPrivateTrip) ...[
                               const SizedBox(height: 12),
                               Container(
                                 width: double.infinity,

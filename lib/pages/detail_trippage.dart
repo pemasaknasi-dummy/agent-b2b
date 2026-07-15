@@ -1348,14 +1348,23 @@ Status Keberangkatan : $statusKeberangkatan''';
                                     .toUpperCase() ==
                                 "DP";
                             final bool isPending = paymentStatus == "pending";
+                            
+                            final Map<String, dynamic> tripDateData =
+                                (booking["tripDate"] is Map<String, dynamic>)
+                                    ? booking["tripDate"]
+                                    : {};
+                            final bool isPrivate = tripDateData["isGuarantee"] == true;
+
                             final bool isDpPending =
+                                !isPrivate &&
                                 isDpScheme &&
                                 (isPending || isExpired) &&
                                 booking["dpPaid"] != true;
                             final bool isDpPaid =
-                                paymentStatus == "partial" ||
+                                !isPrivate &&
+                                (paymentStatus == "partial" ||
                                 paymentStatus == "partial_paid" ||
-                                (isDpScheme && booking["dpPaid"] == true);
+                                (isDpScheme && booking["dpPaid"] == true));
 
                             if (isDpPending) {
                               // 1. DP Belum Dibayar
@@ -2409,6 +2418,12 @@ Status Keberangkatan : $statusKeberangkatan''';
 
       bottomNavigationBar: Builder(
         builder: (context) {
+          final Map<String, dynamic> tripDateData =
+              (booking["tripDate"] is Map<String, dynamic>)
+                  ? booking["tripDate"]
+                  : {};
+          final bool isPrivateTrip = tripDateData["isGuarantee"] == true;
+
           final bool isDpScheme =
               booking["paymentScheme"]?.toString().toUpperCase() == "DP";
           final bool isDpPending =
@@ -2936,9 +2951,11 @@ Status Keberangkatan : $statusKeberangkatan''';
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              "SISA PELUNASAN POKOK",
-                              style: TextStyle(
+                            Text(
+                              isPrivateTrip
+                                  ? "TOTAL TAGIHAN"
+                                  : "SISA PELUNASAN POKOK",
+                              style: const TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
                                 color: Colors.grey,
@@ -3125,9 +3142,11 @@ Status Keberangkatan : $statusKeberangkatan''';
                               ),
                               elevation: 0,
                             ),
-                            child: const Text(
-                              "Bayar Pelunasan",
-                              style: TextStyle(
+                            child: Text(
+                              isPrivateTrip
+                                  ? "Lanjutkan Pembayaran"
+                                  : "Bayar Pelunasan",
+                              style: const TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 15,
                               ),

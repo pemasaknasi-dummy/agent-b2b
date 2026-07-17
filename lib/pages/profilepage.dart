@@ -129,8 +129,8 @@ class _ProfilePageState extends State<ProfilePage> {
                     minScale: 0.8,
                     maxScale: 4,
                     child: _imageFile != null
-                        ? Image.file(_imageFile!, fit: BoxFit.contain)
-                        : Image.network(_photoUrl!, fit: BoxFit.contain),
+                        ? Image.file(_imageFile!, fit: BoxFit.contain, width: double.infinity)
+                        : Image.network(_photoUrl!, fit: BoxFit.contain, width: double.infinity),
                   ),
                 ),
 

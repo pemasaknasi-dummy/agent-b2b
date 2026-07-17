@@ -778,9 +778,19 @@ Status Keberangkatan : $statusKeberangkatan''';
     final activeDetailStatus =
         (activePaymentDetail?["status"]?.toString() ?? status).toLowerCase();
 
-    //* format waktu mm:ss
-    String countdownText =
-        "${_remaining.inMinutes.remainder(60).toString().padLeft(2, '0')}:${_remaining.inSeconds.remainder(60).toString().padLeft(2, '0')}";
+    //* format waktu
+    final int h = _remaining.inHours;
+    final String m = _remaining.inMinutes
+        .remainder(60)
+        .toString()
+        .padLeft(2, '0');
+    final String s = _remaining.inSeconds
+        .remainder(60)
+        .toString()
+        .padLeft(2, '0');
+    String countdownText = h > 0
+        ? "${h.toString().padLeft(2, '0')}:$m:$s"
+        : "$m:$s";
 
     final bool isDpScheme =
         booking["paymentScheme"]?.toString().toUpperCase() == "DP";
@@ -798,6 +808,7 @@ Status Keberangkatan : $statusKeberangkatan''';
 
     final bool isWaitingForPelunasan =
         paymentStatus != "paid" &&
+        paymentStatus != "expired" &&
         (paymentStatus == "partial" ||
             paymentStatus == "partial_paid" ||
             (isDpScheme && booking["dpPaid"] == true)) &&
@@ -849,7 +860,8 @@ Status Keberangkatan : $statusKeberangkatan''';
             child: SingleChildScrollView(
               child: Column(
                 children: [
-                  if ((paymentStatus == "pending" ||
+                  if (!isPrivateTrip &&
+                      (paymentStatus == "pending" ||
                           (activeDetailStatus == "pending" &&
                               activePaymentDetail?["xenditInvoiceUrl"] !=
                                   null)) &&
@@ -936,7 +948,7 @@ Status Keberangkatan : $statusKeberangkatan''';
                         ],
                       ),
                     )
-                  else if (isWaitingForPelunasan)
+                  else if (!isPrivateTrip && isWaitingForPelunasan)
                     Container(
                       margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                       padding: const EdgeInsets.all(16),
@@ -1006,7 +1018,7 @@ Status Keberangkatan : $statusKeberangkatan''';
                         ],
                       ),
                     )
-                  else if (paymentStatus == "paid")
+                  else if (!isPrivateTrip && paymentStatus == "paid")
                     Container(
                       margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                       padding: const EdgeInsets.all(16),
@@ -1305,8 +1317,8 @@ Status Keberangkatan : $statusKeberangkatan''';
                         Builder(
                           builder: (context) {
                             final bool isExpired =
-                                paymentStatus == "expired" ||
-                                activeDetailStatus == "expired";
+                                (paymentStatus == "expired" ||
+                                activeDetailStatus == "expired") && !isWaitingForPelunasan;
                             return Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
@@ -1340,20 +1352,21 @@ Status Keberangkatan : $statusKeberangkatan''';
                         Builder(
                           builder: (context) {
                             final bool isExpired =
-                                paymentStatus == "expired" ||
-                                activeDetailStatus == "expired";
+                                (paymentStatus == "expired" ||
+                                activeDetailStatus == "expired") && !isWaitingForPelunasan;
                             final bool isDpScheme =
                                 booking["paymentScheme"]
                                     ?.toString()
                                     .toUpperCase() ==
                                 "DP";
                             final bool isPending = paymentStatus == "pending";
-                            
+
                             final Map<String, dynamic> tripDateData =
                                 (booking["tripDate"] is Map<String, dynamic>)
-                                    ? booking["tripDate"]
-                                    : {};
-                            final bool isPrivate = tripDateData["isGuarantee"] == true;
+                                ? booking["tripDate"]
+                                : {};
+                            final bool isPrivate =
+                                tripDateData["isGuarantee"] == true;
 
                             final bool isDpPending =
                                 !isPrivate &&
@@ -1363,8 +1376,8 @@ Status Keberangkatan : $statusKeberangkatan''';
                             final bool isDpPaid =
                                 !isPrivate &&
                                 (paymentStatus == "partial" ||
-                                paymentStatus == "partial_paid" ||
-                                (isDpScheme && booking["dpPaid"] == true));
+                                    paymentStatus == "partial_paid" ||
+                                    (isDpScheme && booking["dpPaid"] == true));
 
                             if (isDpPending) {
                               // 1. DP Belum Dibayar
@@ -2420,8 +2433,8 @@ Status Keberangkatan : $statusKeberangkatan''';
         builder: (context) {
           final Map<String, dynamic> tripDateData =
               (booking["tripDate"] is Map<String, dynamic>)
-                  ? booking["tripDate"]
-                  : {};
+              ? booking["tripDate"]
+              : {};
           final bool isPrivateTrip = tripDateData["isGuarantee"] == true;
 
           final bool isDpScheme =
@@ -2550,7 +2563,8 @@ Status Keberangkatan : $statusKeberangkatan''';
             );
           }
 
-          if (paymentStatus == "expired" || activeDetailStatus == "expired") {
+          if ((paymentStatus == "expired" || activeDetailStatus == "expired") &&
+              !isWaitingForPelunasan) {
             return Container(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
               decoration: BoxDecoration(
@@ -3167,6 +3181,76 @@ Status Keberangkatan : $statusKeberangkatan''';
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        onPressed: _openWhatsApp,
+                        icon: const Icon(FontAwesomeIcons.whatsapp, size: 20),
+                        label: const Text(
+                          "Admin",
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF25D366),
+                          foregroundColor: Colors.white,
+                          minimumSize: const Size(double.infinity, 48),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                        ),
+                      ),
+                    ),
+                    if (activeDetailStatus == "pending") ...[
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () {
+                            final details =
+                                booking["payment"]?["details"]
+                                    as List<dynamic>? ??
+                                [];
+                            final bookingId =
+                                (booking["id"] as num?)?.toInt() ??
+                                (booking["bookingId"] as num?)?.toInt() ??
+                                0;
+                            _showInvoiceHistoryModal(
+                              context,
+                              details,
+                              bookingId,
+                            );
+                          },
+                          icon: const Icon(
+                            Icons.download,
+                            size: 14,
+                            color: Colors.black87,
+                          ),
+                          label: const Text(
+                            "Riwayat Invoice",
+                            style: TextStyle(
+                              color: Colors.black87,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(double.infinity, 48),
+                            side: BorderSide(color: Colors.grey.shade300),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+
                 //* Continue Payment Button (Pending)
                 if (activeDetailStatus == "pending" &&
                     paymentDetailsList.any(
@@ -3174,7 +3258,8 @@ Status Keberangkatan : $statusKeberangkatan''';
                           (d["status"] ?? "").toString().toUpperCase() ==
                               "PENDING" &&
                           d["xenditInvoiceUrl"] != null,
-                    ))
+                    )) ...[
+                  const SizedBox(height: 12),
                   SizedBox(
                     width: double.infinity,
                     height: 53,
@@ -3229,63 +3314,7 @@ Status Keberangkatan : $statusKeberangkatan''';
                       ),
                     ),
                   ),
-
-                const SizedBox(height: 12),
-
-                //* Invoice Button (Pending)
-                if (activeDetailStatus == "pending")
-                  OutlinedButton.icon(
-                    onPressed: () {
-                      final details =
-                          booking["payment"]?["details"] as List<dynamic>? ??
-                          [];
-                      final bookingId =
-                          (booking["id"] as num?)?.toInt() ??
-                          (booking["bookingId"] as num?)?.toInt() ??
-                          0;
-                      _showInvoiceHistoryModal(context, details, bookingId);
-                    },
-                    icon: const Icon(
-                      Icons.download,
-                      size: 14,
-                      color: Colors.black87,
-                    ),
-                    label: const Text(
-                      "Riwayat Invoice",
-                      style: TextStyle(
-                        color: Colors.black87,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(double.infinity, 48),
-                      side: BorderSide(color: Colors.grey.shade300),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                  ),
-
-                const SizedBox(height: 12),
-
-                //* WhatsApp Button
-                ElevatedButton.icon(
-                  onPressed: _openWhatsApp,
-                  icon: const Icon(FontAwesomeIcons.whatsapp, size: 20),
-                  label: const Text(
-                    "Hubungi Admin",
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF25D366),
-                    foregroundColor: Colors.white,
-                    minimumSize: const Size(double.infinity, 48),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    elevation: 0,
-                  ),
-                ),
+                ],
                 const SizedBox(height: 24),
               ],
             ),

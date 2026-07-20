@@ -50,21 +50,25 @@ class NotificationService {
   Future<void> _initLocalNotifications() async {
     await _localNotifications
         .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>()
+          AndroidFlutterLocalNotificationsPlugin
+        >()
         ?.createNotificationChannel(_channel);
- 
+
     const AndroidInitializationSettings androidSettings =
         AndroidInitializationSettings('@mipmap/ic_launcher');
- 
+
     const DarwinInitializationSettings iosSettings =
         DarwinInitializationSettings(
-      requestAlertPermission: false,
-      requestBadgePermission: false,
-      requestSoundPermission: false,
-    );
- 
+          requestAlertPermission: false,
+          requestBadgePermission: false,
+          requestSoundPermission: false,
+        );
+
     await _localNotifications.initialize(
-      settings: const InitializationSettings(android: androidSettings, iOS: iosSettings),
+      settings: const InitializationSettings(
+        android: androidSettings,
+        iOS: iosSettings,
+      ),
       onDidReceiveNotificationResponse: (NotificationResponse response) {
         debugPrint('Local notification tapped: ${response.payload}');
         if (response.payload != null) _handlePayload(response.payload!);
@@ -135,7 +139,8 @@ class NotificationService {
           final String? apnsToken = await _messaging.getAPNSToken();
           if (apnsToken == null) {
             debugPrint(
-                'APNs not ready, attempt $attempt/$maxAttempts — retrying in ${delay.inSeconds}s...');
+              'APNs not ready, attempt $attempt/$maxAttempts — retrying in ${delay.inSeconds}s...',
+            );
             await Future.delayed(delay);
             continue;
           }
@@ -162,7 +167,7 @@ class NotificationService {
   void _showLocalNotification(RemoteMessage message) {
     final RemoteNotification? notification = message.notification;
     if (notification == null) return;
- 
+
     _localNotifications.show(
       id: notification.hashCode,
       title: notification.title,
@@ -188,21 +193,22 @@ class NotificationService {
 
   //* Navigation — from FCM message
   void _handleNavigation(Map<String, dynamic> data) {
-    final String? route    = data['route'];
-    final String? bookingId = data['bookingId'];  // ← from your backend
-    final String? tripId   = data['tripId'];       // ← fallback identifier
-    final String? id       = data['id'];           // ← generic fallback
+    final String? route = data['route']?.toString();
+    final String? bookingId =
+        data['bookingId']?.toString() ?? data['orderId']?.toString();
+    final String? tripId = data['tripId']?.toString();
 
-    final String? identifier = bookingId ?? tripId ?? id;
- 
+    final String? identifier = bookingId ?? tripId;
+
     _route(route: route, identifier: identifier);
   }
 
   //* Navigation — from local notification tap
   void _handlePayload(String payload) {
     final params = Uri.splitQueryString(payload);
- 
-    final String? identifier = params['bookingId'] ?? params['tripId'] ?? params['id'];
+
+    final String? identifier =
+        params['bookingId'] ?? params['orderId'] ?? params['tripId'];
     _route(route: params['route'], identifier: identifier);
   }
 
@@ -217,17 +223,45 @@ class NotificationService {
     // No identifier — fall back to route-only navigation
     switch (route) {
       case 'historyOrder':
-        _navigatorKey?.currentState?.pushNamed('historyOrder');
+        _waitForNavigatorAndPushNamed('historyOrder');
         break;
       default:
         debugPrint('Unknown notification route: $route');
     }
   }
- 
-  Future<void> _navigateToDetailOrder({required String identifier}) async {
+
+  Future<void> _waitForNavigatorAndPushNamed(
+    String routeName, {
+    int retryCount = 0,
+  }) async {
+    const int maxRetries = 50;
+    if (_navigatorKey?.currentState != null) {
+      _navigatorKey!.currentState!.pushNamed(routeName);
+    } else if (retryCount < maxRetries) {
+      await Future.delayed(const Duration(milliseconds: 100));
+      _waitForNavigatorAndPushNamed(routeName, retryCount: retryCount + 1);
+    } else {
+      debugPrint('Navigator not ready after max retries for route: $routeName');
+    }
+  }
+
+  Future<void> _navigateToDetailOrder({
+    required String identifier,
+    int retryCount = 0,
+  }) async {
+    const int maxRetries = 50;
     final navigatorState = _navigatorKey?.currentState;
+
     if (navigatorState == null || !navigatorState.mounted) {
-      debugPrint('Navigator not ready');
+      if (retryCount < maxRetries) {
+        await Future.delayed(const Duration(milliseconds: 100));
+        _navigateToDetailOrder(
+          identifier: identifier,
+          retryCount: retryCount + 1,
+        );
+        return;
+      }
+      debugPrint('Navigator not ready after max retries');
       return;
     }
 
@@ -248,9 +282,7 @@ class NotificationService {
 
       // Navigate using the same widget as TripPage
       navigatorState.push(
-        MaterialPageRoute(
-          builder: (_) => DetailTripPage(trip: detail),
-        ),
+        MaterialPageRoute(builder: (_) => DetailTripPage(trip: detail)),
       );
     } catch (e) {
       debugPrint('Error navigating to DetailTripPage: $e');

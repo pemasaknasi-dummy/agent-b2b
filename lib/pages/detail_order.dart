@@ -940,6 +940,11 @@ class _DetailOrderState extends State<DetailOrder> {
                     return;
                   }
 
+                  if (totalOrder == 0) {
+                    _showMessage("Jumlah peserta tidak boleh kosong");
+                    return;
+                  }
+
                   if (pemesanData == null || pemesanData!.isEmpty) {
                     setState(() => _showError = true);
                     _showMessage("Data pemesan tidak boleh kosong");

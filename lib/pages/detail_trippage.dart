@@ -34,6 +34,7 @@ const Map<String, String> _paymentMethodTitles = {
   "SAHABAT_SAMPOERNA": "Virtual Account",
   "INDOMARET": "Mitra/Agen",
   "AKULAKU": "PayLater",
+  "CREDIT_CARD": "Kartu Kredit",
 };
 
 class DetailTripPage extends StatefulWidget implements PreferredSizeWidget {
@@ -1318,7 +1319,8 @@ Status Keberangkatan : $statusKeberangkatan''';
                           builder: (context) {
                             final bool isExpired =
                                 (paymentStatus == "expired" ||
-                                activeDetailStatus == "expired") && !isWaitingForPelunasan;
+                                    activeDetailStatus == "expired") &&
+                                !isWaitingForPelunasan;
                             return Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
@@ -1353,7 +1355,8 @@ Status Keberangkatan : $statusKeberangkatan''';
                           builder: (context) {
                             final bool isExpired =
                                 (paymentStatus == "expired" ||
-                                activeDetailStatus == "expired") && !isWaitingForPelunasan;
+                                    activeDetailStatus == "expired") &&
+                                !isWaitingForPelunasan;
                             final bool isDpScheme =
                                 booking["paymentScheme"]
                                     ?.toString()

@@ -29,154 +29,174 @@ class _PaymentMethodState extends State<PaymentMethod> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const  NavBar(title: "Pilih Metode Pembayaran"),
+      appBar: const NavBar(title: "Pilih Metode Pembayaran"),
       body: _isLoading
           ? const SkeletonPaymentMethod()
           : ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
+              padding: const EdgeInsets.all(16),
+              children: [
+                //* QRIS
+                sectionCard(
+                  title: "QRIS",
+                  subtitle: "Tinggal scan, Beres.",
+                  color: Colors.grey.shade200,
+                  children: [
+                    paymentOption(
+                      id: "QRIS",
+                      label: "QRIS",
+                      assetPath: "assets/qris.webp",
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
 
-          //* QRIS
-          sectionCard(
-            title: "QRIS",
-            subtitle: "Tinggal scan, Beres.",
-            color: Colors.grey.shade200,
-            children: [
-              paymentOption(
-                id: "QRIS",
-                label: "QRIS",
-                assetPath: "assets/qris.webp",
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
+                //* E-Wallet
+                sectionCard(
+                  title: "E-Wallet",
+                  subtitle:
+                      "Pembayaran terhubung langsung dengan aplikasi e-wallet kamu",
+                  color: Colors.amber.shade50,
+                  children: [
+                    // paymentOption(
+                    //   id: "SHOPEEPAY",
+                    //   label: "ShopeePay",
+                    //   assetPath: "assets/shopee_pay.webp",
+                    // ),
+                    paymentOption(
+                      id: "ASTRAPAY",
+                      label: "AstraPay",
+                      assetPath: "assets/astrapay.webp",
+                    ),
+                    paymentOption(
+                      id: "OVO",
+                      label: "OVO",
+                      assetPath: "assets/ovo.webp",
+                    ),
+                    // paymentOption(
+                    //   id: "LINKAJA",
+                    //   label: "LinkAja",
+                    //   assetPath: "assets/link_aja.webp",
+                    // ),
+                  ],
+                ),
+                const SizedBox(height: 16),
 
-          //* E-Wallet
-          sectionCard(
-            title: "E-Wallet",
-            subtitle: "Pembayaran terhubung langsung dengan aplikasi e-wallet kamu",
-            color: Colors.amber.shade50,
-            children: [
-              // paymentOption(
-              //   id: "SHOPEEPAY",
-              //   label: "ShopeePay",
-              //   assetPath: "assets/shopee_pay.webp",
-              // ),
-              paymentOption(
-                id: "ASTRAPAY",
-                label: "AstraPay",
-                assetPath: "assets/astrapay.webp",
-              ),
-              paymentOption(
-                id: "OVO",
-                label: "OVO",
-                assetPath: "assets/ovo.webp",
-              ),
-              // paymentOption(
-              //   id: "LINKAJA",
-              //   label: "LinkAja",
-              //   assetPath: "assets/link_aja.webp",
-              // ),
-            ],
-          ),
-          const SizedBox(height: 16),
+                //* Virtual Account
+                sectionCard(
+                  title: "Transfer Virtual Account",
+                  subtitle: "Proses cepat, Verifikasi otomatis",
+                  color: Colors.blue.shade50,
+                  children: [
+                    paymentOption(
+                      id: "BCA",
+                      label: "BCA Virtual Account",
+                      assetPath: "assets/bca.webp",
+                    ),
+                    paymentOption(
+                      id: "BRI",
+                      label: "BRI Virtual Account",
+                      assetPath: "assets/bri.webp",
+                    ),
+                    paymentOption(
+                      id: "MANDIRI",
+                      label: "Mandiri Virtual Account",
+                      assetPath: "assets/mandiri.webp",
+                    ),
+                    paymentOption(
+                      id: "BNI",
+                      label: "BNI Virtual Account",
+                      assetPath: "assets/bni.webp",
+                    ),
+                    paymentOption(
+                      id: "PERMATA",
+                      label: "Permata Virtual Account",
+                      assetPath: "assets/permata.svg.webp",
+                    ),
+                    paymentOption(
+                      id: "BSI",
+                      label: "BSI Virtual Account",
+                      assetPath: "assets/bsi.svg.webp",
+                    ),
+                    paymentOption(
+                      id: "CIMB",
+                      label: "CIMB Virtual Account",
+                      assetPath: "assets/cimb.webp",
+                    ),
+                    paymentOption(
+                      id: "BJB",
+                      label: "BJB Virtual Account",
+                      assetPath: "assets/bjb.svg.webp",
+                    ),
+                    paymentOption(
+                      id: "SAHABAT_SAMPOERNA",
+                      label: "BSS Virtual Account",
+                      assetPath: "assets/bss.webp",
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
 
-          //* Virtual Account
-          sectionCard(
-            title: "Transfer Virtual Account",
-            subtitle: "Proses cepat, Verifikasi otomatis",
-            color: Colors.blue.shade50,
-            children: [
-              paymentOption(
-                id: "BCA",
-                label: "BCA Virtual Account",
-                assetPath: "assets/bca.webp",
-              ),
-              paymentOption(
-                id: "BRI",
-                label: "BRI Virtual Account",
-                assetPath: "assets/bri.webp",
-              ),
-              paymentOption(
-                id: "MANDIRI",
-                label: "Mandiri Virtual Account",
-                assetPath: "assets/mandiri.webp",
-              ),
-              paymentOption(
-                id: "BNI",
-                label: "BNI Virtual Account",
-                assetPath: "assets/bni.webp",
-              ),
-              paymentOption(
-                id: "PERMATA",
-                label: "Permata Virtual Account",
-                assetPath: "assets/permata.svg.webp",
-              ),
-              paymentOption(
-                id: "BSI",
-                label: "BSI Virtual Account",
-                assetPath: "assets/bsi.svg.webp",
-              ),
-              paymentOption(
-                id: "CIMB",
-                label: "CIMB Virtual Account",
-                assetPath: "assets/cimb.webp",
-              ),
-              paymentOption(
-                id: "BJB",
-                label: "BJB Virtual Account",
-                assetPath: "assets/bjb.svg.webp",
-              ),
-              paymentOption(
-                id: "SAHABAT_SAMPOERNA",
-                label: "BSS Virtual Account",
-                assetPath: "assets/bss.webp",
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
+                //* Offline Outlet
+                // sectionCard(
+                //   title: "Bayar Tunai Mitra/Agen",
+                //   subtitle: "Lunasi pembayaran di mitra atau agen",
+                //   color: Colors.deepPurple.shade50,
+                //   children: [
+                //     paymentOption(
+                //       id: "INDOMARET",
+                //       label: "Indomaret",
+                //       assetPath: "assets/indomaret.webp",
+                //     ),
+                // paymentOption(
+                //   id: "ALFAMART",
+                //   label: "Alfamart",
+                //   assetPath: "assets/bni.webp",
+                // ),
+                //   ],
+                // ),
+                // const SizedBox(height: 16),
 
-          //* Offline Outlet
-          // sectionCard(
-          //   title: "Bayar Tunai Mitra/Agen",
-          //   subtitle: "Lunasi pembayaran di mitra atau agen",
-          //   color: Colors.deepPurple.shade50,
-          //   children: [
-          //     paymentOption(
-          //       id: "INDOMARET",
-          //       label: "Indomaret",
-          //       assetPath: "assets/indomaret.webp",
-          //     ),
-              // paymentOption(
-              //   id: "ALFAMART",
-              //   label: "Alfamart",
-              //   assetPath: "assets/bni.webp",
-              // ),
-          //   ],
-          // ),
-          // const SizedBox(height: 16),
+                //* Credit Card
+                sectionCard(
+                  title: "Kartu Kredit (Bayar Cicilan)",
+                  subtitle: "Lunasi pembayaran secara berkala",
+                  color: Colors.purple.shade50,
+                  children: [
+                    paymentOption(
+                      id: "CREDIT_CARD",
+                      label: "Kartu Kredit",
+                      assetPath: "assets/visa.webp",
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
 
-          //* PayLater
-          sectionCard(
-            title: "PayLater",
-            subtitle: "Cicilan tanpa kartu kredit",
-            color: Colors.lightGreen.shade50,
-            children: [
-              paymentOption(
-                id: "AKULAKU",
-                label: "Akulaku",
-                assetPath: "assets/akulaku.webp",
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-        ],
-      ),
+                //* PayLater
+                sectionCard(
+                  title: "PayLater",
+                  subtitle: "Cicilan tanpa kartu kredit",
+                  color: Colors.lightGreen.shade50,
+                  children: [
+                    paymentOption(
+                      id: "AKULAKU",
+                      label: "Akulaku",
+                      assetPath: "assets/akulaku.webp",
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+              ],
+            ),
     );
   }
 
   //* Section widget
-  Widget sectionCard({required String title, required String subtitle, required Color color, required List<Widget> children}) {
+  Widget sectionCard({
+    required String title,
+    required String subtitle,
+    required Color color,
+    required List<Widget> children,
+  }) {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -186,10 +206,16 @@ class _PaymentMethodState extends State<PaymentMethod> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+          Text(
+            title,
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+          ),
           if (subtitle.isNotEmpty) ...[
             const SizedBox(height: 4),
-            Text(subtitle, style: const TextStyle(fontSize: 13, color: Colors.black54)),
+            Text(
+              subtitle,
+              style: const TextStyle(fontSize: 13, color: Colors.black54),
+            ),
           ],
           const SizedBox(height: 12),
           ...children,
@@ -208,11 +234,7 @@ class _PaymentMethodState extends State<PaymentMethod> {
       onTap: () => {
         AnalyticsService.logClickLanjutkanPembayaran(),
         setState(() => selectedMethod = id),
-        Navigator.pop(context, {
-          "id": id,
-          "name": label,
-          "icon": assetPath,
-        }),
+        Navigator.pop(context, {"id": id, "name": label, "icon": assetPath}),
       },
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: 6),

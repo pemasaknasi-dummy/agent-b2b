@@ -8,6 +8,7 @@ import 'package:travel_buddies_apps/helpers/formatter.dart';
 import 'package:travel_buddies_apps/models/discount_type.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/services/analytics_service.dart';
+import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
 
 class PromoPage extends StatefulWidget {
   final bool showAppBar;
@@ -771,7 +772,7 @@ class _PromoPageState extends State<PromoPage> with SingleTickerProviderStateMix
 
   Widget _buildPromoListTab() {
     if (_isLoadingPromos) {
-      return const Center(child: CircularProgressIndicator());
+      return const SkeletonPromoPage();
     }
 
     if (_allPromos.isEmpty) {

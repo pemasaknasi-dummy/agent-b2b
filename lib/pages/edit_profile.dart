@@ -7,6 +7,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/services/analytics_service.dart';
+import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
 
 class EditProfile extends StatefulWidget {
   const EditProfile({super.key});
@@ -347,7 +348,7 @@ class _EditProfileState extends State<EditProfile> {
   Widget build(BuildContext context) {
     if (_isLoading) {
       return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
+        body: SafeArea(child: FormProfileSkeleton()),
       );
     }
 

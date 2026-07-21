@@ -5,6 +5,7 @@ import 'package:travel_buddies_apps/services/api_service.dart';
 import 'package:travel_buddies_apps/widgets/nav_bar.dart';
 import 'package:travel_buddies_apps/widgets/trip_card.dart';
 import 'package:travel_buddies_apps/services/analytics_service.dart';
+import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
 
 class SearchResults extends StatefulWidget {
   final String? query;
@@ -611,7 +612,7 @@ class _SearchResultsState extends State<SearchResults> {
               //* Main Content
               Expanded(
                 child: isSearching
-                    ? const Center(child: CircularProgressIndicator())
+                    ? const SkeletonTripPage()
                     : error != null
                         ? Center(child: Text(error!))
                         : (_textEditingController.text.isNotEmpty && searchResults.isNotEmpty)
@@ -637,7 +638,7 @@ class _SearchResultsState extends State<SearchResults> {
                             : (_textEditingController.text.isNotEmpty && searchResults.isEmpty)
                                 ? const Center(child: Text("Tidak ada hasil ditemukan."))
                                 : isLoading
-                                    ? const Center(child: CircularProgressIndicator())
+                                    ? const SkeletonTripPage()
                                     : trips.isEmpty
                                         ? const Center(
                                             child:

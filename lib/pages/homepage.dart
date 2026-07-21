@@ -140,7 +140,7 @@ class _HomePageState extends State<HomePage> {
           if (_userId == null || (token?.isEmpty ?? true))
             SliverToBoxAdapter(
               child: isLoading
-                  ? const SkeletonBox(width: 100, height: 50)
+                  ? const SkeletonBox(width: double.infinity, height: 100)
                   : Padding(
                       padding: EdgeInsets.symmetric(horizontal: 16),
                       child: LoginPromptCard(
@@ -155,7 +155,7 @@ class _HomePageState extends State<HomePage> {
           if (_userId != null && _pendingFeedbacks.isNotEmpty)
             SliverToBoxAdapter(
               child: isLoading
-                  ? const SkeletonBox(width: 100, height: 120)
+                  ? const SkeletonBox(width: double.infinity, height: 120)
                   : _FeedbackBanner(
                       booking: _pendingFeedbacks.first,
                       onSubmitted: _fetchData,

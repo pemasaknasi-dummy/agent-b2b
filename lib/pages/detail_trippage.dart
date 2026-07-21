@@ -2835,7 +2835,7 @@ Status Keberangkatan : $statusKeberangkatan''';
                             style: ElevatedButton.styleFrom(
                               backgroundColor: const Color(0xFF25D366),
                               foregroundColor: Colors.white,
-                              minimumSize: const Size(double.infinity, 53),
+                              padding: const EdgeInsets.symmetric(vertical: 12),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(8),
                               ),
@@ -2850,7 +2850,7 @@ Status Keberangkatan : $statusKeberangkatan''';
                             style: ElevatedButton.styleFrom(
                               backgroundColor: Colors.blue,
                               foregroundColor: Colors.white,
-                              minimumSize: const Size(double.infinity, 53),
+                              padding: const EdgeInsets.symmetric(vertical: 12),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(8),
                               ),
@@ -3040,7 +3040,10 @@ Status Keberangkatan : $statusKeberangkatan''';
                               FontAwesomeIcons.whatsapp,
                               size: 20,
                             ),
-                            label: const Text("Admin"),
+                            label: const Text(
+                              "Admin",
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: const Color(0xFF25D366),
                               foregroundColor: Colors.white,

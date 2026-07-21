@@ -359,7 +359,9 @@ class _PrivateOrderSummaryState extends State<PrivateOrderSummary> {
                       final result = await Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => const PaymentMethod(),
+                          builder: (context) => PaymentMethod(
+                            totalPrice: totalPrice,
+                          ),
                         ),
                       );
 

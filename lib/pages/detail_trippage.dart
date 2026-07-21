@@ -34,6 +34,7 @@ const Map<String, String> _paymentMethodTitles = {
   "SAHABAT_SAMPOERNA": "Virtual Account",
   "INDOMARET": "Mitra/Agen",
   "AKULAKU": "PayLater",
+  "CREDIT_CARD": "Kartu Kredit",
 };
 
 class DetailTripPage extends StatefulWidget implements PreferredSizeWidget {
@@ -1318,7 +1319,8 @@ Status Keberangkatan : $statusKeberangkatan''';
                           builder: (context) {
                             final bool isExpired =
                                 (paymentStatus == "expired" ||
-                                activeDetailStatus == "expired") && !isWaitingForPelunasan;
+                                    activeDetailStatus == "expired") &&
+                                !isWaitingForPelunasan;
                             return Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
@@ -1353,7 +1355,8 @@ Status Keberangkatan : $statusKeberangkatan''';
                           builder: (context) {
                             final bool isExpired =
                                 (paymentStatus == "expired" ||
-                                activeDetailStatus == "expired") && !isWaitingForPelunasan;
+                                    activeDetailStatus == "expired") &&
+                                !isWaitingForPelunasan;
                             final bool isDpScheme =
                                 booking["paymentScheme"]
                                     ?.toString()
@@ -2832,7 +2835,7 @@ Status Keberangkatan : $statusKeberangkatan''';
                             style: ElevatedButton.styleFrom(
                               backgroundColor: const Color(0xFF25D366),
                               foregroundColor: Colors.white,
-                              minimumSize: const Size(double.infinity, 53),
+                              padding: const EdgeInsets.symmetric(vertical: 12),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(8),
                               ),
@@ -2847,7 +2850,7 @@ Status Keberangkatan : $statusKeberangkatan''';
                             style: ElevatedButton.styleFrom(
                               backgroundColor: Colors.blue,
                               foregroundColor: Colors.white,
-                              minimumSize: const Size(double.infinity, 53),
+                              padding: const EdgeInsets.symmetric(vertical: 12),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(8),
                               ),
@@ -3037,7 +3040,10 @@ Status Keberangkatan : $statusKeberangkatan''';
                               FontAwesomeIcons.whatsapp,
                               size: 20,
                             ),
-                            label: const Text("Admin"),
+                            label: const Text(
+                              "Admin",
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: const Color(0xFF25D366),
                               foregroundColor: Colors.white,

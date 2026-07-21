@@ -4,7 +4,8 @@ import 'package:travel_buddies_apps/widgets/skeleton_loader.dart';
 import 'package:travel_buddies_apps/services/analytics_service.dart';
 
 class PaymentMethod extends StatefulWidget {
-  const PaymentMethod({super.key});
+  final int totalPrice;
+  const PaymentMethod({super.key, this.totalPrice = 0});
 
   @override
   State<PaymentMethod> createState() => _PaymentMethodState();
@@ -45,6 +46,7 @@ class _PaymentMethodState extends State<PaymentMethod> {
                       id: "QRIS",
                       label: "QRIS",
                       assetPath: "assets/qris.webp",
+                      isDisabled: widget.totalPrice > 10000000,
                     ),
                   ],
                 ),
@@ -229,43 +231,47 @@ class _PaymentMethodState extends State<PaymentMethod> {
     required String id,
     required String label,
     required String assetPath,
+    bool isDisabled = false,
   }) {
     return InkWell(
-      onTap: () => {
+      onTap: isDisabled ? null : () => {
         AnalyticsService.logClickLanjutkanPembayaran(),
         setState(() => selectedMethod = id),
         Navigator.pop(context, {"id": id, "name": label, "icon": assetPath}),
       },
-      child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 6),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: selectedMethod == id ? Colors.blue : Colors.grey.shade300,
-            width: 2,
-          ),
-        ),
-        child: Row(
-          children: [
-            Image.asset(assetPath, height: 15),
-            const SizedBox(width: 12),
-            Text(label),
-            const Spacer(),
-            Radio<String>(
-              value: id,
-              groupValue: selectedMethod,
-              onChanged: (value) {
-                setState(() => selectedMethod = value!);
-                Navigator.pop(context, {
-                  "id": value!,
-                  "name": label,
-                  "icon": assetPath,
-                });
-              },
+      child: Opacity(
+        opacity: isDisabled ? 0.5 : 1.0,
+        child: Container(
+          margin: const EdgeInsets.symmetric(vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: isDisabled ? Colors.grey.shade100 : Colors.white,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: selectedMethod == id ? Colors.blue : Colors.grey.shade300,
+              width: 2,
             ),
-          ],
+          ),
+          child: Row(
+            children: [
+              Image.asset(assetPath, height: 15),
+              const SizedBox(width: 12),
+              Text(label),
+              const Spacer(),
+              Radio<String>(
+                value: id,
+                groupValue: selectedMethod,
+                onChanged: isDisabled ? null : (value) {
+                  setState(() => selectedMethod = value!);
+                  Navigator.pop(context, {
+                    "id": value!,
+                    "name": label,
+                    "icon": assetPath,
+                  });
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );

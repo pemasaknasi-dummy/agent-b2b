@@ -1706,7 +1706,11 @@ class _OrderSummaryState extends State<OrderSummary> {
                             final result = await Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (context) => const PaymentMethod(),
+                                builder: (context) => PaymentMethod(
+                                  totalPrice: _paymentOption == 'dp'
+                                      ? serverDpTotalAmount
+                                      : discountedTotal,
+                                ),
                               ),
                             );
 

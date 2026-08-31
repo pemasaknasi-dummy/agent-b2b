@@ -31,11 +31,9 @@ import {
   Eye,
   Info,
   ChevronLeft,
-  AlertTriangle,
-  Calendar,
 } from "lucide-react";
-import { useEffect, useState, useRef, useCallback } from "react";
-import { useNavigate, useLocation } from "react-router";
+import { useEffect, useState, useRef } from "react";
+import { useNavigate } from "react-router";
 import toast from "react-hot-toast";
 import { Popover, PopoverContent, PopoverTrigger } from "@radix-ui/react-popover";
 import { DayPicker } from "react-day-picker";
@@ -116,7 +114,7 @@ function StepIndicator({ current }: { current: number }) {
                       isCompleted
                         ? "bg-green-500 text-white"
                         : isActive
-                          ? "bg-primary-600 text-white"
+                          ? "bg-blue-600 text-white"
                           : "bg-gray-200 text-gray-500"
                     }`}
                   >
@@ -133,7 +131,7 @@ function StepIndicator({ current }: { current: number }) {
 
                 {/* Connector line */}
                 {idx < STEPS.length - 1 && (
-                  <div className={`flex-1 h-[2px] mx-4 ${step.num < current ? "bg-primary-500" : "bg-gray-200"}`} />
+                  <div className={`flex-1 h-[2px] mx-4 ${step.num < current ? "bg-blue-500" : "bg-gray-200"}`} />
                 )}
               </div>
             );
@@ -244,44 +242,6 @@ function Counter({
   );
 }
 
-// ─── Slot Sold Out Warning Modal ─────────────────────────────────────────────
-
-function SlotSoldOutModal({
-  onResetDateAndTrip,
-}: {
-  onResetDateAndTrip: () => void;
-}) {
-  return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-in fade-in duration-200">
-      <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-gray-100 text-center space-y-5 animate-in zoom-in-95 duration-200">
-        <div className="w-16 h-16 rounded-2xl bg-red-50 text-red-500 flex items-center justify-center mx-auto shadow-inner">
-          <AlertTriangle size={32} />
-        </div>
-
-        <div className="space-y-2">
-          <h3 className="font-extrabold text-gray-900 text-xl tracking-tight">
-            Slot Keberangkatan Habis
-          </h3>
-          <p className="text-gray-500 text-sm leading-relaxed px-2">
-            Maaf, slot peserta untuk tanggal yang Anda pilih saat ini sudah <span className="font-bold text-red-600">habis / penuh terisi</span> oleh pemesan lain.
-          </p>
-        </div>
-
-        <div className="pt-2">
-          <button
-            type="button"
-            onClick={onResetDateAndTrip}
-            className="w-full py-3.5 px-5 bg-gradient-to-r from-primary-600 to-indigo-600 hover:from-primary-700 hover:to-indigo-700 text-white font-bold rounded-2xl shadow-lg shadow-primary-500/25 active:scale-[0.98] transition-all flex items-center justify-center gap-2"
-          >
-            <Calendar size={18} />
-            <span>Ubah Tanggal Keberangkatan</span>
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 // ─── Payment Method Modal ───────────────────────────────────────────────────
 
 interface SubOption {
@@ -320,7 +280,7 @@ function PaymentMethodModal({
       id: "va",
       name: "Virtual Account",
       icon: Building2,
-      color: "primary",
+      color: "blue",
       banks: [
         { id: "BCA", name: "BCA", image: "/images/payment-method/bca.png" },
         { id: "MANDIRI", name: "Mandiri", image: "/images/payment-method/mandiri.png" },
@@ -361,12 +321,12 @@ function PaymentMethodModal({
 
   const getColorClasses = (color: string) => {
     const colors: any = {
-      primary: "bg-primary-50 text-primary-500",
+      blue: "bg-blue-50 text-blue-600",
       purple: "bg-purple-50 text-purple-600",
       emerald: "bg-emerald-50 text-emerald-600",
       amber: "bg-amber-50 text-amber-600",
     };
-    return colors[color] || colors.primary;
+    return colors[color] || colors.blue;
   };
 
   const handleConfirm = () => {
@@ -413,7 +373,7 @@ function PaymentMethodModal({
             return (
               <div
                 key={method.id}
-                className={`border rounded-2xl overflow-hidden transition-all duration-200 ${isMethodQrisDisabled ? "opacity-50" : isExpanded ? "border-primary-500 ring-4 ring-primary-50" : "border-gray-100"}`}
+                className={`border rounded-2xl overflow-hidden transition-all duration-200 ${isMethodQrisDisabled ? "opacity-50" : isExpanded ? "border-blue-500 ring-4 ring-blue-50" : "border-gray-100"}`}
               >
                 <button
                   onClick={() => {
@@ -468,13 +428,13 @@ function PaymentMethodModal({
                           onClick={() => setSelectedSub({ methodId: method.id, sub })}
                           className={`p-3 rounded-xl border-2 transition-all text-left flex items-center gap-2 ${
                             selectedSub?.sub.id === sub.id
-                              ? "border-primary-500 bg-white shadow-md shadow-primary-100"
+                              ? "border-blue-500 bg-white shadow-md shadow-blue-100"
                               : "border-transparent bg-white hover:border-gray-200"
                           }`}
                         >
                           <img src={sub.image} alt="" className="w-8 h-8 object-contain" />
                           <span className="text-xs font-bold text-gray-800">{sub.name}</span>
-                          {selectedSub?.sub.id === sub.id && <Check size={14} className="ml-auto text-primary-600" />}
+                          {selectedSub?.sub.id === sub.id && <Check size={14} className="ml-auto text-blue-600" />}
                         </button>
                       ))}
                     </div>
@@ -506,15 +466,8 @@ function PaymentMethodModal({
 
 // ─── Main Component ──────────────────────────────────────────────────────────
 
-interface CreateBookingProps {
-  initialSelectedTrip?: any;
-  onBackToStep1?: () => void;
-  tripType?: "open" | "private";
-}
-
-export default function CreateBooking({ initialSelectedTrip, onBackToStep1, tripType }: CreateBookingProps = {}) {
+export default function CreateBooking() {
   const navigate = useNavigate();
-  const location = useLocation();
   const { user } = useAuth();
   const agentCommission = user?.agent?.commissionPercentage ?? user?.agent?.commisionPercentage ?? 0;
 
@@ -542,17 +495,11 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
     }
   };
 
+
+
   const draft = loadDraft();
-  const passedTrip = initialSelectedTrip || location.state?.selectedTrip || draft?.selectedTrip;
 
-  const initialStep =
-    draft?.currentStep && draft.currentStep > 1
-      ? draft.currentStep
-      : passedTrip
-      ? 2
-      : 1;
-
-  const [currentStep, setCurrentStep] = useState(initialStep);
+  const [currentStep, setCurrentStep] = useState(draft?.currentStep ?? 1);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // ── Helpers ──
@@ -623,7 +570,7 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
   const [participantCount, setParticipantCount] = useState(draft?.participantCount ?? 1);
   const [childCount, setChildCount] = useState(draft?.childCount ?? 0);
   const [additionalItems, setAdditionalItems] = useState<AdditionalItem[]>(draft?.additionalItems ?? []);
-  const [selectedTripType, setSelectedTripType] = useState<"open" | "private">(draft?.selectedTripType ?? tripType ?? "open");
+  const [selectedTripType, setSelectedTripType] = useState<"open" | "private">(draft?.selectedTripType ?? "open");
 
   // ── Step 2: Partisipan ──
   const [participants, setParticipants] = useState<ParticipantRow[]>(
@@ -653,37 +600,6 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
     draft?.customDpInput ?? ""
   );
 
-  const availableDateInfo = selectedTrip?.availableDates?.find((tripDate: any) => String(tripDate?.id) === String(dateId));
-  const blockedStatuses = ["done", "cancel", "refund"];
-  const canBookingByStatus = !blockedStatuses.includes(availableDateInfo?.status?.toLowerCase());
-
-  const [isSlotSoldOutModalOpen, setIsSlotSoldOutModalOpen] = useState(false);
-
-  const handleResetDateAndTrip = () => {
-    setIsSlotSoldOutModalOpen(false);
-    setDate(null);
-    setDateId(null);
-    setParticipantCount(1);
-    setSummaryData(null);
-    setSummaryError(null);
-    setCurrentStep(1);
-  };
-
-  // ── Auto-open Slot Sold Out Modal when selected date is full / 0 slots ──
-  useEffect(() => {
-    if (dateId && selectedTripType !== "private") {
-      const isFull =
-        availableDateInfo?.remaining === 0 ||
-        availableDateInfo?.status?.toLowerCase() === "full" ||
-        availableDateInfo?.status?.toLowerCase() === "done" ||
-        availableDateInfo?.status?.toLowerCase() === "cancel";
-
-      if (isFull) {
-        setIsSlotSoldOutModalOpen(true);
-      }
-    }
-  }, [dateId, availableDateInfo?.remaining, availableDateInfo?.status, selectedTripType]);
-
   // Clamp additional items when participantCount changes
   useEffect(() => {
     setAdditionalItems((prev) =>
@@ -693,100 +609,6 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
       })),
     );
   }, [participantCount]);
-
-  // ── Auto-refresh Trip Data (Background Sync for real-time quota & slot updates) ──
-  const refreshTripData = useCallback(async (tripId: number) => {
-    try {
-      const data = await http<any>(`/trips/${tripId}?source=agent`);
-      if (data) {
-        setSelectedTrip((prev: any) => ({
-          ...(prev || {}),
-          ...data,
-        }));
-
-        const parsedDates = data?.availableDates?.map((d: any) => new Date(d.date)) ?? [];
-        setEnabledDates(parsedDates);
-
-        // Build & set additional items if not populated yet
-        setAdditionalItems((prevItems) => {
-          if (prevItems && prevItems.length > 0) return prevItems;
-          const tripAdditionals: AdditionalItem[] = (data?.additionals ?? []).map((ad: any) => {
-            const dest = data?.destinations?.[0];
-            const detail = dest?.additionals?.find((a: any) => a.id === ad.additionalId);
-            return {
-              additionalId: ad.additionalId,
-              label: detail?.name ?? `Additional #${ad.additionalId}`,
-              price: ad.price ?? 0,
-              unit: detail?.unit ?? "Pax",
-              qty: ad.isRequired ? participantCount : 0,
-              isRequired: ad.isRequired ?? false,
-            };
-          });
-          return tripAdditionals;
-        });
-      }
-    } catch (err) {
-      console.error("Gagal refresh data trip:", err);
-    }
-  }, [participantCount]);
-
-  // Auto-clear draft if tripType is private but selectedTrip is not a guarantee trip
-  useEffect(() => {
-    if (tripType === "private" && selectedTrip) {
-      const isGuaranteeTrip = Boolean(
-        selectedTrip.isTripGuarantee ||
-          (Array.isArray(selectedTrip.guaranteeTiers) && selectedTrip.guaranteeTiers.length > 0)
-      );
-      if (!isGuaranteeTrip) {
-        clearDraft();
-        if (onBackToStep1) {
-          onBackToStep1();
-        }
-      }
-    }
-  }, [tripType, selectedTrip, onBackToStep1]);
-
-  // Redirect to active search route if currentStep is 1 and onBackToStep1 is not provided
-  useEffect(() => {
-    if (currentStep === 1 && !onBackToStep1) {
-      const targetPath =
-        selectedTripType === "private" || tripType === "private"
-          ? "/booking/private-trip/create"
-          : "/booking/open-trip/create";
-      navigate(targetPath, { replace: true });
-    }
-  }, [currentStep, onBackToStep1, selectedTripType, tripType, navigate]);
-
-  // Background refresh on mount, window focus, visibilitychange & cross-tab BroadcastChannel (Zero interval overhead)
-  useEffect(() => {
-    if (!selectedTrip?.id) return;
-    refreshTripData(selectedTrip.id);
-
-    const onSync = () => refreshTripData(selectedTrip.id);
-    window.addEventListener("focus", onSync);
-    document.addEventListener("visibilitychange", onSync);
-
-    // Cross-tab notification listener (triggers instantly if booking occurs in another tab)
-    let channel: BroadcastChannel | null = null;
-    try {
-      if (typeof BroadcastChannel !== "undefined") {
-        channel = new BroadcastChannel("trip_slot_channel");
-        channel.onmessage = (event) => {
-          if (event.data?.type === "SLOTS_UPDATED" || event.data?.tripId === selectedTrip.id) {
-            refreshTripData(selectedTrip.id);
-          }
-        };
-      }
-    } catch {
-      /* ignore */
-    }
-
-    return () => {
-      window.removeEventListener("focus", onSync);
-      document.removeEventListener("visibilitychange", onSync);
-      if (channel) channel.close();
-    };
-  }, [selectedTrip?.id, refreshTripData]);
 
   // ── Fetch Summary Prices dynamically ──
   useEffect(() => {
@@ -820,34 +642,10 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
         });
         setSummaryData(res);
         setSummaryError(null);
-
-        if (res?.remainingSlots !== undefined && res.remainingSlots !== null && dateId) {
-          setSelectedTrip((prev: any) => {
-            if (!prev || !prev.availableDates) return prev;
-            return {
-              ...prev,
-              availableDates: prev.availableDates.map((d: any) =>
-                String(d.id) === String(dateId) ? { ...d, remaining: res.remainingSlots } : d
-              ),
-            };
-          });
-        }
       } catch (err: any) {
         console.error("Gagal mendapatkan summary booking:", err);
         setSummaryData(null);
         setSummaryError(err.message || "Gagal mendapatkan estimasi biaya");
-
-        if (err?.remainingSlots !== undefined && err.remainingSlots !== null && dateId) {
-          setSelectedTrip((prev: any) => {
-            if (!prev || !prev.availableDates) return prev;
-            return {
-              ...prev,
-              availableDates: prev.availableDates.map((d: any) =>
-                String(d.id) === String(dateId) ? { ...d, remaining: err.remainingSlots } : d
-              ),
-            };
-          });
-        }
       } finally {
         setIsLoadingSummary(false);
       }
@@ -1253,6 +1051,12 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
     );
   };
 
+  console.log("selectedTrip: ", selectedTrip)
+  const availableDateInfo = selectedTrip?.availableDates?.find((tripDate: any) => String(tripDate?.id) === String(dateId));
+  const blockedStatuses = ["done", "cancel", "refund"];
+  const canBookingByStatus = !blockedStatuses.includes(availableDateInfo?.status?.toLowerCase());
+  // console.log("availableDateInfo: ", availableDateInfo)
+
   const handleSelectTrip = async (trip: any) => {
     setIsFetchingTrip(true);
     try {
@@ -1340,30 +1144,28 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
   };
 
   // ── Price calculation ──
-  // Untuk Private Trip, harga tier dikenakan potongan agen statis 10%
+  // Untuk Private Trip, ambil harga dari guaranteeTiers berdasarkan participantCount tanpa potongan komisi agen
   const getPrivatePrice = () => {
     const isGuaranteeTrip = selectedTripType === "private";
     if (isGuaranteeTrip && selectedTrip?.guaranteeTiers && selectedTrip.guaranteeTiers.length > 0) {
       const sortedTiers = [...selectedTrip.guaranteeTiers].sort((a: any, b: any) => b.pax - a.pax);
       const matchedTier = sortedTiers.find((t: any) => participantCount >= t.pax);
-      let rawPrice = 0;
       if (matchedTier) {
-        rawPrice = Number(matchedTier.price);
+        return Number(matchedTier.price);
       } else {
         const lowestTier = sortedTiers[sortedTiers.length - 1];
-        rawPrice = Number(lowestTier.price);
+        return Number(lowestTier.price);
       }
-      return Math.round(rawPrice * (1 - (agentCommission || 0) / 100));
     }
     return null;
   };
 
   const privatePrice = getPrivatePrice();
 
-  // Priority: (1) Private tier price (dengan potongan komisi agen) jika private trip, (2) trip.price * commission, (3) trip.agentPrice, (4) trip.price
+  // Priority: (1) Private tier price if private trip, (2) trip.price * commission, (3) trip.agentPrice, (4) trip.price
   const pricePerPax =
     selectedTripType === "private"
-      ? (privatePrice !== null ? privatePrice : Math.round(Number(selectedTrip?.price || 0) * (1 - (agentCommission || 0) / 100)))
+      ? (privatePrice !== null ? privatePrice : Number(selectedTrip?.price || 0))
       : calculateAgentPrice(selectedTrip?.price, agentCommission, selectedTrip?.agentPrice);
 
   const effectivePrice = pricePerPax;
@@ -1408,7 +1210,7 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
             const quantity = item.quantity ?? 1;
             return (
               <div key={`${item.id}-${idx}`} className="flex justify-between text-sm">
-                <span className={`${isUnique ? "text-orange-600 font-medium italic" : "text-primary-600"}`}>
+                <span className={`${isUnique ? "text-orange-600 font-medium italic" : "text-blue-600"}`}>
                   {item.name} {quantity > 1 ? <span className="text-gray-400 text-xs">x{quantity}</span> : ""}
                 </span>
                 <span className={`${isUnique ? "text-orange-600 font-medium" : "text-gray-800"}`}>
@@ -1435,7 +1237,7 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
               <span className="font-bold text-gray-900">
                 {selectedPaymentScheme === "DP" ? "Total Harga Booking" : "Grand Total"}
               </span>
-              <span className="font-bold text-primary-600">
+              <span className="font-bold text-blue-600">
                 {formatRupiah(
                   selectedPaymentScheme === "FULL"
                     ? (summaryData.basePublicPrice ?? summaryData.final_amount ?? summaryData.totalAmount)
@@ -1452,7 +1254,7 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
     return (
       <div className="space-y-4">
         <div className="flex justify-between items-center text-sm">
-          <span className="text-primary-600">Subtotal Trip</span>
+          <span className="text-blue-600">Subtotal Trip</span>
           <span className="font-bold text-gray-900">{formatRupiah(subtotalTrip)}</span>
         </div>
 
@@ -1465,7 +1267,7 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
 
         {additionalTotal > 0 && (
           <div className="flex justify-between items-center text-sm">
-            <span className="text-primary-600">Total Tambahan</span>
+            <span className="text-blue-600">Total Tambahan</span>
             <span className="font-bold text-gray-900">{formatRupiah(additionalTotal)}</span>
           </div>
         )}
@@ -1487,7 +1289,7 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
           <span className={variant === "compact" ? "font-bold text-gray-900" : "text-lg font-bold text-gray-900"}>
             Estimasi Total
           </span>
-          <span className={variant === "compact" ? "font-bold text-primary-600" : "text-2xl font-black text-primary-600"}>
+          <span className={variant === "compact" ? "font-bold text-blue-600" : "text-2xl font-black text-blue-600"}>
             {formatRupiah(totalPrice)}
           </span>
         </div>
@@ -1508,11 +1310,6 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
 
   // ── Step navigation ──
   const goNext = async () => {
-    if (selectedTripType !== "private" && (availableDateInfo?.remaining === 0 || availableDateInfo?.status?.toLowerCase() === "full")) {
-      setIsSlotSoldOutModalOpen(true);
-      return;
-    }
-
     if (currentStep === 2) {
       if (!selectedTrip) {
         toast.error("Pilih trip terlebih dahulu", { position: "top-center" });
@@ -1605,11 +1402,6 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
   };
 
   const goBack = () => {
-    if (onBackToStep1 && currentStep <= 2) {
-      onBackToStep1();
-      return;
-    }
-
     if (currentStep === 1) {
       clearDraft();
       navigate("/booking");
@@ -1764,15 +1556,6 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
       const invoiceUrl = data.payment?.invoice_url || data.invoice_url || data.invoiceUrl || data.paymentUrl;
 
       clearDraft();
-      try {
-        if (typeof BroadcastChannel !== "undefined") {
-          const channel = new BroadcastChannel("trip_slot_channel");
-          channel.postMessage({ type: "SLOTS_UPDATED", tripId: selectedTrip?.id });
-          channel.close();
-        }
-      } catch {
-        /* ignore */
-      }
       toast.success("Booking berhasil dibuat", { position: "top-center" });
 
       if (invoiceUrl && paymentWindow) {
@@ -1813,7 +1596,7 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
       case "depart":
         return {
           title: "Berangkat",
-          className: "bg-primary-100 text-primary-700 border-primary-300",
+          className: "bg-blue-100 text-blue-700 border-blue-300",
         };
       case "done":
         return {
@@ -1875,7 +1658,7 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
       {(isSwitchingType || isFetchingTrip) && (
         <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-[2px] z-[9999] flex flex-col items-center justify-center">
           <div className="bg-white/90 backdrop-blur-md p-6 rounded-2xl shadow-xl flex flex-col items-center gap-4 border border-white/20 scale-[1.02] transition-transform duration-200">
-            <div className="animate-spin rounded-full h-10 w-10 border-4 border-primary-100 border-t-primary-600"></div>
+            <div className="animate-spin rounded-full h-10 w-10 border-4 border-blue-100 border-t-blue-600"></div>
             <p className="text-sm font-semibold text-slate-800 animate-pulse">Memperbarui data trip...</p>
           </div>
         </div>
@@ -1883,7 +1666,7 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
       <div className="max-w-7xl mx-auto px-4 sm:px-0 md:mb-26">
         <div className="flex flex-col gap-1 mb-8">
           <h1 className="text-xl font-bold text-gray-900">Booking Baru</h1>
-          <p className="text-sm text-primary-500">Buat booking trip baru</p>
+          <p className="text-sm text-blue-500">Buat booking trip baru</p>
         </div>
 
         <StepIndicator current={currentStep} />
@@ -1904,7 +1687,7 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
                     placeholder="Cari nama trip atau destinasi..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all text-sm"
+                    className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-sm"
                   />
                 </div>
               </div>
@@ -1933,7 +1716,7 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
                     <div
                       key={trip.id}
                       className={`group cursor-pointer flex flex-col h-full rounded-2xl overflow-hidden transition-all duration-300 shadow-md hover:shadow-2xl bg-white ${
-                        isSelected ? "ring-2 ring-primary-500 ring-offset-2 shadow-primary-200" : ""
+                        isSelected ? "ring-2 ring-blue-500 ring-offset-2 shadow-blue-200" : ""
                       }`}
                       onClick={() => handleSelectTrip(trip)}
                     >
@@ -1957,8 +1740,8 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
 
                         {/* Selected overlay */}
                         {isSelected && (
-                          <div className="absolute inset-0 bg-primary-600/20 flex items-center justify-center">
-                            <div className="bg-primary-600 text-white rounded-full p-2 shadow-lg">
+                          <div className="absolute inset-0 bg-blue-600/20 flex items-center justify-center">
+                            <div className="bg-blue-600 text-white rounded-full p-2 shadow-lg">
                               <Check size={20} strokeWidth={3} />
                             </div>
                           </div>
@@ -2022,8 +1805,8 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
                           <div
                             className={`px-3 py-1.5 rounded-lg text-[10px] font-bold transition-all ${
                               isSelected
-                                ? "bg-primary-600 text-white shadow-lg shadow-primary-200"
-                                : "bg-gray-50 text-gray-600 border border-gray-100 group-hover:bg-primary-600 group-hover:text-white group-hover:border-primary-600 group-hover:shadow-md"
+                                ? "bg-blue-600 text-white shadow-lg shadow-blue-200"
+                                : "bg-gray-50 text-gray-600 border border-gray-100 group-hover:bg-blue-600 group-hover:text-white group-hover:border-blue-600 group-hover:shadow-md"
                             }`}
                           >
                             {isSelected ? "✓ Terpilih" : "Pilih"}
@@ -2040,7 +1823,7 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
               <div className="text-center py-20 bg-gray-50 rounded-2xl border-2 border-dashed border-gray-200">
                 <Search size={40} className="mx-auto text-gray-300 mb-4" />
                 <p className="text-gray-500 font-medium">Tidak ada trip yang ditemukan</p>
-                <button onClick={() => setSearchTerm("")} className="text-primary-600 text-sm mt-2 hover:underline">
+                <button onClick={() => setSearchTerm("")} className="text-blue-600 text-sm mt-2 hover:underline">
                   Reset pencarian
                 </button>
               </div>
@@ -2052,20 +1835,20 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
         {currentStep === 2 && selectedTrip && (
           <div className="space-y-6">
             {/* Selected Trip Summary (Sticky/Top) */}
-            <div className="bg-white p-5 rounded-xl border border-primary-100 shadow-sm flex items-center justify-between gap-4">
+            <div className="bg-white p-5 rounded-xl border border-blue-100 shadow-sm flex items-center justify-between gap-4">
               <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-primary-50 rounded-lg flex items-center justify-center text-primary-500">
+                <div className="w-12 h-12 bg-blue-50 rounded-lg flex items-center justify-center text-blue-500">
                   <MapPin size={24} />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
                     <p className="text-[10px] text-gray-400 uppercase font-semibold">Trip Dipilih</p>
                     {selectedTripType === "private" ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-orange-700 border border-orange-200 shadow-sm">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-700 border border-purple-200 shadow-sm">
                         Private Trip
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-primary-100 text-primary-700 border border-primary-200 shadow-sm">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700 border border-blue-200 shadow-sm">
                         Open Trip
                       </span>
                     )}
@@ -2084,7 +1867,7 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
                       <User size={12} />
                       {participantCount} pax
                     </span>
-                    <span className="font-medium text-primary-600">{formatRupiah(pricePerPax)}/pax</span>
+                    <span className="font-medium text-blue-600">{formatRupiah(pricePerPax)}/pax</span>
                   </div>
                 </div>
               </div>
@@ -2093,15 +1876,6 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
                 onClick={() => {
                   if (isSubmitting) return;
                   clearDraft();
-                  if (onBackToStep1) {
-                    onBackToStep1();
-                  } else {
-                    const targetPath =
-                      selectedTripType === "private" || tripType === "private"
-                        ? "/booking/private-trip/create"
-                        : "/booking/open-trip/create";
-                    navigate(targetPath);
-                  }
                 }}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border border-gray-200 rounded-lg text-gray-600 hover:bg-gray-50 transition-colors ${isSubmitting ? "opacity-50 cursor-not-allowed" : ""}`}
               >
@@ -2112,19 +1886,64 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
               {/* Left Column: Controls */}
-              <div className="lg:col-span-5 lg:sticky lg:top-24 space-y-6">
+              <div className="lg:col-span-5 xl:col-span-6 lg:sticky lg:top-24 space-y-6">
                 <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm space-y-6">
+                  {/* Tipe Trip Tabs */}
+                  {(selectedTrip?.isTripGuarantee || selectedTrip?.availableDates?.some((d: any) => d.isGuarantee)) && (
+                    <div className="space-y-3">
+                      <label className="text-sm font-bold text-gray-800">1. Pilih Tipe Trip</label>
+                      <div className="bg-gray-100 p-1 rounded-lg flex relative w-full">
+                        <button
+                          type="button"
+                          onClick={() => handleSwitchTripType("open")}
+                          className={`flex-1 py-2.5 rounded-md font-bold text-sm flex items-center justify-center gap-2 transition-all z-10 ${
+                            selectedTripType === "open"
+                              ? "text-[#2563EB] shadow-sm bg-white"
+                              : "text-gray-500 hover:text-gray-700"
+                          }`}
+                        >
+                          <Users size={16} />
+                          Open Trip (Gabungan)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleSwitchTripType("private")}
+                          className={`flex-1 py-2.5 rounded-md font-bold text-sm flex items-center justify-center gap-2 transition-all z-10 ${
+                            selectedTripType === "private"
+                              ? "text-gray-900 shadow-sm border border-gray-200 bg-white"
+                              : "text-gray-500 hover:text-gray-700"
+                          }`}
+                        >
+                          <CheckCircle size={16} />
+                          Private Trip
+                        </button>
+                      </div>
+                      <div
+                        className={`p-3 rounded-lg border text-sm transition-all duration-300 ${
+                          selectedTripType === "open"
+                            ? "bg-blue-50 border-blue-100 text-blue-800"
+                            : "bg-gray-100 border-gray-200 text-gray-700"
+                        }`}
+                      >
+                        <p className="font-medium">
+                          <Info size={16} className="inline-block relative -top-0.5 mr-1" />
+                          {selectedTripType === "open"
+                            ? "Pilihan hemat untuk solo traveler atau grup kecil. Bergabung dengan teman baru, jadwal pasti berangkat setiap akhir pekan tanpa minimum kuota."
+                            : "Harga per pax otomatis menyesuaikan jumlah peserta (Makin banyak peserta, harga per pax makin murah)."}
+                        </p>
+                      </div>
+                    </div>
+                  )}
 
-
-                  {/* Private Trip Pricing Tier Grid */}
-                  {selectedTripType === "private" && selectedTrip?.guaranteeTiers && selectedTrip.guaranteeTiers.length > 0 && (
-                    <div className="space-y-3 pb-4 border-b border-gray-200">
-                      <div className="flex items-center justify-between">
+                  {/* Private Trip / Guarantee Trip Pricing Tier Grid */}
+                  {(selectedTripType === "private" && selectedTrip?.isTripGuarantee) && selectedTrip?.guaranteeTiers && (
+                    <div className="border-t border-gray-200 pt-4">
+                      <div className="flex items-center justify-between mb-2.5">
                         <div>
-                          <p className="text-xs font-bold text-gray-800">Pilih Jumlah Peserta (Private Trip)</p>
-                          <p className="text-[11px] text-gray-500">Harga per pax otomatis menyesuaikan jumlah peserta:</p>
+                          <p className="text-xs font-bold text-gray-800">Daftar Harga Private Trip (Per Pax)</p>
+                          <p className="text-[11px] text-gray-500">Harga di bawah adalah tarif per peserta (pax):</p>
                         </div>
-                        <span className="text-[11px] font-semibold text-primary bg-primary-50 px-2.5 py-1 rounded-full border border-primary-100">
+                        <span className="text-[11px] font-semibold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-full border border-blue-100">
                           Harga / Pax
                         </span>
                       </div>
@@ -2133,20 +1952,17 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
                           .sort((a: any, b: any) => a.pax - b.pax)
                           .map((tier: any) => {
                             const isActive = participantCount === tier.pax;
-                            const tierPrice = Math.round(
-                              Number(tier.price || 0) * (1 - (agentCommission || 0) / 100)
-                            );
+                            const tierPrice = Number(tier.price || 0);
                             return (
                               <button
                                 key={tier.id}
-                                type="button"
                                 onClick={() => {
                                   setParticipantCount(tier.pax);
                                 }}
-                                className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all duration-200 cursor-pointer ${
+                                className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all duration-200 ${
                                   isActive
-                                    ? "bg-primary text-white shadow-sm scale-[1.02]"
-                                    : "bg-gray-50 text-gray-600 border border-gray-200 hover:border-primary-300 hover:bg-primary-50 hover:text-primary"
+                                    ? "bg-blue-600 text-white shadow-sm shadow-blue-200 scale-[1.02]"
+                                    : "bg-gray-50 text-gray-600 border border-gray-200 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-600"
                                 }`}
                               >
                                 {tier.pax} Pax · {formatRupiah(tierPrice)} / pax
@@ -2157,24 +1973,27 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
                     </div>
                   )}
 
-                  {/* Titik Kumpul (Meeting Point) */}
-                  <div className="">
-                    <div className="bg-gray-50 -mx-6 px-6 pb-3 border-b border-gray-200">
-                      <h3 className="font-bold text-gray-900">Daftar Meeting Point</h3>
+                  {/* 2. Titik Kumpul (Meeting Point) */}
+                  <div className="border-t border-gray-200 pt-4">
+                    <div className="bg-gray-50 -mx-6 px-6 py-3 border-b border-gray-200">
+                      <h3 className="font-bold text-gray-900">2. Titik Kumpul (Otomatis)</h3>
                     </div>
                     <div className="pt-4 flex flex-col gap-3">
                       {selectedTrip?.destinations?.[0]?.destinationMeetingPoints?.length > 0 ? (
                         selectedTrip.destinations[0].destinationMeetingPoints.map((mp: any) => (
                           <div
                             key={mp.id}
-                            className="bg-white p-3 rounded-lg border border-gray-200 flex justify-between items-center bg-primary-50/30 border-[#25A6DD]/30"
+                            className="bg-white p-3 rounded-lg border border-gray-200 flex justify-between items-center bg-blue-50/30 border-[#2563EB]/30"
                           >
                             <div>
                               <p className="font-bold text-gray-900 text-sm">
                                 {mp.meetingPoint?.location || `Meeting Point #${mp.id}`}
                               </p>
+                              <p className="text-gray-500 text-xs mt-0.5">
+                                {mp.meetingPoint?.address || "Lokasi kumpul"}
+                              </p>
                             </div>
-                            <div className="text-[#25A6DD] font-bold text-sm flex items-center gap-1.5">
+                            <div className="text-[#2563EB] font-bold text-sm flex items-center gap-1.5">
                               <Clock size={16} />
                               {mp.time || "06:00 WIB"}
                             </div>
@@ -2192,14 +2011,14 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
               </div>
 
               {/* Right Column: Dynamic Content */}
-              <div className="lg:col-span-7">
+              <div className="lg:col-span-7 xl:col-span-6">
                 <div className="space-y-6">
                   {/* Calendar, Pax & Pricing Section - Digabung dalam satu card */}
                   <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
                     {/* Header */}
                     <div className="bg-gray-50/80 px-6 py-4 border-b border-gray-100">
                       <h3 className="font-bold text-gray-900 text-lg flex items-center gap-2">
-                        <CalendarIcon size={20} className="text-primary-500" />
+                        <CalendarIcon size={20} className="text-blue-500" />
                         Pilih Tanggal & Detail Pesanan
                       </h3>
                     </div>
@@ -2208,7 +2027,7 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
                       {/* Calendar Selection - Minimalis Modern dengan relative positioning */}
                       <div className="relative">
                         <div
-                          className="flex items-center justify-between p-4 bg-gray-50/80 rounded-xl border border-gray-200 cursor-pointer hover:border-primary-400 hover:bg-gray-50 transition-all duration-200 group"
+                          className="flex items-center justify-between p-4 bg-gray-50/80 rounded-xl border border-gray-200 cursor-pointer hover:border-blue-400 hover:bg-gray-50 transition-all duration-200 group"
                           onClick={() => {
                             const popover = document.getElementById("calendar-popover-modern");
                             const chevron = document.getElementById("chevron-datepicker-modern");
@@ -2231,7 +2050,7 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
                           }}
                         >
                           <div className="flex items-center gap-4">
-                            <div className="w-10 h-10 rounded-xl bg-primary-50 flex items-center justify-center text-primary-500 group-hover:bg-primary-100 transition-colors">
+                            <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center text-blue-500 group-hover:bg-blue-100 transition-colors">
                               <CalendarIcon size={20} />
                             </div>
                             <div>
@@ -2320,14 +2139,14 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
                                   let borderClass = "border-transparent";
 
                                   if (isSelected) {
-                                    bgClass = "bg-primary-600 hover:bg-primary-700";
+                                    bgClass = "bg-blue-600 hover:bg-blue-700";
                                     textClass = "text-white font-semibold";
-                                    borderClass = "border-primary-600";
+                                    borderClass = "border-blue-600";
                                   } else if (!isSelectable) {
                                     bgClass = "cursor-not-allowed";
                                     textClass = "text-gray-300";
                                   } else {
-                                    bgClass = "hover:bg-primary-50 hover:text-primary-600";
+                                    bgClass = "hover:bg-blue-50 hover:text-blue-600";
                                   }
 
                                   cells.push(
@@ -2376,10 +2195,10 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
                         <div className="bg-gray-50/80 rounded-xl p-4 border border-gray-100 flex items-center justify-between">
                           <div>
                             <div className="flex items-center gap-2">
-                              <Users size={16} className="text-primary-500" />
+                              <Users size={16} className="text-blue-500" />
                               <span className="font-bold text-gray-900 text-sm">Dewasa</span>
                             </div>
-                            <span className="text-[12px] text-gray-400">Usia 2 tahun ke atas</span>
+                            <span className="text-[12px] text-gray-400">{">"} 10 thn</span>
                           </div>
                           <div className="flex items-center gap-3">
                             <span className="font-bold text-gray-900 text-sm min-w-[50px] text-right">
@@ -2429,9 +2248,9 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
                         <div className="bg-gray-50/80 rounded-xl p-4 border border-gray-100 flex items-center justify-between">
                           <div>
                             <div className="flex items-center gap-2">
-                              <span className="text-sm font-bold text-gray-400">Anak / Bayi</span>
+                              <span className="text-sm font-bold text-gray-400">Anak</span>
                             </div>
-                            <span className="text-[12px] text-gray-400">Di bawah 2 tahun</span>
+                            <span className="text-[12px] text-gray-400">{"<"} 2</span>
                           </div>
                           <div className="flex items-center gap-3">
                             <span className="font-bold text-gray-400 text-sm min-w-[50px] text-right">0</span>
@@ -2457,29 +2276,29 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
 
                       {/* Info slot tersisa - Minimalis */}
                       {selectedTripType !== "private" && date && (
-                        <div className="flex items-center justify-between text-[11px] bg-primary-50/70 px-4 py-2 rounded-lg border border-primary-100/50 mb-4">
-                          <span className="text-primary-700 font-medium flex items-center gap-2">
-                            <div className="w-1.5 h-1.5 rounded-full bg-primary-500 animate-pulse"></div>
+                        <div className="flex items-center justify-between text-[11px] bg-blue-50/70 px-4 py-2 rounded-lg border border-blue-100/50 mb-4">
+                          <span className="text-blue-700 font-medium flex items-center gap-2">
+                            <div className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"></div>
                             Slot tersisa
                           </span>
-                          <span className="text-primary-800 font-bold">{availableDateInfo?.remaining ?? 0}</span>
+                          <span className="text-blue-800 font-bold">{availableDateInfo?.remaining ?? 0}</span>
                         </div>
                       )}
 
                       {selectedTripType === "private" && date && (
-                        <div className="flex items-center justify-between text-[11px] bg-orange-50/70 px-4 py-2 rounded-lg border border-orange-100/50 mb-4">
-                          <span className="text-orange-700 font-medium flex items-center gap-2">
-                            <div className="w-1.5 h-1.5 rounded-full bg-orange-500"></div>
+                        <div className="flex items-center justify-between text-[11px] bg-purple-50/70 px-4 py-2 rounded-lg border border-purple-100/50 mb-4">
+                          <span className="text-purple-700 font-medium flex items-center gap-2">
+                            <div className="w-1.5 h-1.5 rounded-full bg-purple-500"></div>
                             Private Trip
                           </span>
-                          <span className="text-orange-800 font-bold">2-15 Pax</span>
+                          <span className="text-purple-800 font-bold">2-15 Pax</span>
                         </div>
                       )}
 
                       {/* Layanan Tambahan: Pindah ke bawah button increment/decrement & slot info */}
                       <div className="bg-gray-50/50 rounded-xl p-5 border border-gray-100 space-y-4 mb-4">
                         <h4 className="font-bold text-gray-900 text-sm flex items-center gap-2">
-                          <Plus size={18} className="text-primary-500" />
+                          <Plus size={18} className="text-blue-500" />
                           Layanan Tambahan
                         </h4>
                         {additionalItems.length > 0 ? (
@@ -2487,7 +2306,7 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
                             {additionalItems.map((item) => (
                               <div
                                 key={item.additionalId}
-                                className="flex items-center justify-between p-3.5 bg-white rounded-xl border border-gray-100 group hover:border-primary-200 transition-all shadow-sm"
+                                className="flex items-center justify-between p-3.5 bg-white rounded-xl border border-gray-100 group hover:border-blue-200 transition-all shadow-sm"
                               >
                                 <div>
                                   <div className="flex items-center gap-2">
@@ -2498,7 +2317,7 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
                                       </span>
                                     )}
                                   </div>
-                                  <p className="text-xs font-medium text-primary-600 mt-0.5">{formatRupiah(item.price)}</p>
+                                  <p className="text-xs font-medium text-blue-600 mt-0.5">{formatRupiah(item.price)}</p>
                                 </div>
                                 <Counter
                                   variant="split"
@@ -2553,7 +2372,7 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
                             </div>
                             <div className="flex justify-between items-center pt-3 mt-4 border-t border-gray-200/60">
                               <span className="font-bold text-gray-900">Total</span>
-                              <span className="font-extrabold text-lg text-primary-600">
+                              <span className="font-extrabold text-lg text-blue-600">
                                 {formatRupiah(summaryData.final_amount ?? summaryData.totalAmount)}
                               </span>
                             </div>
@@ -2580,20 +2399,20 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
         {currentStep === 3 && selectedTrip && (
           <div className="max-w-7xl mx-auto space-y-6">
             {/* Selected Trip Summary (Sticky/Top) */}
-            <div className="bg-white p-5 rounded-xl border border-primary-100 shadow-sm flex items-center justify-between gap-4">
+            <div className="bg-white p-5 rounded-xl border border-blue-100 shadow-sm flex items-center justify-between gap-4">
               <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-primary-50 rounded-lg flex items-center justify-center text-primary-500">
+                <div className="w-12 h-12 bg-blue-50 rounded-lg flex items-center justify-center text-blue-500">
                   <MapPin size={24} />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
                     <p className="text-[10px] text-gray-400 uppercase font-semibold">Trip Dipilih</p>
                     {selectedTripType === "private" ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-orange-700 border border-orange-200 shadow-sm">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-700 border border-purple-200 shadow-sm">
                         Private Trip
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-primary-100 text-primary-700 border border-primary-200 shadow-sm">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700 border border-blue-200 shadow-sm">
                         Open Trip
                       </span>
                     )}
@@ -2622,12 +2441,12 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
               <div className="lg:col-span-7 xl:col-span-6 bg-white rounded-2xl border border-gray-100 shadow-sm p-6 md:p-8 space-y-8">
                 <div className="flex items-center justify-between border-b border-gray-100 pb-4">
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-xl bg-primary-600 text-white flex items-center justify-center text-xs font-bold shadow-lg shadow-primary-100">
+                    <div className="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center text-xs font-bold shadow-lg shadow-blue-100">
                       PIC
                     </div>
                     <h3 className="font-bold text-gray-900 text-lg">Data PIC (Person In Charge)</h3>
                   </div>
-                  <span className="text-xs font-bold text-primary-600 bg-primary-50 px-2.5 py-1 rounded-full">
+                  <span className="text-xs font-bold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full">
                     {participantCount} Peserta
                   </span>
                 </div>
@@ -2657,7 +2476,7 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
                             className={`w-full px-4 py-3 bg-gray-50 border rounded-xl focus:outline-none focus:ring-2 text-sm transition-all ${
                               participantErrors[idx]?.name
                                 ? "border-red-500 focus:ring-red-500/10 focus:border-red-500"
-                                : "border-gray-200 focus:ring-primary-500/10 focus:border-primary-500"
+                                : "border-gray-200 focus:ring-blue-500/10 focus:border-blue-500"
                             }`}
                           />
                           {participantErrors[idx]?.name && (
@@ -2691,7 +2510,7 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
                             className={`w-full px-4 py-3 bg-gray-50 border rounded-xl focus:outline-none focus:ring-2 text-sm transition-all ${
                               participantErrors[idx]?.phone
                                 ? "border-red-500 focus:ring-red-500/10 focus:border-red-500"
-                                : "border-gray-200 focus:ring-primary-500/10 focus:border-primary-500"
+                                : "border-gray-200 focus:ring-blue-500/10 focus:border-blue-500"
                             }`}
                           />
                           {participantErrors[idx]?.phone && (
@@ -2721,7 +2540,7 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
                             className={`w-full px-4 py-3 bg-gray-50 border rounded-xl focus:outline-none focus:ring-2 text-sm transition-all ${
                               participantErrors[idx]?.email
                                 ? "border-red-500 focus:ring-red-500/10 focus:border-red-500"
-                                : "border-gray-200 focus:ring-primary-500/10 focus:border-primary-500"
+                                : "border-gray-200 focus:ring-blue-500/10 focus:border-blue-500"
                             }`}
                           />
                           {participantErrors[idx]?.email && (
@@ -2752,7 +2571,7 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
                             className={`w-full px-4 py-3 bg-gray-50 border rounded-xl focus:outline-none focus:ring-2 text-sm transition-all ${
                               participantErrors[idx]?.noKtp
                                 ? "border-red-500 focus:ring-red-500/10 focus:border-red-500"
-                                : "border-gray-200 focus:ring-primary-500/10 focus:border-primary-500"
+                                : "border-gray-200 focus:ring-blue-500/10 focus:border-blue-500"
                             }`}
                           />
                           {participantErrors[idx]?.noKtp && (
@@ -2780,7 +2599,7 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
                             className={`w-full px-4 py-3 bg-gray-50 border rounded-xl focus:outline-none focus:ring-2 text-sm transition-all ${
                               participantErrors[idx]?.gender
                                 ? "border-red-500 focus:ring-red-500/10 focus:border-red-500"
-                                : "border-gray-200 focus:ring-primary-500/10 focus:border-primary-500"
+                                : "border-gray-200 focus:ring-blue-500/10 focus:border-blue-500"
                             }`}
                           >
                             <option value="">Pilih Jenis Kelamin</option>
@@ -2804,7 +2623,7 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
                                 className={`w-full px-4 py-3 bg-gray-50 border rounded-xl focus:outline-none focus:ring-2 text-sm transition-all flex items-center justify-between ${
                                   participantErrors[idx]?.dateOfBirth
                                     ? "border-red-500 focus:ring-red-500/10 focus:border-red-500"
-                                    : "border-gray-200 focus:ring-primary-500/10 focus:border-primary-500"
+                                    : "border-gray-200 focus:ring-blue-500/10 focus:border-blue-500"
                                 }`}
                               >
                                 <span className={p.dateOfBirth ? "text-gray-900" : "text-gray-400"}>
@@ -2865,7 +2684,7 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
                             className={`w-full px-4 py-3 bg-gray-50 border rounded-xl focus:outline-none focus:ring-2 text-sm transition-all ${
                               participantErrors[idx]?.meetingPoint
                                 ? "border-red-500 focus:ring-red-500/10 focus:border-red-500"
-                                : "border-gray-200 focus:ring-primary-500/10 focus:border-primary-500"
+                                : "border-gray-200 focus:ring-blue-500/10 focus:border-blue-500"
                             }`}
                           >
                             <option value="">Pilih Meeting Point</option>
@@ -2890,7 +2709,7 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
               {/* Right Column: Pricing Breakdown */}
               <div className="lg:col-span-5 xl:col-span-6 sticky top-6 bg-white rounded-2xl border border-gray-100 shadow-sm p-6 md:p-8">
                 <h4 className="font-bold text-gray-900 text-base mb-4 pb-2 border-b border-gray-100 flex items-center gap-2">
-                  <CreditCard size={18} className="text-primary-600" />
+                  <CreditCard size={18} className="text-blue-600" />
                   Estimasi Biaya
                 </h4>
                 <SummaryPrices />
@@ -2903,7 +2722,7 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
         {currentStep === 4 && selectedTrip && (
           <div className="space-y-6">
                 {/* Header Pembayaran */}
-                <div className="p-6 md:p-8 bg-primary-600 text-white rounded-2xl shadow-sm border border-primary-500 overflow-hidden">
+                <div className="p-6 md:p-8 bg-blue-600 text-white rounded-2xl shadow-sm border border-blue-500 overflow-hidden">
                   <div className="flex items-center justify-between mb-4">
                     <h3 className="text-xl font-bold">Ringkasan Pembayaran</h3>
                     <div className="px-3 py-1 bg-white/20 backdrop-blur-sm rounded-full text-xs font-bold border border-white/30 flex items-center gap-2">
@@ -2916,7 +2735,7 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
                       <CreditCard size={28} />
                     </div>
                     <div>
-                      <p className="text-primary-100 text-[10px] uppercase font-bold tracking-widest leading-none mb-1">
+                      <p className="text-blue-100 text-[10px] uppercase font-bold tracking-widest leading-none mb-1">
                         {selectedPaymentScheme === "DP" ? "Total Tagihan (DP)" : "Total Tagihan"}
                       </p>
                       <p className="text-3xl font-black">
@@ -2933,7 +2752,7 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
                 <div className="bg-white p-6 md:p-8 rounded-2xl border border-gray-100 shadow-sm space-y-8">
                   {/* Trip Info Card */}
                   <div className="flex flex-col md:flex-row gap-6 p-6 bg-gray-50 rounded-2xl border border-gray-100">
-                    <div className="w-20 h-20 bg-white rounded-xl border border-gray-200 flex items-center justify-center text-primary-500 overflow-hidden">
+                    <div className="w-20 h-20 bg-white rounded-xl border border-gray-200 flex items-center justify-center text-blue-500 overflow-hidden">
                       {selectedTrip.image ? (
                         <img src={selectedTrip.image} alt="" className="w-full h-full object-cover" />
                       ) : (
@@ -2944,11 +2763,11 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
                       <div className="flex items-center gap-2">
                         <p className="text-[10px] text-gray-400 uppercase font-bold tracking-widest">Trip Dipilih</p>
                         {selectedTripType === "private" ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-orange-700 border border-orange-200 shadow-sm">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-700 border border-purple-200 shadow-sm">
                             Private Trip
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-primary-100 text-primary-700 border border-primary-200 shadow-sm">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700 border border-blue-200 shadow-sm">
                             Open Trip
                           </span>
                         )}
@@ -2956,18 +2775,18 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
                       <h4 className="font-bold text-gray-900 text-lg mt-1">{selectedTrip.title}</h4>
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-gray-500 mt-2">
                         <span className="flex items-center gap-1.5 font-medium">
-                          <CalendarIcon size={14} className="text-primary-500" />
+                          <CalendarIcon size={14} className="text-blue-500" />
                           {date ? dayjs(date).format("DD MMMM YYYY") : "-"}
                         </span>
                         <span className="flex items-center gap-1.5 font-medium">
-                          <Clock size={14} className="text-primary-500" />
+                          <Clock size={14} className="text-blue-500" />
                           {selectedTrip.days}D{Math.max(0, selectedTrip.days - 1)}N
                         </span>
                         <span className="flex items-center gap-1.5 font-medium">
-                          <Users size={14} className="text-primary-500" />
+                          <Users size={14} className="text-blue-500" />
                           {participantCount} pax
                         </span>
-                        <span className="font-bold text-primary-600 bg-primary-50 px-2 py-0.5 rounded-lg">
+                        <span className="font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-lg">
                           {formatRupiah(pricePerPax)}/pax
                         </span>
                       </div>
@@ -2977,7 +2796,7 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
                   {/* Jumlah Peserta */}
                   <div className="space-y-4">
                     <h3 className="font-bold text-gray-900 text-lg flex items-center gap-2">
-                      <Users size={18} className="text-primary-600" />
+                      <Users size={18} className="text-blue-600" />
                       Jumlah Peserta
                     </h3>
                     <div className="bg-white rounded-2xl border border-gray-200 p-5 md:p-6 space-y-4 shadow-sm">
@@ -3041,8 +2860,8 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
                           <button
                             type="button"
                             disabled
-                            // onClick={() => setChildCount((prev) => Math.max(0, prev - 1))}
-                            // disabled={childCount <= 0}
+                            onClick={() => setChildCount((prev) => Math.max(0, prev - 1))}
+                            disabled={childCount <= 0}
                             className="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center text-gray-600 hover:bg-gray-100 hover:border-gray-400 disabled:opacity-30 disabled:cursor-not-allowed transition-all"
                           >
                             <Minus size={14} />
@@ -3053,7 +2872,7 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
                           <button
                             type="button"
                             disabled
-                            // onClick={() => setChildCount((prev) => prev + 1)}
+                            onClick={() => setChildCount((prev) => prev + 1)}
                             className="w-8 h-8 rounded-full border border-gray-300 flex items-center justify-center text-gray-600 hover:bg-gray-100 hover:border-gray-400 transition-all disabled:opacity-30 disabled:cursor-not-allowed"
                           >
                             <Plus size={14} />
@@ -3066,7 +2885,7 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
                   {/* Konfirmasi Peserta */}
                   <div className="space-y-4">
                     <h3 className="font-bold text-gray-900 text-lg flex items-center gap-2">
-                      <User size={18} className="text-primary-600" />
+                      <User size={18} className="text-blue-600" />
                       Konfirmasi Peserta
                     </h3>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
@@ -3083,12 +2902,12 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
                             : pic.noKtp;
 
                         return (
-                          <div className="p-4 bg-primary-50/50 rounded-2xl border border-primary-100 flex flex-col justify-between space-y-2">
+                          <div className="p-4 bg-blue-50/50 rounded-2xl border border-blue-100 flex flex-col justify-between space-y-2">
                             <div className="flex items-center justify-between gap-2">
                               <span className="text-sm font-bold text-gray-900 line-clamp-1">
                                 1. {displayName}
                               </span>
-                              <span className="text-[10px] bg-primary-600 text-white px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider shrink-0">
+                              <span className="text-[10px] bg-blue-600 text-white px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider shrink-0">
                                 PIC
                               </span>
                             </div>
@@ -3112,7 +2931,7 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
                   {summaryData && (
                     <div className="space-y-4 pt-6 border-t border-gray-100 text-left">
                       <h3 className="font-bold text-gray-900 text-lg flex items-center gap-2">
-                        <CreditCard size={18} className="text-primary-600" />
+                        <CreditCard size={18} className="text-blue-600" />
                         Pilihan Pembayaran
                       </h3>
 
@@ -3121,7 +2940,7 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
                         <label
                           className={`block cursor-pointer p-4 rounded-2xl border-2 transition-all ${
                             selectedPaymentScheme === "FULL"
-                              ? "border-primary-500 bg-primary-50/20"
+                              ? "border-blue-500 bg-blue-50/20"
                               : "border-gray-100 bg-white hover:border-gray-200"
                           }`}
                         >
@@ -3133,7 +2952,7 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
                                 value="FULL"
                                 checked={selectedPaymentScheme === "FULL"}
                                 onChange={() => setSelectedPaymentScheme("FULL")}
-                                className="w-4 h-4 text-primary-600 focus:ring-primary-500 border-gray-300 cursor-pointer"
+                                className="w-4 h-4 text-blue-600 focus:ring-blue-500 border-gray-300 cursor-pointer"
                               />
                               <div>
                                 <p className="font-bold text-gray-900 text-sm">Bayar Penuh (Lunas)</p>
@@ -3148,7 +2967,7 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
                         <div
                           className={`p-4 rounded-2xl border-2 transition-all ${
                             selectedPaymentScheme === "DP"
-                              ? "border-primary-500 bg-primary-50/20"
+                              ? "border-blue-500 bg-blue-50/20"
                               : !summaryData?.dpEligible
                                 ? "border-gray-100 bg-gray-50/50 opacity-50 cursor-not-allowed"
                                 : "border-gray-100 bg-white hover:border-gray-200"
@@ -3166,7 +2985,7 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
                                 if (summaryData?.dpEligible) setSelectedPaymentScheme("DP");
                               }}
                               disabled={!summaryData?.dpEligible}
-                              className={`w-4 h-4 text-primary-600 focus:ring-primary-500 border-gray-300 ${!summaryData?.dpEligible ? "cursor-not-allowed" : "cursor-pointer"}`}
+                              className={`w-4 h-4 text-blue-600 focus:ring-blue-500 border-gray-300 ${!summaryData?.dpEligible ? "cursor-not-allowed" : "cursor-pointer"}`}
                             />
                             <div>
                               <p className="font-bold text-gray-900 text-sm">Bayar Bertahap (Cicilan)</p>
@@ -3177,7 +2996,7 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
                             <div className="mt-4 pl-7 space-y-4">
                               <div>
                                 <p className="text-xs font-bold text-gray-700">Tentukan Nominal DP</p>
-                                <div className="flex items-center border border-gray-200 rounded-xl overflow-hidden mt-1.5 focus-within:border-primary-500 transition-colors">
+                                <div className="flex items-center border border-gray-200 rounded-xl overflow-hidden mt-1.5 focus-within:border-blue-500 transition-colors">
                                   <span className="px-3 py-2 text-xs font-bold text-gray-500 bg-gray-50 border-r border-gray-200">
                                     Rp
                                   </span>
@@ -3188,7 +3007,7 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
                                       const rawValue = e.target.value.replace(/\D/g, "");
                                       setCustomDpInput(rawValue);
                                     }}
-                                    className="flex-1 px-3 py-2 text-xs text-primary-600 font-extrabold outline-none bg-white"
+                                    className="flex-1 px-3 py-2 text-xs text-blue-600 font-extrabold outline-none bg-white"
                                     placeholder="Masukkan nominal DP"
                                   />
                                 </div>
@@ -3215,7 +3034,7 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
                                     <p className="text-xs font-bold text-gray-700 mb-2">Jadwal Sisa Pembayaran:</p>
                                     <div className="flex items-center justify-between text-xs sm:text-sm text-gray-600">
                                       <span className="flex items-center gap-1.5 font-medium">
-                                        <span className="size-1.5 rounded-full bg-primary-500" />
+                                        <span className="size-1.5 rounded-full bg-blue-500" />
                                         Tahap 2{" "}
                                         <span className="text-[10px] text-gray-400">
                                           (H-{selectedTrip?.dpRepaymentDaysBefore ?? 14} Keberangkatan)
@@ -3255,7 +3074,7 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
                   {/* Metode Pembayaran Selection */}
                   <div className="space-y-4 pt-6 border-t border-gray-100">
                     <h3 className="font-bold text-gray-900 text-lg flex items-center gap-2">
-                      <CreditCard size={18} className="text-primary-600" />
+                      <CreditCard size={18} className="text-blue-600" />
                       Metode Pembayaran
                       {!selectedPaymentMethod && (
                         <span className="text-[10px] bg-red-50 text-red-500 px-2 py-0.5 rounded-full uppercase tracking-tighter">
@@ -3269,8 +3088,8 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
                       onClick={() => !isSubmitting && setIsPaymentModalOpen(true)}
                       className={`w-full p-5 rounded-2xl border-2 transition-all flex items-center justify-between group ${
                         selectedPaymentMethod
-                          ? "border-primary-500 bg-primary-50/50 shadow-md shadow-primary-100/50"
-                          : "border-dashed border-gray-200 bg-gray-50 hover:border-primary-400 hover:bg-primary-50"
+                          ? "border-blue-500 bg-blue-50/50 shadow-md shadow-blue-100/50"
+                          : "border-dashed border-gray-200 bg-gray-50 hover:border-blue-400 hover:bg-blue-50"
                       } ${isSubmitting ? "opacity-75 cursor-not-allowed" : ""}`}
                     >
                       <div className="flex items-center gap-4">
@@ -3278,7 +3097,7 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
                           className={`w-14 h-14 rounded-xl flex items-center justify-center transition-all ${
                             selectedPaymentMethod
                               ? "bg-white shadow-sm"
-                              : "bg-white text-gray-400 group-hover:text-primary-500 shadow-sm"
+                              : "bg-white text-gray-400 group-hover:text-blue-500 shadow-sm"
                           }`}
                         >
                           {selectedPaymentMethod?.image ? (
@@ -3290,7 +3109,7 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
                         <div className="text-left">
                           <p
                             className={`text-sm font-bold ${
-                              selectedPaymentMethod ? "text-gray-900" : "text-gray-500 group-hover:text-primary-600"
+                              selectedPaymentMethod ? "text-gray-900" : "text-gray-500 group-hover:text-blue-600"
                             }`}
                           >
                             {selectedPaymentMethod?.name || "Pilih Metode Pembayaran"}
@@ -3305,8 +3124,8 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
                       <div
                         className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors ${
                           selectedPaymentMethod
-                            ? "bg-primary-100 text-primary-600"
-                            : "bg-gray-100 text-gray-400 group-hover:bg-primary-100 group-hover:text-primary-600"
+                            ? "bg-blue-100 text-blue-600"
+                            : "bg-gray-100 text-gray-400 group-hover:bg-blue-100 group-hover:text-blue-600"
                         }`}
                       >
                         <ChevronRight size={20} />
@@ -3341,7 +3160,7 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
 
                 {selectedTrip ? (
                   <div className="hidden sm:flex items-center gap-3 border-l border-gray-200 pl-4 min-w-0">
-                    <div className="w-9 h-9 rounded-lg bg-primary-50 flex items-center justify-center text-primary-500 overflow-hidden shrink-0">
+                    <div className="w-9 h-9 rounded-lg bg-blue-50 flex items-center justify-center text-blue-500 overflow-hidden shrink-0">
                       {selectedTrip.image || selectedTrip.images?.[0]?.images?.[0] ? (
                         <img
                           src={selectedTrip.image || selectedTrip.images?.[0]?.images?.[0]}
@@ -3381,7 +3200,7 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
                     {isLoadingSummary ? (
                       <div className="h-5 w-20 sm:w-24 bg-gray-200 animate-pulse rounded mt-0.5" />
                     ) : summaryData ? (
-                      <span className="text-base sm:text-lg font-black text-primary-600 tracking-tight leading-none">
+                      <span className="text-base sm:text-lg font-black text-blue-600 tracking-tight leading-none">
                         {formatRupiah(
                           selectedPaymentScheme === "DP" && summaryData?.dpAmount
                             ? summaryData.dpAmount
@@ -3409,7 +3228,7 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
                     isSubmitting
                   }
                   onClick={goNext}
-                  className="px-6 sm:px-8 py-2.5 sm:py-3 text-sm font-bold text-white rounded-xl transition-all shadow-md active:scale-95 flex items-center justify-center gap-2 bg-primary-600 hover:bg-primary-700 shadow-primary-200 disabled:bg-gray-200 disabled:text-gray-400 disabled:shadow-none disabled:cursor-not-allowed"
+                  className="px-6 sm:px-8 py-2.5 sm:py-3 text-sm font-bold text-white rounded-xl transition-all shadow-md active:scale-95 flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 shadow-blue-200 disabled:bg-gray-200 disabled:text-gray-400 disabled:shadow-none disabled:cursor-not-allowed"
                 >
                   {isLoadingSummary || isSubmitting ? (
                     <span className="flex items-center gap-2">
@@ -3438,12 +3257,6 @@ export default function CreateBooking({ initialSelectedTrip, onBackToStep1, trip
           onClose={() => setIsPaymentModalOpen(false)}
           onSelectPayment={(method) => setSelectedPaymentMethod(method)}
           totalPrice={summaryData?.final_amount ?? summaryData?.totalAmount ?? totalPrice}
-        />
-      )}
-
-      {isSlotSoldOutModalOpen && (
-        <SlotSoldOutModal
-          onResetDateAndTrip={handleResetDateAndTrip}
         />
       )}
     </>

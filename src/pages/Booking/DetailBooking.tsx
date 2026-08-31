@@ -39,21 +39,14 @@ import {
   Hourglass,
   AlertTriangle,
   Loader2,
-  Tag,
-  ChevronDown,
-  Receipt,
-  Printer,
-  Pencil,
 } from "lucide-react";
 
 import { Modal } from "../../components/ui/modal";
 import { Dialog, Transition } from "@headlessui/react";
-import { InvoiceHistoryModal } from "./components/InvoiceHistoryModal";
-
+import toast from "react-hot-toast";
 import { Popover, PopoverContent, PopoverTrigger } from "@radix-ui/react-popover";
 import { DayPicker } from "react-day-picker";
 import "react-day-picker/dist/style.css";
-import toast from "react-hot-toast";
 
 
 interface SubOption {
@@ -98,7 +91,7 @@ function PaymentMethodModal({
       id: "va",
       name: "Virtual Account",
       icon: Building2,
-      color: "primary",
+      color: "blue",
       banks: [
         { id: "BCA", name: "BCA", image: "/images/payment-method/bca.png" },
         { id: "MANDIRI", name: "Mandiri", image: "/images/payment-method/mandiri.png" },
@@ -139,12 +132,12 @@ function PaymentMethodModal({
 
   const getColorClasses = (color: string) => {
     const colors: any = {
-      primary: "bg-primary-50 text-primary-500",
+      blue: "bg-blue-50 text-blue-600",
       purple: "bg-purple-50 text-purple-600",
       emerald: "bg-emerald-50 text-emerald-600",
       amber: "bg-amber-50 text-amber-600",
     };
-    return colors[color] || colors.primary;
+    return colors[color] || colors.blue;
   };
 
   const handleConfirm = () => {
@@ -191,7 +184,7 @@ function PaymentMethodModal({
             return (
               <div
                 key={method.id}
-                className={`border rounded-2xl overflow-hidden transition-all duration-200 ${isMethodQrisDisabled ? "opacity-50" : isExpanded ? "border-primary-500 ring-4 ring-primary-50" : "border-gray-100"}`}
+                className={`border rounded-2xl overflow-hidden transition-all duration-200 ${isMethodQrisDisabled ? "opacity-50" : isExpanded ? "border-blue-500 ring-4 ring-blue-50" : "border-gray-100"}`}
               >
                 <button
                   type="button"
@@ -246,14 +239,15 @@ function PaymentMethodModal({
                           type="button"
                           key={sub.id}
                           onClick={() => setSelectedSub({ methodId: method.id, sub })}
-                          className={`p-3 rounded-xl border-2 transition-all text-left flex items-center gap-2 ${selectedSub?.sub.id === sub.id
-                            ? "border-primary-500 bg-white shadow-md shadow-primary-100"
-                            : "border-transparent bg-white hover:border-gray-200"
-                            }`}
+                          className={`p-3 rounded-xl border-2 transition-all text-left flex items-center gap-2 ${
+                            selectedSub?.sub.id === sub.id
+                              ? "border-blue-500 bg-white shadow-md shadow-blue-100"
+                              : "border-transparent bg-white hover:border-gray-200"
+                          }`}
                         >
                           <img src={sub.image} alt="" className="w-8 h-8 object-contain" />
                           <span className="text-xs font-bold text-gray-800">{sub.name}</span>
-                          {selectedSub?.sub.id === sub.id && <Check size={14} className="ml-auto text-primary-600" />}
+                          {selectedSub?.sub.id === sub.id && <Check size={14} className="ml-auto text-blue-600" />}
                         </button>
                       ))}
                     </div>
@@ -363,7 +357,7 @@ function getStatusBadge(status: string) {
     case "paid":
       return { label: "Paid", bg: "bg-green-100", text: "text-green-700" };
     case "partial":
-      return { label: "Sebagian (DP)", bg: "bg-primary-100", text: "text-primary-700" };
+      return { label: "Sebagian (DP)", bg: "bg-blue-100", text: "text-blue-700" };
     case "expired":
       return { label: "Expired", bg: "bg-gray-100", text: "text-gray-500" };
     default:
@@ -388,7 +382,7 @@ function getTripStatusBadge(status?: string | null) {
       );
     case "full":
       return (
-        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary-100 text-primary-800">
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800">
           Penuh
         </span>
       );
@@ -595,7 +589,7 @@ const openPaymentWindowWithLoading = (title: string = "Menyiapkan Pembayaran") =
               width: 40px;
               height: 40px;
               border: 3px solid #e2e8f0;
-              border-top: 3px solid #25A6DD;
+              border-top: 3px solid #2563eb;
               border-radius: 50%;
               animation: spin 1s linear infinite;
               margin: 0 auto 16px;
@@ -625,51 +619,9 @@ export default function DetailBooking() {
   const [isPaymentProofModalOpen, setIsPaymentProofModalOpen] = useState(false);
   const [isAddParticipantModalOpen, setIsAddParticipantModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isPaymentMethodModalOpen, setIsPaymentMethodModalOpen] = useState(false);
+   const [isPaymentMethodModalOpen, setIsPaymentMethodModalOpen] = useState(false);
   const [repaymentPaymentObj, setRepaymentPaymentObj] = useState<any | null>(null);
   const [isGeneratingRepayment, setIsGeneratingRepayment] = useState(false);
-  const [isInvoiceHistoryModalOpen, setIsInvoiceHistoryModalOpen] = useState(false);
-
-  const [openPaymentIds, setOpenPaymentIds] = useState<Record<string | number, boolean>>({});
-  const togglePaymentAccordion = (id: string | number) => {
-    setOpenPaymentIds((prev) => ({ ...prev, [id]: !prev[id] }));
-  };
-
-  const allInvoices = useMemo(() => {
-    const payloadPayments = (data?.payload as any)?.payments;
-    const payments = payloadPayments || data?.payment?.details || [];
-    if (!Array.isArray(payments)) return [];
-
-    const invoices = payments
-      .flatMap((p: any) => p.paymentInvoices || [])
-      .sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-
-    if (invoices.length > 0) return invoices;
-
-    return payments
-      .filter((p: any) => p.orderId)
-      .map((p: any) => ({
-        id: p.id,
-        invoiceNumber: p.orderId,
-        createdAt: p.createdAt,
-      }))
-      .sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-  }, [data]);
-
-  const handleOpenInvoice = (invNumber?: string) => {
-    if (!id) return;
-    if (invNumber) {
-      window.open(`/booking/${id}/invoice?inv=${invNumber}`, "_blank");
-      return;
-    }
-
-    if (allInvoices.length <= 1) {
-      const url = `/booking/${id}/invoice${allInvoices.length === 1 ? `?inv=${allInvoices[0].invoiceNumber}` : ""}`;
-      window.open(url, "_blank");
-    } else {
-      setIsInvoiceHistoryModalOpen(true);
-    }
-  };
 
   const handleConfirmRepaymentPayment = async (selectedMethod: PaymentMethod) => {
     if (!repaymentPaymentObj || !data?.id) return;
@@ -702,8 +654,6 @@ export default function DetailBooking() {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editParticipants, setEditParticipants] = useState<any[]>([]);
   const [editErrors, setEditErrors] = useState<any[]>([]);
-  const [editMode, setEditMode] = useState<"all" | "single">("all");
-  const [selectedEditIndex, setSelectedEditIndex] = useState<number>(0);
   const [isEditing, setIsEditing] = useState(false);
 
   const [newParticipantsCount, setNewParticipantsCount] = useState(1);
@@ -932,7 +882,11 @@ export default function DetailBooking() {
 
         if (name && qty > 0) {
           const key = name.toLowerCase();
-          map[key] = { name, quantity: qty };
+          if (map[key]) {
+            map[key].quantity += qty;
+          } else {
+            map[key] = { name, quantity: qty };
+          }
         }
       });
 
@@ -982,7 +936,7 @@ export default function DetailBooking() {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="h-10 w-10 animate-spin rounded-full border-4 border-gray-300 border-t-primary-500" />
+        <div className="h-10 w-10 animate-spin rounded-full border-4 border-gray-300 border-t-blue-500" />
       </div>
     );
   }
@@ -1003,11 +957,10 @@ export default function DetailBooking() {
   const agentCommission = data?.agent?.commissionPercentage ?? data?.agent?.commisionPercentage ?? 0;
   const latestPricePerPax = Math.round(
     Number(data?.trip?.price ?? tripData?.price ?? payload?.pricePerPax ?? 0) *
-    (1 - Number(agentCommission || 0) / 100),
+      (1 - Number(agentCommission || 0) / 100),
   );
   const totalPrice = payload?.totalPrice ?? 0;
   const participantCount = payload?.slots ?? participants.length;
-  const activeTier = payload?.selectedTier || payload?.tier;
   const tripTitle = data.trip?.title ?? "-";
   const tripDays = data.trip?.days;
   const tripDate = data.tripDate?.date;
@@ -1127,8 +1080,47 @@ export default function DetailBooking() {
   };
 
   const handleAddParticipantSubmit = async () => {
-    if (newParticipantsCount <= 0) {
-      toast.error("Jumlah pax tambahan minimal 1");
+    // Validation
+    const newErrors: any[] = newParticipants.map((p) => {
+      const errors: any = {};
+      if (!p.name.trim()) errors.name = "Nama wajib diisi";
+
+      const phoneTrim = p.phone.trim();
+      if (phoneTrim) {
+        if (phoneTrim.startsWith("0")) {
+          if (!phoneTrim.startsWith("08")) {
+            errors.phone = "No HP lokal harus diawali 08";
+          } else if (phoneTrim.length < 9 || phoneTrim.length > 13) {
+            errors.phone = "No HP lokal harus antara 9-13 digit";
+          }
+        } else {
+          const digitsOnly = phoneTrim.replace(/\+/g, "");
+          if (!/^\+?[0-9]+$/.test(phoneTrim)) {
+            errors.phone = "No HP hanya boleh berisi angka dan diawali '+'";
+          } else if (digitsOnly.length < 9 || digitsOnly.length > 15) {
+            errors.phone = "No HP internasional/kode negara harus antara 9-15 digit";
+          }
+        }
+      }
+
+      // Email optional, validate format only if filled
+      if (p.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email.trim())) {
+        errors.email = "Format email tidak valid";
+      }
+
+      // noKtp optional, validate length only if filled
+      if (p.noKtp.trim() && p.noKtp.length !== 16) {
+        errors.noKtp = "No KTP harus 16 digit";
+      }
+
+      return errors;
+    });
+
+    setParticipantErrors(newErrors);
+
+    const hasErrors = newErrors.some((err) => Object.keys(err).length > 0);
+    if (hasErrors) {
+      toast.error("Mohon periksa kembali data peserta");
       return;
     }
 
@@ -1140,11 +1132,18 @@ export default function DetailBooking() {
     const paymentWindow = openPaymentWindowWithLoading("Menyiapkan Pembayaran Peserta");
     setIsSubmitting(true);
     try {
+      const participantPayload = newParticipants.map((p) => ({
+        ...p,
+        noKtp: p.noKtp.trim() || `ktp-agent-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        email: p.email.trim() || undefined,
+        gender: p.gender || undefined,
+        dateOfBirth: p.dateOfBirth || undefined,
+      }));
       const additionalPayload = selectedAdditionals
         .filter((a) => a.qty > 0)
         .map((a) => ({ additionalId: a.additionalId, quantity: a.qty }));
 
-      const json = await addParticipants(data.id, [], selectedPaymentMethod, additionalPayload, newParticipantsCount);
+      const json = await addParticipants(data.id, participantPayload, selectedPaymentMethod, additionalPayload);
 
       toast.success("Berhasil menambahkan peserta");
       setIsAddParticipantModalOpen(false);
@@ -1183,33 +1182,13 @@ export default function DetailBooking() {
     });
   };
 
-  const checkParticipantIncomplete = (p: any) => {
-    const isPlaceholderName = !p.name || p.name.includes("(Tambahan Agent)") || /^Peserta \d+/i.test(p.name.trim());
-    const isMissingPhone = !p.phone || p.phone.trim() === "";
-    const isMissingEmail = !p.email || p.email.trim() === "";
-    const isMissingKtp = !p.noKtp || p.noKtp.trim() === "" || p.noKtp.startsWith("ktp-agent-") || p.noKtp.startsWith("EMPTY-");
-    const isMissingGender = !p.gender;
-    const isMissingDob = !p.dateOfBirth;
-
-    const isIncomplete = isPlaceholderName || isMissingPhone || isMissingEmail || isMissingKtp || isMissingGender || isMissingDob;
-    return {
-      isIncomplete,
-      isPlaceholderName,
-      isMissingPhone,
-      isMissingEmail,
-      isMissingKtp,
-      isMissingGender,
-      isMissingDob,
-    };
-  };
-
-  const handleOpenGlobalEditModal = () => {
-    const editableParticipants = participants.filter((p: any) => {
-      const pStatus = p.paymentStatus?.toUpperCase() || (data.status?.toUpperCase() === "PAID" ? "PAID" : "PENDING");
-      return !["EXPIRED", "FAILED"].includes(pStatus);
+  const handleOpenEditModal = () => {
+    const paidParticipants = participants.filter((p: any) => {
+      const pStatus = p.paymentStatus?.toUpperCase() || data.status?.toUpperCase() || "PENDING";
+      return ["PAID", "SETTLED", "SUCCESS", "COMPLETED"].includes(pStatus);
     });
 
-    const initialFormData = editableParticipants.map((p: any) => ({
+    const initialFormData = paidParticipants.map((p: any) => ({
       id: p.id || 0,
       name: p.name || "",
       phone: p.phone || "",
@@ -1222,42 +1201,12 @@ export default function DetailBooking() {
     }));
 
     setEditParticipants(initialFormData);
-    setEditErrors(editableParticipants.map(() => ({})));
-    setEditMode("all");
-    setSelectedEditIndex(0);
-    setIsEditModalOpen(true);
-  };
-
-  const handleOpenSingleEditModal = (targetIndex: number) => {
-    const editableParticipants = participants.filter((p: any) => {
-      const pStatus = p.paymentStatus?.toUpperCase() || (data.status?.toUpperCase() === "PAID" ? "PAID" : "PENDING");
-      return !["EXPIRED", "FAILED"].includes(pStatus);
-    });
-
-    const initialFormData = editableParticipants.map((p: any) => ({
-      id: p.id || 0,
-      name: p.name || "",
-      phone: p.phone || "",
-      email: p.email || "",
-      noKtp: p.noKtp && !p.noKtp.startsWith("ktp-agent-") && !p.noKtp.startsWith("EMPTY-") ? p.noKtp : "",
-      gender: p.gender || "",
-      dateOfBirth: p.dateOfBirth ? dayjs(p.dateOfBirth).format("YYYY-MM-DD") : "",
-      meetingPointId: p.meetingPoint ? String(p.meetingPoint) : "",
-      original: p,
-    }));
-
-    setEditParticipants(initialFormData);
-    setEditErrors(editableParticipants.map(() => ({})));
-    setEditMode("single");
-    setSelectedEditIndex(Math.min(targetIndex, Math.max(0, editableParticipants.length - 1)));
+    setEditErrors(paidParticipants.map(() => ({})));
     setIsEditModalOpen(true);
   };
 
   const handleEditParticipantSubmit = async () => {
-    if (editMode === "single") {
-      const p = editParticipants[selectedEditIndex];
-      if (!p) return;
-
+    const newErrors = editParticipants.map((p) => {
       const errors: any = {};
       if (!p.name.trim()) {
         errors.name = "Nama wajib diisi";
@@ -1292,118 +1241,42 @@ export default function DetailBooking() {
         errors.noKtp = "No KTP harus 16 digit";
       }
 
-      const newErrors = [...editErrors];
-      newErrors[selectedEditIndex] = errors;
-      setEditErrors(newErrors);
+      return errors;
+    });
 
-      if (Object.keys(errors).length > 0) {
-        toast.error("Mohon periksa kembali data peserta");
-        return;
-      }
+    setEditErrors(newErrors);
 
-      setIsEditing(true);
-      try {
-        const payloadParticipants = [
-          {
-            participantId: p.id,
-            name: p.name.trim(),
-            phone: p.phone.trim(),
-            email: p.email.trim() || undefined,
-            noKtp: p.noKtp.trim() || undefined,
-            gender: p.gender || undefined,
-            dateOfBirth: p.dateOfBirth || undefined,
-            meetingPointId: p.meetingPointId,
-            oldNoKtp: p.original?.noKtp,
-            oldName: p.original?.name,
-            oldEmail: p.original?.email,
-          },
-        ];
+    const hasErrors = newErrors.some((errors) => Object.keys(errors).length > 0);
+    if (hasErrors) {
+      toast.error("Mohon periksa kembali data peserta");
+      return;
+    }
 
-        await updateParticipants(data.id, payloadParticipants);
+    setIsEditing(true);
+    try {
+      const payloadParticipants = editParticipants.map((p) => ({
+        participantId: p.id,
+        name: p.name,
+        phone: p.phone,
+        email: p.email.trim() || undefined,
+        noKtp: p.noKtp.trim() || undefined,
+        gender: p.gender || undefined,
+        dateOfBirth: p.dateOfBirth || undefined,
+        meetingPointId: p.meetingPointId,
+        oldNoKtp: p.original.noKtp,
+        oldName: p.original.name,
+        oldEmail: p.original.email,
+      }));
 
-        toast.success(`Berhasil mengupdate data peserta #${selectedEditIndex + 1}`);
-        setIsEditModalOpen(false);
-        fetchBookingData();
-      } catch (err: any) {
-        toast.error(err.message || "Gagal mengupdate data peserta");
-      } finally {
-        setIsEditing(false);
-      }
-    } else {
-      // Global Edit Mode (editing ALL participants at once)
-      const newErrors = editParticipants.map((p) => {
-        const errors: any = {};
-        if (!p.name.trim()) {
-          errors.name = "Nama wajib diisi";
-        }
+      await updateParticipants(data.id, payloadParticipants);
 
-        const isPic = p.original?.isPic || p.original?.label === "pic" || p.original?.label?.startsWith("pic");
-        const phoneTrim = p.phone.trim();
-        if (isPic && !phoneTrim) {
-          errors.phone = "Nomor HP wajib diisi";
-        } else if (phoneTrim) {
-          if (phoneTrim.startsWith("0")) {
-            if (!phoneTrim.startsWith("08")) {
-              errors.phone = "No HP lokal harus diawali 08";
-            } else if (phoneTrim.length < 9 || phoneTrim.length > 13) {
-              errors.phone = "No HP lokal harus antara 9-13 digit";
-            }
-          } else {
-            const digitsOnly = phoneTrim.replace(/\+/g, "");
-            if (!/^\+?[0-9]+$/.test(phoneTrim)) {
-              errors.phone = "No HP hanya boleh berisi angka dan diawali '+'";
-            } else if (digitsOnly.length < 9 || digitsOnly.length > 15) {
-              errors.phone = "No HP internasional/kode negara harus antara 9-15 digit";
-            }
-          }
-        }
-
-        if (p.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email.trim())) {
-          errors.email = "Format email tidak valid";
-        }
-
-        if (p.noKtp.trim() && p.noKtp.length !== 16) {
-          errors.noKtp = "No KTP harus 16 digit";
-        }
-
-        return errors;
-      });
-
-      setEditErrors(newErrors);
-
-      const firstErrorIndex = newErrors.findIndex((errors) => Object.keys(errors).length > 0);
-      if (firstErrorIndex !== -1) {
-        setSelectedEditIndex(firstErrorIndex);
-        toast.error(`Mohon periksa kembali data peserta #${firstErrorIndex + 1}`);
-        return;
-      }
-
-      setIsEditing(true);
-      try {
-        const payloadParticipants = editParticipants.map((p) => ({
-          participantId: p.id,
-          name: p.name.trim(),
-          phone: p.phone.trim(),
-          email: p.email.trim() || undefined,
-          noKtp: p.noKtp.trim() || undefined,
-          gender: p.gender || undefined,
-          dateOfBirth: p.dateOfBirth || undefined,
-          meetingPointId: p.meetingPointId,
-          oldNoKtp: p.original?.noKtp,
-          oldName: p.original?.name,
-          oldEmail: p.original?.email,
-        }));
-
-        await updateParticipants(data.id, payloadParticipants);
-
-        toast.success("Berhasil mengupdate seluruh data peserta");
-        setIsEditModalOpen(false);
-        fetchBookingData();
-      } catch (err: any) {
-        toast.error(err.message || "Gagal mengupdate data peserta");
-      } finally {
-        setIsEditing(false);
-      }
+      toast.success("Berhasil mengupdate data peserta");
+      setIsEditModalOpen(false);
+      fetchBookingData();
+    } catch (err: any) {
+      toast.error(err.message || "Gagal mengupdate data peserta");
+    } finally {
+      setIsEditing(false);
     }
   };
 
@@ -1422,7 +1295,7 @@ export default function DetailBooking() {
                 Private Trip
               </span>
             ) : (
-              <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-primary-100 text-primary-800 uppercase shadow-sm">
+              <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-800 uppercase shadow-sm">
                 Open Trip
               </span>
             )}
@@ -1450,25 +1323,19 @@ export default function DetailBooking() {
           </div>
           <p className="text-sm text-gray-500 mt-0.5">Dibuat: {dayjs(data.createdAt).format("DD/M/YYYY, HH:mm:ss")}</p>
         </div>
-        <div className="ml-auto flex items-center gap-3">
-          {/* <button
-            type="button"
-            onClick={() => handleOpenInvoice()}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-gray-200 text-xs font-bold text-gray-700 hover:bg-gray-50 hover:text-primary-600 shadow-sm transition-all active:scale-95 cursor-pointer"
-          >
-            <Printer size={15} className="text-primary-600" />
-            <span>Cetak Invoice</span>
-          </button> */}
-          {(() => {
-            const pendingPayment = payload?.payments?.find(
-              (p: any) => p.status.toUpperCase() === "PENDING" && p.xenditInvoiceUrl
-            ) || (data.status === "pending" ? payload?.payments?.find((p: any) => p.status.toUpperCase() === "PENDING") : null);
+        {(() => {
+          const pendingPayment = payload?.payments?.find(
+            (p: any) => p.status.toUpperCase() === "PENDING" && p.xenditInvoiceUrl
+          ) || (data.status === "pending" ? payload?.payments?.find((p: any) => p.status.toUpperCase() === "PENDING") : null);
 
-            if (!pendingPayment) return null;
-            const timerStart = pendingPayment.createdAt || data.createdAt;
-            return <CountdownTimer createdAt={timerStart} />;
-          })()}
-        </div>
+          if (!pendingPayment) return null;
+          const timerStart = pendingPayment.createdAt || data.createdAt;
+          return (
+            <div className="ml-auto">
+              <CountdownTimer createdAt={timerStart} />
+            </div>
+          );
+        })()}
       </div>
 
       {data.dpForfeited && (
@@ -1479,7 +1346,7 @@ export default function DetailBooking() {
           <div className="space-y-1.5 text-left">
             <h4 className="text-red-950 font-bold text-base">Booking Gugur (Batas Pelunasan Terlewati)</h4>
             <p className="text-red-800 text-sm leading-relaxed">
-              Booking ini telah dibatalkan karena tidak menyelesaikan pelunasan pembayaran hingga batas waktu jatuh tempo (H-{data.trip?.dpRepaymentDaysBefore ?? 7} keberangkatan).
+              Booking ini telah dibatalkan karena tidak menyelesaikan pelunasan pembayaran hingga batas waktu jatuh tempo (H-{data.trip?.dpRepaymentDaysBefore ?? 7} keberangkatan). 
               Sesuai kebijakan, <strong>Down Payment (DP) yang telah dibayar dinyatakan hangus</strong> dan peserta booking ini telah <strong>dikeluarkan dari kuota (slots) keberangkatan</strong>.
             </p>
           </div>
@@ -1489,7 +1356,27 @@ export default function DetailBooking() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left Column: Booking Info & Participants */}
         <div className="lg:col-span-7 space-y-6">
-
+          {data.status === "pending" && payload.invoice_url && (
+            <div className="bg-blue-50 border border-blue-100 rounded-xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm">
+              <div className="flex items-center gap-4 text-center sm:text-left">
+                <div className="p-3 bg-blue-600 rounded-full text-white">
+                  <CreditCard size={24} />
+                </div>
+                <div>
+                  <h4 className="text-blue-900 font-bold">Menunggu Pembayaran</h4>
+                  <p className="text-blue-700 text-sm">Segera selesaikan pembayaran sebelum waktu habis.</p>
+                </div>
+              </div>
+              <a
+                href={payload.invoice_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full sm:w-auto px-6 py-3 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition-all text-center shadow-md shadow-blue-200 active:scale-95"
+              >
+                Bayar Sekarang
+              </a>
+            </div>
+          )}
 
           {/* ── Informasi Trip ── */}
           <div className="bg-white rounded-xl border border-gray-200 p-6">
@@ -1499,10 +1386,11 @@ export default function DetailBooking() {
                 <button
                   disabled={remainingSlots <= 0}
                   onClick={() => setIsAddParticipantModalOpen(true)}
-                  className={`px-4 py-2 rounded-lg text-sm font-bold transition-all ${remainingSlots <= 0
-                    ? "bg-gray-100 text-gray-400 cursor-not-allowed"
-                    : "bg-primary-600 text-white hover:bg-primary-700 active:scale-95"
-                    }`}
+                  className={`px-4 py-2 rounded-lg text-sm font-bold transition-all ${
+                    remainingSlots <= 0
+                      ? "bg-gray-100 text-gray-400 cursor-not-allowed"
+                      : "bg-blue-600 text-white hover:bg-blue-700 active:scale-95"
+                  }`}
                 >
                   {remainingSlots <= 0 ? "Slots Penuh" : "Tambah Peserta"}
                 </button>
@@ -1528,6 +1416,15 @@ export default function DetailBooking() {
                 <Users className="text-gray-400 shrink-0" size={16} />
                 <span className="text-gray-800">{participantCount} peserta</span>
               </div>
+              <div className="flex items-center gap-2.5 text-sm">
+                <Users className="text-gray-400 shrink-0" size={16} />
+                <span className="text-gray-800">
+                  Kuota Terisi:{" "}
+                  {isGuarantee
+                    ? `${data.tripDate?.booked ?? 0}/15`
+                    : `${data.tripDate?.booked ?? 0}/${data.tripDate?.quota ?? 0}`}
+                </span>
+              </div>
               <div className="flex items-center gap-2.5 text-sm sm:col-span-2">
                 <Flag className="text-gray-400 shrink-0" size={16} />
                 <span className="text-gray-500 font-medium">Tipe Trip:</span>
@@ -1536,7 +1433,7 @@ export default function DetailBooking() {
                     Private Trip
                   </span>
                 ) : (
-                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary-100 text-primary-800">
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800">
                     Open Trip
                   </span>
                 )}
@@ -1559,7 +1456,7 @@ export default function DetailBooking() {
                   onClick={() => setIsLogModalOpen(true)}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-gray-200 text-gray-600 hover:bg-gray-50 hover:text-gray-900 transition-all active:scale-95 shadow-sm bg-white cursor-pointer"
                 >
-                  <Clock size={12} className="text-primary-600" />
+                  <Clock size={12} className="text-blue-600" />
                   Log Perubahan
                 </button>
               </div>
@@ -1568,16 +1465,16 @@ export default function DetailBooking() {
                   data.tripDate?.status?.toLowerCase() === "pending" || data.tripDate?.status?.toLowerCase() === "full";
                 if (!isShow) return null;
 
-                const editableParticipants = participants.filter((p: any) => {
-                  const pStatus = p.paymentStatus?.toUpperCase() || (data.status?.toUpperCase() === "PAID" ? "PAID" : "PENDING");
-                  return !["EXPIRED", "FAILED"].includes(pStatus);
+                const paidParticipants = participants.filter((p: any) => {
+                  const pStatus = p.paymentStatus?.toUpperCase() || data.status?.toUpperCase() || "PENDING";
+                  return ["PAID", "SETTLED", "SUCCESS", "COMPLETED"].includes(pStatus);
                 });
-                if (editableParticipants.length > 0) {
+                if (paidParticipants.length > 0) {
                   return (
                     <button
                       type="button"
-                      onClick={handleOpenGlobalEditModal}
-                      className="px-4 py-2 rounded-xl text-sm font-bold bg-primary-600 text-white hover:bg-primary-700 transition-all active:scale-95 flex items-center gap-1.5 shadow-sm shadow-primary-100 cursor-pointer"
+                      onClick={handleOpenEditModal}
+                      className="px-4 py-2 rounded-xl text-sm font-bold bg-blue-600 text-white hover:bg-blue-700 transition-all active:scale-95 flex items-center gap-1.5 shadow-sm shadow-blue-100"
                     >
                       Edit Data Peserta
                     </button>
@@ -1586,70 +1483,33 @@ export default function DetailBooking() {
                 return null;
               })()}
             </div>
-
-            {/* Incomplete Data Top Warning Banner */}
-            {(() => {
-              const incompleteCount = participants.filter((p: any) => {
-                const pStatus = p.paymentStatus?.toUpperCase() || (data.status?.toUpperCase() === "PAID" ? "PAID" : "PENDING");
-                if (["EXPIRED", "FAILED"].includes(pStatus)) return false;
-                return checkParticipantIncomplete(p).isIncomplete;
-              }).length;
-
-              if (incompleteCount === 0) return null;
-
-              return (
-                <div className="mb-4 p-3.5 bg-amber-50 border border-amber-200/80 rounded-xl flex items-center justify-between gap-3 text-xs text-amber-900 shadow-sm animate-in fade-in duration-200">
-                  <div className="flex items-center gap-2.5">
-                    <AlertTriangle size={18} className="text-amber-600 shrink-0" />
-                    <div>
-                      <p className="font-bold text-amber-900">Perhatian: {incompleteCount} Peserta Belum Lengkap</p>
-                      <p className="text-amber-700 text-[11px] mt-0.5">Mohon lengkapi biodata peserta sebelum tanggal keberangkatan.</p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleOpenGlobalEditModal}
-                    className="px-3.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-bold transition-all text-xs shrink-0 shadow-sm shadow-amber-200 active:scale-95 cursor-pointer"
-                  >
-                    Lengkapi Data Peserta
-                  </button>
-                </div>
-              );
-            })()}
-
             {participants.length === 0 ? (
               <p className="text-sm text-gray-400 italic">Tidak ada data peserta</p>
             ) : (
               <div className="grid grid-cols-1 gap-4">
                 {participants.map((p: any, idx: number) => {
-                  const pStatus = p.paymentStatus?.toUpperCase() || (data.status?.toUpperCase() === "PAID" ? "PAID" : "PENDING");
+                  const pStatus = p.paymentStatus?.toUpperCase() || data.status?.toUpperCase() || "PENDING";
                   const isPaid = ["PAID", "SETTLED", "SUCCESS", "COMPLETED"].includes(pStatus);
                   const isExpired = ["EXPIRED", "FAILED"].includes(pStatus);
                   const isPending = pStatus === "PENDING";
-                  const incompleteInfo = checkParticipantIncomplete(p);
-                  const isIncomplete = incompleteInfo.isIncomplete && !isExpired;
 
                   return (
                     <div
                       key={idx}
-                      className={`rounded-xl p-5 shadow-sm transition-all border ${
-                        isExpired
-                          ? "bg-gray-50 border-gray-200 opacity-60 grayscale-[0.5]"
-                          : isIncomplete
-                            ? "bg-amber-50/20 border-amber-200 border-l-4 border-l-amber-500 shadow-amber-100/40"
-                            : "bg-gray-50 border-gray-200 hover:border-gray-300"
+                      className={`bg-gray-50 border border-gray-200 rounded-xl p-5 shadow-sm transition-all ${
+                        isExpired ? "opacity-60 grayscale-[0.5]" : ""
                       }`}
                     >
                       <div className="flex items-center justify-between mb-4 pb-3 border-b border-gray-200">
                         <div className="flex items-center gap-3">
-                          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-100 text-primary-600 font-bold shrink-0">
+                          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-100 text-blue-600 font-bold shrink-0">
                             {idx + 1}
                           </div>
                           <div>
                             <h4 className="flex flex-wrap items-center gap-2 text-base font-bold text-gray-900">
                               {p.name || "-"}
                               {(p.isPic || p.label === "pic" || p.label?.startsWith("pic")) && (
-                                <span className="text-[10px] bg-primary-100 text-primary-700 px-2 py-0.5 rounded-full font-semibold uppercase tracking-wide">
+                                <span className="text-[10px] bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full font-semibold uppercase tracking-wide">
                                   PIC
                                 </span>
                               )}
@@ -1661,32 +1521,25 @@ export default function DetailBooking() {
                             </h4>
                             <div className="flex items-center gap-1.5 mt-0.5 text-xs text-gray-500">
                               <User size={14} className="text-gray-400" />
-                              <span>{p.gender ? (p.gender === "Male" ? "Laki-Laki" : "Perempuan") : <span className="text-amber-600 font-medium italic">Belum diisi</span>}</span>
+                              <span>{p.gender ? (p.gender === "Male" ? "Laki-Laki" : "Perempuan") : "-"}</span>
                             </div>
                           </div>
                         </div>
 
                         {/* Status Badge */}
-                        <div className="flex flex-col items-end gap-1.5">
-                          <div className="flex items-center gap-1.5 flex-wrap justify-end">
-                            {isIncomplete && (
-                              <span className="inline-flex items-center gap-1 text-[10px] px-2 py-1 rounded-lg font-bold bg-amber-100 text-amber-800 border border-amber-300 shadow-xs">
-                                <AlertTriangle size={11} className="text-amber-600 shrink-0" />
-                                Data Belum Lengkap
-                              </span>
-                            )}
-                            <span
-                              className={`text-[10px] px-2 py-1 rounded-lg font-bold uppercase tracking-wider ${
-                                isPaid
-                                  ? "bg-green-100 text-green-700"
-                                  : isExpired
-                                    ? "bg-red-100 text-red-700"
-                                    : "bg-yellow-100 text-yellow-700"
-                              }`}
-                            >
-                              {isPaid ? "Terbayar" : isExpired ? "Tidak Terbayar" : "Pending"}
-                            </span>
-                          </div>
+                        <div className="flex flex-col items-end gap-2">
+                          <span
+                            className={`text-[10px] px-2 py-1 rounded-lg font-bold uppercase tracking-wider ${
+                              isPaid
+                                ? "bg-green-100 text-green-700"
+                                : isExpired
+                                  ? "bg-red-100 text-red-700"
+                                  : "bg-yellow-100 text-yellow-700"
+                            }`}
+                          >
+                            {isPaid ? "Terbayar" : isExpired ? "Tidak Terbayar" : "Pending"}
+                          </span>
+                          {/* Per-participant edit removed in favor of bulk edit */}
                         </div>
                       </div>
 
@@ -1696,7 +1549,7 @@ export default function DetailBooking() {
                           <div>
                             <p className="text-xs text-gray-500 mb-0.5">Tanggal Lahir</p>
                             <p className="text-sm font-medium text-gray-800">
-                              {p.dateOfBirth ? dayjs(p.dateOfBirth).format("DD MMM YYYY") : <span className="text-amber-600 font-normal italic text-xs">Belum diisi</span>}
+                              {p.dateOfBirth ? dayjs(p.dateOfBirth).format("DD MMM YYYY") : "-"}
                             </p>
                           </div>
                         </div>
@@ -1704,18 +1557,14 @@ export default function DetailBooking() {
                           <Phone className="text-gray-400 mt-0.5 shrink-0" size={16} />
                           <div>
                             <p className="text-xs text-gray-500 mb-0.5">No. Telepon</p>
-                            <p className="text-sm font-medium text-gray-800">
-                              {p.phone ? p.phone : <span className="text-amber-600 font-normal italic text-xs">Belum diisi</span>}
-                            </p>
+                            <p className="text-sm font-medium text-gray-800">{p.phone || "-"}</p>
                           </div>
                         </div>
                         <div className="flex items-start gap-2.5">
                           <Mail className="text-gray-400 mt-0.5 shrink-0" size={16} />
                           <div>
                             <p className="text-xs text-gray-500 mb-0.5">Email</p>
-                            <p className="text-sm font-medium text-gray-800 break-all">
-                              {p.email ? p.email : <span className="text-amber-600 font-normal italic text-xs">Belum diisi</span>}
-                            </p>
+                            <p className="text-sm font-medium text-gray-800 break-all">{p.email || "-"}</p>
                           </div>
                         </div>
                         <div className="flex items-start gap-2.5">
@@ -1724,7 +1573,7 @@ export default function DetailBooking() {
                             <p className="text-xs text-gray-500 mb-0.5">No. Identitas (KTP)</p>
                             <p className="text-sm font-medium text-gray-800">
                               {!p.noKtp || p.noKtp.startsWith("ktp-agent-") || p.noKtp.startsWith("EMPTY-")
-                                ? <span className="text-amber-600 font-normal italic text-xs">Belum diisi</span>
+                                ? "-"
                                 : p.noKtp}
                             </p>
                           </div>
@@ -1735,38 +1584,11 @@ export default function DetailBooking() {
                           <div>
                             <p className="text-xs text-gray-500 mb-0.5">Meeting Point</p>
                             <p className="text-sm font-medium text-gray-800">
-                              {p.meetingPoints ? `${p.meetingPoints.time} — ${p.meetingPoints.location}` : <span className="text-amber-600 font-normal italic text-xs">Belum diisi</span>}
+                              {p.meetingPoints ? `${p.meetingPoints.time} — ${p.meetingPoints.location}` : "-"}
                             </p>
                           </div>
                         </div>
                       </div>
-
-                      {!isExpired && (
-                        <div className={`mt-4 pt-3 border-t flex items-center justify-between gap-2 text-xs ${
-                          isIncomplete ? "border-amber-200/80" : "border-gray-200/80"
-                        }`}>
-                          {isIncomplete ? (
-                            <span className="flex items-center gap-1.5 font-medium text-amber-800 text-[11px] sm:text-xs">
-                              <AlertTriangle size={13} className="text-amber-600 shrink-0" />
-                              Biodata peserta belum lengkap.
-                            </span>
-                          ) : (
-                            <span className="text-gray-400 text-[11px] hidden sm:inline">Biodata peserta sudah terisi</span>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => handleOpenSingleEditModal(idx)}
-                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95 ${
-                              isIncomplete
-                                ? "bg-amber-600 hover:bg-amber-700 text-white shadow-amber-200 ml-auto"
-                                : "bg-white border border-gray-200 text-gray-700 hover:bg-gray-100 hover:text-primary-600 ml-auto"
-                            }`}
-                          >
-                            <Pencil size={12} className={isIncomplete ? "text-white" : "text-primary-600"} />
-                            {isIncomplete ? "Lengkapi Data" : "Ubah Data"}
-                          </button>
-                        </div>
-                      )}
                     </div>
                   );
                 })}
@@ -1777,7 +1599,7 @@ export default function DetailBooking() {
             {paidAdditionalOrders.length > 0 && (
               <div className="mt-6 pt-6 border-t border-gray-100 animate-in fade-in slide-in-from-bottom-3 duration-300">
                 <h4 className="flex items-center gap-2 text-sm font-bold text-gray-900 mb-4">
-                  <Package size={16} className="text-primary-600" />
+                  <Package size={16} className="text-blue-600" />
                   Additionals
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
@@ -1787,10 +1609,10 @@ export default function DetailBooking() {
                     return (
                       <div
                         key={idx}
-                        className="flex items-center justify-between p-3.5 bg-gray-50 border border-gray-200 rounded-xl hover:border-primary-200 hover:bg-primary-50/10 transition-all duration-200"
+                        className="flex items-center justify-between p-3.5 bg-gray-50 border border-gray-200 rounded-xl hover:border-blue-200 hover:bg-blue-50/10 transition-all duration-200"
                       >
                         <span className="text-xs font-semibold text-gray-700">{label}</span>
-                        <span className="text-xs font-bold bg-primary-50 text-primary-700 px-2.5 py-1 rounded-lg">{qty}</span>
+                        <span className="text-xs font-bold bg-blue-50 text-blue-700 px-2.5 py-1 rounded-lg">{qty}</span>
                       </div>
                     );
                   })}
@@ -1802,7 +1624,7 @@ export default function DetailBooking() {
             {canOrderAdditional && (
               <div className="mt-6 pt-6 border-t border-gray-100 animate-in fade-in slide-in-from-bottom-3 duration-300">
                 <div className="flex items-center gap-2 mb-4">
-                  <div className="bg-primary-600 text-white rounded-full w-5 h-5 flex items-center justify-center">
+                  <div className="bg-blue-600 text-white rounded-full w-5 h-5 flex items-center justify-center">
                     <Plus className="w-3.5 h-3.5" strokeWidth={3} />
                   </div>
                   <h4 className="text-sm font-bold text-gray-900">Layanan Tambahan (Opsional)</h4>
@@ -1819,20 +1641,21 @@ export default function DetailBooking() {
                     return (
                       <div
                         key={item.additionalId}
-                        className={`flex items-center justify-between gap-4 rounded-xl px-4 py-3.5 border transition-all duration-150 ${quantity > 0
-                          ? "border-primary-300 bg-primary-50/30 shadow-sm"
-                          : "border-gray-100 bg-gray-50/50 hover:border-gray-200"
-                          }`}
+                        className={`flex items-center justify-between gap-4 rounded-xl px-4 py-3.5 border transition-all duration-150 ${
+                          quantity > 0
+                            ? "border-blue-300 bg-blue-50/30 shadow-sm"
+                            : "border-gray-100 bg-gray-50/50 hover:border-gray-200"
+                        }`}
                       >
                         <div className="flex items-center gap-3 min-w-0">
-                          <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors ${quantity > 0 ? "bg-primary-600" : "bg-gray-100"}`}>
+                          <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors ${quantity > 0 ? "bg-blue-600" : "bg-gray-100"}`}>
                             <Package className={`w-5 h-5 ${quantity > 0 ? "text-white" : "text-gray-400"}`} />
                           </div>
                           <div className="flex-1 min-w-0 text-left">
                             <p className="text-sm font-semibold text-gray-800 truncate">
                               {item.name}
                             </p>
-                            <p className="text-xs font-bold text-primary-600 mt-0.5">
+                            <p className="text-xs font-bold text-blue-600 mt-0.5">
                               {formatRupiah(item.promoPrice ?? item.price)}
                               <span className="text-gray-400 font-normal">
                                 {" "}
@@ -1860,8 +1683,9 @@ export default function DetailBooking() {
                           </button>
 
                           <span
-                            className={`w-4 text-center text-sm font-bold tabular-nums ${quantity > 0 ? "text-primary-700" : "text-gray-400"
-                              }`}
+                            className={`w-4 text-center text-sm font-bold tabular-nums ${
+                              quantity > 0 ? "text-blue-700" : "text-gray-400"
+                            }`}
                           >
                             {quantity}
                           </span>
@@ -1888,9 +1712,9 @@ export default function DetailBooking() {
                 </div>
 
                 {hasSelectedAdditionalItems && (
-                  <div className="mt-4 p-4 bg-primary-50 rounded-xl flex flex-col sm:flex-row justify-between sm:items-center gap-4 border border-primary-100">
+                  <div className="mt-4 p-4 bg-blue-50 rounded-xl flex flex-col sm:flex-row justify-between sm:items-center gap-4 border border-blue-100">
                     <div>
-                      <p className="text-xs text-primary-500 font-bold mb-1">
+                      <p className="text-xs text-blue-500 font-bold mb-1">
                         Total Layanan Tambahan
                       </p>
                       <p className="text-lg sm:text-xl font-black text-gray-900">
@@ -1899,7 +1723,7 @@ export default function DetailBooking() {
                     </div>
                     <button
                       onClick={() => setIsOrderAdditionalModalOpen(true)}
-                      className="bg-primary-600 hover:bg-primary-700 text-white font-bold py-2.5 px-6 rounded-xl transition-all flex items-center justify-center gap-2 text-sm cursor-pointer border-0 w-full sm:w-auto shadow-md shadow-primary-100 active:scale-95"
+                      className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-6 rounded-xl transition-all flex items-center justify-center gap-2 text-sm cursor-pointer border-0 w-full sm:w-auto shadow-md shadow-blue-100 active:scale-95"
                     >
                       Pilih Pembayaran <ChevronRight className="w-4 h-4" />
                     </button>
@@ -1908,368 +1732,290 @@ export default function DetailBooking() {
               </div>
             )}
 
-
+            {/* ── Pending Additional Payment Banner ── */}
+            {pendingAdditionalPayment && (
+              <div className="mt-4 p-4 bg-amber-50 border border-amber-100 rounded-xl flex flex-col sm:flex-row justify-between sm:items-center gap-3">
+                <div>
+                  <p className="text-xs font-bold text-amber-800">Menunggu Pembayaran Layanan Tambahan</p>
+                  <p className="text-[10px] text-amber-600 mt-0.5">Selesaikan pembayaran untuk layanan tambahan Anda.</p>
+                </div>
+                <a
+                  href={pendingAdditionalPayment.invoiceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="bg-amber-500 hover:bg-amber-600 text-white font-bold py-2 px-4 rounded-xl transition-all text-xs cursor-pointer text-center shadow-sm"
+                >
+                  Bayar Sekarang
+                </a>
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Right Column: Detail Pembayaran / Payment Details */}
-        <div className="lg:col-span-5 space-y-6 sticky top-24 self-start">
-          <div className="bg-white rounded-xl shadow-sm border border-gray-200">
-            <div className="p-5 border-b border-gray-100 flex justify-between items-center flex-wrap gap-2">
-              <h2 className="text-lg font-bold text-gray-900">Detail Pembayaran</h2>
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => handleOpenInvoice()}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border border-gray-200 text-gray-700 hover:bg-gray-50 hover:text-primary-600 transition-all shadow-sm bg-white cursor-pointer"
-                  title="Cetak Invoice Booking"
-                >
-                  <Printer size={14} className="text-primary-600" />
-                  <span>Cetak Invoice</span>
-                </button>
-                <div className="flex items-center gap-1 text-xs text-gray-500 font-medium">
-                  <Receipt className="w-4 h-4 text-gray-400" />
-                  <span>Rincian Pembayaran</span>
-                </div>
-              </div>
-            </div>
+        {/* Right Column: Payment Details */}
+        <div className="lg:col-span-5 space-y-6">
+          {/* ── Detail Pembayaran ── */}
+          <div className="bg-white rounded-xl border border-gray-200 p-6">
+            <h3 className="text-base font-bold text-gray-900 mb-6 pb-4 border-b border-gray-100">Detail Pembayaran</h3>
 
-            <div className="p-5 flex flex-col gap-5">
-              {/* Grand Total Summary Card */}
+            <div className="space-y-8">
+              {/* List all payments */}
               {(() => {
-                const payments = payload?.payments || [];
-                const paidPayments = payments.filter(
-                  (p: any) => p.status === "PAID" || p.status === "paid" || p.status === "SETTLED"
-                );
-                const paidPaymentsCount = paidPayments.length;
-                const totalPaid = paidPayments.reduce((acc: number, p: any) => acc + (Number(p.amount) || 0), 0);
-                const remainingBalance = Math.max(0, totalPrice - totalPaid);
+                const dpPayment = payload?.payments?.find((p: any) => p.orderId?.endsWith("-DP"));
+                const isDpPaid = dpPayment ? (dpPayment.status === "PAID" || dpPayment.status === "paid" || dpPayment.status === "SETTLED") : true;
+
+                return payload?.payments?.map((pmt: any, pIdx: number) => {
+                const isAddition = pmt.orderId?.startsWith("TB-ADD-");
+                const isAdditionalOrder = pmt.orderId?.startsWith("TB-ADDL-");
+                let label = "Pembayaran Awal";
+                if (isAdditionalOrder) {
+                  label = "Pembayaran Layanan Tambahan";
+                } else if (isAddition) {
+                  label = `Penambahan Peserta #${pIdx}`;
+                } else if (pmt.orderId?.endsWith("-DP")) {
+                  label = "Pembayaran DP";
+                } else if (pmt.orderId?.endsWith("-FINAL")) {
+                  label = "Pelunasan";
+                } else if (data?.paymentScheme === "DP") {
+                  label = pIdx === 0 ? "Pembayaran DP" : "Pelunasan";
+                } else {
+                  label = "Pembayaran Penuh (Lunas)";
+                }
+                const isPaid = pmt.status === "PAID" || pmt.status === "paid" || pmt.status === "SETTLED";
+                const pmtStatus = pmt.status?.toUpperCase();
+                const isExpired = pmtStatus === "EXPIRED" || pmtStatus === "FAILED";
 
                 return (
-                  <>
-                    <div className="bg-primary-600 rounded-xl p-5 text-white shadow-md relative overflow-hidden">
-                      <div className="absolute top-0 right-0 -mt-4 -mr-4 w-24 h-24 bg-white opacity-10 rounded-full" />
-
-                      <p className="text-xs text-primary-100 font-medium uppercase tracking-wider mb-1">
-                        Grand Total (Trip + Additional)
-                      </p>
-                      <h3 className="text-2xl font-bold mb-4 border-b border-primary-500/50 pb-3">
-                        {formatRupiah(totalPrice)}
-                      </h3>
-
-                      <div className="flex justify-between items-end gap-2">
-                        <div>
-                          <p className="text-xs text-primary-200 mb-0.5">
-                            Total Terbayar ({paidPaymentsCount} Transaksi)
-                          </p>
-                          <p className="text-sm font-semibold">{formatRupiah(totalPaid)}</p>
-                        </div>
-                        {remainingBalance > 0 && (
-                          <div className="bg-yellow-400 text-yellow-900 px-3 py-2 rounded-lg text-right shadow-sm">
-                            <p className="text-[10px] font-bold uppercase mb-0.5">Sisa Pelunasan</p>
-                            <p className="text-base font-bold">{formatRupiah(remainingBalance)}</p>
-                          </div>
+                  <div key={pmt.id || pIdx} className="bg-gray-50/50 rounded-2xl p-5 border border-gray-100">
+                    <div className="flex items-center justify-between mb-4">
+                      <div className="flex items-center gap-2">
+                        <div
+                          className={`w-2 h-2 rounded-full ${isPaid ? "bg-green-500" : isExpired ? "bg-red-500" : "bg-yellow-500"}`}
+                        />
+                        <h4 className="text-sm font-bold text-gray-900">{label}</h4>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {!isPaid && !isExpired && pmt.invoiceUrl && (
+                          <CountdownTimerInline createdAt={pmt.createdAt} />
                         )}
+                        <span
+                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wide ${
+                            isPaid
+                              ? "bg-green-100 text-green-700"
+                              : isExpired
+                                ? "bg-red-100 text-red-700"
+                                : "bg-yellow-100 text-yellow-700"
+                          }`}
+                        >
+                          {pmt.status}
+                        </span>
                       </div>
                     </div>
 
-                    {/* Tiering active notice if tier exists */}
-                    {activeTier && (
-                      <div className="bg-indigo-50 border border-indigo-100 rounded-lg p-3 flex gap-3 items-start">
-                        <Tag className="w-4 h-4 text-indigo-500 shrink-0 mt-0.5" />
-                        <div>
-                          <p className="text-sm font-bold text-indigo-900">Harga Tiering Aktif!</p>
-                          <p className="text-xs text-indigo-700 mt-0.5">
-                            Total mencapai {participantCount} pax. Harga dasar: <strong>{formatRupiah(pricePerPax)}/pax</strong>.
+                    <div className="space-y-2 text-sm text-gray-600">
+                      <div className="flex justify-between">
+                        <span>Order ID</span>
+                        <span className="font-mono text-xs">{pmt.orderId}</span>
+                      </div>
+                      {(() => {
+                        const isPelunasanCard = pmt.orderId?.endsWith("-FINAL") || label === "Pelunasan";
+                        const dpDeadlineDate = payload?.dpDeadline ?? (data.tripDate?.date
+                          ? dayjs(data.tripDate.date).subtract(data.trip?.dpRepaymentDaysBefore ?? 14, "day").format("YYYY-MM-DD")
+                          : null);
+
+                        return (
+                          <div className="flex justify-between">
+                            <span className={`${isPelunasanCard ? "text-red-500" : "text-black"}`}>{isPelunasanCard ? "Jatuh Tempo" : "Tanggal"}</span>
+                            <span className={`${isPelunasanCard ? "text-red-500" : "text-black"}`}>
+                              {isPelunasanCard
+                                ? (dpDeadlineDate ? dayjs(dpDeadlineDate).format("DD MMM YYYY") : dayjs(pmt.createdAt).format("DD MMM YYYY"))
+                                : dayjs(pmt.createdAt).format("DD MMM YYYY, HH:mm")}
+                            </span>
+                          </div>
+                        );
+                      })()}
+                      <div className="flex justify-between">
+                        <span>Metode Pembayaran</span>
+                        <span className="font-medium text-gray-800">
+                          {pmt.orderId?.endsWith("-FINAL") && (!pmt.invoiceUrl || pmtStatus === "EXPIRED" || pmtStatus === "FAILED")
+                            ? "Belum Dipilih"
+                            : (pmt.method ? (PAYMENT_METHOD_LABELS[pmt.method] ?? pmt.method) : "Belum Dipilih")}
+                        </span>
+                      </div>
+
+                      {/* Product Info (Only render on DP / non-Pelunasan payment cards) */}
+                      {(() => {
+                        const isPelunasanCard = pmt.orderId?.endsWith("-FINAL") || label === "Pelunasan";
+                        if (isPelunasanCard) return null;
+
+                        const rawItems = pmt.items || pmt.rawResponse?.items || [];
+                        const itemsList = [...rawItems];
+
+                        // Ensure initial additional_order items from booking payload are included for main booking payments
+                        const isMainBookingPayment = !pmt.orderId?.startsWith("TB-ADD-") && !pmt.orderId?.startsWith("TB-ADDL-");
+                        const initialAdditionalOrders = payload?.additional_order || [];
+                        if (isMainBookingPayment && initialAdditionalOrders.length > 0) {
+                          initialAdditionalOrders.forEach((ao: any) => {
+                            const aoName = (ao.name || "").trim().toLowerCase();
+                            const alreadyIncluded = itemsList.some((item: any) => {
+                              const itemLower = (item.name || "").trim().toLowerCase();
+                              return item.id === `additional-${ao.additionalId}` || (aoName && itemLower.includes(aoName));
+                            });
+
+                            if (!alreadyIncluded && ao.name) {
+                              itemsList.push({
+                                id: `additional-${ao.additionalId || ao.id}`,
+                                name: ao.name,
+                                price: Number(ao.price || 0),
+                                quantity: Number(ao.quantity || 1),
+                                isBookingAdditional: true,
+                              });
+                            }
+                          });
+                        }
+
+                        if (itemsList.length === 0) return null;
+
+                        return (
+                          <div className="mt-3 pt-3 border-t border-gray-100 space-y-1.5">
+                            {itemsList.map((item: any, iIdx: number) => {
+                              const isUnique = item.id === "unique-number" || item.name?.toLowerCase()?.includes("unique");
+                              const isServiceFee = item.id?.startsWith("admin-fee") || item.name?.toLowerCase()?.includes("layanan");
+
+                              const displayQty = (() => {
+                                if (isUnique || isServiceFee) return item.quantity ?? 1;
+
+                                const itemNameLower = (item.name || "").toLowerCase();
+                                const tripTitleLower = (data.trip?.title || "").toLowerCase();
+                                const isTripPackage =
+                                  itemNameLower.includes("down payment") ||
+                                  itemNameLower.includes("pelunasan") ||
+                                  (tripTitleLower && itemNameLower === tripTitleLower);
+
+                                if (isTripPackage) {
+                                  return participantCount || item.quantity || 1;
+                                }
+
+                                return Number(item.quantity ?? 1);
+                              })();
+
+                              return (
+                                <div key={iIdx} className="flex justify-between items-start text-[11px]">
+                                  <div className="flex items-center gap-1.5 max-w-[70%]">
+                                    <span className="text-gray-500">
+                                      {item.name} x{displayQty}
+                                    </span>
+                                  </div>
+                                  <span className="font-medium text-gray-700">{formatRupiah(item.price)}</span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        );
+                      })()}
+
+                      <div className="flex justify-between font-bold text-gray-900 pt-2 border-t border-gray-100">
+                        <span>Total Tagihan</span>
+                        <span className="text-blue-600">{formatRupiah(pmt.amount)}</span>
+                      </div>
+                    </div>
+
+                    {!isPaid && pmt.orderId?.endsWith("-FINAL") && (!pmt.invoiceUrl || pmtStatus === "EXPIRED" || pmtStatus === "FAILED") ? (
+                      <button
+                        type="button"
+                        disabled={isGeneratingRepayment || !isDpPaid}
+                        onClick={() => {
+                          setRepaymentPaymentObj(pmt);
+                          setIsPaymentMethodModalOpen(true);
+                        }}
+                        className="mt-4 w-full flex items-center justify-center gap-2 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition-all shadow-md shadow-blue-100 disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        <ExternalLink size={14} />
+                        {isGeneratingRepayment ? "Memproses..." : "Bayar Pelunasan"}
+                      </button>
+                    ) : (
+                      !isPaid && !isExpired && pmt.invoiceUrl && (
+                        (() => {
+                          const isFinal = pmt.orderId?.endsWith("-FINAL");
+                          const isActionAllowed = !isFinal || isDpPaid;
+
+                          return (
+                            <button
+                              type="button"
+                              disabled={!isActionAllowed}
+                              onClick={() => {
+                                if (!isActionAllowed || !pmt.invoiceUrl) return;
+                                const paymentWindow = openPaymentWindowWithLoading("Mengarahkan ke Xendit");
+                                if (paymentWindow) {
+                                  paymentWindow.location.href = pmt.invoiceUrl;
+                                } else {
+                                  window.open(pmt.invoiceUrl, "_blank");
+                                }
+                              }}
+                              className={`mt-4 w-full flex items-center justify-center gap-2 py-2.5 text-white text-xs font-bold rounded-xl transition-all ${
+                                isActionAllowed
+                                  ? "bg-blue-600 hover:bg-blue-700 shadow-md shadow-blue-100 cursor-pointer"
+                                  : "bg-gray-400 cursor-not-allowed opacity-50 pointer-events-none"
+                              }`}
+                            >
+                              <ExternalLink size={14} />
+                              Bayar Tagihan Ini
+                            </button>
+                          );
+                        })()
+                      )
+                    )}
+
+                    {!isPaid && pmt.orderId?.endsWith("-FINAL") && !isDpPaid && (
+                      <div className="mt-3 p-3.5 bg-amber-50 rounded-xl border border-amber-100 flex gap-2.5">
+                        <AlertTriangle size={16} className="text-amber-500 shrink-0 mt-0.5" />
+                        <div className="space-y-0.5">
+                          <h5 className="text-xs font-bold text-amber-800">Pembayaran Belum Dibuka</h5>
+                          <p className="text-[10px] text-amber-700 leading-normal">
+                            Silakan bayar dan selesaikan Tagihan DP terlebih dahulu untuk membuka menu pelunasan ini.
                           </p>
                         </div>
                       </div>
                     )}
-
-                    {/* Billing History */}
-                    <div>
-                      <h3 className="text-sm font-bold text-gray-700 mb-3 flex items-center gap-2">
-                        <Clock className="w-4 h-4 text-gray-400" /> Riwayat Tagihan
-                      </h3>
-
-                      <div className="flex flex-col gap-2.5">
-                        {payments.length > 0 ? (
-                          (() => {
-                            // Calculate initial pax count for DP Awal label freeze
-                            let totalAddedPax = 0;
-                            payments.forEach((p: any) => {
-                              if (p.orderId?.startsWith("TB-ADD-")) {
-                                const items = p.items || p.rawResponse?.items || [];
-                                const addTripItem = items.find((i: any) => i.name && i.name.includes("Penambahan peserta"));
-                                if (addTripItem) {
-                                  const match = addTripItem.name.match(/\(\+(\d+)\s*pax\)/i);
-                                  if (match && match[1]) {
-                                    totalAddedPax += parseInt(match[1], 10);
-                                  }
-                                }
-                              }
-                            });
-                            const initialPaxCount = Math.max(1, (participantCount || 1) - totalAddedPax);
-
-                            // DP paid status check
-                            const initialDpPmt = payments.find((p: any) => p.orderId?.endsWith("-DP") || (!p.orderId?.startsWith("TB-ADD-") && !p.orderId?.endsWith("-FINAL")));
-                            const isDpPaid = data?.paymentScheme === "DP"
-                              ? (Boolean(data?.dpPaid) || ["PAID", "paid", "SETTLED", "SUCCESS", "COMPLETED"].includes(initialDpPmt?.status))
-                              : true;
-
-                            // Initial additionals list (from persistent initial_additional_order)
-                            const initialAdditionals = (() => {
-                              const list = payload?.initial_additional_order || (data as any)?.additional_order || (data as any)?.additionalOrder || payload?.additional_order || [];
-                              return Array.isArray(list) ? list.filter((a: any) => Number(a.quantity || a.qty || 0) > 0) : [];
-                            })();
-
-                            return payments.map((pmt: any, pIdx: number) => {
-                              const isPaid = pmt.status === "PAID" || pmt.status === "paid" || pmt.status === "SETTLED";
-                              const pmtStatus = pmt.status?.toUpperCase() || "UNPAID";
-                              const isExpired = pmtStatus === "EXPIRED" || pmtStatus === "FAILED";
-                              const isAddition = pmt.orderId?.startsWith("TB-ADD-");
-                              const isAdditionalOrder = pmt.orderId?.startsWith("TB-ADDL-");
-
-                              let label = "Pembayaran Awal";
-                              if (isAdditionalOrder) {
-                                label = "Pembayaran Layanan Tambahan";
-                              } else if (isAddition) {
-                                label = `Penambahan Peserta #${pIdx}`;
-                              } else if (pmt.orderId?.endsWith("-DP")) {
-                                label = `DP Awal (${initialPaxCount} Pax)`;
-                              } else if (pmt.orderId?.endsWith("-FINAL")) {
-                                label = "Tagihan Pelunasan";
-                              } else if (data?.paymentScheme === "DP") {
-                                label = pIdx === 0 ? `DP Awal (${initialPaxCount} Pax)` : "Tagihan Pelunasan";
-                              } else {
-                                label = "Pembayaran Penuh (Lunas)";
-                              }
-
-                              const isPelunasanCard = pmt.orderId?.endsWith("-FINAL") || label === "Tagihan Pelunasan";
-                              const isUnpaidPelunasan = isPelunasanCard && !isPaid;
-
-                              const isAccordionOpen = openPaymentIds[pmt.id || pIdx] ?? (!isPaid);
-
-                              const dpDeadlineDate = payload?.dpDeadline ?? (data.tripDate?.date
-                                ? dayjs(data.tripDate.date).subtract(data.trip?.dpRepaymentDaysBefore ?? 14, "day").format("YYYY-MM-DD")
-                                : null);
-
-                              const isPastDue = dpDeadlineDate
-                                ? dayjs().isAfter(dayjs(dpDeadlineDate).endOf("day"))
-                                : false;
-
-                              const itemsList = pmt.items || pmt.rawResponse?.items || [];
-                              const pmtInvoiceUrl = pmt.xenditInvoiceUrl || pmt.invoiceUrl || pmt.rawResponse?.invoiceUrl || pmt.rawResponse?.invoice_url;
-                              const hasActiveInvoice = Boolean(pmtInvoiceUrl) && pmtStatus === "PENDING";
-
-                              return (
-                                <div
-                                  key={pmt.id || pIdx}
-                                  className={`rounded-lg overflow-hidden transition-all ${isUnpaidPelunasan
-                                    ? "border-2 border-yellow-300 shadow-sm"
-                                    : isPaid
-                                      ? "border border-gray-200"
-                                      : "border border-indigo-200"
-                                    }`}
-                                >
-                                  <button
-                                    type="button"
-                                    onClick={() => togglePaymentAccordion(pmt.id || pIdx)}
-                                    className={`w-full p-3 flex items-center justify-between text-left transition-colors ${isUnpaidPelunasan
-                                      ? "bg-yellow-50/60 hover:bg-yellow-100/50"
-                                      : "bg-white hover:bg-gray-50"
-                                      }`}
-                                  >
-                                    <div>
-                                      <div className="flex items-center gap-2 mb-0.5">
-                                        <span className={`font-bold text-sm ${isUnpaidPelunasan ? "text-yellow-900" : "text-gray-800"}`}>
-                                          {label}
-                                        </span>
-                                        <span
-                                          className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase ${isPaid
-                                            ? "bg-green-100 text-green-700 border border-green-200"
-                                            : isExpired
-                                              ? "bg-red-100 text-red-600 border border-red-200"
-                                              : "bg-yellow-100 text-yellow-800 border border-yellow-200"
-                                            }`}
-                                        >
-                                          {isPaid ? "PAID" : pmtStatus}
-                                        </span>
-                                        {hasActiveInvoice && pmt.createdAt && (
-                                          <span className="text-xs">
-                                            <CountdownTimerInline createdAt={pmt.createdAt} />
-                                          </span>
-                                        )}
-                                      </div>
-                                      <div className={`text-xs ${isUnpaidPelunasan ? "text-yellow-700 font-bold" : "text-gray-500"}`}>
-                                        {formatRupiah(pmt.amount)} &bull;{" "}
-                                        {isPelunasanCard
-                                          ? `Jatuh Tempo: ${dpDeadlineDate ? dayjs(dpDeadlineDate).format("DD MMM YYYY") : dayjs(pmt.createdAt).format("DD MMM YYYY")
-                                          }`
-                                          : dayjs(pmt.createdAt).format("DD MMM YYYY, HH:mm")}
-                                      </div>
-                                    </div>
-                                    <ChevronDown
-                                      className={`w-4 h-4 transition-transform duration-200 ${isUnpaidPelunasan ? "text-yellow-600" : "text-gray-400"
-                                        } ${isAccordionOpen ? "rotate-180" : "rotate-0"}`}
-                                    />
-                                  </button>
-
-                                  {isAccordionOpen && (
-                                    <div className="bg-white px-3 py-3 border-t border-gray-100 text-xs">
-                                      <div className="space-y-1.5 text-gray-500">
-                                        <div className="flex justify-between">
-                                          <span>Order ID</span>
-                                          <span className="font-mono text-gray-800">{pmt.orderId}</span>
-                                        </div>
-                                        <div className="flex justify-between">
-                                          <span>Metode Pembayaran</span>
-                                          <span className="font-medium text-gray-800">
-                                            {pmt.method && !["pending", "pending_selection", "unselected"].includes(pmt.method.toLowerCase())
-                                              ? (PAYMENT_METHOD_LABELS[pmt.method.toLowerCase()] ?? PAYMENT_METHOD_LABELS[pmt.method] ?? pmt.method)
-                                              : "Belum Dipilih"}
-                                          </span>
-                                        </div>
-
-                                        {itemsList.length > 0 && (
-                                          <div className="mt-2 pt-2 border-t border-gray-100 space-y-1">
-                                            {itemsList.map((item: any, iIdx: number) => {
-                                              let displayPrice = Number(item.price || 0);
-                                              const qty = Number(item.quantity || 1);
-                                              const itemNameLower = String(item.name || "").toLowerCase();
-                                              const isTripItem = !itemNameLower.includes("unique") &&
-                                                !itemNameLower.includes("down payment") &&
-                                                !itemNameLower.includes("pelunasan") &&
-                                                !itemNameLower.includes("biaya layanan");
-
-                                              if (isGuarantee && displayPrice > 0 && isTripItem && pmt.amount > 0 && (displayPrice * qty) > pmt.amount) {
-                                                displayPrice = Math.round(displayPrice * (1 - 0.10));
-                                              }
-
-                                              return (
-                                                <div key={iIdx} className="flex justify-between text-[11px]">
-                                                  <span className="text-gray-500">
-                                                    {item.name} {qty > 1 ? `x${qty}` : ""}
-                                                  </span>
-                                                  <span className="font-medium text-gray-700">{formatRupiah(displayPrice)}</span>
-                                                </div>
-                                              );
-                                            })}
-                                          </div>
-                                        )}
-
-                                        {/* Initial additionals on pelunasan card */}
-                                        {isPelunasanCard && initialAdditionals.length > 0 && (
-                                          <div className="mt-2 pt-2 border-t border-dashed border-gray-200 space-y-1">
-                                            <div className="text-[10px] font-semibold text-indigo-700 mb-1">Layanan Tambahan:</div>
-                                            {initialAdditionals.map((add: any, aIdx: number) => {
-                                              const addQty = Number(add.quantity || add.qty || 1);
-                                              const addPrice = Number(add.price || 0);
-                                              return (
-                                                <div key={aIdx} className="flex justify-between text-[11px]">
-                                                  <span className="text-gray-500">
-                                                    {add.name || add.label} {addQty > 1 ? `x${addQty}` : ""}
-                                                  </span>
-                                                  <span className="font-medium text-gray-700">{formatRupiah(addPrice * addQty)}</span>
-                                                </div>
-                                              );
-                                            })}
-                                          </div>
-                                        )}
-
-                                        <div className="flex justify-between font-bold text-gray-900 pt-2 border-t border-gray-100 text-xs items-center">
-                                          <span>Total Tagihan</span>
-                                          <div className="flex items-center gap-2">
-                                            <span className="text-primary-600 font-extrabold">{formatRupiah(pmt.amount)}</span>
-                                            <button
-                                              type="button"
-                                              onClick={() => {
-                                                const targetInv = pmt.paymentInvoices?.[pmt.paymentInvoices.length - 1]?.invoiceNumber || pmt.paymentInvoices?.[0]?.invoiceNumber || pmt.orderId;
-                                                handleOpenInvoice(targetInv);
-                                              }}
-                                              className="p-1 rounded text-gray-400 hover:text-primary-600 hover:bg-primary-50 transition-colors cursor-pointer"
-                                              title="Cetak Invoice Tagihan Ini"
-                                            >
-                                              <Printer size={14} />
-                                            </button>
-                                          </div>
-                                        </div>
-
-                                        {/* Payment action for non-pelunasan cards */}
-                                        {!isPelunasanCard && !isPaid && hasActiveInvoice && pmtInvoiceUrl && (
-                                          <div className="mt-3 pt-3 border-t border-primary-200/80 flex items-center justify-between bg-primary-50/50 p-2.5 rounded-xl">
-                                            <div className="text-[11px] text-primary-900 font-medium">
-                                              Invoice siap dibayar.
-                                            </div>
-                                            <a
-                                              href={pmtInvoiceUrl}
-                                              target="_blank"
-                                              rel="noopener noreferrer"
-                                              className="px-3.5 py-1.5 bg-green-600 hover:bg-green-700 text-white rounded-lg font-bold text-xs transition-colors flex items-center gap-1.5 shadow-sm"
-                                            >
-                                              <ExternalLink size={13} /> Bayar Sekarang
-                                            </a>
-                                          </div>
-                                        )}
-
-                                        {isPelunasanCard && !isPaid && (
-                                          <div className="mt-3 pt-3 border-t border-yellow-200/80 flex flex-col sm:flex-row gap-2 items-center justify-between bg-yellow-50/50 p-2.5 rounded-xl">
-                                            <div className="text-[11px] text-yellow-900 font-medium">
-                                              {!isDpPaid
-                                                ? "Bayar tagihan DP terlebih dahulu untuk membuka pembayaran pelunasan."
-                                                : isPastDue
-                                                  ? "Batas waktu pelunasan telah terlewati."
-                                                  : hasActiveInvoice
-                                                    ? "Invoice pelunasan siap dibayar."
-                                                    : isExpired
-                                                      ? "Invoice sebelumnya kadaluwarsa. Silakan buat invoice baru."
-                                                      : "Metode pembayaran belum dipilih."}
-                                            </div>
-                                            {!isPastDue && isDpPaid && (
-                                              <div className="flex items-center gap-2 w-full sm:w-auto shrink-0 justify-end">
-                                                {hasActiveInvoice && pmtInvoiceUrl ? (
-                                                  <a
-                                                    href={pmtInvoiceUrl}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    className="px-3.5 py-1.5 bg-green-600 hover:bg-green-700 text-white rounded-lg font-bold text-xs transition-colors flex items-center gap-1.5 shadow-sm"
-                                                  >
-                                                    <ExternalLink size={13} /> Bayar Sekarang
-                                                  </a>
-                                                ) : (
-                                                  <button
-                                                    type="button"
-                                                    disabled={isGeneratingRepayment}
-                                                    onClick={() => {
-                                                      setRepaymentPaymentObj(pmt);
-                                                      setIsPaymentMethodModalOpen(true);
-                                                    }}
-                                                    className="px-3.5 py-1.5 bg-primary-600 hover:bg-primary-700 text-white rounded-lg font-bold text-xs transition-colors flex items-center gap-1.5 shadow-sm disabled:opacity-50"
-                                                  >
-                                                    <CreditCard size={13} /> Pilih Metode Pembayaran
-                                                  </button>
-                                                )}
-                                              </div>
-                                            )}
-                                          </div>
-                                        )}
-                                      </div>
-                                    </div>
-                                  )}
-                                </div>
-                              );
-                            });
-                          })()
-                        ) : (
-                          <div className="p-4 bg-gray-50 rounded-lg text-center text-xs text-gray-500">
-                            Belum ada riwayat tagihan
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </>
+                  </div>
                 );
-              })()}
+              });
+            })()}
+
+              {!payload?.payments && (
+                <div className="space-y-2.5">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-600">
+                      {tripTitle} x{participantCount}
+                    </span>
+                    <span className="text-gray-800">{formatRupiah(pricePerPax)}</span>
+                  </div>
+                  {additionalOrders.map((item: any, idx: number) => {
+                    const label = item.name || item.label || `Additional #${item.additionalId}`;
+                    const qty = item.quantity ?? item.qty ?? 0;
+                    const price = item.promoPrice ?? item.price ?? 0;
+                    return (
+                      <div key={idx} className="flex justify-between text-sm">
+                        <span className="text-gray-600">
+                          {label} x{qty}
+                        </span>
+                        <span className="text-gray-800">{price > 0 ? formatRupiah(price) : "-"}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <div className="border-t border-gray-200 mt-6 pt-6">
+              <div className="flex justify-between items-center">
+                <div>
+                  <span className="block text-xs text-gray-500 uppercase font-bold tracking-widest mb-1">
+                    Grand Total Keseluruhan
+                  </span>
+                  <span className="text-xl font-bold text-blue-600">{formatRupiah(totalPrice)}</span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -2366,17 +2112,17 @@ export default function DetailBooking() {
                     {/* Left Column: Input Forms, Additionals & Payment Methods (Scrollable) */}
                     <div className="md:col-span-6 flex flex-col min-h-0 overflow-y-auto pr-2 custom-scrollbar space-y-6 pb-4">
                       {/* Counter */}
-                      <div className="flex items-center justify-between p-4 bg-primary-50 rounded-2xl border border-primary-100">
-                        <span className="text-sm font-bold text-primary-900">Jumlah Peserta Tambahan</span>
+                      <div className="flex items-center justify-between p-4 bg-blue-50 rounded-2xl border border-blue-100">
+                        <span className="text-sm font-bold text-blue-900">Jumlah Peserta Tambahan</span>
                         <div className="flex items-center gap-3">
                           <button
                             disabled={newParticipantsCount <= 1}
                             onClick={() => updateNewParticipantCount(Math.max(1, newParticipantsCount - 1))}
-                            className="w-10 h-10 rounded-xl border border-primary-200 bg-white flex items-center justify-center text-primary-600 hover:bg-primary-50 transition-colors disabled:cursor-not-allowed disabled:bg-gray-100/50 disabled:opacity-50"
+                            className="w-10 h-10 rounded-xl border border-blue-200 bg-white flex items-center justify-center text-blue-600 hover:bg-blue-50 transition-colors disabled:cursor-not-allowed disabled:bg-gray-100/50 disabled:opacity-50"
                           >
                             -
                           </button>
-                          <span className="text-lg font-bold text-primary-900 w-6 text-center">
+                          <span className="text-lg font-bold text-blue-900 w-6 text-center">
                             {newParticipantsCount}
                           </span>
                           <button
@@ -2384,27 +2130,243 @@ export default function DetailBooking() {
                             onClick={() =>
                               updateNewParticipantCount(Math.min(remainingSlots, newParticipantsCount + 1))
                             }
-                            className="w-10 h-10 rounded-xl border border-primary-200 bg-white flex items-center justify-center text-primary-600 hover:bg-primary-50 transition-colors disabled:cursor-not-allowed disabled:bg-gray-100/50 disabled:opacity-50"
+                            className="w-10 h-10 rounded-xl border border-blue-200 bg-white flex items-center justify-center text-blue-600 hover:bg-blue-50 transition-colors disabled:cursor-not-allowed disabled:bg-gray-100/50 disabled:opacity-50"
                           >
                             +
                           </button>
                         </div>
                       </div>
 
-                      <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200/80 flex items-start gap-3 text-amber-900">
-                        <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-                        <div className="text-xs space-y-1">
-                          <p className="font-bold text-amber-900">Informasi Pengisian Biodata Peserta</p>
-                          <p className="text-amber-800/90 leading-relaxed">
-                            Anda cukup menentukan jumlah pax tambahan untuk melakukan pembayaran. Biodata lengkap peserta dapat disusulkan kapan saja sebelum keberangkatan melalui tombol <span className="font-semibold text-amber-950">"Edit Data Peserta"</span> pada detail booking ini.
-                          </p>
+                      {newParticipants.map((p, idx) => (
+                        <div key={idx} className="p-6 rounded-2xl border border-gray-100 bg-gray-50/50 space-y-4">
+                          <h4 className="font-bold text-gray-900">Data Peserta #{idx + 1}</h4>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            {/* Name */}
+                            <div className="space-y-1.5">
+                              <label className="text-xs font-bold text-gray-500 ml-1">Nama Lengkap</label>
+                              <input
+                                type="text"
+                                value={p.name}
+                                onChange={(e) => {
+                                  const next = [...newParticipants];
+                                  next[idx].name = e.target.value;
+                                  setNewParticipants(next);
+                                  if (participantErrors[idx]?.name) {
+                                    const errs = [...participantErrors];
+                                    errs[idx] = { ...errs[idx], name: undefined };
+                                    setParticipantErrors(errs);
+                                  }
+                                }}
+                                placeholder="Sesuai KTP"
+                                className={`w-full px-4 py-3 rounded-xl border focus:ring-4 transition-all outline-none text-sm ${
+                                  participantErrors[idx]?.name
+                                    ? "border-red-500 focus:ring-red-50"
+                                    : "border-gray-200 focus:border-blue-500 focus:ring-blue-50"
+                                }`}
+                              />
+                              {participantErrors[idx]?.name && (
+                                <p className="text-[10px] text-red-500 font-bold ml-1">{participantErrors[idx].name}</p>
+                              )}
+                            </div>
+                            {/* Phone */}
+                            <div className="space-y-1.5">
+                              <label className="text-xs font-bold text-gray-500 ml-1">No. Telepon (WhatsApp)</label>
+                              <input
+                                type="text"
+                                value={p.phone}
+                                onChange={(e) => {
+                                  const val = e.target.value
+                                    .replace(/[^\d+]/g, "")
+                                    .replace(/(?!^)\+/g, "")
+                                    .slice(0, 16);
+                                  const next = [...newParticipants];
+                                  next[idx].phone = val;
+                                  setNewParticipants(next);
+                                  if (participantErrors[idx]?.phone) {
+                                    const errs = [...participantErrors];
+                                    errs[idx] = { ...errs[idx], phone: undefined };
+                                    setParticipantErrors(errs);
+                                  }
+                                }}
+                                placeholder="0812... atau +62812..."
+                                className={`w-full px-4 py-3 rounded-xl border focus:ring-4 transition-all outline-none text-sm ${
+                                  participantErrors[idx]?.phone
+                                    ? "border-red-500 focus:ring-red-50"
+                                    : "border-gray-200 focus:border-blue-500 focus:ring-blue-50"
+                                }`}
+                              />
+                              {participantErrors[idx]?.phone && (
+                                <p className="text-[10px] text-red-500 font-bold ml-1">
+                                  {participantErrors[idx].phone}
+                                </p>
+                              )}
+                            </div>
+                            {/* Email */}
+                            <div className="space-y-1.5">
+                              <label className="text-xs font-bold text-gray-500 ml-1">Email</label>
+                              <input
+                                type="email"
+                                value={p.email}
+                                onChange={(e) => {
+                                  const next = [...newParticipants];
+                                  next[idx].email = e.target.value;
+                                  setNewParticipants(next);
+                                  if (participantErrors[idx]?.email) {
+                                    const errs = [...participantErrors];
+                                    errs[idx] = { ...errs[idx], email: undefined };
+                                    setParticipantErrors(errs);
+                                  }
+                                }}
+                                placeholder="email@contoh.com"
+                                className={`w-full px-4 py-3 rounded-xl border focus:ring-4 transition-all outline-none text-sm ${
+                                  participantErrors[idx]?.email
+                                    ? "border-red-500 focus:ring-red-50"
+                                    : "border-gray-200 focus:border-blue-500 focus:ring-blue-50"
+                                }`}
+                              />
+                              {participantErrors[idx]?.email && (
+                                <p className="text-[10px] text-red-500 font-bold ml-1">
+                                  {participantErrors[idx].email}
+                                </p>
+                              )}
+                            </div>
+                            {/* noKtp */}
+                            <div className="space-y-1.5">
+                              <label className="text-xs font-bold text-gray-500 ml-1">No. KTP</label>
+                              <input
+                                type="text"
+                                maxLength={16}
+                                value={p.noKtp}
+                                onChange={(e) => {
+                                  const val = e.target.value.replace(/\D/g, "");
+                                  const next = [...newParticipants];
+                                  next[idx].noKtp = val;
+                                  setNewParticipants(next);
+                                  if (participantErrors[idx]?.noKtp) {
+                                    const errs = [...participantErrors];
+                                    errs[idx] = { ...errs[idx], noKtp: undefined };
+                                    setParticipantErrors(errs);
+                                  }
+                                }}
+                                placeholder="16 digit nomor KTP"
+                                className={`w-full px-4 py-3 rounded-xl border focus:ring-4 transition-all outline-none text-sm ${
+                                  participantErrors[idx]?.noKtp
+                                    ? "border-red-500 focus:ring-red-50"
+                                    : "border-gray-200 focus:border-blue-500 focus:ring-blue-50"
+                                }`}
+                              />
+                              {participantErrors[idx]?.noKtp && (
+                                <p className="text-[10px] text-red-500 font-bold ml-1">
+                                  {participantErrors[idx].noKtp}
+                                </p>
+                              )}
+                            </div>
+                            {/* Gender */}
+                            <div className="space-y-1.5">
+                              <label className="text-xs font-bold text-gray-500 ml-1">Jenis Kelamin</label>
+                              <select
+                                value={p.gender}
+                                onChange={(e) => {
+                                  const next = [...newParticipants];
+                                  next[idx].gender = e.target.value;
+                                  setNewParticipants(next);
+                                  if (participantErrors[idx]?.gender) {
+                                    const errs = [...participantErrors];
+                                    errs[idx] = { ...errs[idx], gender: undefined };
+                                    setParticipantErrors(errs);
+                                  }
+                                }}
+                                className={`w-full px-4 py-3 rounded-xl border focus:ring-4 transition-all outline-none text-sm bg-white ${
+                                  participantErrors[idx]?.gender
+                                    ? "border-red-500 focus:ring-red-50"
+                                    : "border-gray-200 focus:border-blue-500 focus:ring-blue-50"
+                                }`}
+                              >
+                                <option value="">Pilih Jenis Kelamin</option>
+                                <option value="Male">Laki-Laki</option>
+                                <option value="Female">Perempuan</option>
+                              </select>
+                              {participantErrors[idx]?.gender && (
+                                <p className="text-[10px] text-red-500 font-bold ml-1">
+                                  {participantErrors[idx].gender}
+                                </p>
+                              )}
+                            </div>
+                            {/* dateOfBirth */}
+                            <div className="space-y-1.5">
+                              <label className="text-xs font-bold text-gray-500 ml-1">Tanggal Lahir</label>
+                              <Popover>
+                                <PopoverTrigger asChild>
+                                  <button
+                                    type="button"
+                                    className={`w-full px-4 py-3 rounded-xl border focus:ring-4 transition-all outline-none text-sm flex items-center justify-between bg-white ${
+                                      participantErrors[idx]?.dateOfBirth
+                                        ? "border-red-500 focus:ring-red-50"
+                                        : "border-gray-200 focus:border-blue-500 focus:ring-blue-50"
+                                    }`}
+                                  >
+                                    <span className={p.dateOfBirth ? "text-gray-900" : "text-gray-400"}>
+                                      {p.dateOfBirth ? dayjs(p.dateOfBirth).format("DD MMMM YYYY") : "Pilih Tanggal"}
+                                    </span>
+                                    <Calendar size={16} className="text-gray-400" />
+                                  </button>
+                                </PopoverTrigger>
+                                <PopoverContent
+                                  className="w-auto p-0 bg-white border border-gray-100 shadow-xl rounded-2xl z-[999]"
+                                  align="start"
+                                >
+                                  <DayPicker
+                                    mode="single"
+                                    captionLayout="dropdown"
+                                    fromYear={1900}
+                                    toYear={new Date().getFullYear()}
+                                    selected={p.dateOfBirth ? new Date(p.dateOfBirth) : undefined}
+                                    onSelect={(date) => {
+                                      const next = [...newParticipants];
+                                      next[idx].dateOfBirth = date ? dayjs(date).format("YYYY-MM-DD") : "";
+                                      setNewParticipants(next);
+                                      if (participantErrors[idx]?.dateOfBirth) {
+                                        const errs = [...participantErrors];
+                                        errs[idx] = { ...errs[idx], dateOfBirth: undefined };
+                                        setParticipantErrors(errs);
+                                      }
+                                    }}
+                                  />
+                                </PopoverContent>
+                              </Popover>
+                              {participantErrors[idx]?.dateOfBirth && (
+                                <p className="text-[10px] text-red-500 font-bold ml-1">
+                                  {participantErrors[idx].dateOfBirth}
+                                </p>
+                              )}
+                            </div>
+                            <div className="space-y-1.5 sm:col-span-2">
+                              <label className="text-xs font-bold text-gray-500 ml-1">Meeting Point</label>
+                              <select
+                                value={p.meetingPointId}
+                                onChange={(e) => {
+                                  const next = [...newParticipants];
+                                  next[idx].meetingPointId = e.target.value;
+                                  setNewParticipants(next);
+                                }}
+                                className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-50 transition-all outline-none text-sm bg-white"
+                              >
+                                <option value="">Pilih Meeting Point</option>
+                                {tripData?.destinations?.[0]?.destinationMeetingPoints?.map((mp: any) => (
+                                  <option key={mp.id} value={mp.id}>
+                                    {mp.time} — {mp.meetingPoint?.location}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                          </div>
                         </div>
-                      </div>
+                      ))}
 
                       {/* Payment Method Selection */}
                       <div className="mt-8 space-y-4">
                         <div className="flex items-center gap-2 border-b border-gray-100 pb-2">
-                          <CreditCard size={18} className="text-primary-600" />
+                          <CreditCard size={18} className="text-blue-600" />
                           <h4 className="font-bold text-gray-900 text-sm">Metode Pembayaran</h4>
                         </div>
 
@@ -2427,20 +2389,22 @@ export default function DetailBooking() {
                                       setSelectedPaymentMethod(method.id);
                                     }
                                   }}
-                                  className={`cursor-pointer w-full flex items-center justify-between p-3.5 rounded-2xl border transition-all text-left bg-transparent ${(options && isSelected) || (!options && selectedPaymentMethod === method.id)
-                                    ? "border-primary-500 bg-primary-50/20 shadow-sm"
-                                    : "border-gray-100 bg-white hover:border-primary-200"
-                                    } ${isSubmitting || addSummaryLoading ? "opacity-50 cursor-not-allowed" : ""}`}
+                                  className={`cursor-pointer w-full flex items-center justify-between p-3.5 rounded-2xl border transition-all text-left bg-transparent ${
+                                    (options && isSelected) || (!options && selectedPaymentMethod === method.id)
+                                      ? "border-blue-500 bg-blue-50/20 shadow-sm"
+                                      : "border-gray-100 bg-white hover:border-blue-200"
+                                  } ${isSubmitting || addSummaryLoading ? "opacity-50 cursor-not-allowed" : ""}`}
                                 >
                                   <div className="flex items-center gap-3">
                                     {method.image ? (
                                       <img src={method.image} alt={method.name} className="w-10 h-10 object-contain" />
                                     ) : (
                                       <div
-                                        className={`p-2 rounded-xl ${(options && isSelected) || (!options && selectedPaymentMethod === method.id)
-                                          ? "bg-primary-600 text-white"
-                                          : "bg-gray-100 text-gray-500"
-                                          }`}
+                                        className={`p-2 rounded-xl ${
+                                          (options && isSelected) || (!options && selectedPaymentMethod === method.id)
+                                            ? "bg-blue-600 text-white"
+                                            : "bg-gray-100 text-gray-500"
+                                        }`}
                                       >
                                         <Icon className="w-5 h-5" />
                                       </div>
@@ -2449,12 +2413,13 @@ export default function DetailBooking() {
                                   </div>
                                   {options ? (
                                     <ChevronRight
-                                      className={`w-5 h-5 text-gray-400 transition-transform ${isSelected ? "rotate-90" : ""
-                                        }`}
+                                      className={`w-5 h-5 text-gray-400 transition-transform ${
+                                        isSelected ? "rotate-90" : ""
+                                      }`}
                                     />
                                   ) : (
                                     selectedPaymentMethod === method.id && (
-                                      <div className="w-5 h-5 bg-primary-600 rounded-full flex items-center justify-center shrink-0">
+                                      <div className="w-5 h-5 bg-blue-600 rounded-full flex items-center justify-center shrink-0">
                                         <Check className="w-3.5 h-3.5 text-white" />
                                       </div>
                                     )
@@ -2469,16 +2434,17 @@ export default function DetailBooking() {
                                         type="button"
                                         disabled={isSubmitting || addSummaryLoading}
                                         onClick={() => setSelectedPaymentMethod(option.id)}
-                                        className={`cursor-pointer relative flex flex-col items-center gap-2 p-3 rounded-xl border transition-all bg-white ${selectedPaymentMethod === option.id
-                                          ? "border-primary-500 bg-white shadow-sm scale-[1.02]"
-                                          : "border-transparent bg-white hover:border-primary-200"
-                                          } ${isSubmitting || addSummaryLoading ? "opacity-50 cursor-not-allowed" : ""}`}
+                                        className={`cursor-pointer relative flex flex-col items-center gap-2 p-3 rounded-xl border transition-all bg-white ${
+                                          selectedPaymentMethod === option.id
+                                            ? "border-blue-500 bg-white shadow-sm scale-[1.02]"
+                                            : "border-transparent bg-white hover:border-blue-200"
+                                        } ${isSubmitting || addSummaryLoading ? "opacity-50 cursor-not-allowed" : ""}`}
                                       >
                                         <img src={option.image} alt={option.name} className="h-6 object-contain" />
                                         <span className="text-[10px] font-bold text-gray-700">{option.name}</span>
                                         {selectedPaymentMethod === option.id && (
                                           <div className="absolute top-1.5 right-1.5">
-                                            <div className="w-4 h-4 bg-primary-600 rounded-full flex items-center justify-center">
+                                            <div className="w-4 h-4 bg-blue-600 rounded-full flex items-center justify-center">
                                               <Check className="w-2.5 h-2.5 text-white" />
                                             </div>
                                           </div>
@@ -2498,7 +2464,7 @@ export default function DetailBooking() {
                     <div className="md:col-span-6 flex flex-col justify-between bg-gray-50 rounded-3xl border border-gray-100 p-6 h-fit space-y-6 shrink-0">
                       <div>
                         <div className="flex items-center gap-2 border-b border-gray-200 pb-3 mb-4">
-                          <CreditCard size={18} className="text-primary-600" />
+                          <CreditCard size={18} className="text-blue-600" />
                           <h4 className="font-bold text-gray-900 text-sm">Rincian Harga</h4>
                         </div>
 
@@ -2590,14 +2556,14 @@ export default function DetailBooking() {
                           {addSummaryLoading ? (
                             <div className="h-7 bg-gray-200 rounded w-28 animate-pulse" />
                           ) : (
-                            <span className="text-xl text-primary-600">
+                            <span className="text-xl text-blue-600">
                               {formatRupiah(
                                 addSummaryData?.totalDiffAmount ??
-                                latestPricePerPax * newParticipantsCount +
-                                selectedAdditionals.reduce(
-                                  (sum: number, item: any) => sum + item.price * item.qty,
-                                  0,
-                                ),
+                                  latestPricePerPax * newParticipantsCount +
+                                    selectedAdditionals.reduce(
+                                      (sum: number, item: any) => sum + item.price * item.qty,
+                                      0,
+                                    ),
                               )}
                             </span>
                           )}
@@ -2616,7 +2582,7 @@ export default function DetailBooking() {
                           <button
                             type="button"
                             disabled={isSubmitting || !selectedPaymentMethod || addSummaryLoading}
-                            className="flex-[2] px-4 py-3.5 rounded-2xl bg-primary-600 text-white text-sm font-bold hover:bg-primary-700 shadow-lg shadow-primary-200 transition-all active:scale-95 disabled:bg-gray-200 disabled:shadow-none flex items-center justify-center gap-2"
+                            className="flex-[2] px-4 py-3.5 rounded-2xl bg-blue-600 text-white text-sm font-bold hover:bg-blue-700 shadow-lg shadow-blue-200 transition-all active:scale-95 disabled:bg-gray-200 disabled:shadow-none flex items-center justify-center gap-2"
                             onClick={handleAddParticipantSubmit}
                           >
                             {isSubmitting ? (
@@ -2665,289 +2631,253 @@ export default function DetailBooking() {
                 leaveFrom="opacity-100 scale-100"
                 leaveTo="opacity-0 scale-95"
               >
-                <Dialog.Panel className="w-full max-w-2xl transform rounded-3xl bg-white p-8 text-left align-middle shadow-2xl transition-all">
-                  <div className="flex justify-between items-center mb-4">
+                <Dialog.Panel className="w-full max-w-2xl transform overflow-hidden rounded-3xl bg-white p-8 text-left align-middle shadow-2xl transition-all">
+                  <div className="flex justify-between items-center mb-6">
                     <div>
                       <Dialog.Title as="h3" className="text-xl font-bold text-gray-900">
-                        {editMode === "single"
-                          ? `Edit Data Peserta #${selectedEditIndex + 1}`
-                          : "Edit Data Semua Peserta"}
+                        Edit Data Peserta
                       </Dialog.Title>
-                      <p className="text-xs text-gray-500 mt-0.5">
-                        {editMode === "single"
-                          ? `Perbarui biodata untuk peserta #${selectedEditIndex + 1}`
-                          : "Perbarui biodata seluruh peserta booking ini"}
-                      </p>
                     </div>
                     <button
                       onClick={() => setIsEditModalOpen(false)}
-                      className="p-2 hover:bg-gray-100 rounded-full transition-colors text-gray-400 cursor-pointer"
+                      className="p-2 hover:bg-gray-100 rounded-full transition-colors text-gray-400"
                     >
                       <X size={20} />
                     </button>
                   </div>
 
-                  {/* Navigation Tabs for Global Mode */}
-                  {editMode === "all" && editParticipants.length > 1 && (
-                    <div className="flex items-center gap-2 overflow-x-auto pb-3 mb-5 border-b border-gray-100 custom-scrollbar">
-                      {editParticipants.map((item, idx) => {
-                        const itemIncomplete = checkParticipantIncomplete(item.original).isIncomplete;
-                        const isSelected = selectedEditIndex === idx;
-                        const hasError = editErrors[idx] && Object.keys(editErrors[idx]).length > 0;
-                        return (
-                          <button
-                            key={idx}
-                            type="button"
-                            onClick={() => setSelectedEditIndex(idx)}
-                            className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap flex items-center gap-1.5 transition-all cursor-pointer ${
-                              isSelected
-                                ? "bg-primary-600 text-white shadow-sm shadow-primary-200"
-                                : hasError
-                                ? "bg-red-50 text-red-700 border border-red-200"
-                                : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-                            }`}
-                          >
-                            <span>Peserta #{idx + 1}</span>
-                            {itemIncomplete && (
-                              <span className={`w-2 h-2 rounded-full ${isSelected ? "bg-amber-300" : "bg-amber-500 animate-pulse"}`} />
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  <div className="space-y-6 max-h-[60vh] overflow-y-auto pr-2 custom-scrollbar">
-                    {editParticipants.length === 0 || !editParticipants[selectedEditIndex] ? (
+                  <div className="space-y-6 max-h-[65vh] overflow-y-auto pr-2 custom-scrollbar">
+                    {editParticipants.length === 0 ? (
                       <p className="text-center text-sm text-gray-500 py-4">Tidak ada data peserta yang bisa diedit.</p>
-                    ) : (() => {
-                      const idx = selectedEditIndex;
-                      const form = editParticipants[idx];
-                      const errors = editErrors[idx] || {};
-                      const pStatus = form.original?.paymentStatus?.toUpperCase() || "PENDING";
-                      const isPaid = ["PAID", "SETTLED", "SUCCESS", "COMPLETED"].includes(pStatus);
-
-                      return (
-                        <div className="p-6 rounded-2xl border border-gray-100 bg-gray-50/50 space-y-4">
-                          <h4 className="text-sm font-bold text-gray-800 border-b border-gray-200/60 pb-2 flex items-center justify-between">
-                            <span>
-                              Peserta #{idx + 1}: {form.name || `Peserta ${idx + 1}`}
-                            </span>
-                            <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase ${
-                              isPaid ? "bg-green-100 text-green-700" : "bg-yellow-100 text-yellow-700"
-                            }`}>
-                              {isPaid ? "Terbayar" : "Pending"}
-                            </span>
-                          </h4>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div className="space-y-1.5">
-                              <label className="text-xs font-bold text-gray-500 ml-1">Nama Lengkap</label>
-                              <input
-                                type="text"
-                                value={form.name}
-                                onChange={(e) => {
-                                  const updated = [...editParticipants];
-                                  updated[idx].name = e.target.value;
-                                  setEditParticipants(updated);
-                                  if (errors.name) {
-                                    const updatedErrors = [...editErrors];
-                                    updatedErrors[idx] = { ...updatedErrors[idx], name: undefined };
-                                    setEditErrors(updatedErrors);
-                                  }
-                                }}
-                                placeholder="Sesuai KTP"
-                                className={`w-full px-4 py-3 rounded-xl border focus:ring-4 transition-all outline-none text-sm bg-white ${errors.name
-                                  ? "border-red-500 focus:ring-red-50"
-                                  : "border-gray-200 focus:border-primary-500 focus:ring-primary-50"
-                                  }`}
-                              />
-                              {errors.name && (
-                                <p className="text-[10px] text-red-500 font-bold ml-1">{errors.name}</p>
-                              )}
-                            </div>
-                            <div className="space-y-1.5">
-                              <label className="text-xs font-bold text-gray-500 ml-1">No. KTP</label>
-                              <input
-                                type="text"
-                                maxLength={16}
-                                value={form.noKtp}
-                                onChange={(e) => {
-                                  const val = e.target.value.replace(/\D/g, "");
-                                  const updated = [...editParticipants];
-                                  updated[idx].noKtp = val;
-                                  setEditParticipants(updated);
-                                  if (errors.noKtp) {
-                                    const updatedErrors = [...editErrors];
-                                    updatedErrors[idx] = { ...updatedErrors[idx], noKtp: undefined };
-                                    setEditErrors(updatedErrors);
-                                  }
-                                }}
-                                placeholder="16 digit nomor KTP"
-                                className={`w-full px-4 py-3 rounded-xl border focus:ring-4 transition-all outline-none text-sm bg-white ${errors.noKtp
-                                  ? "border-red-500 focus:ring-red-50"
-                                  : "border-gray-200 focus:border-primary-500 focus:ring-primary-50"
-                                  }`}
-                              />
-                              {errors.noKtp && (
-                                <p className="text-[10px] text-red-500 font-bold ml-1">{errors.noKtp}</p>
-                              )}
-                            </div>
-                            <div className="space-y-1.5">
-                              <label className="text-xs font-bold text-gray-500 ml-1">Email</label>
-                              <input
-                                type="email"
-                                value={form.email}
-                                onChange={(e) => {
-                                  const updated = [...editParticipants];
-                                  updated[idx].email = e.target.value;
-                                  setEditParticipants(updated);
-                                  if (errors.email) {
-                                    const updatedErrors = [...editErrors];
-                                    updatedErrors[idx] = { ...updatedErrors[idx], email: undefined };
-                                    setEditErrors(updatedErrors);
-                                  }
-                                }}
-                                placeholder="email@contoh.com"
-                                className={`w-full px-4 py-3 rounded-xl border focus:ring-4 transition-all outline-none text-sm bg-white ${errors.email
-                                  ? "border-red-500 focus:ring-red-50"
-                                  : "border-gray-200 focus:border-primary-500 focus:ring-primary-50"
-                                  }`}
-                              />
-                              {errors.email && (
-                                <p className="text-[10px] text-red-500 font-bold ml-1">{errors.email}</p>
-                              )}
-                            </div>
-                            <div className="space-y-1.5">
-                              <label className="text-xs font-bold text-gray-500 ml-1">No. Telepon (WhatsApp)</label>
-                              <input
-                                type="text"
-                                value={form.phone}
-                                onChange={(e) => {
-                                  const val = e.target.value
-                                    .replace(/[^\d+]/g, "")
-                                    .replace(/(?!^)\+/g, "")
-                                    .slice(0, 16);
-                                  const updated = [...editParticipants];
-                                  updated[idx].phone = val;
-                                  setEditParticipants(updated);
-                                  if (errors.phone) {
-                                    const updatedErrors = [...editErrors];
-                                    updatedErrors[idx] = { ...updatedErrors[idx], phone: undefined };
-                                    setEditErrors(updatedErrors);
-                                  }
-                                }}
-                                placeholder="0812... atau +62812..."
-                                className={`w-full px-4 py-3 rounded-xl border focus:ring-4 transition-all outline-none text-sm bg-white ${errors.phone
-                                  ? "border-red-500 focus:ring-red-50"
-                                  : "border-gray-200 focus:border-primary-500 focus:ring-primary-50"
-                                  }`}
-                              />
-                              {errors.phone && (
-                                <p className="text-[10px] text-red-500 font-bold ml-1">{errors.phone}</p>
-                              )}
-                            </div>
-                            <div className="space-y-1.5">
-                              <label className="text-xs font-bold text-gray-500 ml-1">Jenis Kelamin</label>
-                              <select
-                                value={form.gender}
-                                onChange={(e) => {
-                                  const updated = [...editParticipants];
-                                  updated[idx].gender = e.target.value;
-                                  setEditParticipants(updated);
-                                  if (errors.gender) {
-                                    const updatedErrors = [...editErrors];
-                                    updatedErrors[idx] = { ...updatedErrors[idx], gender: undefined };
-                                    setEditErrors(updatedErrors);
-                                  }
-                                }}
-                                className={`w-full px-4 py-3 rounded-xl border focus:ring-4 transition-all outline-none text-sm bg-white ${errors.gender
-                                  ? "border-red-500 focus:ring-red-50"
-                                  : "border-gray-200 focus:border-primary-500 focus:ring-primary-50"
-                                  }`}
-                              >
-                                <option value="">Pilih Jenis Kelamin</option>
-                                <option value="Male">Laki-Laki</option>
-                                <option value="Female">Perempuan</option>
-                              </select>
-                              {errors.gender && (
-                                <p className="text-[10px] text-red-500 font-bold ml-1">{errors.gender}</p>
-                              )}
-                            </div>
-                            <div className="space-y-1.5">
-                              <label className="text-xs font-bold text-gray-500 ml-1">Tanggal Lahir</label>
-                              <Popover>
-                                <PopoverTrigger asChild>
-                                  <button
-                                    type="button"
-                                    className={`w-full px-4 py-3 rounded-xl border focus:ring-4 transition-all outline-none text-sm flex items-center justify-between bg-white ${errors.dateOfBirth
+                    ) : (
+                      editParticipants.map((form, idx) => {
+                        const errors = editErrors[idx] || {};
+                        return (
+                          <div key={idx} className="p-6 rounded-2xl border border-gray-100 bg-gray-50/50 space-y-4">
+                            <h4 className="text-sm font-bold text-gray-800 border-b border-gray-200/60 pb-2 flex items-center justify-between">
+                              <span>
+                                Peserta #{idx + 1}: {form.original?.name || `Peserta ${idx + 1}`}
+                              </span>
+                              <span className="text-[10px] bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-bold uppercase">
+                                Paid
+                              </span>
+                            </h4>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                              <div className="space-y-1.5">
+                                <label className="text-xs font-bold text-gray-500 ml-1">Nama Lengkap</label>
+                                <input
+                                  type="text"
+                                  value={form.name}
+                                  onChange={(e) => {
+                                    const updated = [...editParticipants];
+                                    updated[idx].name = e.target.value;
+                                    setEditParticipants(updated);
+                                    if (errors.name) {
+                                      const updatedErrors = [...editErrors];
+                                      updatedErrors[idx] = { ...updatedErrors[idx], name: undefined };
+                                      setEditErrors(updatedErrors);
+                                    }
+                                  }}
+                                  placeholder="Sesuai KTP"
+                                  className={`w-full px-4 py-3 rounded-xl border focus:ring-4 transition-all outline-none text-sm bg-white ${
+                                    errors.name
                                       ? "border-red-500 focus:ring-red-50"
-                                      : "border-gray-200 focus:border-primary-500 focus:ring-primary-50"
-                                      }`}
-                                  >
-                                    <span className={form.dateOfBirth ? "text-gray-900" : "text-gray-400"}>
-                                      {form.dateOfBirth
-                                        ? dayjs(form.dateOfBirth).format("DD MMMM YYYY")
-                                        : "Pilih Tanggal"}
-                                    </span>
-                                    <Calendar size={16} className="text-gray-400" />
-                                  </button>
-                                </PopoverTrigger>
-                                <PopoverContent
-                                  className="w-auto p-0 bg-white border border-gray-100 shadow-xl rounded-2xl z-[999]"
-                                  align="start"
+                                      : "border-gray-200 focus:border-blue-500 focus:ring-blue-50"
+                                  }`}
+                                />
+                                {errors.name && (
+                                  <p className="text-[10px] text-red-500 font-bold ml-1">{errors.name}</p>
+                                )}
+                              </div>
+                              <div className="space-y-1.5">
+                                <label className="text-xs font-bold text-gray-500 ml-1">No. KTP</label>
+                                <input
+                                  type="text"
+                                  maxLength={16}
+                                  value={form.noKtp}
+                                  onChange={(e) => {
+                                    const val = e.target.value.replace(/\D/g, "");
+                                    const updated = [...editParticipants];
+                                    updated[idx].noKtp = val;
+                                    setEditParticipants(updated);
+                                    if (errors.noKtp) {
+                                      const updatedErrors = [...editErrors];
+                                      updatedErrors[idx] = { ...updatedErrors[idx], noKtp: undefined };
+                                      setEditErrors(updatedErrors);
+                                    }
+                                  }}
+                                  placeholder="16 digit nomor KTP"
+                                  className={`w-full px-4 py-3 rounded-xl border focus:ring-4 transition-all outline-none text-sm bg-white ${
+                                    errors.noKtp
+                                      ? "border-red-500 focus:ring-red-50"
+                                      : "border-gray-200 focus:border-blue-500 focus:ring-blue-50"
+                                  }`}
+                                />
+                                {errors.noKtp && (
+                                  <p className="text-[10px] text-red-500 font-bold ml-1">{errors.noKtp}</p>
+                                )}
+                              </div>
+                              <div className="space-y-1.5">
+                                <label className="text-xs font-bold text-gray-500 ml-1">Email</label>
+                                <input
+                                  type="email"
+                                  value={form.email}
+                                  onChange={(e) => {
+                                    const updated = [...editParticipants];
+                                    updated[idx].email = e.target.value;
+                                    setEditParticipants(updated);
+                                    if (errors.email) {
+                                      const updatedErrors = [...editErrors];
+                                      updatedErrors[idx] = { ...updatedErrors[idx], email: undefined };
+                                      setEditErrors(updatedErrors);
+                                    }
+                                  }}
+                                  placeholder="email@contoh.com"
+                                  className={`w-full px-4 py-3 rounded-xl border focus:ring-4 transition-all outline-none text-sm bg-white ${
+                                    errors.email
+                                      ? "border-red-500 focus:ring-red-50"
+                                      : "border-gray-200 focus:border-blue-500 focus:ring-blue-50"
+                                  }`}
+                                />
+                                {errors.email && (
+                                  <p className="text-[10px] text-red-500 font-bold ml-1">{errors.email}</p>
+                                )}
+                              </div>
+                              <div className="space-y-1.5">
+                                <label className="text-xs font-bold text-gray-500 ml-1">No. Telepon (WhatsApp)</label>
+                                <input
+                                  type="text"
+                                  value={form.phone}
+                                  onChange={(e) => {
+                                    const val = e.target.value
+                                      .replace(/[^\d+]/g, "")
+                                      .replace(/(?!^)\+/g, "")
+                                      .slice(0, 16);
+                                    const updated = [...editParticipants];
+                                    updated[idx].phone = val;
+                                    setEditParticipants(updated);
+                                    if (errors.phone) {
+                                      const updatedErrors = [...editErrors];
+                                      updatedErrors[idx] = { ...updatedErrors[idx], phone: undefined };
+                                      setEditErrors(updatedErrors);
+                                    }
+                                  }}
+                                  placeholder="0812... atau +62812..."
+                                  className={`w-full px-4 py-3 rounded-xl border focus:ring-4 transition-all outline-none text-sm bg-white ${
+                                    errors.phone
+                                      ? "border-red-500 focus:ring-red-50"
+                                      : "border-gray-200 focus:border-blue-500 focus:ring-blue-50"
+                                  }`}
+                                />
+                                {errors.phone && (
+                                  <p className="text-[10px] text-red-500 font-bold ml-1">{errors.phone}</p>
+                                )}
+                              </div>
+                              <div className="space-y-1.5">
+                                <label className="text-xs font-bold text-gray-500 ml-1">Jenis Kelamin</label>
+                                <select
+                                  value={form.gender}
+                                  onChange={(e) => {
+                                    const updated = [...editParticipants];
+                                    updated[idx].gender = e.target.value;
+                                    setEditParticipants(updated);
+                                    if (errors.gender) {
+                                      const updatedErrors = [...editErrors];
+                                      updatedErrors[idx] = { ...updatedErrors[idx], gender: undefined };
+                                      setEditErrors(updatedErrors);
+                                    }
+                                  }}
+                                  className={`w-full px-4 py-3 rounded-xl border focus:ring-4 transition-all outline-none text-sm bg-white ${
+                                    errors.gender
+                                      ? "border-red-500 focus:ring-red-50"
+                                      : "border-gray-200 focus:border-blue-500 focus:ring-blue-50"
+                                  }`}
                                 >
-                                  <DayPicker
-                                    mode="single"
-                                    captionLayout="dropdown"
-                                    fromYear={1900}
-                                    toYear={new Date().getFullYear()}
-                                    selected={form.dateOfBirth ? new Date(form.dateOfBirth) : undefined}
-                                    onSelect={(date) => {
-                                      const updated = [...editParticipants];
-                                      updated[idx].dateOfBirth = date ? dayjs(date).format("YYYY-MM-DD") : "";
-                                      setEditParticipants(updated);
-                                      if (errors.dateOfBirth) {
-                                        const updatedErrors = [...editErrors];
-                                        updatedErrors[idx] = { ...updatedErrors[idx], dateOfBirth: undefined };
-                                        setEditErrors(updatedErrors);
-                                      }
-                                    }}
-                                  />
-                                </PopoverContent>
-                              </Popover>
-                              {errors.dateOfBirth && (
-                                <p className="text-[10px] text-red-500 font-bold ml-1">{errors.dateOfBirth}</p>
-                              )}
-                            </div>
-                            <div className="space-y-1.5 sm:col-span-2">
-                              <label className="text-xs font-bold text-gray-500 ml-1">Meeting Point</label>
-                              <select
-                                value={form.meetingPointId}
-                                onChange={(e) => {
-                                  const updated = [...editParticipants];
-                                  updated[idx].meetingPointId = e.target.value;
-                                  setEditParticipants(updated);
-                                }}
-                                className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-primary-500 focus:ring-4 focus:ring-primary-50 transition-all outline-none text-sm bg-white"
-                              >
-                                <option value="">Pilih Meeting Point</option>
-                                {tripData?.destinations?.[0]?.destinationMeetingPoints?.map((mp: any) => (
-                                  <option key={mp.id} value={mp.id}>
-                                    {mp.time} — {mp.meetingPoint?.location}
-                                  </option>
-                                ))}
-                              </select>
+                                  <option value="">Pilih Jenis Kelamin</option>
+                                  <option value="Male">Laki-Laki</option>
+                                  <option value="Female">Perempuan</option>
+                                </select>
+                                {errors.gender && (
+                                  <p className="text-[10px] text-red-500 font-bold ml-1">{errors.gender}</p>
+                                )}
+                              </div>
+                              <div className="space-y-1.5">
+                                <label className="text-xs font-bold text-gray-500 ml-1">Tanggal Lahir</label>
+                                <Popover>
+                                  <PopoverTrigger asChild>
+                                    <button
+                                      type="button"
+                                      className={`w-full px-4 py-3 rounded-xl border focus:ring-4 transition-all outline-none text-sm flex items-center justify-between bg-white ${
+                                        errors.dateOfBirth
+                                          ? "border-red-500 focus:ring-red-50"
+                                          : "border-gray-200 focus:border-blue-500 focus:ring-blue-50"
+                                      }`}
+                                    >
+                                      <span className={form.dateOfBirth ? "text-gray-900" : "text-gray-400"}>
+                                        {form.dateOfBirth
+                                          ? dayjs(form.dateOfBirth).format("DD MMMM YYYY")
+                                          : "Pilih Tanggal"}
+                                      </span>
+                                      <Calendar size={16} className="text-gray-400" />
+                                    </button>
+                                  </PopoverTrigger>
+                                  <PopoverContent
+                                    className="w-auto p-0 bg-white border border-gray-100 shadow-xl rounded-2xl z-[999]"
+                                    align="start"
+                                  >
+                                    <DayPicker
+                                      mode="single"
+                                      captionLayout="dropdown"
+                                      fromYear={1900}
+                                      toYear={new Date().getFullYear()}
+                                      selected={form.dateOfBirth ? new Date(form.dateOfBirth) : undefined}
+                                      onSelect={(date) => {
+                                        const updated = [...editParticipants];
+                                        updated[idx].dateOfBirth = date ? dayjs(date).format("YYYY-MM-DD") : "";
+                                        setEditParticipants(updated);
+                                        if (errors.dateOfBirth) {
+                                          const updatedErrors = [...editErrors];
+                                          updatedErrors[idx] = { ...updatedErrors[idx], dateOfBirth: undefined };
+                                          setEditErrors(updatedErrors);
+                                        }
+                                      }}
+                                    />
+                                  </PopoverContent>
+                                </Popover>
+                                {errors.dateOfBirth && (
+                                  <p className="text-[10px] text-red-500 font-bold ml-1">{errors.dateOfBirth}</p>
+                                )}
+                              </div>
+                              <div className="space-y-1.5 sm:col-span-2">
+                                <label className="text-xs font-bold text-gray-500 ml-1">Meeting Point</label>
+                                <select
+                                  value={form.meetingPointId}
+                                  onChange={(e) => {
+                                    const updated = [...editParticipants];
+                                    updated[idx].meetingPointId = e.target.value;
+                                    setEditParticipants(updated);
+                                  }}
+                                  className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-50 transition-all outline-none text-sm bg-white"
+                                >
+                                  <option value="">Pilih Meeting Point</option>
+                                  {tripData?.destinations?.[0]?.destinationMeetingPoints?.map((mp: any) => (
+                                    <option key={mp.id} value={mp.id}>
+                                      {mp.time} — {mp.meetingPoint?.location}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      );
-                    })()}
+                        );
+                      })
+                    )}
 
-                    <div className="flex gap-3 pt-6 mt-6 border-t border-gray-100">
+                    <div className="flex gap-3 pt-8 mt-8 border-t border-gray-100">
                       <button
                         type="button"
                         disabled={isEditing}
-                        className="flex-1 px-6 py-3.5 rounded-2xl border border-gray-200 text-gray-600 font-bold hover:bg-gray-50 transition-all disabled:opacity-50 text-sm cursor-pointer"
+                        className="flex-1 px-6 py-4 rounded-2xl border border-gray-200 text-gray-600 font-bold hover:bg-gray-50 transition-all disabled:opacity-50"
                         onClick={() => setIsEditModalOpen(false)}
                       >
                         Batal
@@ -2955,7 +2885,7 @@ export default function DetailBooking() {
                       <button
                         type="button"
                         disabled={isEditing}
-                        className="flex-[2] px-6 py-3.5 rounded-2xl bg-primary-600 text-white font-bold hover:bg-primary-700 shadow-lg shadow-primary-200 transition-all active:scale-95 disabled:bg-gray-200 disabled:shadow-none flex items-center justify-center gap-2 text-sm cursor-pointer"
+                        className="flex-[2] px-6 py-4 rounded-2xl bg-blue-600 text-white font-bold hover:bg-blue-700 shadow-lg shadow-blue-200 transition-all active:scale-95 disabled:bg-gray-200 disabled:shadow-none flex items-center justify-center gap-2"
                         onClick={handleEditParticipantSubmit}
                       >
                         {isEditing ? (
@@ -2963,10 +2893,8 @@ export default function DetailBooking() {
                             <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                             Menyimpan...
                           </>
-                        ) : editMode === "single" ? (
-                          `Simpan Peserta #${selectedEditIndex + 1}`
                         ) : (
-                          "Simpan Semua Perubahan"
+                          "Simpan Perubahan"
                         )}
                       </button>
                     </div>
@@ -3007,7 +2935,7 @@ export default function DetailBooking() {
                 <Dialog.Panel className="w-full max-w-2xl transform overflow-hidden rounded-3xl bg-white p-8 text-left align-middle shadow-2xl transition-all">
                   <div className="flex justify-between items-center mb-6 pb-4 border-b border-gray-100">
                     <Dialog.Title as="h3" className="text-lg font-bold text-gray-900 flex items-center gap-2">
-                      <Clock className="text-primary-600" size={20} />
+                      <Clock className="text-blue-600" size={20} />
                       Log Perubahan Peserta
                     </Dialog.Title>
                     <button
@@ -3038,46 +2966,24 @@ export default function DetailBooking() {
 
                           const getMeetingPointLabel = (mpId: string | number) => {
                             if (!mpId) return "-";
-                            const strVal = String(mpId).trim();
-                            if (!strVal || strVal === "-") return "-";
-                            if (isNaN(Number(strVal))) return strVal;
-
-                            const allDmps = (tripData?.destinations || []).flatMap((d: any) => d.destinationMeetingPoints || []);
-                            const mp = allDmps.find(
-                              (item: any) =>
-                                String(item.id) === strVal ||
-                                String(item.destinationMeetingPointId) === strVal ||
-                                String(item.meetingPointId) === strVal ||
-                                String(item.meetingPoint?.id) === strVal
+                            const mp = tripData?.destinations?.[0]?.destinationMeetingPoints?.find(
+                              (item: any) => String(item.id) === String(mpId),
                             );
                             if (mp) {
-                              const loc = mp.meetingPoint?.location || mp.location || "";
-                              const time = mp.time ? ` (${mp.time})` : "";
-                              if (loc) return `${loc}${time}`;
+                              return `${mp.time} — ${mp.meetingPoint?.location || mp.location || ""}`;
                             }
-                            return strVal;
+                            return `ID: ${mpId}`;
                           };
 
                           const isExpired = ["EXPIRED", "FAILED"].includes(log.paymentStatus?.toUpperCase());
-
-                          if (!isAdd) {
-                            const hasValidChanges = Object.entries(log.changes || {}).some(([field, diff]: any) => {
-                              if (field === "noKtp") {
-                                const isOldDummy = !diff?.old || diff.old === "-" || String(diff.old).startsWith("ktp-agent-") || String(diff.old).startsWith("EMPTY-");
-                                const isNewDummy = !diff?.new || diff.new === "-" || String(diff.new).startsWith("ktp-agent-") || String(diff.new).startsWith("EMPTY-");
-                                if (isOldDummy && isNewDummy) return false;
-                              }
-                              return true;
-                            });
-                            if (!hasValidChanges) return null;
-                          }
 
                           return (
                             <div key={log.id} className="relative pl-6">
                               {/* Timeline icon */}
                               <div
-                                className={`absolute -left-[11px] top-1 w-5 h-5 rounded-full flex items-center justify-center border-2 border-white text-white ${isExpired ? "bg-gray-300" : isAdd ? "bg-green-500" : "bg-primary-500"
-                                  }`}
+                                className={`absolute -left-[11px] top-1 w-5 h-5 rounded-full flex items-center justify-center border-2 border-white text-white ${
+                                  isExpired ? "bg-gray-300" : isAdd ? "bg-green-500" : "bg-blue-500"
+                                }`}
                               >
                                 {isAdd ? (
                                   <span className="text-[10px] font-bold leading-none">+</span>
@@ -3096,14 +3002,15 @@ export default function DetailBooking() {
                                   </span>
                                   {log.paymentStatus && (
                                     <span
-                                      className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded uppercase tracking-wide ${["PAID", "SETTLED", "SUCCESS", "COMPLETED"].includes(
-                                        log.paymentStatus.toUpperCase(),
-                                      )
-                                        ? "bg-green-100 text-green-700"
-                                        : ["EXPIRED", "FAILED"].includes(log.paymentStatus.toUpperCase())
-                                          ? "bg-red-100 text-red-700 line-through decoration-red-700/30"
-                                          : "bg-yellow-100 text-yellow-700"
-                                        }`}
+                                      className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded uppercase tracking-wide ${
+                                        ["PAID", "SETTLED", "SUCCESS", "COMPLETED"].includes(
+                                          log.paymentStatus.toUpperCase(),
+                                        )
+                                          ? "bg-green-100 text-green-700"
+                                          : ["EXPIRED", "FAILED"].includes(log.paymentStatus.toUpperCase())
+                                            ? "bg-red-100 text-red-700 line-through decoration-red-700/30"
+                                            : "bg-yellow-100 text-yellow-700"
+                                      }`}
                                     >
                                       {log.paymentStatus}
                                     </span>
@@ -3115,10 +3022,11 @@ export default function DetailBooking() {
                                 </div>
 
                                 <div
-                                  className={`mt-2 rounded-xl p-3.5 border text-xs ${isExpired
-                                    ? "bg-gray-50/50 text-gray-400 border-gray-200/50"
-                                    : "bg-gray-50 text-gray-600 border-gray-100"
-                                    }`}
+                                  className={`mt-2 rounded-xl p-3.5 border text-xs ${
+                                    isExpired
+                                      ? "bg-gray-50/50 text-gray-400 border-gray-200/50"
+                                      : "bg-gray-50 text-gray-600 border-gray-100"
+                                  }`}
                                 >
                                   {isAdd ? (
                                     <div>
@@ -3126,7 +3034,7 @@ export default function DetailBooking() {
                                         Menambahkan peserta:{" "}
                                         <span
                                           className={
-                                            isExpired ? "text-gray-400 line-through" : "text-primary-900 font-semibold"
+                                            isExpired ? "text-gray-400 line-through" : "text-blue-900 font-semibold"
                                           }
                                         >
                                           {participantName}
@@ -3181,7 +3089,7 @@ export default function DetailBooking() {
                                         Mengubah data peserta:{" "}
                                         <span
                                           className={
-                                            isExpired ? "text-gray-400 line-through" : "text-primary-900 font-semibold"
+                                            isExpired ? "text-gray-400 line-through" : "text-blue-900 font-semibold"
                                           }
                                         >
                                           {participantName}
@@ -3192,12 +3100,6 @@ export default function DetailBooking() {
                                           let fieldLabel = field;
                                           let oldValue = diff.old;
                                           let newValue = diff.new;
-
-                                          if (field === "noKtp") {
-                                            const isOldDummy = !oldValue || oldValue === "-" || String(oldValue).startsWith("ktp-agent-") || String(oldValue).startsWith("EMPTY-");
-                                            const isNewDummy = !newValue || newValue === "-" || String(newValue).startsWith("ktp-agent-") || String(newValue).startsWith("EMPTY-");
-                                            if (isOldDummy && isNewDummy) return null;
-                                          }
 
                                           if (field === "name") fieldLabel = "Nama";
                                           else if (field === "phone") fieldLabel = "No. HP";
@@ -3302,14 +3204,6 @@ export default function DetailBooking() {
           onSubmit={handleOrderAdditionalSubmit}
         />
       )}
-
-      {isInvoiceHistoryModalOpen && (
-        <InvoiceHistoryModal
-          setIsInvoiceHistoryModalOpen={setIsInvoiceHistoryModalOpen}
-          allInvoices={allInvoices}
-          id={id || ""}
-        />
-      )}
     </div>
   );
 }
@@ -3336,7 +3230,7 @@ function OrderAdditionalModal({
       id: "va",
       name: "Virtual Account",
       icon: Building2,
-      color: "primary",
+      color: "blue",
       banks: [
         { id: "BCA", name: "BCA", image: "/images/payment-method/bca.png" },
         { id: "MANDIRI", name: "Mandiri", image: "/images/payment-method/mandiri.png" },
@@ -3377,12 +3271,12 @@ function OrderAdditionalModal({
 
   const getColorClasses = (color: string) => {
     const colors: any = {
-      primary: "bg-primary-50 text-primary-500",
+      blue: "bg-blue-50 text-blue-600",
       purple: "bg-purple-50 text-purple-600",
       emerald: "bg-emerald-50 text-emerald-600",
       amber: "bg-amber-50 text-amber-600",
     };
-    return colors[color] || colors.primary;
+    return colors[color] || colors.blue;
   };
 
   const selectedItems = additionalQuantities.filter((q) => q.quantity > 0);
@@ -3393,7 +3287,7 @@ function OrderAdditionalModal({
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[9999] p-4">
       <div className="bg-white rounded-3xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col animate-in fade-in zoom-in duration-200">
         {/* Header */}
-        <div className="px-6 py-5 border-b border-gray-100 flex items-center justify-between bg-primary-50/50">
+        <div className="px-6 py-5 border-b border-gray-100 flex items-center justify-between bg-blue-50/50">
           <div>
             <h2 className="text-xl font-bold text-gray-900">Tambah Layanan</h2>
             <p className="text-sm text-gray-500 mt-0.5">Konfirmasi pesanan & pilih metode pembayaran</p>
@@ -3425,14 +3319,14 @@ function OrderAdditionalModal({
             ))}
             <div className="border-t border-gray-200 pt-2 flex justify-between text-sm font-bold text-gray-900">
               <span>Subtotal</span>
-              <span className="text-primary-600">{formatRupiah(additionalTotalPrice)}</span>
+              <span className="text-blue-600">{formatRupiah(additionalTotalPrice)}</span>
             </div>
           </div>
 
           {/* Payment Methods */}
           <div>
             <h3 className="font-bold text-gray-800 text-sm flex items-center gap-2 mb-3">
-              <CreditCard className="w-4 h-4 text-primary-500" /> Pilih Metode Pembayaran
+              <CreditCard className="w-4 h-4 text-blue-500" /> Pilih Metode Pembayaran
             </h3>
             <div className="space-y-2.5">
               {paymentMethods.map((method) => {
@@ -3457,11 +3351,12 @@ function OrderAdditionalModal({
                       disabled={isMethodQrisDisabled}
                       className={`w-full flex items-center justify-between p-3.5 rounded-xl border transition-all text-left bg-white ${isMethodQrisDisabled
                         ? "opacity-50 cursor-not-allowed border-gray-200 bg-gray-50"
-                        : `cursor-pointer ${(hasSub && isExpanded) || (!hasSub && selectedPayment === method.id)
-                          ? "border-primary-500 ring-2 ring-primary-50"
-                          : "border-gray-200 hover:border-primary-200"
+                        : `cursor-pointer ${
+                          (hasSub && isExpanded) || (!hasSub && selectedPayment === method.id)
+                            ? "border-blue-500 ring-2 ring-blue-50"
+                            : "border-gray-200 hover:border-blue-200"
                         }`
-                        }`}
+                      }`}
                     >
                       <div className="flex items-center gap-3">
                         {method.image ? (
@@ -3486,7 +3381,7 @@ function OrderAdditionalModal({
                         />
                       ) : (
                         !isMethodQrisDisabled && selectedPayment === method.id && (
-                          <div className="w-5 h-5 bg-primary-500 rounded-full flex items-center justify-center shrink-0">
+                          <div className="w-5 h-5 bg-blue-500 rounded-full flex items-center justify-center shrink-0">
                             <Check className="w-3 h-3 text-white" />
                           </div>
                         )
@@ -3500,10 +3395,11 @@ function OrderAdditionalModal({
                             key={option.id}
                             type="button"
                             onClick={() => setSelectedPayment(option.id)}
-                            className={`relative flex flex-col items-center gap-1.5 p-3 rounded-xl border transition-all bg-white cursor-pointer ${selectedPayment === option.id
-                              ? "border-primary-500 shadow-sm"
-                              : "border-transparent hover:border-gray-200"
-                              }`}
+                            className={`relative flex flex-col items-center gap-1.5 p-3 rounded-xl border transition-all bg-white cursor-pointer ${
+                              selectedPayment === option.id
+                                ? "border-blue-500 shadow-sm"
+                                : "border-transparent hover:border-gray-200"
+                            }`}
                           >
                             <img src={option.image} alt={option.name} className="w-8 h-8 object-contain" />
                             <span className="text-[10px] font-bold text-gray-600 uppercase tracking-wider">
@@ -3511,7 +3407,7 @@ function OrderAdditionalModal({
                             </span>
                             {selectedPayment === option.id && (
                               <div className="absolute top-1.5 right-1.5">
-                                <div className="w-4 h-4 bg-primary-500 rounded-full flex items-center justify-center">
+                                <div className="w-4 h-4 bg-blue-500 rounded-full flex items-center justify-center">
                                   <Check className="w-2.5 h-2.5 text-white" />
                                 </div>
                               </div>
@@ -3533,7 +3429,7 @@ function OrderAdditionalModal({
             <p className="text-[10px] text-gray-400 uppercase font-bold tracking-wider">
               Total Pembayaran
             </p>
-            <p className="text-lg font-black text-primary-600">
+            <p className="text-lg font-black text-blue-600">
               {formatRupiah(additionalTotalPrice)}
             </p>
           </div>
@@ -3550,7 +3446,7 @@ function OrderAdditionalModal({
               type="button"
               onClick={() => selectedPayment && onSubmit(selectedPayment)}
               disabled={isSubmitting || !selectedPayment}
-              className="px-6 py-2.5 bg-primary-600 text-white font-bold rounded-xl hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all text-sm cursor-pointer border-0 shadow-md shadow-primary-100 flex items-center gap-1.5 active:scale-95"
+              className="px-6 py-2.5 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all text-sm cursor-pointer border-0 shadow-md shadow-blue-100 flex items-center gap-1.5 active:scale-95"
             >
               {isSubmitting ? (
                 <>

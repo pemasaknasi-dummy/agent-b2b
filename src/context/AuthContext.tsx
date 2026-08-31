@@ -86,12 +86,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
         // Don't block login if permissions fail, but log the error
       }
 
-      toast.success("Login Berhasil!");
-      const isAuthRoute = ["/login", "/forgot-password", "/reset-password", "/new-password"].includes(location.pathname);
-      if (isAuthRoute || location.pathname === "/") {
-        navigate("/");
+      if (location.pathname !== "/") {
+        navigate(location.pathname)
       } else {
-        navigate(location.pathname);
+        navigate("/");
       }
     } catch (error: any) {
       toast.error(error.message, {

@@ -124,15 +124,13 @@ export async function addParticipants(
   bookingId: number,
   participants: ParticipantPayload[],
   paymentMethod: string,
-  additionalOrder: AdditionalOrderItem[],
-  slots?: number
+  additionalOrder: AdditionalOrderItem[]
 ): Promise<{ invoiceUrl?: string }> {
   const res = await fetch(`${API_URL}/bookings/${bookingId}/add-participants`, {
     method: "POST",
     headers: authHeaders(),
     body: JSON.stringify({
       participants,
-      slots,
       paymentMethod,
       additional_order: additionalOrder,
     }),

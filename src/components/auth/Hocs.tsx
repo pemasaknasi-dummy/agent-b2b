@@ -4,21 +4,14 @@ import { SignInPage, ComingSoonPage, renderFallback } from "../../routes/section
 import { useLocation } from "react-router-dom";
 import { APP_ENV } from "../../constants/constants";
 
-const PUBLIC_ROUTES = ["/login", "/forgot-password", "/reset-password", "/new-password", "/404"];
-const PUBLIC_PREFIXES = ["/eventagent"];
-
-function isPublicRoute(pathname: string) {
-  if (PUBLIC_ROUTES.includes(pathname)) return true;
-  if (PUBLIC_PREFIXES.some((prefix) => pathname.startsWith(prefix))) return true;
-  return false;
-}
+const PUBLIC_ROUTES = ["/login", "/new-password", "/404"];
 
 export function withAuth(WrappedApp: React.ComponentType) {
   function AppWithAuth() {
     const { isAuth } = useAuth();
     const location = useLocation();
 
-    if (!isAuth && !isPublicRoute(location.pathname)) {
+    if (!isAuth && !PUBLIC_ROUTES.includes(location.pathname)) {
         return (
           <Suspense fallback={renderFallback}>
             {APP_ENV === "production" ? <ComingSoonPage /> : <SignInPage />}

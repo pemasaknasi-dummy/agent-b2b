@@ -44,7 +44,7 @@ export default function AgentProfile() {
   const commissionRate =
     agent?.commissionPercentage ?? agent?.commisionPercentage ?? 0;
 
-  const waNumber = "6281252855032";
+  const waNumber = "6281234567890";
   const waMessage = encodeURIComponent(
     "Halo Partnership Agent, saya ingin mengubah data profil agent saya."
   );
@@ -60,7 +60,7 @@ export default function AgentProfile() {
 
       <div className="mt-6 space-y-6 w-full">
         {/* Profile Banner Card */}
-        <div className="bg-gradient-to-r from-primary-600 via-primary-700 to-indigo-800 rounded-2xl p-6 sm:p-8 text-white shadow-md relative overflow-hidden">
+        <div className="bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-800 rounded-2xl p-6 sm:p-8 text-white shadow-md relative overflow-hidden">
           <div className="absolute -right-8 -bottom-8 opacity-10">
             <Building2 className="w-56 h-56 text-white" />
           </div>
@@ -74,14 +74,14 @@ export default function AgentProfile() {
               <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
                 {agent?.name || "Nama Agent"}
               </h1>
-              <p className="text-primary-100 text-sm flex items-center gap-2">
+              <p className="text-blue-100 text-sm flex items-center gap-2">
                 <Mail className="w-4 h-4 opacity-80" /> {agent?.email || "-"}
               </p>
             </div>
 
             <div className="flex items-center gap-4 bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl px-6 py-3.5 self-stretch md:self-auto justify-between md:justify-end">
               <div>
-                <span className="text-xs text-primary-100 uppercase tracking-wider font-medium block">
+                <span className="text-xs text-blue-100 uppercase tracking-wider font-medium block">
                   Rate Komisi Agent
                 </span>
                 <span className="text-2xl font-black text-white">
@@ -113,14 +113,14 @@ export default function AgentProfile() {
 
           {isLoading ? (
             <div className="py-12 flex justify-center items-center">
-              <div className="h-8 w-8 animate-spin rounded-full border-4 border-gray-300 border-t-primary-600"></div>
+              <div className="h-8 w-8 animate-spin rounded-full border-4 border-gray-300 border-t-blue-600"></div>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               {/* Nama Agent */}
               <div className="lg:col-span-2">
                 <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                  <Building2 className="w-3.5 h-3.5 text-primary-600" />
+                  <Building2 className="w-3.5 h-3.5 text-blue-600" />
                   Nama Agent
                 </label>
                 <input
@@ -135,7 +135,7 @@ export default function AgentProfile() {
               {/* Rate Komisi Agent */}
               <div>
                 <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                  <Percent className="w-3.5 h-3.5 text-primary-600" />
+                  <Percent className="w-3.5 h-3.5 text-blue-600" />
                   Informasi Rate Agent
                 </label>
                 <input
@@ -143,14 +143,14 @@ export default function AgentProfile() {
                   readOnly
                   disabled
                   value={`${commissionRate}%`}
-                  className="w-full px-4 py-2.5 bg-primary-50/70 border border-primary-100 rounded-xl text-primary-900 font-bold text-sm focus:outline-none cursor-not-allowed select-all read-only:bg-gray-200/50 read-only:opacity-80"
+                  className="w-full px-4 py-2.5 bg-blue-50/70 border border-blue-100 rounded-xl text-blue-900 font-bold text-sm focus:outline-none cursor-not-allowed select-all read-only:bg-gray-200/50 read-only:opacity-80"
                 />
               </div>
 
               {/* Nama PIC */}
               <div>
                 <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                  <User className="w-3.5 h-3.5 text-primary-600" />
+                  <User className="w-3.5 h-3.5 text-blue-600" />
                   Nama PIC
                 </label>
                 <input
@@ -165,7 +165,7 @@ export default function AgentProfile() {
               {/* Nama Pemilik */}
               <div>
                 <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                  <Crown className="w-3.5 h-3.5 text-primary-600" />
+                  <Crown className="w-3.5 h-3.5 text-blue-600" />
                   Nama Pemilik
                 </label>
                 <input
@@ -180,7 +180,7 @@ export default function AgentProfile() {
               {/* Email Agent */}
               <div>
                 <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                  <Mail className="w-3.5 h-3.5 text-primary-600" />
+                  <Mail className="w-3.5 h-3.5 text-blue-600" />
                   Email Agent
                 </label>
                 <input
@@ -195,7 +195,7 @@ export default function AgentProfile() {
               {/* Nomor Handphone Agent */}
               <div>
                 <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                  <Phone className="w-3.5 h-3.5 text-primary-600" />
+                  <Phone className="w-3.5 h-3.5 text-blue-600" />
                   Nomor Handphone Agent
                 </label>
                 <input
@@ -210,7 +210,7 @@ export default function AgentProfile() {
               {/* Tanggal Bergabung */}
               <div className="lg:col-span-2">
                 <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                  <Calendar className="w-3.5 h-3.5 text-primary-600" />
+                  <Calendar className="w-3.5 h-3.5 text-blue-600" />
                   Tanggal Bergabung
                 </label>
                 <input
@@ -225,7 +225,7 @@ export default function AgentProfile() {
               {/* Alamat Agent */}
               <div className="md:col-span-2 lg:col-span-3">
                 <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                  <MapPin className="w-3.5 h-3.5 text-primary-600" />
+                  <MapPin className="w-3.5 h-3.5 text-blue-600" />
                   Alamat Agent
                 </label>
                 <textarea

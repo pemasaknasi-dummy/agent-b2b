@@ -43,7 +43,7 @@ function getTripStatusBadge(status?: string | null) {
       );
     case "full":
       return (
-        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary-100 text-primary-800">
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800">
           Penuh
         </span>
       );
@@ -95,7 +95,7 @@ const PaymentSchemeBadge = ({ scheme }: { scheme?: string | null }) => {
 
   const isDP = scheme.toUpperCase() === "DP";
   return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold ${isDP ? "bg-purple-100 text-purple-700" : "bg-primary-100 text-primary-700"}`}>
+    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold ${isDP ? "bg-purple-100 text-purple-700" : "bg-blue-100 text-blue-700"}`}>
       {isDP ? "DP" : "FULL"}
     </span>
   );
@@ -391,7 +391,7 @@ export default function ListBooking() {
               value={searchInputTerm}
               onChange={(e) => setSearchInputTerm(e.target.value)}
               placeholder="Cari Nama Trip..."
-              className="w-full pl-10 pr-4 py-2.5 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-400 placeholder:text-gray-400 transition-all"
+              className="w-full pl-10 pr-4 py-2.5 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 placeholder:text-gray-400 transition-all"
             />
           </div>
 
@@ -443,7 +443,7 @@ export default function ListBooking() {
             <select
               value={paymentSchemeFilter}
               onChange={(e) => handlePaymentSchemeChange(e.target.value)}
-              className="w-full sm:w-[150px] px-3 py-2.5 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-400 transition-colors appearance-none cursor-pointer"
+              className="w-full sm:w-[150px] px-3 py-2.5 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition-colors appearance-none cursor-pointer"
             >
               {PAYMENT_SCHEME_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -476,10 +476,11 @@ export default function ListBooking() {
                         setStatusFilter(opt.value);
                         setStatusDropdownOpen(false);
                       }}
-                      className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-50 transition-colors ${statusFilter === opt.value
-                          ? "text-primary-600 font-medium bg-primary-50/50"
+                      className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-50 transition-colors ${
+                        statusFilter === opt.value
+                          ? "text-blue-600 font-medium bg-blue-50/50"
                           : "text-gray-700"
-                        }`}
+                      }`}
                     >
                       {opt.label}
                     </button>
@@ -509,9 +510,9 @@ export default function ListBooking() {
                   <th className="text-center py-3 px-4 text-xs font-semibold text-gray-500 tracking-wider">
                     Pax
                   </th>
-                  {/* <th className="text-center py-3 px-4 text-xs font-semibold text-gray-500 tracking-wider">
+                  <th className="text-center py-3 px-4 text-xs font-semibold text-gray-500 tracking-wider">
                     Kuota Terisi
-                  </th> */}
+                  </th>
                   <th className="text-center py-3 px-4 text-xs font-semibold text-gray-500 tracking-wider">
                     Pembayaran
                   </th>
@@ -554,7 +555,7 @@ export default function ListBooking() {
                                 Private Trip
                               </span>
                             ) : (
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[9px] font-extrabold tracking-wider bg-primary-50 text-primary-700 border border-primary-100 uppercase">
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[9px] font-extrabold tracking-wider bg-blue-50 text-blue-700 border border-blue-100 uppercase">
                                 Open Trip
                               </span>
                             )}
@@ -571,13 +572,13 @@ export default function ListBooking() {
                         <td className="py-4 px-4 text-sm text-gray-700 text-center">
                           {row.payload?.slots ?? 0} pax
                         </td>
-                        {/* <td className="py-4 px-4 text-sm text-gray-700 text-center font-medium">
+                        <td className="py-4 px-4 text-sm text-gray-700 text-center font-medium">
                             {row.payload?.tripType === "private"
                               ? `${row.payload?.slots ?? 0}/15`
                               : row.tripDate?.isGuarantee
                                 ? `${row.tripDate?.booked ?? 0}/15`
                                 : `${row.tripDate?.booked ?? 0}/${row.tripDate?.quota ?? 0}`}
-                        </td> */}
+                        </td>
                         <td className="py-4 px-4 text-center">
                           <PaymentSchemeBadge scheme={row.paymentScheme} />
                         </td>
@@ -654,7 +655,7 @@ export default function ListBooking() {
                                   href={activeUrl}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary-600 text-white rounded-lg text-xs font-medium hover:bg-primary-700 transition-colors shadow-sm"
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 text-white rounded-lg text-xs font-medium hover:bg-blue-700 transition-colors shadow-sm"
                                 >
                                   <CreditCard size={14} />
                                   Bayar
@@ -663,7 +664,7 @@ export default function ListBooking() {
                             })()}
                             <Link
                               to={`/booking/${row.id}`}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-primary-600 hover:bg-primary-50 rounded-lg text-xs font-medium transition-colors"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-blue-600 hover:bg-blue-50 rounded-lg text-xs font-medium transition-colors"
                             >
                               <Eye size={14} />
                               Detail
@@ -748,7 +749,7 @@ export default function ListBooking() {
                         Private Trip
                       </span>
                     ) : (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[9px] font-extrabold tracking-wider bg-primary-50 text-primary-700 border border-primary-100 uppercase">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[9px] font-extrabold tracking-wider bg-blue-50 text-blue-700 border border-blue-100 uppercase">
                         Open Trip
                       </span>
                     )}
@@ -774,7 +775,7 @@ export default function ListBooking() {
                           ? `${row.tripDate?.booked ?? 0}/15`
                           : `${row.tripDate?.booked ?? 0}/${row.tripDate?.quota ?? 0}`}
                     </span>
-                    <span className="flex items-center gap-1.5 font-bold text-primary-600">
+                    <span className="flex items-center gap-1.5 font-bold text-blue-600">
                       {new Intl.NumberFormat("id-ID", {
                         style: "currency",
                         currency: "IDR",
@@ -796,7 +797,7 @@ export default function ListBooking() {
                             href={activeUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="flex items-center justify-center gap-2 py-2.5 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors shadow-sm"
+                            className="flex items-center justify-center gap-2 py-2.5 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors shadow-sm"
                           >
                             <CreditCard size={14} />
                             Bayar

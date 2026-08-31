@@ -30,10 +30,6 @@ export function fetchBookingAgentSubmissions(params: Partial<any>) {
     endpointUrl.searchParams.append("paymentScheme", params.paymentScheme);
   }
 
-  if (params?.pageSize != null) {
-    endpointUrl.searchParams.append("pageSize", params.pageSize.toString());
-  }
-
   dataTableParamsBuilder({
     searchParams: endpointUrl.searchParams,
     filterValues: [params?.order],

@@ -39,7 +39,6 @@ export interface BookingSummaryResponse {
   dpAmount?: number | null;
   remainingAmount?: number | null;
   basePublicPrice?: number | null;
-  remainingSlots?: number | null;
 }
 
 export function getBookingSummary(payload: BookingSummaryPayload) {

@@ -1,6 +1,0 @@
-<resources>
-    <string name="app_name">Travel Buddies</string>
-    <string name="facebook_app_id">1438274227753952</string>
-    <string name="facebook_client_token">abada87cbb90d0a3ad7e1b7850e201d9</string>
-    <string name="fb_login_protocol_scheme">fb1438274227753952</string>
-</resources>
